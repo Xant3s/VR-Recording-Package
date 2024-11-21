@@ -1,0 +1,18 @@
+{
+  "author": {
+    "name": "Samuel Truman"
+  },
+  "description": "Allows runtime recording of VR interactions and replaying them.",
+  "documentationUrl": "https://gitlab2.informatik.uni-wuerzburg.de/samueltruman/phd/code/vr-recording-package/-/blob/main/README.md",
+  "displayName": "VR Runtime Recorder",
+  "name": "vrrecorder",
+  "unity": "2020.1",
+  "unityRelease": "0f1",
+  "version": "0.1.0",
+  "hideInEditor": false,
+  "dependencies": {
+  },
+  "publishConfig": {
+    "registry": "https://packages.informatik.uni-wuerzburg.de/"
+  }
+}

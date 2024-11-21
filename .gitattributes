@@ -1,0 +1,6 @@
+*.pdf !text !filter !merge !diff
+*.dll !text !filter !merge !diff
+*.exe !text !filter !merge !diff
+*.png !text !filter !merge !diff
+*.wav !text !filter !merge !diff
+*.mp3 !text !filter !merge !diff
