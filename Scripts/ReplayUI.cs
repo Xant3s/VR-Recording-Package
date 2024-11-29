@@ -12,6 +12,16 @@ namespace VRRecorder {
 
 
         private void Start() {
+            replayManager.OnReplayStart.AddListener(() => {
+                timeSlider.interactable = false;
+                timeSlider.onValueChanged.RemoveAllListeners();
+            });
+            replayManager.OnReplayPaused.AddListener(() => {
+                timeSlider.interactable = true;
+                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+            });
+            
+            timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             playButtonText.text = replayManager.IsPlaying ? "Pause" : "Play";
             timeText.text = "00:00:000";
         }
