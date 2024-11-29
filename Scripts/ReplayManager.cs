@@ -9,14 +9,12 @@ namespace VRRecorder {
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         private bool firstStart = true;
         private float animationLength;
-        private float normalizedAnimationTime;
-        private float animationTime;
 
         public UnityEvent OnReplayStart;
         public UnityEvent OnReplayPaused;
         public bool IsPlaying => animator.enabled;
-        public float NormalizedAnimationTime => normalizedAnimationTime;
-        public float AnimationTime => animationTime;
+        public float NormalizedAnimationTime { get; private set; }
+        public float AnimationTime { get; private set; }
         public float NormalizedStartTime {
             get => normalizedStartTime;
             set => normalizedStartTime = value;
@@ -32,9 +30,9 @@ namespace VRRecorder {
         private void Update() {
             if(animator.enabled) {
                 var animState = animator.GetCurrentAnimatorStateInfo(0);
-                normalizedAnimationTime = Math.Min(animState.normalizedTime, 1);
-                animationTime = normalizedAnimationTime * animationLength;
-                if(Mathf.Approximately(normalizedAnimationTime, 1)) {
+                NormalizedAnimationTime = Math.Min(animState.normalizedTime, 1);
+                AnimationTime = NormalizedAnimationTime * animationLength;
+                if(Mathf.Approximately(NormalizedAnimationTime, 1)) {
                     animator.enabled = false;
                     OnReplayPaused?.Invoke();
                 }
@@ -48,7 +46,7 @@ namespace VRRecorder {
                 OnReplayStart?.Invoke();
             }
             else {
-                normalizedStartTime = normalizedAnimationTime;
+                normalizedStartTime = NormalizedAnimationTime;
                 OnReplayPaused?.Invoke();
             }
             
