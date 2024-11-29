@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -7,8 +7,6 @@ namespace VRRecorder {
         [SerializeField] private Animator animator;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
-        private bool firstStart = true;
-        private bool stopWhenFinished = true;
         private float animationLength;
 
         public UnityEvent OnReplayStart;
@@ -34,34 +32,27 @@ namespace VRRecorder {
                 var animState = animator.GetCurrentAnimatorStateInfo(0);
                 NormalizedAnimationTime = animState.normalizedTime % 1;    // animState.normalizedTime keeps increasing even past 1, i.e. when the clip is done playing.
                 AnimationTime = NormalizedAnimationTime * animationLength;
-                var animationIsFinished = Mathf.Abs(NormalizedAnimationTime - 1) < 0.003f;
-                if(animationIsFinished && stopWhenFinished) {
-                    stopWhenFinished = false;
-                    animator.enabled = false;
-                    normalizedStartTime = NormalizedAnimationTime;
-                    OnReplayFinished?.Invoke();
-                }
             }
         }
-        
-        private void SetStopWhenFinished() => stopWhenFinished = true;
+
+        private IEnumerator WaitForAnimation() {
+            yield return new WaitForSeconds(animationLength - NormalizedStartTime * animationLength);
+            animator.enabled = false;
+            normalizedStartTime = 0;
+            OnReplayFinished?.Invoke();
+        }
 
         public void TogglePlayState() {
             animator.enabled = !animator.enabled;
             if(animator.enabled) {
-                Invoke(nameof(SetStopWhenFinished), 0.01f);
+                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
                 animator.Play(0, -1, normalizedStartTime);
+                StartCoroutine(WaitForAnimation());
                 OnReplayStart?.Invoke();
             }
             else {
                 normalizedStartTime = NormalizedAnimationTime;
                 OnReplayPaused?.Invoke();
-            }
-            
-            if(firstStart) {
-                firstStart = false;
-                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
-                animator.Play(0, -1, normalizedStartTime);
             }
         }
     }
