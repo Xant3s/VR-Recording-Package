@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 
 namespace VRRecorder {
     public class ReplayManager : MonoBehaviour {
@@ -6,6 +7,13 @@ namespace VRRecorder {
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         private bool firstStart = true;
+        private float animationLength;
+        private float normalizedAnimationTime;
+        private float animationTime;
+
+        public bool IsPlaying => animator.enabled;
+        public float NormalizedAnimationTime => normalizedAnimationTime;
+        public float AnimationTime => animationTime;
 
 
         private void Start() {
@@ -15,8 +23,13 @@ namespace VRRecorder {
         }
 
         private void Update() {
-            if(Input.GetKeyDown(KeyCode.Space)) {
-                animator.enabled = !animator.enabled;
+            if(animator.enabled) {
+                var animState = animator.GetCurrentAnimatorStateInfo(0);
+                normalizedAnimationTime = Math.Min(animState.normalizedTime, 1);
+                animationTime = normalizedAnimationTime * animationLength;
+                if(Mathf.Approximately(normalizedAnimationTime, 1)) {
+                    animator.enabled = false;
+                }
             }
         }
 
@@ -24,6 +37,7 @@ namespace VRRecorder {
             animator.enabled = !animator.enabled;
             if(firstStart) {
                 firstStart = false;
+                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
                 animator.Play(0, -1, normalizedStartTime);
             }
         }
