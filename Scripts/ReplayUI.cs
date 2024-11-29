@@ -16,9 +16,16 @@ namespace VRRecorder {
                 timeSlider.interactable = false;
                 timeSlider.onValueChanged.RemoveAllListeners();
             });
+            
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+            });
+            
+            replayManager.OnReplayFinished.AddListener(() => {
+                timeSlider.interactable = true;
+                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+                playButtonText.text = "Play";
             });
             
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
