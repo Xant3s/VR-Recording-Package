@@ -36,10 +36,12 @@ namespace VRRecorder {
             }
         }
 
-        private IEnumerator WaitForAnimation() {
-            yield return new WaitForSeconds(animationLength - normalizedStartTime * animationLength);
+        private IEnumerator StopAnimationWhenFinished() {
+            yield return new WaitForSeconds(animationLength - AnimationTime);
             animator.enabled = false;
             normalizedStartTime = 0;
+            AnimationTime = 0;
+            NormalizedAnimationTime = 0;
             OnReplayFinished?.Invoke();
         }
 
@@ -48,7 +50,7 @@ namespace VRRecorder {
             if(animator.enabled) {
                 animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
                 animator.Play(0, -1, normalizedStartTime);
-                if(!isLooping) StartCoroutine(WaitForAnimation());
+                if(!isLooping) StartCoroutine(StopAnimationWhenFinished());
                 OnReplayStart?.Invoke();
             }
             else {
@@ -63,8 +65,7 @@ namespace VRRecorder {
                 StopAllCoroutines();
             }
             else {
-                normalizedStartTime = NormalizedAnimationTime;
-                StartCoroutine(WaitForAnimation());
+                StartCoroutine(StopAnimationWhenFinished());
             }
         }
     }
