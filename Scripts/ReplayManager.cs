@@ -55,6 +55,7 @@ namespace VRRecorder {
             }
             else {
                 normalizedStartTime = NormalizedAnimationTime;
+                StopAllCoroutines();
                 OnReplayPaused?.Invoke();
             }
         }
