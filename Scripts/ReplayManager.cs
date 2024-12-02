@@ -59,9 +59,10 @@ namespace VRRecorder {
         
         public void ToggleIsLooping() {
             isLooping = !isLooping;
-            Debug.Log(isLooping);
-            if(!isLooping) {
-                Debug.Log("disable loop");
+            if(isLooping) {
+                StopAllCoroutines();
+            }
+            else {
                 normalizedStartTime = NormalizedAnimationTime;
                 StartCoroutine(WaitForAnimation());
             }
