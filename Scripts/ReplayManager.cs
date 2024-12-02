@@ -5,8 +5,8 @@ using UnityEngine.Events;
 namespace VRRecorder {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private Animator animator;
-        [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
+        private float speed = 1;
         private float animationLength;
         private bool isLooping;
 
@@ -48,7 +48,7 @@ namespace VRRecorder {
         public void TogglePlayState() {
             animator.enabled = !animator.enabled;
             if(animator.enabled) {
-                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
+                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length *  1 / speed;
                 animator.Play(0, -1, normalizedStartTime);
                 if(!isLooping) StartCoroutine(StopAnimationWhenFinished());
                 OnReplayStart?.Invoke();
@@ -66,6 +66,17 @@ namespace VRRecorder {
                 StopAllCoroutines();
             }
             else {
+                StartCoroutine(StopAnimationWhenFinished());
+            }
+        }
+
+        public void SetSpeed(float newSpeed) {
+            speed = newSpeed;
+            animator.speed = speed;
+            animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length *  1 / speed;
+            Debug.Log(animationLength);
+            StopAllCoroutines();
+            if(!isLooping) {
                 StartCoroutine(StopAnimationWhenFinished());
             }
         }
