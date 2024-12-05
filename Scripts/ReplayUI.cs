@@ -7,7 +7,6 @@ namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private Slider timeSlider;
-        [SerializeField] private TMP_Dropdown speedDropdown;
         [SerializeField] private TMP_Text playButtonText;
         [SerializeField] private TMP_Text timeText;
 
@@ -27,21 +26,6 @@ namespace VRRecorder {
                 timeSlider.interactable = true;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
                 playButtonText.text = "Play";
-            });
-            
-            speedDropdown.onValueChanged.AddListener(option => {
-                var speed = option switch {
-                    0 => 0.25f, 
-                    1 => 0.5f, 
-                    2 => 0.75f,
-                    3 => 1,
-                    4 => 1.25f,
-                    5 => 1.5f,
-                    6 => 1.75f,
-                    7 => 2,
-                    _ => 1
-                };
-                replayManager.SetSpeed(speed);
             });
             
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
