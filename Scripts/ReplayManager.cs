@@ -1,18 +1,19 @@
-﻿using System.Collections;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.Events;
 
 namespace VRRecorder {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private Animator animator;
+        [SerializeField] private AnimationClip clip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         private float animationLength;
+        private bool justStarted;
 
         public UnityEvent OnReplayStart;
         public UnityEvent OnReplayPaused;
         public UnityEvent OnReplayFinished;
-        public bool IsPlaying => animator.enabled;
+        public bool IsPlaying { get; private set; }
         public bool IsLooping { get; private set; }
         public float NormalizedAnimationTime { get; private set; }
         public float AnimationTime { get; private set; }
@@ -32,45 +33,41 @@ namespace VRRecorder {
         }
 
         private void Update() {
-            if(animator.enabled) {
-                var animState = animator.GetCurrentAnimatorStateInfo(0);
-                NormalizedAnimationTime = animState.normalizedTime % 1;    // animState.normalizedTime keeps increasing even past 1, i.e. when the clip is done playing.
+            var animatorState = animator.GetCurrentAnimatorStateInfo(0);
+            var isPlaying = animator.enabled && animatorState.IsName("Animate");
+            if(isPlaying) {
+                justStarted = false;
+                NormalizedAnimationTime = animatorState.normalizedTime;
                 AnimationTime = NormalizedAnimationTime * animationLength;
+            } else if(animator.enabled && IsLooping) {
+                animator.Play("Animate");
             }
-        }
-
-        private IEnumerator StopAnimationWhenFinished() {
-            yield return new WaitForSeconds(animationLength / speed - AnimationTime);
-            animator.enabled = false;
-            normalizedStartTime = 0;
-            AnimationTime = 0;
-            NormalizedAnimationTime = 0;
-            OnReplayFinished?.Invoke();
+            else if (!justStarted && animator.enabled) {
+                animator.enabled = false;
+                normalizedStartTime = 0;
+                AnimationTime = 0;
+                NormalizedAnimationTime = 0;
+                OnReplayFinished?.Invoke();
+            }
         }
 
         public void TogglePlayState() {
             animator.enabled = !animator.enabled;
+            IsPlaying = animator.enabled;
             if(animator.enabled) {
-                animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
-                animator.Play(0, -1, normalizedStartTime);
-                if(!IsLooping) StartCoroutine(StopAnimationWhenFinished());
+                animationLength = clip.length;
+                justStarted = true;
+                animator.Play("Animate", 0, normalizedStartTime);
                 OnReplayStart?.Invoke();
             }
             else {
                 normalizedStartTime = NormalizedAnimationTime;
-                StopAllCoroutines();
                 OnReplayPaused?.Invoke();
             }
         }
         
         public void ToggleIsLooping() {
             IsLooping = !IsLooping;
-            if(IsLooping) {
-                StopAllCoroutines();
-            }
-            else {
-                StartCoroutine(StopAnimationWhenFinished());
-            }
         }
     }
 }
