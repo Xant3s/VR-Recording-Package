@@ -18,7 +18,10 @@ namespace VRRecorder {
         public float AnimationTime { get; private set; }
         public float NormalizedStartTime {
             get => normalizedStartTime;
-            set => normalizedStartTime = value;
+            set {
+                normalizedStartTime = value;
+                AnimationTime = normalizedStartTime * animationLength;
+            }
         }
 
 
