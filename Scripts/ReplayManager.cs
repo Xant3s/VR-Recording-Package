@@ -1,9 +1,11 @@
-﻿using UnityEngine;
+﻿using UnityEditor.Animations;
+using UnityEngine;
 using UnityEngine.Events;
 
 namespace VRRecorder {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private Animator animator;
+        public AnimatorController controller;
         [SerializeField] private AnimationClip clip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -27,7 +29,13 @@ namespace VRRecorder {
 
 
         private void Start() {
-            if(!animator) return;
+            Debug.Assert(animator != null, "animator != null");
+            Debug.Assert(controller != null, "controller != null");
+            Debug.Assert(clip != null, "clip != null");
+            var state = FindState("Animate");
+            Debug.Assert(state != null, "state != null");
+            state.motion = clip;
+            animator.runtimeAnimatorController = controller;
             animator.speed = speed;
             animator.enabled = false;
         }
@@ -68,6 +76,16 @@ namespace VRRecorder {
         
         public void ToggleIsLooping() {
             IsLooping = !IsLooping;
+        }
+        
+        private AnimatorState FindState(string stateName) {
+            foreach(var state in controller.layers[0].stateMachine.states) {
+                if(state.state.name == stateName) {
+                    return state.state;
+                }
+            }
+
+            return null;
         }
     }
 }
