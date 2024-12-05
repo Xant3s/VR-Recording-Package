@@ -8,12 +8,12 @@ namespace VRRecorder {
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         private float animationLength;
-        private bool isLooping;
 
         public UnityEvent OnReplayStart;
         public UnityEvent OnReplayPaused;
         public UnityEvent OnReplayFinished;
         public bool IsPlaying => animator.enabled;
+        public bool IsLooping { get; private set; }
         public float NormalizedAnimationTime { get; private set; }
         public float AnimationTime { get; private set; }
         public float NormalizedStartTime {
@@ -50,7 +50,7 @@ namespace VRRecorder {
             if(animator.enabled) {
                 animationLength = animator.GetCurrentAnimatorClipInfo(0)[0].clip.length;
                 animator.Play(0, -1, normalizedStartTime);
-                if(!isLooping) StartCoroutine(StopAnimationWhenFinished());
+                if(!IsLooping) StartCoroutine(StopAnimationWhenFinished());
                 OnReplayStart?.Invoke();
             }
             else {
@@ -61,8 +61,8 @@ namespace VRRecorder {
         }
         
         public void ToggleIsLooping() {
-            isLooping = !isLooping;
-            if(isLooping) {
+            IsLooping = !IsLooping;
+            if(IsLooping) {
                 StopAllCoroutines();
             }
             else {

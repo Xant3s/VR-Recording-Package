@@ -7,9 +7,14 @@ namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private Slider timeSlider;
-        [SerializeField] private TMP_Text playButtonText;
+        [SerializeField] private Image playButtonImage;
+        [SerializeField] private Image loopButtonImage;
         [SerializeField] private TMP_Text timeText;
-
+        [SerializeField] private Sprite playIcon;
+        [SerializeField] private Sprite pauseIcon;
+        [SerializeField] private Sprite loopIcon;
+        [SerializeField] private Sprite stopLoopIcon;
+        
 
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
@@ -25,11 +30,11 @@ namespace VRRecorder {
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
-                playButtonText.text = "Play";
+                playButtonImage.sprite = playIcon;
             });
             
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
-            playButtonText.text = replayManager.IsPlaying ? "Pause" : "Play";
+            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
         }
 
@@ -42,7 +47,11 @@ namespace VRRecorder {
         }
         
         public void TogglePlayState() {
-            playButtonText.text = replayManager.IsPlaying ? "Pause" : "Play";
+            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
+        }
+
+        public void ToggleRepeatState() {
+            loopButtonImage.sprite = replayManager.IsLooping ? stopLoopIcon : loopIcon;
         }
     }
 }
