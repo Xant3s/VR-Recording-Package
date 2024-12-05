@@ -40,7 +40,7 @@ namespace VRRecorder {
         }
 
         private IEnumerator StopAnimationWhenFinished() {
-            yield return new WaitForSeconds(animationLength - AnimationTime);
+            yield return new WaitForSeconds(animationLength / speed - AnimationTime);
             animator.enabled = false;
             normalizedStartTime = 0;
             AnimationTime = 0;
