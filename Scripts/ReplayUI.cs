@@ -1,0 +1,57 @@
+﻿using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace VRRecorder {
+    public class ReplayUI: MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private Slider timeSlider;
+        [SerializeField] private Image playButtonImage;
+        [SerializeField] private Image loopButtonImage;
+        [SerializeField] private TMP_Text timeText;
+        [SerializeField] private Sprite playIcon;
+        [SerializeField] private Sprite pauseIcon;
+        [SerializeField] private Sprite loopIcon;
+        [SerializeField] private Sprite stopLoopIcon;
+        
+
+        private void Start() {
+            replayManager.OnReplayStart.AddListener(() => {
+                timeSlider.interactable = false;
+                timeSlider.onValueChanged.RemoveAllListeners();
+            });
+            
+            replayManager.OnReplayPaused.AddListener(() => {
+                timeSlider.interactable = true;
+                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+            });
+            
+            replayManager.OnReplayFinished.AddListener(() => {
+                timeSlider.interactable = true;
+                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+                playButtonImage.sprite = playIcon;
+            });
+            
+            timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
+            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
+            timeText.text = "00:00:000";
+        }
+
+        private void Update() {
+            if(replayManager.IsPlaying) {
+                timeSlider.value = replayManager.NormalizedAnimationTime;
+                var timeSpan = TimeSpan.FromSeconds(replayManager.AnimationTime);
+                timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
+            }
+        }
+        
+        public void TogglePlayState() {
+            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
+        }
+
+        public void ToggleRepeatState() {
+            loopButtonImage.sprite = replayManager.IsLooping ? stopLoopIcon : loopIcon;
+        }
+    }
+}
