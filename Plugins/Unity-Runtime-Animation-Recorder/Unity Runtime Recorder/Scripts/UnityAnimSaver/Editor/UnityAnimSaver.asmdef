@@ -1,0 +1,18 @@
+{
+    "name": "UnityAnimSaver",
+    "rootNamespace": "",
+    "references": [
+        "GUID:1d8b6ae8ff74417a97877712e5e17cb6"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
