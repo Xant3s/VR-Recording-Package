@@ -269,7 +269,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   animator: {fileID: 0}
-  controller: {fileID: 9100000, guid: 9b0780c557097df49951d25b8d2212c2, type: 2}
+  placeholderClip: {fileID: 7400000, guid: 7262a4b2c0f9547479c2f53f6472b2d6, type: 2}
   clip: {fileID: 0}
   speed: 1
   normalizedStartTime: 0

@@ -1,11 +1,11 @@
-﻿using UnityEditor.Animations;
+﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
 namespace VRRecorder {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private Animator animator;
-        public AnimatorController controller;
+        [SerializeField] private AnimationClip placeholderClip;
         [SerializeField] private AnimationClip clip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -27,15 +27,12 @@ namespace VRRecorder {
             }
         }
 
-
         private void Start() {
-            Debug.Assert(animator != null, "animator != null");
-            Debug.Assert(controller != null, "controller != null");
-            Debug.Assert(clip != null, "clip != null");
-            var state = FindState("Animate");
-            Debug.Assert(state != null, "state != null");
-            state.motion = clip;
-            animator.runtimeAnimatorController = controller;
+            Debug.Assert(animator != null, "Animator is null");
+            Debug.Assert(clip != null, "AnimationClip is null");
+            animationLength = clip.length;
+            var overrideController = CreateAnimatorOverrideController();
+            animator.runtimeAnimatorController = overrideController;
             animator.speed = speed;
             animator.enabled = false;
         }
@@ -43,14 +40,14 @@ namespace VRRecorder {
         private void Update() {
             var animatorState = animator.GetCurrentAnimatorStateInfo(0);
             var isPlaying = animator.enabled && animatorState.IsName("Animate");
-            if(isPlaying) {
+
+            if (isPlaying) {
                 justStarted = false;
                 NormalizedAnimationTime = animatorState.normalizedTime;
                 AnimationTime = NormalizedAnimationTime * animationLength;
-            } else if(animator.enabled && IsLooping) {
+            } else if (animator.enabled && IsLooping) {
                 animator.Play("Animate");
-            }
-            else if (!justStarted && animator.enabled) {
+            } else if (!justStarted && animator.enabled) {
                 animator.enabled = false;
                 normalizedStartTime = 0;
                 AnimationTime = 0;
@@ -67,25 +64,32 @@ namespace VRRecorder {
                 justStarted = true;
                 animator.Play("Animate", 0, normalizedStartTime);
                 OnReplayStart?.Invoke();
-            }
-            else {
+            } else {
                 normalizedStartTime = NormalizedAnimationTime;
                 OnReplayPaused?.Invoke();
             }
         }
-        
+
         public void ToggleIsLooping() {
             IsLooping = !IsLooping;
         }
-        
-        private AnimatorState FindState(string stateName) {
-            foreach(var state in controller.layers[0].stateMachine.states) {
-                if(state.state.name == stateName) {
-                    return state.state;
-                }
+
+        private AnimatorOverrideController CreateAnimatorOverrideController() {
+            var baseController = Resources.Load<RuntimeAnimatorController>("ReplayAnimationController");
+
+            if (baseController == null) {
+                Debug.LogError("ReplayAnimationController not found. Please ensure it's available in Resources.");
+                return null;
             }
 
-            return null;
+            var overrideController = new AnimatorOverrideController(baseController);
+
+            // The "Animate" state is using the placeholder clip which is now replaced.
+            var overrides = new List<KeyValuePair<AnimationClip, AnimationClip>> {
+                new(placeholderClip, clip)
+            };
+            overrideController.ApplyOverrides(overrides);
+            return overrideController;
         }
     }
 }
