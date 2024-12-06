@@ -11,7 +11,8 @@
   "version": "0.1.0",
   "hideInEditor": false,
   "dependencies": {
-    "com.unity.textmeshpro": "3.0.0"
+    "com.unity.textmeshpro": "3.0.0",
+    "com.unity.inputsystem": "1.0.0"
   },
   "publishConfig": {
     "registry": "https://packages.informatik.uni-wuerzburg.de/"

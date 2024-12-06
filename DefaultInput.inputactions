@@ -1,0 +1,34 @@
+{
+    "name": "DefaultInput",
+    "maps": [
+        {
+            "name": "VR Recording Plugin",
+            "id": "5f5d2c5f-8bcf-401d-a96f-1dfe5c118d61",
+            "actions": [
+                {
+                    "name": "Toggle Record",
+                    "type": "Button",
+                    "id": "8d897914-4a22-457a-9950-f2b71e03e0fe",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                }
+            ],
+            "bindings": [
+                {
+                    "name": "",
+                    "id": "3f377b7d-a9ce-406b-85da-9f3c6d19797d",
+                    "path": "<Keyboard>/space",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Record",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                }
+            ]
+        }
+    ],
+    "controlSchemes": []
+}
