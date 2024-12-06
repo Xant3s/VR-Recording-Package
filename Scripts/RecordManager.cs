@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace VRRecorder {
     public class RecordManager : MonoBehaviour {
-        [SerializeField] private UnityAnimationRecorder recorder;
+        [SerializeField] private RuntimeUnityAnimationRecorder recorder;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private float fixedTimeStep;
@@ -25,6 +25,7 @@ namespace VRRecorder {
 
             if(frameTimeAccumulator >= fixedTimeStep) {
                 // Fixed-FPS logic
+                recorder.RecordFrame();
                 frameTimeAccumulator -= fixedTimeStep;
             }
         }
