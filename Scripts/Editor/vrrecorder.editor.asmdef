@@ -1,4 +1,18 @@
 {
-  "name": "vrrecorder.editor",
-  "references":[ "GUID:f30d21a4580b4fdca292c1d5dc30b484" ]
+    "name": "vrrecorder.editor",
+    "rootNamespace": "",
+    "references": [
+        "GUID:f30d21a4580b4fdca292c1d5dc30b484"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
 }
