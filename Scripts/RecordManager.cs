@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 namespace VRRecorder {
     public class RecordManager : MonoBehaviour {
-        [SerializeField] private RuntimeUnityAnimationRecorder recorder;
+        [SerializeField] private Recorder recorder;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private float fixedTimeStep;

@@ -6,7 +6,7 @@ using UnityEditor;
 
 
 namespace VRRecorder {
-	public class RuntimeUnityAnimationRecorder : MonoBehaviour {
+	public class RuntimeUnityAnimationRecorder : Recorder {
 		public string savePath;
 		public string fileName;
 
@@ -39,7 +39,7 @@ namespace VRRecorder {
 			SetupRecorders();
 		}
 
-		public void SetupRecorders() {
+		private void SetupRecorders() {
 			recordObjs = gameObject.GetComponentsInChildren<Transform>();
 			objRecorders = new UnityObjectAnimation[recordObjs.Length];
 			blendShapeRecorders = new List<UnityBlendShapeAnimation>();
@@ -74,7 +74,7 @@ namespace VRRecorder {
 				Time.timeScale = timeScaleOnStart;
 		}
 
-		public void RecordFrame() {
+		public override void RecordFrame() {
 			if(!isStart) return;
 			
 			nowTime += Time.deltaTime;
@@ -90,14 +90,14 @@ namespace VRRecorder {
 			}
 		}
 
-		public void StartRecording() {
+		public override void StartRecording() {
 			CustomDebug("Start Recorder");
 			isStart = true;
 			Time.timeScale = timeScaleOnRecord;
 		}
 
 
-		public void StopRecording() {
+		public override void StopRecording() {
 			CustomDebug("End Record, generating .anim file");
 			isStart = false;
 
