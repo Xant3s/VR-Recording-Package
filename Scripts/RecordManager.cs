@@ -21,6 +21,7 @@ namespace VRRecorder {
         }
 
         private void Update() {
+            if(!isRecording) return;
             frameTimeAccumulator += Time.deltaTime;
 
             if(frameTimeAccumulator >= fixedTimeStep) {
