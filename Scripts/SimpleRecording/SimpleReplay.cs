@@ -1,18 +1,17 @@
 using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
-    public class SimpleReplay : MonoBehaviour {
+    public class SimpleReplay : ReplayManager {
         [SerializeField] private Transform replayObject;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private Keyframe[] keyframes;
         private float fixedTimeStep;
         private float frameTimeAccumulator;
-        private bool isPlaying;
         private int currentFrameIndex;
         
         
         public void Replay(Keyframe[] frames) {
-            isPlaying = true;
+            IsPlaying = true;
             keyframes = frames;
         }
 
@@ -21,7 +20,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         private void Update() {
-            if(!isPlaying) return;
+            if(!IsPlaying || keyframes == null || keyframes.Length == 0) return;
             frameTimeAccumulator += Time.deltaTime;
 
             if(frameTimeAccumulator >= fixedTimeStep) {
@@ -33,12 +32,16 @@ namespace VRRecorder.SimpleRecording {
 
         private void PlayNextFrame() {
             if(currentFrameIndex >= keyframes.Length) {
-                isPlaying = false;
+                IsPlaying = false;
                 return;
             }
             replayObject.localPosition = keyframes[currentFrameIndex].position;
             replayObject.localRotation = keyframes[currentFrameIndex].rotation;
             currentFrameIndex++;
+        }
+
+        public override void TogglePlayState() {
+            IsPlaying = !IsPlaying;
         }
     }
 }
