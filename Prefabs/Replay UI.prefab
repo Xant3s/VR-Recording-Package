@@ -197,7 +197,7 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 6883678979070511148}
+      - m_Target: {fileID: 6121525012093666940}
         m_TargetAssemblyTypeName: VRRecorder.ReplayManager, vrrecorder.runtime
         m_MethodName: ToggleIsLooping
         m_Mode: 1
@@ -230,8 +230,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1236839565106548303}
-  - component: {fileID: 6883678979070511148}
   - component: {fileID: 435664680517657568}
+  - component: {fileID: 6121525012093666940}
   m_Layer: 0
   m_Name: Replay UI
   m_TagString: Untagged
@@ -256,32 +256,6 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6883678979070511148
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1236839565106548302}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6c39c7ab05d84d108fc52959670db9bb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  animator: {fileID: 0}
-  placeholderClip: {fileID: 7400000, guid: 7262a4b2c0f9547479c2f53f6472b2d6, type: 2}
-  clip: {fileID: 0}
-  speed: 1
-  normalizedStartTime: 0
-  OnReplayStart:
-    m_PersistentCalls:
-      m_Calls: []
-  OnReplayPaused:
-    m_PersistentCalls:
-      m_Calls: []
-  OnReplayFinished:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!114 &435664680517657568
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294,7 +268,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ba00dbec88c64bf690e72aad501e2b17, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  replayManager: {fileID: 6883678979070511148}
+  replayManager: {fileID: 6121525012093666940}
   timeSlider: {fileID: 165707083337310667}
   playButtonImage: {fileID: 4375862881940836602}
   loopButtonImage: {fileID: 5360754753912377247}
@@ -303,6 +277,32 @@ MonoBehaviour:
   pauseIcon: {fileID: 21300000, guid: 8303dd28c8c5be44a871042424eadb31, type: 3}
   loopIcon: {fileID: 21300000, guid: e8dace34355c0f2408c42dc52e223a14, type: 3}
   stopLoopIcon: {fileID: 21300000, guid: 4a0cf434f77425c4f9bc824a1be003a4, type: 3}
+--- !u!114 &6121525012093666940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1236839565106548302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 49712ad5ad464ba39c49928831358001, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  speed: 1
+  normalizedStartTime: 0
+  OnReplayStart:
+    m_PersistentCalls:
+      m_Calls: []
+  OnReplayPaused:
+    m_PersistentCalls:
+      m_Calls: []
+  OnReplayFinished:
+    m_PersistentCalls:
+      m_Calls: []
+  animator: {fileID: 0}
+  placeholderClip: {fileID: 7400000, guid: 7262a4b2c0f9547479c2f53f6472b2d6, type: 2}
+  clip: {fileID: 0}
 --- !u!1 &1236839565133246836
 GameObject:
   m_ObjectHideFlags: 0
@@ -1125,8 +1125,8 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 6883678979070511148}
-        m_TargetAssemblyTypeName: VRRecorder.ReplayManager, vrrecorder.runtime
+      - m_Target: {fileID: 6121525012093666940}
+        m_TargetAssemblyTypeName: VRRecorder.AnimationReplayManager, vrrecorder.runtime
         m_MethodName: TogglePlayState
         m_Mode: 1
         m_Arguments:
