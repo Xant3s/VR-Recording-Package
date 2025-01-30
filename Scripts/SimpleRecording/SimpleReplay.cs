@@ -26,8 +26,13 @@ namespace VRRecorder.SimpleRecording {
 
         private void PlayNextFrame() {
             if(currentFrameIndex >= keyframes.Length) {
-                IsPlaying = false;
-                return;
+                if(IsLooping) {
+                    currentFrameIndex = 0;
+                }
+                else {
+                    IsPlaying = false;
+                    return;
+                }
             }
             replayObject.localPosition = keyframes[currentFrameIndex].position;
             replayObject.localRotation = keyframes[currentFrameIndex].rotation;
