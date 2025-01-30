@@ -5,8 +5,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private Transform replayObject;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private Keyframe[] keyframes;
-        private float fixedTimeStep;
-        private float frameTimeAccumulator;
+        private FixedFrameTime fixedFrameTime;
         private int currentFrameIndex;
         
         
@@ -16,18 +15,13 @@ namespace VRRecorder.SimpleRecording {
         }
 
         private void Awake() {
-            fixedTimeStep = 1.0f / framesPerSecond;
+            fixedFrameTime = new FixedFrameTime(framesPerSecond);
+            fixedFrameTime.SetCallback(PlayNextFrame);
         }
 
         private void Update() {
             if(!IsPlaying || keyframes == null || keyframes.Length == 0) return;
-            frameTimeAccumulator += Time.deltaTime;
-
-            if(frameTimeAccumulator >= fixedTimeStep) {
-                // Fixed-FPS logic
-                PlayNextFrame();
-                frameTimeAccumulator -= fixedTimeStep;
-            }
+            fixedFrameTime.Update();
         }
 
         private void PlayNextFrame() {

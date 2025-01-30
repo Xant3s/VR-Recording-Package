@@ -6,13 +6,13 @@ namespace VRRecorder {
         [SerializeField] private Recorder recorder;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
-        private float fixedTimeStep;
-        private float frameTimeAccumulator;
+        private FixedFrameTime fixedFrameTime;
         private bool isRecording;
         
 
         private void Awake() {
-            fixedTimeStep = 1.0f / framesPerSecond;
+            fixedFrameTime = new FixedFrameTime(framesPerSecond);
+            fixedFrameTime.SetCallback(recorder.RecordFrame);
         }
         
         private void Start() {
@@ -22,13 +22,7 @@ namespace VRRecorder {
 
         private void Update() {
             if(!isRecording) return;
-            frameTimeAccumulator += Time.deltaTime;
-
-            if(frameTimeAccumulator >= fixedTimeStep) {
-                // Fixed-FPS logic
-                recorder.RecordFrame();
-                frameTimeAccumulator -= fixedTimeStep;
-            }
+            fixedFrameTime.Update();
         }
 
         private void ToggleRecording() {
