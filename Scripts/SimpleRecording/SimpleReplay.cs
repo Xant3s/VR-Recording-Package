@@ -10,8 +10,8 @@ namespace VRRecorder.SimpleRecording {
         
         
         public void Replay(Keyframe[] frames) {
-            IsPlaying = true;
             keyframes = frames;
+            clipLength = keyframes[keyframes.Length - 1].timestamp;
         }
 
         private void Awake() {
@@ -36,6 +36,8 @@ namespace VRRecorder.SimpleRecording {
             }
             replayObject.localPosition = keyframes[currentFrameIndex].position;
             replayObject.localRotation = keyframes[currentFrameIndex].rotation;
+            AnimationTime = keyframes[currentFrameIndex].timestamp;
+            NormalizedAnimationTime = AnimationTime / clipLength;
             currentFrameIndex++;
         }
 
