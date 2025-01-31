@@ -35,8 +35,8 @@ namespace VRRecorder.SimpleRecording {
                     return;
                 }
             }
-            replayObject.localPosition = keyframes[currentFrameIndex].position;
-            replayObject.localRotation = keyframes[currentFrameIndex].rotation;
+            // replayObject.localPosition = keyframes[currentFrameIndex].position;
+            // replayObject.localRotation = keyframes[currentFrameIndex].rotation;
             AnimationTime = keyframes[currentFrameIndex].timestamp;
             NormalizedAnimationTime = AnimationTime / clipLength;
             currentFrameIndex++;

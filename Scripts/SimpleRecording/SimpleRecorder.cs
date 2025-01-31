@@ -1,11 +1,11 @@
 ﻿using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
         [SerializeField] private Transform recordedObject;
-        
-        private List<Keyframe> keyframes = new();
+        private Keyframes keyframes = new();
         private float startTime;
         
         
@@ -14,15 +14,21 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>().Replay(keyframes.ToArray());
+            FindObjectOfType<SimpleReplay>().Replay(keyframes.keyframes.ToArray());
+            SaveRecording();
         }
 
         public override void RecordFrame() {
-            keyframes.Add(new Keyframe {
+            keyframes.keyframes.Add(new Keyframe {
                 timestamp = Time.time - startTime,
-                position = recordedObject.localPosition,
-                rotation = recordedObject.localRotation
+                // position = recordedObject.localPosition,
+                // rotation = recordedObject.localRotation
             });
+        }
+
+        public void SaveRecording() {
+            var json = JsonUtility.ToJson(keyframes, true);
+            File.WriteAllText("Assets/Recordings/recording.json", json);
         }
     }
 }
