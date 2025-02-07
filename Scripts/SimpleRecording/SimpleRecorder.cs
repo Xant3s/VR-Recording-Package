@@ -13,7 +13,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>().Replay(trajectory.keyframes.ToArray());
+            FindObjectOfType<SimpleReplay>().Replay(trajectory);
             SaveRecording();
         }
 

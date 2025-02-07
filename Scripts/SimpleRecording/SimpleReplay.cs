@@ -1,17 +1,24 @@
+using System.IO;
 using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
         [SerializeField] private Transform replayObject;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
-        private Keyframe[] keyframes;
+        private Trajectory trajectory;
         private FixedFrameTime fixedFrameTime;
         private int currentFrameIndex;
-        
-        
-        public void Replay(Keyframe[] frames) {
-            keyframes = frames;
-            clipLength = (float) keyframes.Length / framesPerSecond;
+
+
+        private void Start() {
+            var json = File.ReadAllText("Assets/Recordings/recording.json");
+            var loadedTrajectory = JsonUtility.FromJson<Trajectory>(json);
+            Replay(loadedTrajectory);
+        }
+
+        public void Replay(Trajectory trajectory) {
+            this.trajectory = trajectory;
+            clipLength = (float) trajectory.keyframes.Count / framesPerSecond;
         }
 
         private void Awake() {
@@ -21,12 +28,12 @@ namespace VRRecorder.SimpleRecording {
         }
 
         private void Update() {
-            if(!IsPlaying || keyframes == null || keyframes.Length == 0) return;
+            if(!IsPlaying || trajectory == null || trajectory.keyframes.Count == 0) return;
             fixedFrameTime.Update();
         }
 
         private void PlayNextFrame() {
-            if(currentFrameIndex >= keyframes.Length) {
+            if(currentFrameIndex >= trajectory.keyframes.Count) {
                 if(IsLooping) {
                     currentFrameIndex = 0;
                 }
@@ -35,9 +42,9 @@ namespace VRRecorder.SimpleRecording {
                     return;
                 }
             }
-            replayObject.localPosition = keyframes[currentFrameIndex].position;
-            replayObject.localRotation = keyframes[currentFrameIndex].rotation;
-            AnimationTime = keyframes[currentFrameIndex].timestamp;
+            replayObject.localPosition = trajectory.keyframes[currentFrameIndex].position;
+            replayObject.localRotation = trajectory.keyframes[currentFrameIndex].rotation;
+            AnimationTime = trajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedAnimationTime = AnimationTime / clipLength;
             currentFrameIndex++;
         }
@@ -47,8 +54,8 @@ namespace VRRecorder.SimpleRecording {
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
             var targetTime = normalizedTargetTime * clipLength;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < keyframes.Length; i++) {
-                var delta = Mathf.Abs(keyframes[i].timestamp - targetTime);
+            for(var i = 0; i < trajectory.keyframes.Count; i++) {
+                var delta = Mathf.Abs(trajectory.keyframes[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
