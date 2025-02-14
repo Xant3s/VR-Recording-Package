@@ -1,0 +1,73 @@
+using System.IO;
+using UnityEngine;
+
+namespace VRRecorder.SimpleRecording {
+    public class SimpleReplay : ReplayManager {
+        [SerializeField] private Transform replayObject;
+        [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
+        private Trajectory trajectory;
+        private FixedFrameTime fixedFrameTime;
+        private int currentFrameIndex;
+
+
+        private void Start() {
+            var json = File.ReadAllText("Assets/Recordings/recording.json");
+            var loadedTrajectory = JsonUtility.FromJson<Trajectory>(json);
+            Replay(loadedTrajectory);
+        }
+
+        public void Replay(Trajectory trajectory) {
+            this.trajectory = trajectory;
+            clipLength = (float) trajectory.keyframes.Count / framesPerSecond;
+        }
+
+        private void Awake() {
+            fixedFrameTime = new FixedFrameTime(framesPerSecond);
+            fixedFrameTime.SetCallback(PlayNextFrame);
+            FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
+        }
+
+        private void Update() {
+            if(!IsPlaying || trajectory == null || trajectory.keyframes.Count == 0) return;
+            fixedFrameTime.Update();
+        }
+
+        private void PlayNextFrame() {
+            if(currentFrameIndex >= trajectory.keyframes.Count) {
+                if(IsLooping) {
+                    currentFrameIndex = 0;
+                }
+                else {
+                    IsPlaying = false;
+                    return;
+                }
+            }
+            replayObject.localPosition = trajectory.keyframes[currentFrameIndex].position;
+            replayObject.localRotation = trajectory.keyframes[currentFrameIndex].rotation;
+            AnimationTime = trajectory.keyframes[currentFrameIndex].timestamp;
+            NormalizedAnimationTime = AnimationTime / clipLength;
+            currentFrameIndex++;
+        }
+
+        private void JumpInTime(float normalizedTargetTime) {
+            // A faster method would be to estimate which keyframe is closest to the target time,
+            // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
+            var targetTime = normalizedTargetTime * clipLength;
+            var minDelta = float.MaxValue;
+            for(var i = 0; i < trajectory.keyframes.Count; i++) {
+                var delta = Mathf.Abs(trajectory.keyframes[i].timestamp - targetTime);
+                if(delta < minDelta) {
+                    minDelta = delta;
+                    currentFrameIndex = i;
+                }
+                else {
+                    return; // currentFrameIndex is now set to the closest keyframe.
+                }
+            }
+        }
+
+        public override void TogglePlayState() {
+            IsPlaying = !IsPlaying;
+        }
+    }
+}
