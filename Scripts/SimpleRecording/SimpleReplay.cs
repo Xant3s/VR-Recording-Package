@@ -3,33 +3,33 @@ using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
-        [SerializeField] private Transform replayObject;
+        [SerializeField] private Transform replayObject;    // TODO: allow multiple
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
-        private Trajectory trajectory;
+        private Trajectory trajectory;  // TODO: one per replay object
         private FixedFrameTime fixedFrameTime;
         private int currentFrameIndex;
 
-
-        private void Start() {
-            var json = File.ReadAllText("Assets/Recordings/recording.json");
-            var loadedTrajectory = JsonUtility.FromJson<Trajectory>(json);
-            Replay(loadedTrajectory);
-        }
-
-        public void Replay(Trajectory trajectory) {
-            this.trajectory = trajectory;
-            clipLength = (float) trajectory.keyframes.Count / framesPerSecond;
-        }
 
         private void Awake() {
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
         }
-
+        
+        private void Start() {
+            var json = File.ReadAllText("Assets/Recordings/recording.json");    // TODO: hardcoded
+            var loadedTrajectory = JsonUtility.FromJson<Trajectory>(json);
+            Replay(loadedTrajectory);
+        }
+        
         private void Update() {
             if(!IsPlaying || trajectory == null || trajectory.keyframes.Count == 0) return;
             fixedFrameTime.Update();
+        }
+
+        public void Replay(Trajectory trajectory) {
+            this.trajectory = trajectory;
+            clipLength = (float) trajectory.keyframes.Count / framesPerSecond;
         }
 
         private void PlayNextFrame() {
@@ -64,10 +64,6 @@ namespace VRRecorder.SimpleRecording {
                     return; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
-        }
-
-        public override void TogglePlayState() {
-            IsPlaying = !IsPlaying;
         }
     }
 }

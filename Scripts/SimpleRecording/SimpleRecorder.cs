@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
-        [SerializeField] private Transform recordedObject;
-        private Trajectory trajectory = new();
+        [SerializeField] private Transform recordedObject;  // TODO: allow multiple.
+        private Trajectory trajectory = new();  // TODO: hardcorded. Should be one trajectory per recorded object.
         private float startTime;
         
         
@@ -13,7 +13,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>().Replay(trajectory);
+            FindObjectOfType<SimpleReplay>().Replay(trajectory);    // TODO: should automatically load into replay? Rename replay function?
             SaveRecording();
         }
 
@@ -27,7 +27,7 @@ namespace VRRecorder.SimpleRecording {
 
         public void SaveRecording() {
             var json = JsonUtility.ToJson(trajectory, true);
-            File.WriteAllText("Assets/Recordings/recording.json", json);
+            File.WriteAllText("Assets/Recordings/recording.json", json);    // TODO: hardcoded.
         }
     }
 }

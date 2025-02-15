@@ -6,7 +6,6 @@ using UnityEngine.UI;
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
-        public Slider timeSlider;
         [SerializeField] private Image playButtonImage;
         [SerializeField] private Image loopButtonImage;
         [SerializeField] private TMP_Text timeText;
@@ -14,6 +13,9 @@ namespace VRRecorder {
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite loopIcon;
         [SerializeField] private Sprite stopLoopIcon;
+        
+        public Slider timeSlider;
+
         
 
         private void Start() {
