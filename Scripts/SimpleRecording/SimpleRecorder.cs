@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
@@ -27,7 +28,9 @@ namespace VRRecorder.SimpleRecording {
 
         public void SaveRecording() {
             var json = JsonUtility.ToJson(trajectory, true);
-            File.WriteAllText("Assets/Recordings/recording.json", json);    // TODO: hardcoded.
-        }
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var fileName = $"recording_{timestamp}.json";
+            var filePath = Path.Combine("Assets/Recordings", fileName);
+            File.WriteAllText(filePath, json);        }
     }
 }
