@@ -42,8 +42,8 @@ namespace VRRecorder {
 
         private void Update() {
             if(replayManager.IsPlaying) {
-                timeSlider.SetValueWithoutNotify(replayManager.NormalizedAnimationTime);
-                var timeSpan = TimeSpan.FromSeconds(replayManager.AnimationTime);
+                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
             }
         }

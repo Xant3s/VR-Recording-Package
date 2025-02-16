@@ -29,7 +29,7 @@ namespace VRRecorder.SimpleRecording {
 
         public void Replay(Trajectory trajectory) {
             this.trajectory = trajectory;
-            clipLength = (float) trajectory.keyframes.Count / framesPerSecond;
+            clipLengthInSeconds = (float) trajectory.keyframes.Count / framesPerSecond;
         }
 
         private void PlayNextFrame() {
@@ -44,15 +44,15 @@ namespace VRRecorder.SimpleRecording {
             }
             replayObject.localPosition = trajectory.keyframes[currentFrameIndex].position;
             replayObject.localRotation = trajectory.keyframes[currentFrameIndex].rotation;
-            AnimationTime = trajectory.keyframes[currentFrameIndex].timestamp;
-            NormalizedAnimationTime = AnimationTime / clipLength;
+            ReplayTimeInSeconds = trajectory.keyframes[currentFrameIndex].timestamp;
+            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
 
         private void JumpInTime(float normalizedTargetTime) {
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
-            var targetTime = normalizedTargetTime * clipLength;
+            var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
             for(var i = 0; i < trajectory.keyframes.Count; i++) {
                 var delta = Mathf.Abs(trajectory.keyframes[i].timestamp - targetTime);

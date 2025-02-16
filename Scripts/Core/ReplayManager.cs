@@ -4,8 +4,8 @@ using UnityEngine.Events;
 namespace VRRecorder {
     public abstract class ReplayManager : MonoBehaviour {
         [SerializeField] protected float speed = 1; // TODO: speed unused
-        [SerializeField][Range(0, 1)] protected float normalizedStartTime;  // TODO: explain
-        protected float clipLength; // TODO: rename
+        [SerializeField][Range(0, 1)] protected float normalizedStartTime;
+        protected float clipLengthInSeconds;
 
 
         public UnityEvent OnReplayStart;
@@ -13,13 +13,13 @@ namespace VRRecorder {
         public UnityEvent OnReplayFinished;
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
-        public float NormalizedAnimationTime { get; protected set; }    // TODO: rename?
-        public float AnimationTime { get; protected set; }  // TODO: rename
+        public float NormalizedReplayTime { get; protected set; }
+        public float ReplayTimeInSeconds { get; protected set; } 
         public float NormalizedStartTime {
             get => normalizedStartTime;
             set {
                 normalizedStartTime = value;
-                AnimationTime = normalizedStartTime * clipLength;
+                ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
             }
         }
 
