@@ -32,6 +32,7 @@ namespace VRRecorder.SimpleRecording {
         public void SetTrajectory(Trajectory trajectory) {
             this.trajectory = trajectory;
             clipLengthInSeconds = (float) trajectory.keyframes.Count / framesPerSecond;
+            currentFrameIndex = Mathf.FloorToInt(trajectory.keyframes.Count * NormalizedStartTime);
         }
 
         private void PlayNextFrame() {
