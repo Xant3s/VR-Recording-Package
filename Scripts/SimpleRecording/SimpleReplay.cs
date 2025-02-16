@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
+        [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform replayObject;    // TODO: allow multiple
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private Trajectory trajectory;  // TODO: one per replay object
@@ -17,9 +18,10 @@ namespace VRRecorder.SimpleRecording {
         }
         
         private void Start() {
-            var json = File.ReadAllText("Assets/Recordings/recording.json");    // TODO: hardcoded
-            var loadedTrajectory = JsonUtility.FromJson<Trajectory>(json);
-            Replay(loadedTrajectory);
+            if(initialReplayClip != null) {
+                trajectory = JsonUtility.FromJson<Trajectory>(initialReplayClip.text);
+                Replay(trajectory);
+            }
         }
         
         private void Update() {
