@@ -20,7 +20,7 @@ namespace VRRecorder.SimpleRecording {
         private void Start() {
             if(initialReplayClip != null) {
                 trajectory = JsonUtility.FromJson<Trajectory>(initialReplayClip.text);
-                Replay(trajectory);
+                SetTrajectory(trajectory);
             }
         }
         
@@ -29,7 +29,7 @@ namespace VRRecorder.SimpleRecording {
             fixedFrameTime.Update();
         }
 
-        public void Replay(Trajectory trajectory) {
+        public void SetTrajectory(Trajectory trajectory) {
             this.trajectory = trajectory;
             clipLengthInSeconds = (float) trajectory.keyframes.Count / framesPerSecond;
         }

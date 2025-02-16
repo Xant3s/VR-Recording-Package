@@ -13,7 +13,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>().Replay(trajectory);    // TODO: should automatically load into replay? Rename replay function?
+            FindObjectOfType<SimpleReplay>()?.SetTrajectory(trajectory);
             SaveRecording();
         }
 
