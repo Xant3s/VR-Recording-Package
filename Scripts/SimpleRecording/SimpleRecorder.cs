@@ -4,8 +4,10 @@ using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
-        [SerializeField] private Transform recordedObject;  // TODO: allow multiple.
-        private Trajectory trajectory = new();  // TODO: hardcorded. Should be one trajectory per recorded object.
+        [SerializeField] private Transform leftHand;
+        [SerializeField] private Transform rightHand;
+        private Trajectory leftHandTrajectory = new();
+        private Trajectory rightHandTrajectory = new();
         private float startTime;
         
         
@@ -14,23 +16,33 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>()?.SetTrajectory(trajectory);
+            FindObjectOfType<SimpleReplay>()?.SetTrajectories(leftHandTrajectory, null);
             SaveRecording();
         }
 
         public override void RecordFrame() {
-            trajectory.keyframes.Add(new Keyframe {
-                timestamp = Time.time - startTime,
-                position = recordedObject.localPosition,
-                rotation = recordedObject.localRotation
-            });
+            if(leftHand) {
+                leftHandTrajectory.keyframes.Add(new Keyframe {
+                    timestamp = Time.time - startTime,
+                    position = leftHand.localPosition,
+                    rotation = leftHand.localRotation
+                });
+            }     
+            if(rightHand) {
+                rightHandTrajectory.keyframes.Add(new Keyframe {
+                    timestamp = Time.time - startTime,
+                    position = rightHand.localPosition,
+                    rotation = rightHand.localRotation
+                });
+            }
         }
 
         public void SaveRecording() {
-            var json = JsonUtility.ToJson(trajectory, true);
+            var json = JsonUtility.ToJson(leftHandTrajectory, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
             var filePath = Path.Combine("Assets/Recordings", fileName);
-            File.WriteAllText(filePath, json);        }
+            File.WriteAllText(filePath, json);
+        }
     }
 }
