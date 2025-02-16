@@ -14,9 +14,4 @@ namespace VRRecorder.SimpleRecording {
     public class Trajectory {
         public List<Keyframe> keyframes = new();
     }
-
-    [Serializable]
-    public class ScaledKeyframe : Keyframe {
-        public Vector3 scale;
-    }
 }
