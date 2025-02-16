@@ -4,8 +4,9 @@ using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
-        [SerializeField] private Transform recordedObject;  // TODO: allow multiple.
-        private Trajectory trajectory = new();  // TODO: hardcorded. Should be one trajectory per recorded object.
+        [SerializeField] private Transform leftHand;
+        [SerializeField] private Transform rightHand;
+        private MotionData motionData = new();
         private float startTime;
         
         
@@ -14,23 +15,45 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>()?.SetTrajectory(trajectory);
+            motionData.framesPerSecond = framesPerSecond;
+            var eitherTrajectory = GetEitherValidTrajectory();
+            motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
+            FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
             SaveRecording();
         }
 
         public override void RecordFrame() {
-            trajectory.keyframes.Add(new Keyframe {
-                timestamp = Time.time - startTime,
-                position = recordedObject.localPosition,
-                rotation = recordedObject.localRotation
-            });
+            if(leftHand) {
+                motionData.leftHandTrajectory.keyframes.Add(new Keyframe {
+                    timestamp = Time.time - startTime,
+                    position = leftHand.localPosition,
+                    rotation = leftHand.localRotation
+                });
+            }     
+            if(rightHand) {
+                motionData.rightHandTrajectory.keyframes.Add(new Keyframe {
+                    timestamp = Time.time - startTime,
+                    position = rightHand.localPosition,
+                    rotation = rightHand.localRotation
+                });
+            }
         }
 
         public void SaveRecording() {
-            var json = JsonUtility.ToJson(trajectory, true);
+            var json = JsonUtility.ToJson(motionData, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
             var filePath = Path.Combine("Assets/Recordings", fileName);
-            File.WriteAllText(filePath, json);        }
+            File.WriteAllText(filePath, json);
+        }
+        
+        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
+        private Trajectory GetEitherValidTrajectory() {
+            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
+            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+                return motionData.leftHandTrajectory;
+            }
+            return motionData.rightHandTrajectory;
+        }
     }
 }

@@ -14,4 +14,12 @@ namespace VRRecorder.SimpleRecording {
     public class Trajectory {
         public List<Keyframe> keyframes = new();
     }
+
+    [Serializable]
+    public class MotionData {
+        public Trajectory leftHandTrajectory = new();
+        public Trajectory rightHandTrajectory = new();
+        public float clipLengthInSeconds;
+        public int framesPerSecond;
+    }
 }
