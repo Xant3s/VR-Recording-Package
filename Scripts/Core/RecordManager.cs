@@ -13,6 +13,7 @@ namespace VRRecorder {
         private void Awake() {
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(recorder.RecordFrame);
+            recorder.framesPerSecond = framesPerSecond;
         }
         
         private void Start() {

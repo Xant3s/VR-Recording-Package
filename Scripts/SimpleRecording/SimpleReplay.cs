@@ -5,42 +5,41 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
-        [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
-        private Trajectory leftHandTrajectory;
-        private Trajectory rightHandTrajectory;
+        private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private int currentFrameIndex;
 
 
         private void Awake() {
-            fixedFrameTime = new FixedFrameTime(framesPerSecond);
-            fixedFrameTime.SetCallback(PlayNextFrame);
-            fixedFrameTime.speed = speed;
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
         }
         
         private void Start() {
             if(initialReplayClip != null) {
-                leftHandTrajectory = JsonUtility.FromJson<Trajectory>(initialReplayClip.text);
-                SetTrajectories(leftHandTrajectory, null);
+                motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
+                SetMotionData(motionData);
+                fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
+                fixedFrameTime.SetCallback(PlayNextFrame);
+                fixedFrameTime.speed = speed;
             }
         }
         
         private void Update() {
-            if(!IsPlaying || leftHandTrajectory == null || leftHandTrajectory.keyframes.Count == 0) return;
+            if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
             fixedFrameTime.Update();
         }
 
-        public void SetTrajectories(Trajectory leftHandTrajectory, Trajectory rightHandTrajectory) {
-            this.leftHandTrajectory = leftHandTrajectory;
-            this.rightHandTrajectory = rightHandTrajectory;
-            var eitherTrajectory = leftHandTrajectory ?? rightHandTrajectory;
-            clipLengthInSeconds = (float) eitherTrajectory.keyframes.Count / framesPerSecond;
+        public void SetMotionData(MotionData motionData) {
+            this.motionData = motionData;
+            clipLengthInSeconds = motionData.clipLengthInSeconds;
+            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
         }
 
         private void PlayNextFrame() {
-            if(currentFrameIndex >= leftHandTrajectory.keyframes.Count) {
+            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
+            
+            if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
                 if(IsLooping) {
                     currentFrameIndex = 0;
                 }
@@ -49,9 +48,18 @@ namespace VRRecorder.SimpleRecording {
                     return;
                 }
             }
-            leftHandReplayTarget.localPosition = leftHandTrajectory.keyframes[currentFrameIndex].position;
-            leftHandReplayTarget.localRotation = leftHandTrajectory.keyframes[currentFrameIndex].rotation;
-            ReplayTimeInSeconds = leftHandTrajectory.keyframes[currentFrameIndex].timestamp;
+
+            if(leftHandReplayTarget) {
+                leftHandReplayTarget.localPosition = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
+                leftHandReplayTarget.localRotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
+            }
+
+            if(rightHandReplayTarget) {
+                rightHandReplayTarget.localPosition = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
+                rightHandReplayTarget.localRotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
+            }
+
+            ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
@@ -59,10 +67,11 @@ namespace VRRecorder.SimpleRecording {
         private void JumpInTime(float normalizedTargetTime) {
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
+            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < leftHandTrajectory.keyframes.Count; i++) {
-                var delta = Mathf.Abs(leftHandTrajectory.keyframes[i].timestamp - targetTime);
+            for(var i = 0; i < eitherTrajectory.keyframes.Count; i++) {
+                var delta = Mathf.Abs(eitherTrajectory.keyframes[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
@@ -71,6 +80,11 @@ namespace VRRecorder.SimpleRecording {
                     return; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
+        }
+
+        private bool TrajectoriesNullOrEmpty() {
+            return (motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) ||
+                   (motionData.leftHandTrajectory?.keyframes.Count == 0 && motionData.rightHandTrajectory?.keyframes.Count == 0);
         }
     }
 }

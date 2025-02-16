@@ -6,8 +6,7 @@ namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
-        private Trajectory leftHandTrajectory = new();
-        private Trajectory rightHandTrajectory = new();
+        private MotionData motionData = new();
         private float startTime;
         
         
@@ -16,20 +15,23 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StopRecording() {
-            FindObjectOfType<SimpleReplay>()?.SetTrajectories(leftHandTrajectory, null);
+            motionData.framesPerSecond = framesPerSecond;
+            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
+            motionData.clipLengthInSeconds = (float) eitherTrajectory.keyframes.Count / framesPerSecond;
+            FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
             SaveRecording();
         }
 
         public override void RecordFrame() {
             if(leftHand) {
-                leftHandTrajectory.keyframes.Add(new Keyframe {
+                motionData.leftHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
                     position = leftHand.localPosition,
                     rotation = leftHand.localRotation
                 });
             }     
             if(rightHand) {
-                rightHandTrajectory.keyframes.Add(new Keyframe {
+                motionData.rightHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
                     position = rightHand.localPosition,
                     rotation = rightHand.localRotation
@@ -38,7 +40,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public void SaveRecording() {
-            var json = JsonUtility.ToJson(leftHandTrajectory, true);
+            var json = JsonUtility.ToJson(motionData, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
             var filePath = Path.Combine("Assets/Recordings", fileName);

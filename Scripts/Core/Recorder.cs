@@ -5,5 +5,6 @@ namespace VRRecorder {
         public abstract void StartRecording();
         public abstract void StopRecording();
         public abstract void RecordFrame();
+        [HideInInspector] public int framesPerSecond;
     }
 }
