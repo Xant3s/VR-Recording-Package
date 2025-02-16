@@ -32,12 +32,12 @@ namespace VRRecorder.SimpleRecording {
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
+            var eitherTrajectory = GetEitherValidTrajectory();
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
         }
 
         private void PlayNextFrame() {
-            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
+            var eitherTrajectory = GetEitherValidTrajectory();
             
             if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
                 if(IsLooping) {
@@ -67,7 +67,7 @@ namespace VRRecorder.SimpleRecording {
         private void JumpInTime(float normalizedTargetTime) {
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
-            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
+            var eitherTrajectory = GetEitherValidTrajectory();
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
             for(var i = 0; i < eitherTrajectory.keyframes.Count; i++) {
@@ -85,6 +85,15 @@ namespace VRRecorder.SimpleRecording {
         private bool TrajectoriesNullOrEmpty() {
             return (motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) ||
                    (motionData.leftHandTrajectory?.keyframes.Count == 0 && motionData.rightHandTrajectory?.keyframes.Count == 0);
+        }
+
+        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
+        private Trajectory GetEitherValidTrajectory() {
+            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
+            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+                return motionData.leftHandTrajectory;
+            }
+            return motionData.rightHandTrajectory;
         }
     }
 }

@@ -16,8 +16,8 @@ namespace VRRecorder.SimpleRecording {
 
         public override void StopRecording() {
             motionData.framesPerSecond = framesPerSecond;
-            var eitherTrajectory = motionData.leftHandTrajectory ?? motionData.rightHandTrajectory;
-            motionData.clipLengthInSeconds = (float) eitherTrajectory.keyframes.Count / framesPerSecond;
+            var eitherTrajectory = GetEitherValidTrajectory();
+            motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
             SaveRecording();
         }
@@ -45,6 +45,15 @@ namespace VRRecorder.SimpleRecording {
             var fileName = $"recording_{timestamp}.json";
             var filePath = Path.Combine("Assets/Recordings", fileName);
             File.WriteAllText(filePath, json);
+        }
+        
+        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
+        private Trajectory GetEitherValidTrajectory() {
+            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
+            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+                return motionData.leftHandTrajectory;
+            }
+            return motionData.rightHandTrajectory;
         }
     }
 }
