@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace VRRecorder {
     public class FixedFrameTime {
+        public float speed = 1;
         private Action callback;
         private float fixedTimeStep;
         private float frameTimeAccumulator;
@@ -17,7 +18,7 @@ namespace VRRecorder {
         }
         
         public void Update() {
-            frameTimeAccumulator += Time.deltaTime;
+            frameTimeAccumulator += Time.deltaTime * speed;
             
             if(frameTimeAccumulator >= fixedTimeStep) {
                 callback?.Invoke();

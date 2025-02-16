@@ -3,7 +3,7 @@ using UnityEngine.Events;
 
 namespace VRRecorder {
     public abstract class ReplayManager : MonoBehaviour {
-        [SerializeField] protected float speed = 1; // TODO: speed unused
+        [SerializeField] protected float speed = 1;
         [SerializeField][Range(0, 1)] protected float normalizedStartTime;
         protected float clipLengthInSeconds;
 

@@ -14,6 +14,7 @@ namespace VRRecorder.SimpleRecording {
         private void Awake() {
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
+            fixedFrameTime.speed = speed;
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
         }
         
