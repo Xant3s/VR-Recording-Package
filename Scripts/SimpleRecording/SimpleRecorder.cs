@@ -19,11 +19,6 @@ namespace VRRecorder.SimpleRecording {
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
-            
-            // TODO: temp for testing until UI is VR ready
-            FindObjectOfType<SimpleReplay>()?.TogglePlayState();
-            FindObjectOfType<ReplayUI>().TogglePlayState();
-            
             SaveRecording();
         }
 
