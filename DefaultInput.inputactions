@@ -26,6 +26,17 @@
                     "action": "Toggle Record",
                     "isComposite": false,
                     "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4e73ed3c-a6b9-4b7b-921f-7c069ef813ec",
+                    "path": "<XRController>{RightHand}/{PrimaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Record",
+                    "isComposite": false,
+                    "isPartOfComposite": false
                 }
             ]
         }
