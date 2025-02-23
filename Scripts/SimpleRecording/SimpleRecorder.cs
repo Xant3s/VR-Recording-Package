@@ -24,6 +24,7 @@ namespace VRRecorder.SimpleRecording {
 
         public override void StartRecording() {
             startTime = Time.time;
+            motionData = new MotionData();  // Reset the motion data.
         }
 
         public override void StopRecording() {
