@@ -18,9 +18,6 @@ namespace VRRecorder.SimpleRecording {
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
-                fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
-                fixedFrameTime.SetCallback(PlayNextFrame);
-                fixedFrameTime.speed = speed;
             }
         }
         
@@ -34,6 +31,9 @@ namespace VRRecorder.SimpleRecording {
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = GetEitherValidTrajectory();
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
+            fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
+            fixedFrameTime.SetCallback(PlayNextFrame);
+            fixedFrameTime.speed = speed;
         }
 
         private void PlayNextFrame() {
