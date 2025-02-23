@@ -56,15 +56,15 @@ namespace VRRecorder.SimpleRecording {
             }
 
             if(leftHandReplayTarget) {
-                leftHandReplayTarget.localPosition = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
-                leftHandReplayTarget.localRotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
+                leftHandReplayTarget.position = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
+                leftHandReplayTarget.rotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
                 leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
                 leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget) {
-                rightHandReplayTarget.localPosition = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
-                rightHandReplayTarget.localRotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
+                rightHandReplayTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
+                rightHandReplayTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
                 rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }

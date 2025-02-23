@@ -38,16 +38,16 @@ namespace VRRecorder.SimpleRecording {
             if(leftHand) {
                 motionData.leftHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
-                    position = leftHand.localPosition,
-                    rotation = leftHand.localRotation,
+                    position = leftHand.position,
+                    rotation = leftHand.rotation,
                     animationName = GetHandState(leftPinchAction, leftFistAction)
                 });
             }     
             if(rightHand) {
                 motionData.rightHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
-                    position = rightHand.localPosition,
-                    rotation = rightHand.localRotation,
+                    position = rightHand.position,
+                    rotation = rightHand.rotation,
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
             }
