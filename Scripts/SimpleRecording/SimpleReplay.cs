@@ -7,11 +7,17 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private Transform rightHandReplayTarget;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
+        private Animator leftHandReplayAnimator;
+        private Animator rightHandReplayAnimator;
+        private static readonly int gripParam = Animator.StringToHash("Grip");
+        private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private int currentFrameIndex;
 
 
         private void Awake() {
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
+            leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
+            rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
         }
         
         private void Start() {
@@ -52,11 +58,15 @@ namespace VRRecorder.SimpleRecording {
             if(leftHandReplayTarget) {
                 leftHandReplayTarget.localPosition = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
                 leftHandReplayTarget.localRotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
+                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget) {
                 rightHandReplayTarget.localPosition = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
                 rightHandReplayTarget.localRotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
+                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;

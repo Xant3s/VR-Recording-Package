@@ -8,6 +8,7 @@ namespace VRRecorder.SimpleRecording {
         public float timestamp;
         public Vector3 position;
         public Quaternion rotation;
+        public string animationName;    // open, fist, pinch
     }
 
     [Serializable]

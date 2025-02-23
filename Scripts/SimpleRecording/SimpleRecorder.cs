@@ -1,15 +1,27 @@
 ﻿using System;
 using System.IO;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
+        [SerializeField] private InputActionProperty leftPinchAction;
+        [SerializeField] private InputActionProperty rightPinchAction;
+        [SerializeField] private InputActionProperty leftFistAction;
+        [SerializeField] private InputActionProperty rightFistAction;
         private MotionData motionData = new();
         private float startTime;
-        
-        
+
+
+        private void Start() {
+            leftPinchAction.action.Enable();
+            rightPinchAction.action.Enable();
+            leftFistAction.action.Enable();
+            rightFistAction.action.Enable();
+        }
+
         public override void StartRecording() {
             startTime = Time.time;
         }
@@ -27,16 +39,26 @@ namespace VRRecorder.SimpleRecording {
                 motionData.leftHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
                     position = leftHand.localPosition,
-                    rotation = leftHand.localRotation
+                    rotation = leftHand.localRotation,
+                    animationName = GetHandState(leftPinchAction, leftFistAction)
                 });
             }     
             if(rightHand) {
                 motionData.rightHandTrajectory.keyframes.Add(new Keyframe {
                     timestamp = Time.time - startTime,
                     position = rightHand.localPosition,
-                    rotation = rightHand.localRotation
+                    rotation = rightHand.localRotation,
+                    animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
             }
+        }
+
+        private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
+            if(pinchAction.action.IsPressed())
+                return "pinch";
+            if(fistAction.action.IsPressed())
+                return "fist";
+            return "open";
         }
 
         public void SaveRecording() {
