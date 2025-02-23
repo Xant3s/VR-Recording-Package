@@ -43,7 +43,13 @@ namespace VRRecorder.SimpleRecording {
             var json = JsonUtility.ToJson(motionData, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
-            var filePath = Path.Combine("Assets/Recordings", fileName);
+#if UNITY_EDITOR
+            var folderPath = Path.Combine(Application.dataPath, "Recordings");
+#else
+            var folderPath = Path.Combine(Application.persistentDataPath, "Recordings");
+#endif
+            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
+            var filePath = Path.Combine(folderPath, fileName);
             File.WriteAllText(filePath, json);
         }
         
