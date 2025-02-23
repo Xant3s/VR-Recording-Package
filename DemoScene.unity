@@ -457,6 +457,54 @@ MonoBehaviour:
   framesPerSecond: 0
   leftHand: {fileID: 1052182901}
   rightHand: {fileID: 1052182900}
+  leftPinchAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Left Pinch
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: e02cc4d8-2833-46bf-acc4-7ae7774b8de5
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 5329781958553639121, guid: 3ee26aa5c9cb7c045acaadd3d46dd569, type: 3}
+  rightPinchAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Right Pinch
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 3d5ff817-96bd-4a48-ab22-99c9bf3587cb
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -958360714609598132, guid: 3ee26aa5c9cb7c045acaadd3d46dd569, type: 3}
+  leftFistAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Left Fist
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: f138f968-f7af-4226-85fa-9384c6333200
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -9045691795009557290, guid: 3ee26aa5c9cb7c045acaadd3d46dd569, type: 3}
+  rightFistAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Right Fist
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: ed270274-20ae-4c27-af50-ad7850d8a9a1
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569, type: 3}
 --- !u!114 &1538319381
 MonoBehaviour:
   m_ObjectHideFlags: 0
