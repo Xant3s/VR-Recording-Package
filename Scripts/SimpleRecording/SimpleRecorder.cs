@@ -68,9 +68,19 @@ namespace VRRecorder.SimpleRecording {
             var fileName = $"recording_{timestamp}.json";
 #if UNITY_EDITOR
             var folderPath = Path.Combine(Application.dataPath, "Recordings");
+#elif UNITY_ANDROID    
+            // Get the Downloads directory using Android's Environment API
+            var environment = new AndroidJavaClass("android.os.Environment");
+            var downloadsDir = environment.CallStatic<AndroidJavaObject>(
+                "getExternalStoragePublicDirectory", 
+                environment.GetStatic<string>("DIRECTORY_DOWNLOADS")
+            );
+            var downloadsPath = downloadsDir.Call<string>("getAbsolutePath");
+            folderPath = Path.Combine(downloadsPath, "Recordings");
 #else
             var folderPath = Path.Combine(Application.persistentDataPath, "Recordings");
-#endif
+#endif       
+            
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);
             File.WriteAllText(filePath, json);
