@@ -1,3 +1,4 @@
+using EventRecording;
 using UnityEngine;
 
 namespace VRRecorder.SimpleRecording {
@@ -5,6 +6,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
+        private EventRegistry eventRegistry;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
@@ -15,6 +17,7 @@ namespace VRRecorder.SimpleRecording {
 
 
         private void Awake() {
+            eventRegistry = FindObjectOfType<EventRegistry>();
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
@@ -71,12 +74,17 @@ namespace VRRecorder.SimpleRecording {
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
+            foreach(var actionId in motionData.eventList.eventIds) {
+                eventRegistry.GetAction(actionId).Invoke();
+            }
+
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
 
         private void JumpInTime(float normalizedTargetTime) {
+            // Get target frame index:
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
             var eitherTrajectory = GetEitherValidTrajectory();
@@ -92,6 +100,8 @@ namespace VRRecorder.SimpleRecording {
                     return; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
+            
+            // TODO: apply actions/inverseActions until the target time is reached.
         }
 
         private bool TrajectoriesNullOrEmpty() {

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using EventRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Utils;
@@ -12,10 +13,15 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
+        private EventRecorder eventRecorder;
         private MotionData motionData = new();
         private float startTime;
 
 
+        private void Awake() {
+            eventRecorder = FindObjectOfType<EventRecorder>();
+        }
+        
         private void Start() {
             leftPinchAction.action.Enable();
             rightPinchAction.action.Enable();
@@ -53,6 +59,8 @@ namespace VRRecorder.SimpleRecording {
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
             }
+            motionData.eventList.eventIds.AddRange(eventRecorder.GetCachedEventIds());
+            eventRecorder.ClearCachedEvents();
         }
 
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
