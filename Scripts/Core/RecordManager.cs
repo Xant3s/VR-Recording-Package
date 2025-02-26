@@ -7,7 +7,7 @@ namespace VRRecorder {
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private FixedFrameTime fixedFrameTime;
-        private bool isRecording;
+        public bool IsRecording { get; private set; }
         
 
         private void Awake() {
@@ -22,13 +22,13 @@ namespace VRRecorder {
         }
 
         private void Update() {
-            if(!isRecording) return;
+            if(!IsRecording) return;
             fixedFrameTime.Update();
         }
 
         private void ToggleRecording() {
-            isRecording = !isRecording;
-            if(isRecording) {
+            IsRecording = !IsRecording;
+            if(IsRecording) {
                 recorder.StartRecording();
             }
             else {
