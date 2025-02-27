@@ -59,7 +59,12 @@ namespace VRRecorder.SimpleRecording {
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
             }
-            motionData.eventList.eventIds.AddRange(eventRecorder.GetCachedEventIds());
+
+            var eventKeyframe = new EventKeyframe {
+                timestamp = Time.time - startTime
+            };
+            eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
+            motionData.eventList.eventKeyframes.Add(eventKeyframe);
             eventRecorder.ClearCachedEvents();
         }
 

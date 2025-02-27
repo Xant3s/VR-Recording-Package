@@ -1,3 +1,4 @@
+using System;
 using EventRecording;
 using UnityEngine;
 
@@ -50,6 +51,14 @@ namespace VRRecorder.SimpleRecording {
             
             if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
                 if(IsLooping) {
+                    // Apply inverse events to all events that have happened so far.
+                    for(var i = currentFrameIndex - 1; i > 0; i--) {    // -1 because frameIndex points to the next frame to replay.
+                        foreach(var eventId in motionData.eventList.eventKeyframes[i].eventIds) {
+                            eventRegistry.GetInverseAction(eventId)?.Invoke();
+                        }
+                    }
+    
+                    // Jump to start.
                     currentFrameIndex = 0;
                 }
                 else {
@@ -74,7 +83,7 @@ namespace VRRecorder.SimpleRecording {
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
-            foreach(var actionId in motionData.eventList.eventIds) {
+            foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
                 eventRegistry.GetAction(actionId).Invoke();
             }
 
@@ -84,6 +93,8 @@ namespace VRRecorder.SimpleRecording {
         }
 
         private void JumpInTime(float normalizedTargetTime) {
+            var frameIndexBeforeJumping = currentFrameIndex;
+            
             // Get target frame index:
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
@@ -97,11 +108,30 @@ namespace VRRecorder.SimpleRecording {
                     currentFrameIndex = i;
                 }
                 else {
-                    return; // currentFrameIndex is now set to the closest keyframe.
+                    break; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
             
-            // TODO: apply actions/inverseActions until the target time is reached.
+            if(currentFrameIndex == frameIndexBeforeJumping) {
+                // nothing to do.
+                return;
+            }
+
+            var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
+            var jumpStep = jumpDirectionIsForward ? 1 : -1;
+            var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);  // -1 because frameIndex points to the next frame to replay.
+            
+            // apply actions/inverseActions until the target time is reached.
+            for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
+                foreach(var actionId in motionData.eventList.eventKeyframes[i].eventIds) {
+                    if(jumpDirectionIsForward) {
+                        eventRegistry.GetAction(actionId).Invoke();
+                    }
+                    else {
+                        eventRegistry.GetInverseAction(actionId).Invoke();
+                    }
+                }
+            }
         }
 
         private bool TrajectoriesNullOrEmpty() {
