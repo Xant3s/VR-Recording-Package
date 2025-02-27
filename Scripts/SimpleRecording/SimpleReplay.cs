@@ -60,6 +60,8 @@ namespace VRRecorder.SimpleRecording {
     
                     // Jump to start.
                     currentFrameIndex = 0;
+                    
+                    PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
                 }
                 else {
                     IsPlaying = false;
@@ -132,6 +134,8 @@ namespace VRRecorder.SimpleRecording {
                     }
                 }
             }
+            
+            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
         }
 
         private bool TrajectoriesNullOrEmpty() {
