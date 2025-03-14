@@ -7,20 +7,20 @@ namespace EventRecording {
     // cache events until then next recorded frame (depends on fps)
     public class EventRecorder : MonoBehaviour {     // TODO: is there a need for monobehavior?
         private RecordManager recordingManager;
-        private readonly List<Guid> cachedEvents = new();
+        private readonly List<string> cachedEvents = new();
 
         
         private void Awake() {
             recordingManager = FindObjectOfType<RecordManager>();
         }
         
-        public void CacheEvent(Guid id) {
+        public void CacheEvent(string id) {
             if(recordingManager.IsRecording) {
                 cachedEvents.Add(id);
             }
         }
         
-        public ICollection<Guid> GetCachedEventIds() {
+        public ICollection<string> GetCachedEventIds() {
             return cachedEvents;
         }
         

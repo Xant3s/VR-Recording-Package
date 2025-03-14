@@ -19,7 +19,7 @@ namespace VRRecorder.SimpleRecording {
     [Serializable]
     public class EventKeyframe {
         public float timestamp;
-        public List<Guid> eventIds = new();
+        public List<string> eventIds = new();
     }
 
     [Serializable]

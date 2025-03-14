@@ -54,7 +54,7 @@ namespace VRRecorder.SimpleRecording {
                     // Apply inverse events to all events that have happened so far.
                     for(var i = currentFrameIndex - 1; i > 0; i--) {    // -1 because frameIndex points to the next frame to replay.
                         foreach(var eventId in motionData.eventList.eventKeyframes[i].eventIds) {
-                            eventRegistry.GetInverseAction(eventId)?.Invoke();
+                            eventRegistry.GetInverseAction(new Guid(eventId))?.Invoke();
                         }
                     }
     
@@ -86,7 +86,7 @@ namespace VRRecorder.SimpleRecording {
             }
 
             foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
-                eventRegistry.GetAction(actionId).Invoke();
+                eventRegistry.GetAction(new Guid(actionId)).Invoke();
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
@@ -127,10 +127,10 @@ namespace VRRecorder.SimpleRecording {
             for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
                 foreach(var actionId in motionData.eventList.eventKeyframes[i].eventIds) {
                     if(jumpDirectionIsForward) {
-                        eventRegistry.GetAction(actionId).Invoke();
+                        eventRegistry.GetAction(new Guid(actionId)).Invoke();
                     }
                     else {
-                        eventRegistry.GetInverseAction(actionId).Invoke();
+                        eventRegistry.GetInverseAction(new Guid(actionId)).Invoke();
                     }
                 }
             }
