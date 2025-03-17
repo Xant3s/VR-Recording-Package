@@ -85,8 +85,10 @@ namespace VRRecorder.SimpleRecording {
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
-            foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
-                eventRegistry.GetAction(new Guid(actionId)).Invoke();
+            if(eventRegistry != null) {
+                foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
+                    eventRegistry.GetAction(new Guid(actionId)).Invoke();
+                }
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;

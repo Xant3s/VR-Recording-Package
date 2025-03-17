@@ -65,12 +65,14 @@ namespace VRRecorder.SimpleRecording {
                 });
             }
 
-            var eventKeyframe = new EventKeyframe {
-                timestamp = Time.time - startTime
-            };
-            eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
-            motionData.eventList.eventKeyframes.Add(eventKeyframe);
-            eventRecorder.ClearCachedEvents();
+            if(eventRecorder != null) {
+                var eventKeyframe = new EventKeyframe {
+                    timestamp = Time.time - startTime
+                };
+                eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
+                motionData.eventList.eventKeyframes.Add(eventKeyframe);
+                eventRecorder.ClearCachedEvents();
+            }
         }
 
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
