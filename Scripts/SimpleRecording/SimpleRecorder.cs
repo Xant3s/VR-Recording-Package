@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using EventRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Utils;
@@ -12,10 +13,15 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
+        private EventRecorder eventRecorder;
         private MotionData motionData = new();
         private float startTime;
 
 
+        private void Awake() {
+            eventRecorder = FindObjectOfType<EventRecorder>();
+        }
+        
         private void Start() {
             leftPinchAction.action.Enable();
             rightPinchAction.action.Enable();
@@ -33,6 +39,11 @@ namespace VRRecorder.SimpleRecording {
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
+            
+            // TODO: for testing only
+            FindObjectOfType<SimpleReplay>()?.TogglePlayState();
+            FindObjectOfType<ReplayUI>().TogglePlayState();
+            
             SaveRecording();
         }
 
@@ -52,6 +63,15 @@ namespace VRRecorder.SimpleRecording {
                     rotation = rightHand.rotation,
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
+            }
+
+            if(eventRecorder != null) {
+                var eventKeyframe = new EventKeyframe {
+                    timestamp = Time.time - startTime
+                };
+                eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
+                motionData.eventList.eventKeyframes.Add(eventKeyframe);
+                eventRecorder.ClearCachedEvents();
             }
         }
 

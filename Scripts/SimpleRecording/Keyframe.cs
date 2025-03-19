@@ -17,9 +17,21 @@ namespace VRRecorder.SimpleRecording {
     }
 
     [Serializable]
+    public class EventKeyframe {
+        public float timestamp;
+        public List<string> eventIds = new();
+    }
+
+    [Serializable]
+    public class EventList {
+        public List<EventKeyframe> eventKeyframes = new();
+    }
+
+    [Serializable]
     public class MotionData {
         public Trajectory leftHandTrajectory = new();
         public Trajectory rightHandTrajectory = new();
+        public EventList eventList = new();
         public float clipLengthInSeconds;
         public int framesPerSecond;
     }
