@@ -2,6 +2,9 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Windows;
+using VRRecorder.SimpleRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
@@ -44,6 +47,13 @@ namespace VRRecorder {
             
             replayClipDropdown.ClearOptions();
             replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+            replayClipDropdown.onValueChanged.AddListener(index => {
+                var recordingsFolderPath = FileUtils.GetRecordingsPath();
+                var clipName = replayClipDropdown.options[index].text;
+                var clip = System.IO.File.ReadAllText($"{recordingsFolderPath}/{clipName}.json");
+                var motionData = JsonUtility.FromJson<MotionData>(clip);
+                ((SimpleReplay)replayManager).SetMotionData(motionData);
+            });
         }
 
         private void Update() {
