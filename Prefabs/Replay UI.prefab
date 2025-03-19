@@ -2033,6 +2033,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
+  replayClipDropdown: {fileID: 7358726714550478408}
   playButtonImage: {fileID: 5624379678644376276}
   loopButtonImage: {fileID: 4094552251728629169}
   timeText: {fileID: 3142579541234311482}

@@ -1,5 +1,7 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.Events;
+using VRRecorder.Utils;
 
 namespace VRRecorder {
     public abstract class ReplayManager : MonoBehaviour {
@@ -35,6 +37,16 @@ namespace VRRecorder {
 
         public void ToggleIsLooping() {
             IsLooping = !IsLooping;
+        }
+
+        public static List<string> GetReplayClipNames() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            var replayClipNames = new List<string>();
+            foreach(var file in System.IO.Directory.GetFiles(recordingsPath)) {
+                if(System.IO.Path.GetExtension(file) != ".json") continue;
+                replayClipNames.Add(System.IO.Path.GetFileNameWithoutExtension(file));
+            }
+            return replayClipNames;
         }
     }
 }

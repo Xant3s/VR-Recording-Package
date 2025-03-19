@@ -6,6 +6,7 @@ using UnityEngine.UI;
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private Image playButtonImage;
         [SerializeField] private Image loopButtonImage;
         [SerializeField] private TMP_Text timeText;
@@ -40,6 +41,9 @@ namespace VRRecorder {
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
+            
+            replayClipDropdown.ClearOptions();
+            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
         }
 
         private void Update() {
