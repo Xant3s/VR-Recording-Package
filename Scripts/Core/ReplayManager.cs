@@ -25,7 +25,7 @@ namespace VRRecorder {
             }
         }
 
-        public void TogglePlayState() {
+        public virtual void TogglePlayState() {
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
                 OnReplayStart.Invoke();

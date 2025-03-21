@@ -29,6 +29,8 @@ namespace VRRecorder.SimpleRecording {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
             }
+            leftHandReplayTarget.gameObject.SetActive(false);
+            rightHandReplayTarget.gameObject.SetActive(false);
         }
         
         private void Update() {
@@ -49,6 +51,12 @@ namespace VRRecorder.SimpleRecording {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
+        }
+        
+        public override void TogglePlayState() {
+           base.TogglePlayState();
+           leftHandReplayTarget.gameObject.SetActive(IsPlaying);
+           rightHandReplayTarget.gameObject.SetActive(IsPlaying);
         }
 
         private void PlayNextFrame() {
