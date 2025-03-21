@@ -42,7 +42,6 @@ namespace VRRecorder.SimpleRecording {
             
             // TODO: for testing only
             FindObjectOfType<SimpleReplay>()?.TogglePlayState();
-            FindObjectOfType<ReplayUI>().TogglePlayState();
             
             SaveRecording();
         }

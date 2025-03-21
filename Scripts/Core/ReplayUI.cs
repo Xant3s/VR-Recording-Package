@@ -21,18 +21,20 @@ namespace VRRecorder {
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
                 timeSlider.interactable = false;
+                playButtonImage.sprite = pauseIcon;
                 timeSlider.onValueChanged.RemoveAllListeners();
             });
             
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
+                playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
-                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
                 playButtonImage.sprite = playIcon;
+                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
@@ -46,10 +48,6 @@ namespace VRRecorder {
                 var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
             }
-        }
-        
-        public void TogglePlayState() {
-            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
         }
 
         public void ToggleRepeatState() {

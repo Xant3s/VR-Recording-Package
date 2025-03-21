@@ -65,6 +65,7 @@ namespace VRRecorder.SimpleRecording {
                 }
                 else {
                     IsPlaying = false;
+                    OnReplayFinished?.Invoke();
                     return;
                 }
             }
