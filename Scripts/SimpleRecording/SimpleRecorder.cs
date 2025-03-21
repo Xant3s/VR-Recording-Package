@@ -114,7 +114,7 @@ namespace VRRecorder.SimpleRecording {
         }
         
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private Trajectory GetEitherValidTrajectory() {
+        private HandTrajectory GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
             if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
                 return motionData.leftHandTrajectory;

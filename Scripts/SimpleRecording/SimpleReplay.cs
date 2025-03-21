@@ -93,16 +93,16 @@ namespace VRRecorder.SimpleRecording {
                 leftHandReplayTarget.position = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
                 leftHandReplayTarget.rotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
                 leftHandReplayTarget.Rotate(Vector3.forward, 90); // Quick fix.
-                leftHandReplayAnimator.SetFloat(triggerParam, ((HandKeyframe) motionData.leftHandTrajectory.keyframes[currentFrameIndex]).animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, ((HandKeyframe) motionData.leftHandTrajectory.keyframes[currentFrameIndex]).animationName == "fist" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget) {
                 rightHandReplayTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
                 rightHandReplayTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
                 rightHandReplayTarget.Rotate(Vector3.forward, -90); // Quick fix.
-                rightHandReplayAnimator.SetFloat(triggerParam, ((HandKeyframe) motionData.rightHandTrajectory.keyframes[currentFrameIndex]).animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, ((HandKeyframe) motionData.rightHandTrajectory.keyframes[currentFrameIndex]).animationName == "fist" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(recordTransforms != null) {
@@ -175,7 +175,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private Trajectory GetEitherValidTrajectory() {
+        private HandTrajectory GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
             if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
                 return motionData.leftHandTrajectory;
