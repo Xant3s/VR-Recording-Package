@@ -7,6 +7,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
+        [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
@@ -92,16 +93,25 @@ namespace VRRecorder.SimpleRecording {
                 leftHandReplayTarget.position = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
                 leftHandReplayTarget.rotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
                 leftHandReplayTarget.Rotate(Vector3.forward, 90); // Quick fix.
-                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(triggerParam, ((HandKeyframe) motionData.leftHandTrajectory.keyframes[currentFrameIndex]).animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, ((HandKeyframe) motionData.leftHandTrajectory.keyframes[currentFrameIndex]).animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget) {
                 rightHandReplayTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
                 rightHandReplayTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
                 rightHandReplayTarget.Rotate(Vector3.forward, -90); // Quick fix.
-                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(triggerParam, ((HandKeyframe) motionData.rightHandTrajectory.keyframes[currentFrameIndex]).animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, ((HandKeyframe) motionData.rightHandTrajectory.keyframes[currentFrameIndex]).animationName == "fist" ? 1 : 0);
+            }
+
+            if(recordTransforms != null) {
+                for(var i = 0; i < recordTransforms.Length; i++) {
+                    var recordTransform = recordTransforms[i];
+                    var keyframe = motionData.recordedObjectTrajectories[i].keyframes[currentFrameIndex];
+                    recordTransform.position = keyframe.position;
+                    recordTransform.rotation = keyframe.rotation;
+                }
             }
 
             if(eventRegistry != null) {

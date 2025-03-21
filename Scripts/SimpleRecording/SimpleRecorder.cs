@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using EventRecording;
 using UnityEngine;
@@ -10,6 +11,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
+        [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private InputActionProperty leftPinchAction;
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
@@ -33,7 +35,12 @@ namespace VRRecorder.SimpleRecording {
         public override void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
-            motionData = new MotionData();  // Reset the motion data.
+            motionData = new MotionData {   // Reset the motion data.
+                recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Length)
+            };  
+            for(var i = 0; i < recordTransforms.Length; i++) {
+                motionData.recordedObjectTrajectories.Add(new Trajectory());
+            }
         }
 
         public override void StopRecording() {
@@ -51,7 +58,7 @@ namespace VRRecorder.SimpleRecording {
 
         public override void RecordFrame() {
             if(leftHand) {
-                motionData.leftHandTrajectory.keyframes.Add(new Keyframe {
+                motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
                     position = leftHand.position,
                     rotation = leftHand.rotation,
@@ -59,12 +66,23 @@ namespace VRRecorder.SimpleRecording {
                 });
             }     
             if(rightHand) {
-                motionData.rightHandTrajectory.keyframes.Add(new Keyframe {
+                motionData.rightHandTrajectory.keyframes.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
                     position = rightHand.position,
                     rotation = rightHand.rotation,
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
+            }
+            
+            if(recordTransforms != null) {
+                for(var i = 0; i < recordTransforms.Length; i++) {
+                    var recordTransform = recordTransforms[i];
+                    motionData.recordedObjectTrajectories[i].keyframes.Add(new Keyframe {
+                        timestamp = Time.time - startTime,
+                        position = recordTransform.position,
+                        rotation = recordTransform.rotation
+                    });
+                }
             }
 
             if(eventRecorder != null) {

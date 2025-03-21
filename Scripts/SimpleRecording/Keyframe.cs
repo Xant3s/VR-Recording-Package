@@ -8,6 +8,10 @@ namespace VRRecorder.SimpleRecording {
         public float timestamp;
         public Vector3 position;
         public Quaternion rotation;
+    }
+
+    [Serializable]
+    public class HandKeyframe : Keyframe {
         public string animationName;    // open, fist, pinch
     }
 
@@ -31,6 +35,7 @@ namespace VRRecorder.SimpleRecording {
     public class MotionData {
         public Trajectory leftHandTrajectory = new();
         public Trajectory rightHandTrajectory = new();
+        public List<Trajectory> recordedObjectTrajectories = new();
         public EventList eventList = new();
         public float clipLengthInSeconds;
         public int framesPerSecond;
