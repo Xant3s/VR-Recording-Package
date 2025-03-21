@@ -7,6 +7,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleRecorder : Recorder {
+        [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
         [SerializeField] private InputActionProperty leftPinchAction;
@@ -30,11 +31,13 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public override void StartRecording() {
+            if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
             motionData = new MotionData();  // Reset the motion data.
         }
 
         public override void StopRecording() {
+            if(recordingIndicator) recordingIndicator.SetActive(false);
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
