@@ -36,6 +36,11 @@ namespace VRRecorder.SimpleRecording {
             fixedFrameTime.Update();
         }
 
+        public void LoadMotionDataFromFile(string filePath) {
+            var clip = System.IO.File.ReadAllText(filePath);
+            SetMotionData(JsonUtility.FromJson<MotionData>(clip));
+        }
+
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;

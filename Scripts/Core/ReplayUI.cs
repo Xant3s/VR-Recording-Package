@@ -2,10 +2,14 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Windows;
+using VRRecorder.SimpleRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private Image playButtonImage;
         [SerializeField] private Image loopButtonImage;
         [SerializeField] private TMP_Text timeText;
@@ -21,18 +25,21 @@ namespace VRRecorder {
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
                 timeSlider.interactable = false;
+                replayClipDropdown.enabled = false;
                 playButtonImage.sprite = pauseIcon;
                 timeSlider.onValueChanged.RemoveAllListeners();
             });
             
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
+                replayClipDropdown.enabled = true;
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
+                replayClipDropdown.enabled = true;
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
@@ -40,6 +47,16 @@ namespace VRRecorder {
             timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
+            
+            replayClipDropdown.ClearOptions();
+            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+            replayClipDropdown.onValueChanged.AddListener(index => {
+                var recordingsFolderPath = FileUtils.GetRecordingsPath();
+                var clipName = replayClipDropdown.options[index].text;
+                ((SimpleReplay) replayManager).LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
+                timeText.text = "00:00:000";
+                timeSlider.value = 0;
+            });
         }
 
         private void Update() {
