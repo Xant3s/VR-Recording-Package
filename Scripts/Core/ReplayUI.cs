@@ -17,6 +17,7 @@ namespace VRRecorder {
         [SerializeField] private TMP_Text timeText;
         [SerializeField] private Sprite playIcon;
         [SerializeField] private Sprite pauseIcon;
+        [SerializeField] private Sprite replayIcon;
         [SerializeField] private Sprite loopIcon;
         [SerializeField] private Sprite stopLoopIcon;
         
@@ -45,7 +46,7 @@ namespace VRRecorder {
                 timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
                 selectRecordingText.text = "Select recording:";
-                playButtonImage.sprite = playIcon;
+                playButtonImage.sprite = replayIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
