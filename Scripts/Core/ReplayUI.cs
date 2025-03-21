@@ -2,13 +2,14 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Windows;
 using VRRecorder.SimpleRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private GameObject noClipInfoBox;
+        [SerializeField] private GameObject replayControls;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private TMP_Text selectRecordingText;
         [SerializeField] private Image playButtonImage;
@@ -53,14 +54,26 @@ namespace VRRecorder {
             timeText.text = "00:00:000";
             
             replayClipDropdown.ClearOptions();
+            replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
             replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
             replayClipDropdown.onValueChanged.AddListener(index => {
+                if(index == 0) {
+                    noClipInfoBox.SetActive(true);
+                    replayControls.SetActive(false);
+                    return;
+                } 
+                noClipInfoBox.SetActive(false);
+                replayControls.SetActive(true);
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
                 ((SimpleReplay) replayManager).LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });
+            
+            var hasInitialReplayClip = ((SimpleReplay)replayManager).HasInitialReplayClip();
+            noClipInfoBox.SetActive(!hasInitialReplayClip);
+            replayControls.SetActive(hasInitialReplayClip);
         }
 
         private void Update() {

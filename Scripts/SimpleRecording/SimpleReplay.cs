@@ -58,6 +58,8 @@ namespace VRRecorder.SimpleRecording {
            leftHandReplayTarget.gameObject.SetActive(IsPlaying);
            rightHandReplayTarget.gameObject.SetActive(IsPlaying);
         }
+        
+        public bool HasInitialReplayClip() => initialReplayClip != null;
 
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();
