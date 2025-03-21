@@ -35,7 +35,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -185.92, y: 80}
+  m_AnchoredPosition: {x: -277.8, y: 80}
   m_SizeDelta: {x: 306.4, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1613386747896536884
@@ -100,7 +100,7 @@ MonoBehaviour:
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 0
-  m_HorizontalAlignment: 1
+  m_HorizontalAlignment: 4
   m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -1035,7 +1035,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 60.767, y: 90}
+  m_AnchoredPosition: {x: 60.767, y: 85.7}
   m_SizeDelta: {x: 355.53, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &2405018732324710161
@@ -2034,6 +2034,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
   replayClipDropdown: {fileID: 7358726714550478408}
+  selectRecordingText: {fileID: 2713757124224765414}
   playButtonImage: {fileID: 5624379678644376276}
   loopButtonImage: {fileID: 4094552251728629169}
   timeText: {fileID: 3142579541234311482}

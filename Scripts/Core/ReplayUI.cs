@@ -10,6 +10,7 @@ namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
+        [SerializeField] private TMP_Text selectRecordingText;
         [SerializeField] private Image playButtonImage;
         [SerializeField] private Image loopButtonImage;
         [SerializeField] private TMP_Text timeText;
@@ -26,6 +27,7 @@ namespace VRRecorder {
             replayManager.OnReplayStart.AddListener(() => {
                 timeSlider.interactable = false;
                 replayClipDropdown.enabled = false;
+                selectRecordingText.text = "Playing:";
                 playButtonImage.sprite = pauseIcon;
                 timeSlider.onValueChanged.RemoveAllListeners();
             });
@@ -33,6 +35,7 @@ namespace VRRecorder {
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
+                selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
@@ -40,6 +43,7 @@ namespace VRRecorder {
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
+                selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
