@@ -10,6 +10,8 @@ namespace VRRecorder {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
+        [SerializeField] private Button nextButton;
+        [SerializeField] private Button previousButton;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private TMP_Text selectRecordingText;
         [SerializeField] private Image playButtonImage;
@@ -17,6 +19,7 @@ namespace VRRecorder {
         [SerializeField] private TMP_Text timeText;
         [SerializeField] private Sprite playIcon;
         [SerializeField] private Sprite pauseIcon;
+        [SerializeField] private Sprite replayIcon;
         [SerializeField] private Sprite loopIcon;
         [SerializeField] private Sprite stopLoopIcon;
         
@@ -28,6 +31,8 @@ namespace VRRecorder {
             replayManager.OnReplayStart.AddListener(() => {
                 timeSlider.interactable = false;
                 replayClipDropdown.enabled = false;
+                nextButton.interactable = false;
+                previousButton.interactable = false;
                 selectRecordingText.text = "Playing:";
                 playButtonImage.sprite = pauseIcon;
                 timeSlider.onValueChanged.RemoveAllListeners();
@@ -36,6 +41,8 @@ namespace VRRecorder {
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
+                nextButton.interactable = true;
+                previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
@@ -44,8 +51,10 @@ namespace VRRecorder {
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
+                nextButton.interactable = true;
+                previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
-                playButtonImage.sprite = playIcon;
+                playButtonImage.sprite = replayIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
@@ -86,6 +95,20 @@ namespace VRRecorder {
 
         public void ToggleRepeatState() {
             loopButtonImage.sprite = replayManager.IsLooping ? stopLoopIcon : loopIcon;
+        }
+
+        public void PlayNext() {
+            var currentIndex = replayClipDropdown.value;
+            if(currentIndex <= replayClipDropdown.options.Count - 1) {
+                replayClipDropdown.value = currentIndex + 1;
+            }
+        }
+
+        public void PlayPrevious() {
+            var currentIndex = replayClipDropdown.value;
+            if(currentIndex > 1) {
+                replayClipDropdown.value = currentIndex - 1;
+            }
         }
     }
 }

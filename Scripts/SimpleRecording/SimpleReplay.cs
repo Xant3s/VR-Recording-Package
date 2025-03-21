@@ -54,9 +54,12 @@ namespace VRRecorder.SimpleRecording {
         }
         
         public override void TogglePlayState() {
-           base.TogglePlayState();
-           leftHandReplayTarget.gameObject.SetActive(IsPlaying);
-           rightHandReplayTarget.gameObject.SetActive(IsPlaying);
+            var eitherTrajectory = GetEitherValidTrajectory();
+            var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
+            if(clipFinished) currentFrameIndex = 0;
+            base.TogglePlayState();
+            leftHandReplayTarget.gameObject.SetActive(IsPlaying);
+            rightHandReplayTarget.gameObject.SetActive(IsPlaying);
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
