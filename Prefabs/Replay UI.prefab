@@ -1166,7 +1166,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 6057105360312659469}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 8411656650323190222}
+        m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
+        m_MethodName: PlayNext
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &3104722623385392430
 GameObject:
   m_ObjectHideFlags: 0
@@ -2447,6 +2459,8 @@ MonoBehaviour:
   replayManager: {fileID: 7178135925831321893}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}
+  nextButton: {fileID: 5227076337797722946}
+  previousButton: {fileID: 8945848920021532200}
   replayClipDropdown: {fileID: 7358726714550478408}
   selectRecordingText: {fileID: 2713757124224765414}
   playButtonImage: {fileID: 5624379678644376276}
@@ -2889,7 +2903,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 6613053467976646990}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 8411656650323190222}
+        m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
+        m_MethodName: PlayPrevious
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &8955427969741900150
 GameObject:
   m_ObjectHideFlags: 0
