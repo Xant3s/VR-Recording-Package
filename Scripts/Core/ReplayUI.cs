@@ -53,9 +53,7 @@ namespace VRRecorder {
             replayClipDropdown.onValueChanged.AddListener(index => {
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
-                var clip = System.IO.File.ReadAllText($"{recordingsFolderPath}/{clipName}.json");
-                var motionData = JsonUtility.FromJson<MotionData>(clip);
-                ((SimpleReplay)replayManager).SetMotionData(motionData);
+                ((SimpleReplay) replayManager).LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });
