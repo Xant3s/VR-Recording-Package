@@ -25,18 +25,21 @@ namespace VRRecorder {
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
                 timeSlider.interactable = false;
+                replayClipDropdown.enabled = false;
                 playButtonImage.sprite = pauseIcon;
                 timeSlider.onValueChanged.RemoveAllListeners();
             });
             
             replayManager.OnReplayPaused.AddListener(() => {
                 timeSlider.interactable = true;
+                replayClipDropdown.enabled = true;
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
             replayManager.OnReplayFinished.AddListener(() => {
                 timeSlider.interactable = true;
+                replayClipDropdown.enabled = true;
                 playButtonImage.sprite = playIcon;
                 timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
