@@ -101,7 +101,7 @@ namespace VRRecorder.SimpleRecording {
                 var cachedTimestamps = bookmarkRecorder.GetCachedTimestamps();
                 foreach(var cachedTimestamp in cachedTimestamps) {
                     var bookmark = new Bookmark {
-                        timestamp = cachedTimestamp
+                        timestamp = Time.time - startTime
                     };
                     motionData.bookmarks.Add(bookmark);
                 }
