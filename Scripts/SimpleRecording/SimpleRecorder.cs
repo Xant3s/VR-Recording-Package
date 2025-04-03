@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using Bookmarks;
 using EventRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -17,12 +18,14 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
         private EventRecorder eventRecorder;
+        private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
         private float startTime;
 
 
         private void Awake() {
             eventRecorder = FindObjectOfType<EventRecorder>();
+            bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
         }
         
         private void Start() {
@@ -92,6 +95,17 @@ namespace VRRecorder.SimpleRecording {
                 eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
                 motionData.eventList.eventKeyframes.Add(eventKeyframe);
                 eventRecorder.ClearCachedEvents();
+            }
+            
+            if(bookmarkRecorder != null) {
+                var cachedTimestamps = bookmarkRecorder.GetCachedTimestamps();
+                foreach(var cachedTimestamp in cachedTimestamps) {
+                    var bookmark = new Bookmark {
+                        timestamp = cachedTimestamp
+                    };
+                    motionData.bookmarks.Add(bookmark);
+                }
+                bookmarkRecorder.ClearCachedTimestamps();
             }
         }
 

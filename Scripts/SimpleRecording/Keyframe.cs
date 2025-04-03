@@ -37,11 +37,17 @@ namespace VRRecorder.SimpleRecording {
     }
 
     [Serializable]
+    public class Bookmark {
+        public float timestamp;
+    }
+
+    [Serializable]
     public class MotionData {
         public HandTrajectory leftHandTrajectory = new();
         public HandTrajectory rightHandTrajectory = new();
         public List<Trajectory> recordedObjectTrajectories = new();
         public EventList eventList = new();
+        public List<Bookmark> bookmarks = new();
         public float clipLengthInSeconds;
         public int framesPerSecond;
     }
