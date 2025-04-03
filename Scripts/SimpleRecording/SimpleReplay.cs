@@ -1,4 +1,5 @@
 using System;
+using Bookmarks;
 using EventRecording;
 using UnityEngine;
 
@@ -9,6 +10,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
+        private BookmarkManager bookmarkManager;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
@@ -20,6 +22,7 @@ namespace VRRecorder.SimpleRecording {
 
         private void Awake() {
             eventRegistry = FindObjectOfType<EventRegistry>();
+            bookmarkManager = FindObjectOfType<BookmarkManager>();
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
         }
         
@@ -52,6 +55,10 @@ namespace VRRecorder.SimpleRecording {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
+            if(bookmarkManager != null) {
+                bookmarkManager.ClearBookmarks();
+                bookmarkManager.CreateBookmarks(motionData);
+            }
         }
         
         public override void TogglePlayState() {
@@ -123,7 +130,7 @@ namespace VRRecorder.SimpleRecording {
             currentFrameIndex++;
         }
 
-        private void JumpInTime(float normalizedTargetTime) {
+        public void JumpInTime(float normalizedTargetTime) {
             var frameIndexBeforeJumping = currentFrameIndex;
             
             // Get target frame index:
