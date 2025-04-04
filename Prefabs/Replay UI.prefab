@@ -471,6 +471,7 @@ RectTransform:
   - {fileID: 8902631610169434824}
   - {fileID: 3681052925976578581}
   - {fileID: 8715552438137982024}
+  - {fileID: 845460326781218875}
   m_Father: {fileID: 6433688368046489912}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -1966,6 +1967,58 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &6899897488736556844
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 845460326781218875}
+  - component: {fileID: 5608984355508313932}
+  m_Layer: 5
+  m_Name: Bookmark Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &845460326781218875
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6899897488736556844}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2307600424826871776}
+  m_RootOrder: 6
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: -10}
+  m_SizeDelta: {x: 100, y: 100}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &5608984355508313932
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6899897488736556844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 989366aa34c2472c92d5bc020ecebb58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  bookmarkPrefab: {fileID: 6199372231709794830, guid: 87f091232923f3f469b62c76ce9c3188,
+    type: 3}
+  timeSlider: {fileID: 8141182292219831269}
 --- !u!1 &6911814357997845011
 GameObject:
   m_ObjectHideFlags: 0
@@ -2498,6 +2551,7 @@ MonoBehaviour:
   initialReplayClip: {fileID: 0}
   leftHandReplayTarget: {fileID: 0}
   rightHandReplayTarget: {fileID: 0}
+  recordTransforms: []
 --- !u!1 &7178135926081254234
 GameObject:
   m_ObjectHideFlags: 0
