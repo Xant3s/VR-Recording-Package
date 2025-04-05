@@ -2,7 +2,8 @@
 using Adrenak.UniMic;
 using System.Collections.Generic;
 using System.IO; // Required for file operations
-using System; // Required for Action
+using System;
+using VRRecorder.Utils; // Required for Action
 
 public class AudioRecorder : MonoBehaviour {
     public Mic.Device micDevice; // Assign the Mic device you want to use in the Inspector or via code
@@ -116,7 +117,8 @@ public class AudioRecorder : MonoBehaviour {
 
         // --- Save the recorded data ---
         // string filePath = Path.Combine(Application.persistentDataPath, saveFileName);
-        string filePath = Path.Combine(Application.dataPath, saveFileName);
+        // string filePath = Path.Combine(Application.dataPath, saveFileName);
+        var filePath = Path.Combine(FileUtils.GetRecordingsPath(), saveFileName);
         try {
             SaveWavFile(filePath, recordedSamples.ToArray(), currentFrequency,
                 currentChannels);
