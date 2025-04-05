@@ -3,26 +3,30 @@ using Adrenak.UniMic;
 using System.Collections.Generic;
 using System.IO;
 using System;
+using UnityEngine.InputSystem;
 using VRRecorder.Utils;
 
 
 namespace VRRecorder.AudioRecording {
     public class AudioRecorder : MonoBehaviour {
+        [SerializeField] private InputActionProperty toggleAudioRecordingAction;
+        
         public Mic.Device micDevice;
 
-        [Tooltip("Path relative to Application.persistentDataPath where the WAV file will be saved.")]
-        public string saveFileName = "myRecording.wav";
-
         [Tooltip("Sampling frequency to record at. Check device capabilities.")]
-        public int recordingFrequency = 44100; // Common frequency
+        public int recordingFrequency = 44100;
+        
+        [HideInInspector] public bool allowAudioRecording;
+        
+        public bool IsRecording { get; private set; }
 
-        [Tooltip("Duration of each frame captured in milliseconds.")]
-        public int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
-
+        private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
+        
+        private List<SimpleRecording.AudioRecording> audioRecordings = new();
         private List<float> recordedSamples;
         private int currentFrequency;
         private int currentChannels;
-        private bool isRecording;
+        private float startTime;
 
         
         private void Start() {
@@ -48,6 +52,12 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
                 recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
             }
+            
+            toggleAudioRecordingAction.action.Enable();
+            toggleAudioRecordingAction.action.performed += _ => {
+                if(IsRecording) StopRecordingAndSave();
+                else if(allowAudioRecording) StartRecording();
+            };
         }
 
         public void StartRecording() {
@@ -56,7 +66,7 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
 
-            if(isRecording) {
+            if(IsRecording) {
                 Debug.LogWarning("Already recording.");
                 return;
             }
@@ -64,9 +74,10 @@ namespace VRRecorder.AudioRecording {
             recordedSamples = new List<float>();
             micDevice.OnFrameCollected += HandleFrameData;
             micDevice.StartRecording(recordingFrequency, frameDurationMS);
+            startTime = Time.time;
 
             if(micDevice.IsRecording) {
-                isRecording = true;
+                IsRecording = true;
                 // Initialize frequency and channels - might get updated in HandleFrameData
                 currentFrequency = micDevice.SamplingFrequency;
                 currentChannels = micDevice.ChannelCount; // Note: ChannelCount might be 0 until first frame
@@ -78,40 +89,55 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void StopRecordingAndSave() {
-            if(!isRecording) {
+            if(!IsRecording) {
                 Debug.LogWarning("Not recording, cannot stop.");
                 return;
             }
 
             if(micDevice == null) {
                 Debug.LogError("MicDevice became null during recording?");
-                isRecording = false;
+                IsRecording = false;
                 return;
             }
 
             micDevice.StopRecording();
             micDevice.OnFrameCollected -= HandleFrameData;
-            isRecording = false;
+            IsRecording = false;
 
             if(recordedSamples == null || recordedSamples.Count == 0) {
                 Debug.LogWarning("No samples recorded.");
                 return;
             }
-
-            // --- Save the recorded data ---
-            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), saveFileName);
+            
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var fileName = $"audio_{timestamp}.wav";
+            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), fileName);
             try {
                 SaveWavFile(filePath, recordedSamples.ToArray(), currentFrequency, currentChannels);
             }
             catch(Exception e) {
                 Debug.LogError($"Failed to save WAV file: {e.Message}\n{e.StackTrace}");
             }
+            
+            audioRecordings.Add(new SimpleRecording.AudioRecording {
+                timestamp = startTime,
+                durationInSeconds = Time.time - startTime,
+                fileName = fileName,
+            });
 
             recordedSamples = null;
         }
 
+        public List<SimpleRecording.AudioRecording> GetAudioRecordings() {
+            return audioRecordings;
+        }
+        
+        public void ClearAudioRecordings() {
+            audioRecordings.Clear();
+        }
+
         private void HandleFrameData(int frequency, int channels, float[] samples) {
-            if(!isRecording) return;
+            if(!IsRecording) return;
 
             if(recordedSamples != null) {
                 recordedSamples.AddRange(samples);
@@ -189,7 +215,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void OnDestroy() {
-            if(isRecording && micDevice != null) {
+            if(IsRecording && micDevice != null) {
                 Debug.LogWarning("Recorder destroyed while recording. Stopping recording.");
                 micDevice.StopRecording();
                 micDevice.OnFrameCollected -= HandleFrameData;
