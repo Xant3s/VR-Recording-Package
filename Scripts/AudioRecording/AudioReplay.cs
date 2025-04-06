@@ -17,6 +17,14 @@ namespace VRRecorder.AudioRecording {
             audioSource = GetComponent<AudioSource>();
         }
 
+        public void Pause() {
+            audioSource.Pause();
+        }
+        
+        public void Resume() {
+            audioSource.UnPause();
+        }
+
         public void TryPlayAudio(MotionData motionData, float replayTimestamp) {
             var audioRecordingToPlay = motionData.audioRecordings.Find(audioRecording => Math.Abs(audioRecording.timestamp - replayTimestamp) < 0.0001f);
             if(audioRecordingToPlay == null) return;

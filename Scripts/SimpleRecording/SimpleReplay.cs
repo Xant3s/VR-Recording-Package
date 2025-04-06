@@ -71,6 +71,14 @@ namespace VRRecorder.SimpleRecording {
             base.TogglePlayState();
             leftHandReplayTarget.gameObject.SetActive(IsPlaying);
             rightHandReplayTarget.gameObject.SetActive(IsPlaying);
+            if(audioReplay != null) {
+                if(IsPlaying) {
+                    audioReplay.Resume();
+                }
+                else {
+                    audioReplay.Pause();
+                }
+            }
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
