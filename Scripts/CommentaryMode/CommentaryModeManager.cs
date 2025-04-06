@@ -80,6 +80,9 @@ namespace VRRecorder {
                 var commentaryMotionData = handRecorder.GetMotionData();
                 var fileName = CreateFileName();
                 
+                // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
+                commentaryMotionData.audioRecordings[0].timestamp = handRecorder.GetEitherValidTrajectory().keyframes[0].timestamp;
+                
                 originalMotionData.commentaries.Add(new Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = commentaryMotionData.clipLengthInSeconds,
