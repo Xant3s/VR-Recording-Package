@@ -85,6 +85,9 @@ namespace VRRecorder.SimpleRecording {
                     audioReplay.Pause();
                 }
             }
+            if(commentaryReplay != null) {
+                commentaryReplay.TogglePlayState();
+            }
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
