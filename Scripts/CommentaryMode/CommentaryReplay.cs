@@ -60,7 +60,6 @@ namespace VRRecorder {
             base.TogglePlayState();
             leftHandCommentaryAnimator.gameObject.SetActive(IsPlaying);
             rightHandCommentaryAnimator.gameObject.SetActive(IsPlaying);
-            originalAudioSource.mute = IsPlaying;
             if(audioReplay != null) {
                 if(IsPlaying) {
                     audioReplay.Resume();
@@ -107,14 +106,18 @@ namespace VRRecorder {
             }
 
             if(audioReplay != null) {
-                audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+                var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+                if(audioStartedThisFrame) {
+                    originalAudioSource.mute = true;
+                    Invoke(nameof(RestoreOriginalAudio), motionData.clipLengthInSeconds);
+                }
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
-
+        
         public void JumpInTime(float normalizedTargetTime) {
             var frameIndexBeforeJumping = currentFrameIndex;
             
@@ -168,6 +171,12 @@ namespace VRRecorder {
                 return motionData.leftHandTrajectory;
             }
             return motionData.rightHandTrajectory;
+        }
+        
+        private void RestoreOriginalAudio() {
+            if(originalAudioSource != null) {
+                originalAudioSource.mute = false;
+            }
         }
     }
 }

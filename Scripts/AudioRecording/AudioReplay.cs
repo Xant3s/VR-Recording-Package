@@ -40,11 +40,12 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp) {
+        public bool TryStartPlayingAudio(MotionData motionData, float replayTimestamp) {
             var audioRecordingToPlay = motionData.audioRecordings.Find(audioRecording => Math.Abs(audioRecording.timestamp - replayTimestamp) < 0.0001f);
-            if(audioRecordingToPlay == null) return;
+            if(audioRecordingToPlay == null) return false;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
             StartCoroutine(LoadAudioClip(filePath));
+            return true;
         }
 
         private IEnumerator LoadAudioClip(string filePath, float startTime = 0) {
