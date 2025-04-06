@@ -21,6 +21,7 @@ namespace VRRecorder.SimpleRecording {
         private Animator rightHandReplayAnimator;
         private Animator leftHandCommentaryAnimator;
         private Animator rightHandCommentaryAnimator;
+        private string loadedFilePath;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private int currentFrameIndex;
@@ -56,6 +57,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public void LoadMotionDataFromFile(string filePath) {
+            loadedFilePath = filePath;
             var clip = System.IO.File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
         }
@@ -92,6 +94,10 @@ namespace VRRecorder.SimpleRecording {
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
+        
+        public MotionData GetMotionData() => motionData;
+        
+        public string GetLoadedFilePath() => loadedFilePath;
 
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();

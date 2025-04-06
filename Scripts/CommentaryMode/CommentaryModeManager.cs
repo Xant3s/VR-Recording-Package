@@ -1,11 +1,15 @@
-﻿using UnityEngine;
+﻿using System;
+using System.IO;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
+using VRRecorder.SimpleRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class CommentaryModeManager : MonoBehaviour {
-        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private SimpleReplay simpleReplay;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private HandRecorder handRecorder;
         [SerializeField] private AudioSource replayAudioSource;
@@ -26,9 +30,14 @@ namespace VRRecorder {
         }
 
         private void Start() {
-            replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
-            replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
-            replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
+            simpleReplay.OnReplayStart.AddListener(EnableCommentaryMode);
+            simpleReplay.OnReplayPaused.AddListener(DisableCommentaryMode);
+            simpleReplay.OnReplayFinished.AddListener(() => {
+                DisableCommentaryMode();
+                if(IsRecording) {
+                    ToggleRecording();
+                }
+            });
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -65,9 +74,43 @@ namespace VRRecorder {
             else {
                 handRecorder.StopRecording();   // Also stops audio recording.
                 replayAudioSource.mute = false;
-                // TODO: link commentary motion data to the replay.
+                var originalMotionData = simpleReplay.GetMotionData();
+                var commentaryMotionData = handRecorder.GetMotionData();
+                var fileName = CreateFileName();
+                
+                var eitherTrajectory = GetEitherValidTrajectory(commentaryMotionData);
+                originalMotionData.commentaries.Add(new Commentary {
+                    timestamp = eitherTrajectory.keyframes[0].timestamp,
+                    durationInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond),
+                    fileName = fileName
+                });
+                
+                SaveRecording(commentaryMotionData, fileName);
+                SaveRecording(originalMotionData, simpleReplay.GetLoadedFilePath());
                 // TODO: remap start time to replay
             }
+        }
+        
+        private void SaveRecording(MotionData motionData, string fileName) {
+            var json = JsonUtility.ToJson(motionData, true);
+            var folderPath = FileUtils.GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
+            var filePath = Path.Combine(folderPath, fileName);
+            File.WriteAllText(filePath, json);
+        }
+
+        private string CreateFileName() {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            return $"commentary_{timestamp}.json";
+        }
+        
+        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
+        private HandTrajectory GetEitherValidTrajectory(MotionData motionData) {
+            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
+            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+                return motionData.leftHandTrajectory;
+            }
+            return motionData.rightHandTrajectory;
         }
     }
 }

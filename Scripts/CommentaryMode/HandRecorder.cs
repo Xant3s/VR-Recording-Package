@@ -1,11 +1,8 @@
-﻿using System;
-using System.IO;
-using System.Linq;
+﻿using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
 using VRRecorder.SimpleRecording;
-using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class HandRecorder: Recorder {
@@ -49,7 +46,6 @@ namespace VRRecorder {
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             AddAudioRecordings();
-            SaveRecording();
         }
 
         public override void RecordFrame() {
@@ -69,6 +65,10 @@ namespace VRRecorder {
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 });
             }
+        }
+
+        public MotionData GetMotionData() {
+            return motionData;
         }
 
         private void AddAudioRecordings() { 
@@ -103,16 +103,6 @@ namespace VRRecorder {
             return "open";
         }
 
-        public void SaveRecording() {
-            var json = JsonUtility.ToJson(motionData, true);
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var fileName = $"recording_{timestamp}.json";
-            var folderPath = FileUtils.GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllText(filePath, json);
-        }
-        
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
         private HandTrajectory GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
