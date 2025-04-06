@@ -17,6 +17,7 @@ namespace VRRecorder {
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
         private const int framesPerSecond = 30;
         private FixedFrameTime fixedFrameTime;
+        private float startTimeInReplayClip;
         private bool allowRecording;
 
         public bool IsRecording { get; private set; }
@@ -68,6 +69,7 @@ namespace VRRecorder {
             if(IsRecording) {
                 replayAudioSource.mute = true;
                 audioRecorder.allowAudioRecording = true;
+                startTimeInReplayClip = simpleReplay.ReplayTimeInSeconds;
                 handRecorder.StartRecording();
                 audioRecorder.StartRecording();
             }
@@ -78,16 +80,14 @@ namespace VRRecorder {
                 var commentaryMotionData = handRecorder.GetMotionData();
                 var fileName = CreateFileName();
                 
-                var eitherTrajectory = GetEitherValidTrajectory(commentaryMotionData);
                 originalMotionData.commentaries.Add(new Commentary {
-                    timestamp = eitherTrajectory.keyframes[0].timestamp,
-                    durationInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond),
+                    timestamp = startTimeInReplayClip,
+                    durationInSeconds = commentaryMotionData.clipLengthInSeconds,
                     fileName = fileName
                 });
                 
                 SaveRecording(commentaryMotionData, fileName);
                 SaveRecording(originalMotionData, simpleReplay.GetLoadedFilePath());
-                // TODO: remap start time to replay
             }
         }
         
@@ -102,15 +102,6 @@ namespace VRRecorder {
         private string CreateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             return $"commentary_{timestamp}.json";
-        }
-        
-        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private HandTrajectory GetEitherValidTrajectory(MotionData motionData) {
-            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
-                return motionData.leftHandTrajectory;
-            }
-            return motionData.rightHandTrajectory;
         }
     }
 }
