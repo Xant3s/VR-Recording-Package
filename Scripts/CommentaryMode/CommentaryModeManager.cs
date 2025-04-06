@@ -1,0 +1,68 @@
+﻿using UnityEngine;
+using UnityEngine.InputSystem;
+using VRRecorder.AudioRecording;
+
+namespace VRRecorder {
+    public class CommentaryModeManager : MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private AudioRecorder audioRecorder;
+        [SerializeField] private HandRecorder handRecorder;
+        [SerializeField] private InputActionProperty recordButton;
+        private const int framesPerSecond = 30;
+        private FixedFrameTime fixedFrameTime;
+        private bool allowRecording;
+
+        public bool IsRecording { get; private set; }
+
+
+        private void Awake() {
+            fixedFrameTime = new FixedFrameTime(framesPerSecond);
+            fixedFrameTime.SetCallback(handRecorder.RecordFrame);
+            handRecorder.framesPerSecond = framesPerSecond;
+            handRecorder.Init(audioRecorder);
+        }
+
+        private void Start() {
+            replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
+            replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
+            replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
+
+            recordButton.action.Enable();
+            recordButton.action.performed += _ => ToggleRecording();
+        }
+
+        private void Update() {
+            if(!IsRecording) return;
+            fixedFrameTime.Update();
+        }
+
+        private void EnableCommentaryMode() {
+            allowRecording = true;
+            // TODO: block hand interactions
+        }
+
+        private void DisableCommentaryMode() {
+            allowRecording = false;
+            // TODO: unblock hand interactions
+        }
+
+        private void ToggleRecording() {
+            if(!allowRecording) return;
+            IsRecording = !IsRecording;
+            if(IsRecording) {
+                // TODO: mute the audio from the replay.
+
+                audioRecorder.allowAudioRecording = true;
+                handRecorder.StartRecording();
+                audioRecorder.StartRecording();
+            }
+            else {
+                handRecorder.StopRecording();   // Also stops audio recording.
+                
+                // TODO: unmute the audio from the replay.
+                // TODO: link commentary motion data to the replay.
+                // TODO: remap start time to replay
+            }
+        }
+    }
+}
