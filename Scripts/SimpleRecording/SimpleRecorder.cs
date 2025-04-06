@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Bookmarks;
 using EventRecording;
 using UnityEngine;
@@ -118,17 +119,28 @@ namespace VRRecorder.SimpleRecording {
             }
         }
 
-        private void AddAudioRecordings() {
+        private void AddAudioRecordings() { 
             var audioRecordings = audioRecorder.GetAudioRecordings();
             foreach(var audioRecording in audioRecordings) {
                 var newAudioRecording = new AudioRecording {
-                    timestamp = audioRecording.timestamp - startTime,
+                    timestamp = GetClosestTimestamp(audioRecording.timestamp - startTime),
                     durationInSeconds = audioRecording.durationInSeconds,
                     fileName = audioRecording.fileName
                 };
                 motionData.audioRecordings.Add(newAudioRecording);
             }
             audioRecorder.ClearAudioRecordings();
+        }
+        
+        private float GetClosestTimestamp(float targetTimestamp) {
+            var closestTimestamp = 0f;
+            var timestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp);
+            foreach(var timestamp in timestamps) {
+                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
+                    closestTimestamp = timestamp;
+                }
+            }
+            return closestTimestamp;
         }
 
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
