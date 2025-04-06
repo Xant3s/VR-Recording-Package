@@ -137,7 +137,7 @@ namespace VRRecorder.SimpleRecording {
             }
 
             if(audioReplay != null) {
-                audioReplay.TryPlayAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+                audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
@@ -184,6 +184,11 @@ namespace VRRecorder.SimpleRecording {
                         eventRegistry.GetInverseAction(new Guid(actionId)).Invoke();
                     }
                 }
+            }
+
+            if(audioReplay != null) {
+                audioReplay.JumpToTime(targetTime, motionData);
+                if(IsPlaying) audioReplay.Resume();
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
