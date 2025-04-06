@@ -7,6 +7,7 @@ namespace VRRecorder {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private HandRecorder handRecorder;
+        [SerializeField] private AudioSource replayAudioSource;
         [SerializeField] private InputActionProperty recordButton;
         private const int framesPerSecond = 30;
         private FixedFrameTime fixedFrameTime;
@@ -50,16 +51,14 @@ namespace VRRecorder {
             if(!allowRecording) return;
             IsRecording = !IsRecording;
             if(IsRecording) {
-                // TODO: mute the audio from the replay.
-
+                replayAudioSource.mute = true;
                 audioRecorder.allowAudioRecording = true;
                 handRecorder.StartRecording();
                 audioRecorder.StartRecording();
             }
             else {
                 handRecorder.StopRecording();   // Also stops audio recording.
-                
-                // TODO: unmute the audio from the replay.
+                replayAudioSource.mute = false;
                 // TODO: link commentary motion data to the replay.
                 // TODO: remap start time to replay
             }
