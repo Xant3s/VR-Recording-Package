@@ -9,6 +9,8 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
+        [SerializeField] private Transform leftHandCommentaryTarget;
+        [SerializeField] private Transform rightHandCommentaryTarget;
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
@@ -17,6 +19,8 @@ namespace VRRecorder.SimpleRecording {
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
+        private Animator leftHandCommentaryAnimator;
+        private Animator rightHandCommentaryAnimator;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private int currentFrameIndex;
@@ -38,8 +42,12 @@ namespace VRRecorder.SimpleRecording {
             }
             leftHandReplayTarget.gameObject.SetActive(false);
             rightHandReplayTarget.gameObject.SetActive(false);
+            leftHandCommentaryTarget.gameObject.SetActive(false);
+            rightHandCommentaryTarget.gameObject.SetActive(false);
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
+            leftHandCommentaryAnimator = leftHandCommentaryTarget?.GetComponentInChildren<Animator>();
+            rightHandCommentaryAnimator = rightHandCommentaryTarget?.GetComponentInChildren<Animator>();
         }
         
         private void Update() {
