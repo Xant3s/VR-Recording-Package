@@ -100,8 +100,8 @@ namespace VRRecorder {
             }
 
             if(rightHandCommentaryAnimator) {
-                leftHandCommentaryTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
-                leftHandCommentaryTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
+                rightHandCommentaryTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
+                rightHandCommentaryTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
                 rightHandCommentaryAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
                 rightHandCommentaryAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
