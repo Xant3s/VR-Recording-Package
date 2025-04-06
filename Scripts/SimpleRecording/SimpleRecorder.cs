@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Bookmarks;
 using EventRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.SimpleRecording {
@@ -19,6 +21,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private InputActionProperty rightFistAction;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
+        private AudioRecorder audioRecorder;
         private MotionData motionData = new();
         private float startTime;
 
@@ -26,6 +29,7 @@ namespace VRRecorder.SimpleRecording {
         private void Awake() {
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
+            audioRecorder = FindObjectOfType<AudioRecorder>();
         }
         
         private void Start() {
@@ -44,14 +48,20 @@ namespace VRRecorder.SimpleRecording {
             for(var i = 0; i < recordTransforms.Length; i++) {
                 motionData.recordedObjectTrajectories.Add(new Trajectory());
             }
+            audioRecorder.allowAudioRecording = true;
         }
 
         public override void StopRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(false);
+            if(audioRecorder) {
+                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.allowAudioRecording = false;
+            }
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
+            AddAudioRecordings();
             
             // TODO: for testing only
             FindObjectOfType<SimpleReplay>()?.TogglePlayState();
@@ -99,7 +109,7 @@ namespace VRRecorder.SimpleRecording {
             
             if(bookmarkRecorder != null) {
                 var cachedTimestamps = bookmarkRecorder.GetCachedTimestamps();
-                foreach(var cachedTimestamp in cachedTimestamps) {
+                foreach(var _ in cachedTimestamps) {
                     var bookmark = new Bookmark {
                         timestamp = Time.time - startTime
                     };
@@ -107,6 +117,30 @@ namespace VRRecorder.SimpleRecording {
                 }
                 bookmarkRecorder.ClearCachedTimestamps();
             }
+        }
+
+        private void AddAudioRecordings() { 
+            var audioRecordings = audioRecorder.GetAudioRecordings();
+            foreach(var audioRecording in audioRecordings) {
+                var newAudioRecording = new AudioRecording {
+                    timestamp = GetClosestTimestamp(audioRecording.timestamp - startTime),
+                    durationInSeconds = audioRecording.durationInSeconds,
+                    fileName = audioRecording.fileName
+                };
+                motionData.audioRecordings.Add(newAudioRecording);
+            }
+            audioRecorder.ClearAudioRecordings();
+        }
+        
+        private float GetClosestTimestamp(float targetTimestamp) {
+            var closestTimestamp = 0f;
+            var timestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp);
+            foreach(var timestamp in timestamps) {
+                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
+                    closestTimestamp = timestamp;
+                }
+            }
+            return closestTimestamp;
         }
 
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {

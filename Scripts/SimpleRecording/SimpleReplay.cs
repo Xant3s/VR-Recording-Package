@@ -2,6 +2,7 @@ using System;
 using Bookmarks;
 using EventRecording;
 using UnityEngine;
+using VRRecorder.AudioRecording;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
@@ -11,6 +12,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
+        private AudioReplay audioReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
@@ -23,6 +25,7 @@ namespace VRRecorder.SimpleRecording {
         private void Awake() {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
+            audioReplay = FindObjectOfType<AudioReplay>();
             FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
         }
         
@@ -68,6 +71,14 @@ namespace VRRecorder.SimpleRecording {
             base.TogglePlayState();
             leftHandReplayTarget.gameObject.SetActive(IsPlaying);
             rightHandReplayTarget.gameObject.SetActive(IsPlaying);
+            if(audioReplay != null) {
+                if(IsPlaying) {
+                    audioReplay.Resume();
+                }
+                else {
+                    audioReplay.Pause();
+                }
+            }
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
@@ -125,6 +136,10 @@ namespace VRRecorder.SimpleRecording {
                 }
             }
 
+            if(audioReplay != null) {
+                audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+            }
+
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
@@ -169,6 +184,11 @@ namespace VRRecorder.SimpleRecording {
                         eventRegistry.GetInverseAction(new Guid(actionId)).Invoke();
                     }
                 }
+            }
+
+            if(audioReplay != null) {
+                audioReplay.JumpToTime(targetTime, motionData);
+                if(IsPlaying) audioReplay.Resume();
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.

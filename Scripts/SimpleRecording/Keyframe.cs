@@ -42,12 +42,20 @@ namespace VRRecorder.SimpleRecording {
     }
 
     [Serializable]
+    public class AudioRecording {
+        public float timestamp;
+        public float durationInSeconds;
+        public string fileName;
+    }
+
+    [Serializable]
     public class MotionData {
         public HandTrajectory leftHandTrajectory = new();
         public HandTrajectory rightHandTrajectory = new();
         public List<Trajectory> recordedObjectTrajectories = new();
         public EventList eventList = new();
         public List<Bookmark> bookmarks = new();
+        public List<AudioRecording> audioRecordings = new();
         public float clipLengthInSeconds;
         public int framesPerSecond;
     }
