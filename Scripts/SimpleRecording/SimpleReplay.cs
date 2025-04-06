@@ -6,21 +6,18 @@ using VRRecorder.AudioRecording;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
+        [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
-        [SerializeField] private Transform leftHandCommentaryTarget;
-        [SerializeField] private Transform rightHandCommentaryTarget;
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
-        private AudioReplay audioReplay;
+        private CommentaryReplay commentaryReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
-        private Animator leftHandCommentaryAnimator;
-        private Animator rightHandCommentaryAnimator;
         private string loadedFilePath;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
@@ -31,9 +28,10 @@ namespace VRRecorder.SimpleRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
             audioReplay = FindObjectOfType<AudioReplay>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
+            commentaryReplay = FindObjectOfType<CommentaryReplay>();
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
+            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
         
         private void Start() {
@@ -43,12 +41,8 @@ namespace VRRecorder.SimpleRecording {
             }
             leftHandReplayTarget.gameObject.SetActive(false);
             rightHandReplayTarget.gameObject.SetActive(false);
-            leftHandCommentaryTarget.gameObject.SetActive(false);
-            rightHandCommentaryTarget.gameObject.SetActive(false);
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
-            leftHandCommentaryAnimator = leftHandCommentaryTarget?.GetComponentInChildren<Animator>();
-            rightHandCommentaryAnimator = rightHandCommentaryTarget?.GetComponentInChildren<Animator>();
         }
         
         private void Update() {
@@ -154,6 +148,10 @@ namespace VRRecorder.SimpleRecording {
 
             if(audioReplay != null) {
                 audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+            }
+
+            if(commentaryReplay != null) {
+                commentaryReplay.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
             }
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;

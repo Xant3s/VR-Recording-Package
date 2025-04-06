@@ -9,12 +9,8 @@ using VRRecorder.Utils;
 namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
     public class AudioReplay : MonoBehaviour {
-        private AudioSource audioSource;
+        [SerializeField] private AudioSource audioSource;
 
-
-        private void Awake() {
-            audioSource = GetComponent<AudioSource>();
-        }
 
         public void Pause() {
             audioSource.Pause();
