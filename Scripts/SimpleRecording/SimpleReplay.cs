@@ -13,6 +13,7 @@ namespace VRRecorder.SimpleRecording {
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
+        private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
@@ -28,6 +29,7 @@ namespace VRRecorder.SimpleRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
             audioReplay = FindObjectOfType<AudioReplay>();
+            commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
@@ -67,6 +69,10 @@ namespace VRRecorder.SimpleRecording {
             if(bookmarkManager != null) {
                 bookmarkManager.ClearBookmarks();
                 bookmarkManager.CreateBookmarks(motionData);
+            }
+            if(commentaryUI != null) {
+                commentaryUI.ClearAnnotations();
+                commentaryUI.CreateAnnotations(motionData);
             }
         }
         
