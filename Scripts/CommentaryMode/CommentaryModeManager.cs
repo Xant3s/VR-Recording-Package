@@ -1,5 +1,6 @@
 ﻿using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 
 namespace VRRecorder {
@@ -9,6 +10,7 @@ namespace VRRecorder {
         [SerializeField] private HandRecorder handRecorder;
         [SerializeField] private AudioSource replayAudioSource;
         [SerializeField] private InputActionProperty recordButton;
+        [SerializeField] private ActionBasedController[] XRInteractionControllers;
         private const int framesPerSecond = 30;
         private FixedFrameTime fixedFrameTime;
         private bool allowRecording;
@@ -39,12 +41,16 @@ namespace VRRecorder {
 
         private void EnableCommentaryMode() {
             allowRecording = true;
-            // TODO: block hand interactions
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = false;
+            }
         }
 
         private void DisableCommentaryMode() {
             allowRecording = false;
-            // TODO: unblock hand interactions
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = true;
+            }
         }
 
         private void ToggleRecording() {
