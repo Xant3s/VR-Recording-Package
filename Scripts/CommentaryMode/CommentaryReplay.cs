@@ -54,6 +54,7 @@ namespace VRRecorder {
         }
         
         public override void TogglePlayState() {
+            if(motionData == null) return;
             var eitherTrajectory = GetEitherValidTrajectory();
             var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
             if(clipFinished) currentFrameIndex = 0;
