@@ -87,6 +87,8 @@ namespace VRRecorder {
                 }
                 else {
                     IsPlaying = false;
+                    leftHandCommentaryAnimator.gameObject.SetActive(false);
+                    rightHandCommentaryAnimator.gameObject.SetActive(false);
                     OnReplayFinished?.Invoke();
                     return;
                 }
