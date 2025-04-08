@@ -29,36 +29,29 @@ namespace VRRecorder {
 
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
-                timeSlider.interactable = false;
                 replayClipDropdown.enabled = false;
                 nextButton.interactable = false;
                 previousButton.interactable = false;
                 selectRecordingText.text = "Playing:";
                 playButtonImage.sprite = pauseIcon;
-                timeSlider.onValueChanged.RemoveAllListeners();
             });
             
             replayManager.OnReplayPaused.AddListener(() => {
-                timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
                 nextButton.interactable = true;
                 previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = playIcon;
-                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
             replayManager.OnReplayFinished.AddListener(() => {
-                timeSlider.interactable = true;
                 replayClipDropdown.enabled = true;
                 nextButton.interactable = true;
                 previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = replayIcon;
-                timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             });
             
-            timeSlider.onValueChanged.AddListener(value =>replayManager.NormalizedStartTime = value);
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
             

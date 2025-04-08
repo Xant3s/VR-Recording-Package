@@ -14,7 +14,7 @@ namespace Bookmarks {
         
         public void JumpToBookmark() {
             if(simpleReplay) {
-                simpleReplay.JumpInTime(normalizedTargetTime);
+                simpleReplay.JumpToTime(normalizedTargetTime);
             }
         }
     }
