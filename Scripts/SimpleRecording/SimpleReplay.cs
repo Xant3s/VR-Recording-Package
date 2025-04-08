@@ -26,7 +26,9 @@ namespace VRRecorder.SimpleRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
             audioReplay = FindObjectOfType<AudioReplay>();
-            FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
+            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpInTime);
+            leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
+            rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
         }
         
         private void Start() {
