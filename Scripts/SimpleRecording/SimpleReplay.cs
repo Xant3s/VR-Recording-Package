@@ -26,7 +26,7 @@ namespace VRRecorder.SimpleRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
             audioReplay = FindObjectOfType<AudioReplay>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpInTime);
+            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
         }
@@ -147,7 +147,7 @@ namespace VRRecorder.SimpleRecording {
             currentFrameIndex++;
         }
 
-        public void JumpInTime(float normalizedTargetTime) {
+        public void JumpToTime(float normalizedTargetTime) {
             var frameIndexBeforeJumping = currentFrameIndex;
             
             // Get target frame index:
