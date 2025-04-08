@@ -21,10 +21,6 @@ namespace VRRecorder {
         private int currentFrameIndex;
 
 
-        private void Awake() {
-            // FindObjectOfType<ReplayUI>().timeSlider.onValueChanged.AddListener(JumpInTime);
-        }
-        
         private void Start() {
             leftHandCommentaryTarget.gameObject.SetActive(false);
             rightHandCommentaryTarget.gameObject.SetActive(false);
@@ -39,7 +35,7 @@ namespace VRRecorder {
 
         public void LoadMotionDataFromFile(string filePath) {
             loadedFilePath = filePath;
-            var clip = System.IO.File.ReadAllText(filePath);
+            var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
         }
 
@@ -121,7 +117,7 @@ namespace VRRecorder {
             currentFrameIndex++;
         }
         
-        public void JumpInTime(float normalizedTargetTime) {
+        public void JumpToTime(float normalizedTargetTime) {
             var frameIndexBeforeJumping = currentFrameIndex;
             
             // Get target frame index:

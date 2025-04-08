@@ -215,7 +215,7 @@ namespace VRRecorder.SimpleRecording {
             }
             
             if(commentaryReplay != null) {
-                commentaryReplay.JumpInTime(targetTime);
+                commentaryReplay.JumpToTime(targetTime);
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
