@@ -1,8 +1,10 @@
 using System;
+using System.IO;
 using Bookmarks;
 using EventRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
@@ -221,7 +223,8 @@ namespace VRRecorder.SimpleRecording {
                     var endTime = commentary.timestamp + commentary.durationInSeconds;
                     if(targetTime >= startTime && targetTime <= endTime) {
                         playingCommentary = true;
-                        // TODO: make sure the correct commentary is loaded, there might be multiple commentaries.
+                        var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
+                        commentaryReplay.LoadMotionDataFromFile(filePath);
                         var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
                         Debug.Log($"commentary normalized time: {commentaryNormalizedTargetTime}");
                         commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
