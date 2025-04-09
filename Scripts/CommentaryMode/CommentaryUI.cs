@@ -6,8 +6,10 @@ using VRRecorder.SimpleRecording;
 namespace VRRecorder {
     public class CommentaryUI : MonoBehaviour {
         [SerializeField] private GameObject annotationPrefab;
+        [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider timeSlider;
         private readonly List<GameObject> annotations = new();
+        private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
         
@@ -31,6 +33,17 @@ namespace VRRecorder {
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 annotations.Add(annotationObject);
+                
+                var startBarObject = Instantiate(verticalBarPrefab, transform);
+                var endBarObject = Instantiate(verticalBarPrefab, transform);
+                var startBarRectTransform = startBarObject.GetComponent<RectTransform>();
+                var endBarRectTransform = endBarObject.GetComponent<RectTransform>();
+                var startBarXPosition = Mathf.Lerp(minX, maxX, normalizedStartTime) + startBarRectTransform.rect.width / 2;
+                startBarRectTransform.anchoredPosition = new Vector2(startBarXPosition, startBarRectTransform.anchoredPosition.y);
+                var endBarXPosition = Mathf.Lerp(minX, maxX, normalizedEndTime) - endBarRectTransform.rect.width / 2;
+                endBarRectTransform.anchoredPosition = new Vector2(endBarXPosition, endBarRectTransform.anchoredPosition.y);
+                verticalBars.Add(startBarObject);
+                verticalBars.Add(endBarObject);
             }
         }
 
@@ -38,7 +51,11 @@ namespace VRRecorder {
             foreach(var annotationObject in annotations) {
                 Destroy(annotationObject);
             }
+            foreach(var verticalBar in verticalBars) {
+                Destroy(verticalBar);
+            }
             annotations.Clear();
+            verticalBars.Clear();
         }
     }
 }
