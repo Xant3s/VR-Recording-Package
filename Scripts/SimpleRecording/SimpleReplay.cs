@@ -1,22 +1,27 @@
 using System;
+using System.IO;
 using Bookmarks;
 using EventRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder.SimpleRecording {
     public class SimpleReplay : ReplayManager {
+        [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
-        private AudioReplay audioReplay;
+        private CommentaryUI commentaryUI;
+        private CommentaryReplay commentaryReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
+        private string loadedFilePath;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private int currentFrameIndex;
@@ -26,9 +31,11 @@ namespace VRRecorder.SimpleRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
             bookmarkManager = FindObjectOfType<BookmarkManager>();
             audioReplay = FindObjectOfType<AudioReplay>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
+            commentaryUI = FindObjectOfType<CommentaryUI>();
+            commentaryReplay = FindObjectOfType<CommentaryReplay>();
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
+            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
         
         private void Start() {
@@ -48,6 +55,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         public void LoadMotionDataFromFile(string filePath) {
+            loadedFilePath = filePath;
             var clip = System.IO.File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
         }
@@ -63,6 +71,10 @@ namespace VRRecorder.SimpleRecording {
             if(bookmarkManager != null) {
                 bookmarkManager.ClearBookmarks();
                 bookmarkManager.CreateBookmarks(motionData);
+            }
+            if(commentaryUI != null) {
+                commentaryUI.ClearAnnotations();
+                commentaryUI.CreateAnnotations(motionData);
             }
         }
         
@@ -81,9 +93,16 @@ namespace VRRecorder.SimpleRecording {
                     audioReplay.Pause();
                 }
             }
+            if(commentaryReplay != null) {
+                commentaryReplay.TogglePlayState();
+            }
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
+        
+        public MotionData GetMotionData() => motionData;
+        
+        public string GetLoadedFilePath() => loadedFilePath;
 
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();
@@ -142,6 +161,10 @@ namespace VRRecorder.SimpleRecording {
                 audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
             }
 
+            if(commentaryReplay != null) {
+                commentaryReplay.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+            }
+
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
@@ -189,8 +212,28 @@ namespace VRRecorder.SimpleRecording {
             }
 
             if(audioReplay != null) {
-                audioReplay.JumpToTime(targetTime, motionData);
-                if(IsPlaying) audioReplay.Resume();
+                audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
+            }
+            
+            if(commentaryReplay != null) {
+                var playingCommentary = false;
+                foreach(var commentary in motionData.commentaries) {
+                    var startTime = commentary.timestamp;
+                    var endTime = commentary.timestamp + commentary.durationInSeconds;
+                    if(targetTime >= startTime && targetTime <= endTime) {
+                        playingCommentary = true;
+                        var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
+                        commentaryReplay.LoadMotionDataFromFile(filePath);
+                        var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
+                        commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
+                        commentaryReplay.SetPlayState(IsPlaying);
+                        break;
+                    }
+                }
+
+                if(!playingCommentary) {
+                    commentaryReplay.Unload();
+                }
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.

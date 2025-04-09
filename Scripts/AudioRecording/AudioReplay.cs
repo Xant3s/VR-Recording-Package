@@ -9,12 +9,8 @@ using VRRecorder.Utils;
 namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
     public class AudioReplay : MonoBehaviour {
-        private AudioSource audioSource;
+        [SerializeField] private AudioSource audioSource;
 
-
-        private void Awake() {
-            audioSource = GetComponent<AudioSource>();
-        }
 
         public void Pause() {
             audioSource.Pause();
@@ -24,7 +20,7 @@ namespace VRRecorder.AudioRecording {
             audioSource.UnPause();
         }
 
-        public void JumpToTime(float timestamp, MotionData motionData) {
+        public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             // clear audio playback
             audioSource.Stop();
             audioSource.clip = null;
@@ -37,21 +33,21 @@ namespace VRRecorder.AudioRecording {
                     // Jump to the correct time in the audio clip
                     var audioClipStartTime = timestamp - startTime;
                     var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-                    StartCoroutine(LoadAudioClip(filePath, audioClipStartTime));
-                    audioSource.Pause();
+                    StartCoroutine(LoadAudioClip(filePath, isPlaying, audioClipStartTime));
                     return;
                 }
             }
         }
 
-        public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp) {
+        public bool TryStartPlayingAudio(MotionData motionData, float replayTimestamp) {
             var audioRecordingToPlay = motionData.audioRecordings.Find(audioRecording => Math.Abs(audioRecording.timestamp - replayTimestamp) < 0.0001f);
-            if(audioRecordingToPlay == null) return;
+            if(audioRecordingToPlay == null) return false;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
-            StartCoroutine(LoadAudioClip(filePath));
+            StartCoroutine(LoadAudioClip(filePath, true));
+            return true;
         }
 
-        private IEnumerator LoadAudioClip(string filePath, float startTime = 0) {
+        private IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
             var url = "file:///" + filePath;
             using (var www = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV)) {
                 yield return www.SendWebRequest();
@@ -59,7 +55,8 @@ namespace VRRecorder.AudioRecording {
                     var clip = DownloadHandlerAudioClip.GetContent(www);
                     audioSource.clip = clip;
                     audioSource.time = startTime;
-                    audioSource.Play();
+                    if(startPlaying) audioSource.Play();
+                    else audioSource.Pause();
                 }
                 else {
                     Debug.LogError("Error loading audio clip: " + www.error);

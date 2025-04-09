@@ -48,7 +48,7 @@ namespace VRRecorder.SimpleRecording {
             for(var i = 0; i < recordTransforms.Length; i++) {
                 motionData.recordedObjectTrajectories.Add(new Trajectory());
             }
-            audioRecorder.allowAudioRecording = true;
+            if(audioRecorder) audioRecorder.allowAudioRecording = true;
         }
 
         public override void StopRecording() {
@@ -120,6 +120,7 @@ namespace VRRecorder.SimpleRecording {
         }
 
         private void AddAudioRecordings() { 
+            if(audioRecorder == null) return;
             var audioRecordings = audioRecorder.GetAudioRecordings();
             foreach(var audioRecording in audioRecordings) {
                 var newAudioRecording = new AudioRecording {
