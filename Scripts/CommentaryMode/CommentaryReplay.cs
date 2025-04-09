@@ -50,13 +50,30 @@ namespace VRRecorder {
         }
         
         public override void TogglePlayState() {
+            Debug.Log("commentary toggle play state " + !IsPlaying);
             if(motionData == null) return;
             var eitherTrajectory = GetEitherValidTrajectory();
             var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
             if(clipFinished) currentFrameIndex = 0;
             base.TogglePlayState();
-            leftHandCommentaryAnimator.gameObject.SetActive(IsPlaying);
-            rightHandCommentaryAnimator.gameObject.SetActive(IsPlaying);
+            leftHandCommentaryTarget.gameObject.SetActive(IsPlaying);
+            rightHandCommentaryTarget.gameObject.SetActive(IsPlaying);
+            if(audioReplay != null) {
+                if(IsPlaying) {
+                    audioReplay.Resume();
+                }
+                else {
+                    audioReplay.Pause();
+                }
+            }
+        }
+
+        public override void SetPlayState(bool isPlaying) {
+            Debug.Log("commentary set play state " + isPlaying);
+            base.SetPlayState(isPlaying);
+            leftHandCommentaryTarget.gameObject.SetActive(isPlaying);
+            rightHandCommentaryTarget.gameObject.SetActive(isPlaying);
+            originalAudioSource.mute = isPlaying;
             if(audioReplay != null) {
                 if(IsPlaying) {
                     audioReplay.Resume();
@@ -83,8 +100,8 @@ namespace VRRecorder {
                 }
                 else {
                     IsPlaying = false;
-                    leftHandCommentaryAnimator.gameObject.SetActive(false);
-                    rightHandCommentaryAnimator.gameObject.SetActive(false);
+                    leftHandCommentaryTarget.gameObject.SetActive(false);
+                    rightHandCommentaryTarget.gameObject.SetActive(false);
                     OnReplayFinished?.Invoke();
                     return;
                 }
@@ -145,6 +162,10 @@ namespace VRRecorder {
             if(audioReplay != null) {
                 audioReplay.JumpToTime(targetTime, motionData);
                 if(IsPlaying) audioReplay.Resume();
+                CancelInvoke(nameof(RestoreOriginalAudio));
+                originalAudioSource.mute = true;
+                var remainingTime = motionData.clipLengthInSeconds - (targetTime - motionData.audioRecordings[0].timestamp);
+                Invoke(nameof(RestoreOriginalAudio), remainingTime);
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
@@ -155,7 +176,23 @@ namespace VRRecorder {
             if(commentaryToPlay == null) return;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
             LoadMotionDataFromFile(filePath);
-            TogglePlayState();
+            SetPlayState(true);
+            Debug.Log($"start playing commentary. currentFrameIndex: {currentFrameIndex}");
+        }
+
+        public void Unload() {
+            loadedFilePath = string.Empty;
+            motionData = null;
+            leftHandCommentaryTarget.gameObject.SetActive(false);
+            rightHandCommentaryTarget.gameObject.SetActive(false);
+            currentFrameIndex = 0;
+            clipLengthInSeconds = 0;
+            fixedFrameTime = null;
+            originalAudioSource.mute = false;
+            IsPlaying = false;
+            if(audioReplay != null) {
+                audioReplay.Pause();
+            }
         }
 
         private bool TrajectoriesNullOrEmpty() {

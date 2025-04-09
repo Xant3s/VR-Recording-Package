@@ -215,7 +215,25 @@ namespace VRRecorder.SimpleRecording {
             }
             
             if(commentaryReplay != null) {
-                commentaryReplay.JumpToTime(targetTime);
+                var playingCommentary = false;
+                foreach(var commentary in motionData.commentaries) {
+                    var startTime = commentary.timestamp;
+                    var endTime = commentary.timestamp + commentary.durationInSeconds;
+                    if(targetTime >= startTime && targetTime <= endTime) {
+                        playingCommentary = true;
+                        // TODO: make sure the correct commentary is loaded, there might be multiple commentaries.
+                        var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
+                        Debug.Log($"commentary normalized time: {commentaryNormalizedTargetTime}");
+                        commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
+                        commentaryReplay.SetPlayState(IsPlaying);
+                        break;
+                    }
+                }
+
+                if(!playingCommentary) {
+                    Debug.Log("out of bounds, disable and jump to 0");
+                    commentaryReplay.Unload();
+                }
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
