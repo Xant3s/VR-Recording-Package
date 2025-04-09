@@ -225,7 +225,6 @@ namespace VRRecorder.SimpleRecording {
                         var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
                         commentaryReplay.LoadMotionDataFromFile(filePath);
                         var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                        Debug.Log($"commentary normalized time: {commentaryNormalizedTargetTime}");
                         commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
                         commentaryReplay.SetPlayState(IsPlaying);
                         break;
@@ -233,7 +232,6 @@ namespace VRRecorder.SimpleRecording {
                 }
 
                 if(!playingCommentary) {
-                    Debug.Log("out of bounds, disable and jump to 0");
                     commentaryReplay.Unload();
                 }
             }

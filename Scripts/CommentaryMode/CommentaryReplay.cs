@@ -50,7 +50,6 @@ namespace VRRecorder {
         }
         
         public override void TogglePlayState() {
-            Debug.Log("commentary toggle play state " + !IsPlaying);
             if(motionData == null) return;
             var eitherTrajectory = GetEitherValidTrajectory();
             var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
@@ -69,7 +68,6 @@ namespace VRRecorder {
         }
 
         public override void SetPlayState(bool isPlaying) {
-            Debug.Log("commentary set play state " + isPlaying);
             base.SetPlayState(isPlaying);
             leftHandCommentaryTarget.gameObject.SetActive(isPlaying);
             rightHandCommentaryTarget.gameObject.SetActive(isPlaying);
@@ -176,7 +174,6 @@ namespace VRRecorder {
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
             LoadMotionDataFromFile(filePath);
             SetPlayState(true);
-            Debug.Log($"start playing commentary. currentFrameIndex: {currentFrameIndex}");
         }
 
         public void Unload() {
