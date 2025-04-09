@@ -212,8 +212,7 @@ namespace VRRecorder.SimpleRecording {
             }
 
             if(audioReplay != null) {
-                audioReplay.JumpToTime(targetTime, motionData);
-                if(IsPlaying) audioReplay.Resume();
+                audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             }
             
             if(commentaryReplay != null) {

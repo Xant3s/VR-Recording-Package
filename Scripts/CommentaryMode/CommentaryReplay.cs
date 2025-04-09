@@ -160,8 +160,7 @@ namespace VRRecorder {
             }
 
             if(audioReplay != null) {
-                audioReplay.JumpToTime(targetTime, motionData);
-                if(IsPlaying) audioReplay.Resume();
+                audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
                 CancelInvoke(nameof(RestoreOriginalAudio));
                 originalAudioSource.mute = true;
                 var remainingTime = motionData.clipLengthInSeconds - (targetTime - motionData.audioRecordings[0].timestamp);
