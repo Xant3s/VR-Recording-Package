@@ -5,7 +5,7 @@ using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 
 namespace VRRecorder {
-    public class HandRecorder: Recorder {
+    public class HandRecorder: MonoBehaviour {
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
@@ -13,6 +13,9 @@ namespace VRRecorder {
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
+        
+        [HideInInspector] public int framesPerSecond;
+        
         private AudioRecorder audioRecorder;
         private MotionData motionData = new();
         private float startTime;
@@ -29,14 +32,14 @@ namespace VRRecorder {
             audioRecorder = pAudioRecorder;
         }
 
-        public override void StartRecording() {
+        public void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
             audioRecorder.allowAudioRecording = true;
         }
 
-        public override void StopRecording() {
+        public void StopRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(false);
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
@@ -48,7 +51,7 @@ namespace VRRecorder {
             AddAudioRecordings();
         }
 
-        public override void RecordFrame() {
+        public void RecordFrame() {
             if(leftHand) {
                 motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,

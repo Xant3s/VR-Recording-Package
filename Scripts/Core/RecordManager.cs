@@ -1,9 +1,10 @@
 ﻿using UnityEngine;
 using UnityEngine.InputSystem;
+using VRRecorder.Core;
 
 namespace VRRecorder {
     public class RecordManager : MonoBehaviour {
-        [SerializeField] private Recorder recorder;
+        [SerializeField] private SimpleRecorder recorder;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
         private FixedFrameTime fixedFrameTime;

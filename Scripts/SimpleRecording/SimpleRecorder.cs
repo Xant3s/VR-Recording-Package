@@ -10,7 +10,7 @@ using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class SimpleRecorder : Recorder {
+    public class SimpleRecorder: MonoBehaviour {
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
@@ -19,12 +19,15 @@ namespace VRRecorder.Core {
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
+        
+        [HideInInspector] public int framesPerSecond;
+
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
         private AudioRecorder audioRecorder;
         private MotionData motionData = new();
         private float startTime;
-
+        
 
         private void Awake() {
             eventRecorder = FindObjectOfType<EventRecorder>();
@@ -39,7 +42,7 @@ namespace VRRecorder.Core {
             rightFistAction.action.Enable();
         }
 
-        public override void StartRecording() {
+        public void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
             motionData = new MotionData {   // Reset the motion data.
@@ -51,7 +54,7 @@ namespace VRRecorder.Core {
             if(audioRecorder) audioRecorder.allowAudioRecording = true;
         }
 
-        public override void StopRecording() {
+        public void StopRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(false);
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
@@ -69,7 +72,7 @@ namespace VRRecorder.Core {
             SaveRecording();
         }
 
-        public override void RecordFrame() {
+        public void RecordFrame() {
             if(leftHand) {
                 motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
