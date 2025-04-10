@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System;
 using UnityEngine.InputSystem;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 
@@ -87,6 +88,18 @@ namespace VRRecorder.AudioRecording {
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
         }
+        
+        public void CollectAudioRecordings(MotionData motionData, List<float> availableTimestamps, float targetTimestamp) {
+            foreach(var audioRecording in audioRecordings) {
+                var newAudioRecording = new Core.AudioRecording {
+                    timestamp = GetClosestTimestamp(availableTimestamps, audioRecording.timestamp - targetTimestamp),
+                    durationInSeconds = audioRecording.durationInSeconds,
+                    fileName = audioRecording.fileName
+                };
+                motionData.audioRecordings.Add(newAudioRecording);
+            }
+            audioRecordings.Clear();
+        }
 
         public void StopRecordingAndSave() {
             if(!IsRecording) {
@@ -134,6 +147,17 @@ namespace VRRecorder.AudioRecording {
         
         public void ClearAudioRecordings() {
             audioRecordings.Clear();
+        }
+        
+        private float GetClosestTimestamp(List<float> availableTimestamps,
+            float targetTimestamp) {
+            var closestTimestamp = 0f;
+            foreach(var timestamp in availableTimestamps) {
+                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
+                    closestTimestamp = timestamp;
+                }
+            }
+            return closestTimestamp;
         }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {

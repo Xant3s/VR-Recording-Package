@@ -60,7 +60,10 @@ namespace VRRecorder.Core {
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
-            AddAudioRecordings();
+            if(audioRecorder) {
+                var availableTimestamps =  GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp).ToList();
+                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
+            }
             
             // TODO: for testing only
             FindObjectOfType<SimpleReplay>()?.TogglePlayState();
@@ -92,32 +95,7 @@ namespace VRRecorder.Core {
             if(eventRecorder) eventRecorder.CollectEvents(motionData, timestamp);
             if(bookmarkRecorder) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
         }
-
-        private void AddAudioRecordings() { 
-            if(audioRecorder == null) return;
-            var audioRecordings = audioRecorder.GetAudioRecordings();
-            foreach(var audioRecording in audioRecordings) {
-                var newAudioRecording = new AudioRecording {
-                    timestamp = GetClosestTimestamp(audioRecording.timestamp - startTime),
-                    durationInSeconds = audioRecording.durationInSeconds,
-                    fileName = audioRecording.fileName
-                };
-                motionData.audioRecordings.Add(newAudioRecording);
-            }
-            audioRecorder.ClearAudioRecordings();
-        }
         
-        private float GetClosestTimestamp(float targetTimestamp) {
-            var closestTimestamp = 0f;
-            var timestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp);
-            foreach(var timestamp in timestamps) {
-                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
-                    closestTimestamp = timestamp;
-                }
-            }
-            return closestTimestamp;
-        }
-
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
             if(pinchAction.action.IsPressed())
                 return "pinch";

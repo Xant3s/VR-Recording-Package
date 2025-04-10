@@ -181,10 +181,7 @@ namespace VRRecorder.Core {
             
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);   // TODO: play target keyframe?
-
-            if(audioReplay) {
-                audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
-            }
+            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             if(commentaryReplay) {
                 var playingCommentary = false;
