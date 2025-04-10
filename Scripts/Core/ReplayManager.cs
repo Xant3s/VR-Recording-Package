@@ -180,7 +180,12 @@ namespace VRRecorder.Core {
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);   // TODO: play target keyframe?
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
+            LoadProperCommentaryAndJumpToTime(targetTime);
             
+            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+        }
+
+        private void LoadProperCommentaryAndJumpToTime(float targetTime) {
             if(commentaryReplay) {
                 var playingCommentary = false;
                 foreach(var commentary in motionData.commentaries) {
@@ -201,8 +206,6 @@ namespace VRRecorder.Core {
                     commentaryReplay.Unload();
                 }
             }
-            
-            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
         }
     }
 }
