@@ -63,7 +63,7 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
+            if(!IsPlaying) return;
             fixedFrameTime.Update();
         }
 
@@ -152,8 +152,8 @@ namespace VRRecorder.Core {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            audioReplay?.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
-            commentaryReplay?.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory.keyframes[currentFrameIndex].timestamp);
+            commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory.keyframes[currentFrameIndex].timestamp);
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
@@ -211,11 +211,6 @@ namespace VRRecorder.Core {
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
-        }
-
-        private bool TrajectoriesNullOrEmpty() {
-            return (motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) ||
-                   (motionData.leftHandTrajectory?.keyframes.Count == 0 && motionData.rightHandTrajectory?.keyframes.Count == 0);
         }
 
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.

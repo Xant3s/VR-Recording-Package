@@ -62,25 +62,26 @@ namespace VRRecorder.Core {
         }
 
         public void StopRecording() {
-            if(recordingIndicator) recordingIndicator.SetActive(false);
+            recordingIndicator?.SetActive(false);
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
                 audioRecorder.allowAudioRecording = false;
             }
+            
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
             if(audioRecorder) {
-                var availableTimestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp).ToList();
+                var availableTimestamps = eitherTrajectory.keyframes.Select(keyframe => keyframe.timestamp).ToList();
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
+            
+            SaveRecording();
             
             // TODO: for testing only
             var replayManager = FindObjectOfType<ReplayManager>();
             replayManager?.SetMotionData(motionData);
             replayManager?.TogglePlayState();
-            
-            SaveRecording();
         }
 
         public void RecordFrame() {
