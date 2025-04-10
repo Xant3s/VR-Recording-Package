@@ -5,15 +5,15 @@ using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using VRRecorder.AudioRecording;
+using VRRecorder.GestureRecording;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
+        [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
-        [SerializeField] private Transform leftHandReplayTarget;
-        [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -41,11 +41,7 @@ namespace VRRecorder.Core {
         private CommentaryReplay commentaryReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
-        private Animator leftHandReplayAnimator;
-        private Animator rightHandReplayAnimator;
         private string loadedFilePath;
-        private static readonly int gripParam = Animator.StringToHash("Grip");
-        private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private float clipLengthInSeconds;
         private int currentFrameIndex;
 
@@ -56,8 +52,6 @@ namespace VRRecorder.Core {
             audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
-            leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
-            rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
             FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
         
@@ -66,10 +60,6 @@ namespace VRRecorder.Core {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
             }
-            leftHandReplayTarget.gameObject.SetActive(false);
-            rightHandReplayTarget.gameObject.SetActive(false);
-            leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
-            rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
         }
         
         private void Update() {
@@ -113,8 +103,7 @@ namespace VRRecorder.Core {
             else {
                 OnReplayPaused.Invoke();
             }
-            leftHandReplayTarget.gameObject.SetActive(IsPlaying);
-            rightHandReplayTarget.gameObject.SetActive(IsPlaying);
+            if(gestureReplay) gestureReplay.SetPlayState(IsPlaying);
             if(audioReplay != null) {
                 if(IsPlaying) {
                     audioReplay.Resume();
@@ -160,33 +149,11 @@ namespace VRRecorder.Core {
                 }
             }
 
-            if(leftHandReplayTarget) {
-                leftHandReplayTarget.position = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
-                leftHandReplayTarget.rotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
-                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
-            }
-
-            if(rightHandReplayTarget) {
-                rightHandReplayTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
-                rightHandReplayTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
-                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
-            }
-
-            objectReplay.PlayKeyframe(motionData, currentFrameIndex);
-
-            if(eventReplay) {
-                eventReplay.PlayKeyframe(motionData, currentFrameIndex);
-            }
-
-            if(audioReplay) {
-                audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
-            }
-
-            if(commentaryReplay) {
-                commentaryReplay.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
-            }
+            gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            audioReplay?.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+            commentaryReplay?.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
 
             ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;

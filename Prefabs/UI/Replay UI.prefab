@@ -2531,6 +2531,7 @@ GameObject:
   - component: {fileID: 7178135926058749025}
   - component: {fileID: 8411656650323190222}
   - component: {fileID: 7178135925831321893}
+  - component: {fileID: 3449662440836325940}
   - component: {fileID: 914745423183524945}
   - component: {fileID: 510622197862249051}
   m_Layer: 0
@@ -2596,6 +2597,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62be657159024dbaabf9a6818ac4880a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  gestureReplay: {fileID: 0}
+  audioReplay: {fileID: 510622197862249051}
+  initialReplayClip: {fileID: 0}
+  recordTransforms: []
   speed: 1
   normalizedStartTime: 0
   OnReplayStart:
@@ -2607,11 +2612,20 @@ MonoBehaviour:
   OnReplayFinished:
     m_PersistentCalls:
       m_Calls: []
-  audioReplay: {fileID: 510622197862249051}
-  initialReplayClip: {fileID: 0}
+--- !u!114 &3449662440836325940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7178135926058749024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c930fc1ebc4c2b9ee588d86f717ec1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
   leftHandReplayTarget: {fileID: 0}
   rightHandReplayTarget: {fileID: 0}
-  recordTransforms: []
 --- !u!82 &914745423183524945
 AudioSource:
   m_ObjectHideFlags: 0
