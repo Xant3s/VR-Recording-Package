@@ -1,6 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
+using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
@@ -11,15 +12,10 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class RecordManager: MonoBehaviour {
+        [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private GameObject recordingIndicator;
-        [SerializeField] private Transform leftHand;
-        [SerializeField] private Transform rightHand;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] private InputActionProperty leftPinchAction;
-        [SerializeField] private InputActionProperty rightPinchAction;
-        [SerializeField] private InputActionProperty leftFistAction;
-        [SerializeField] private InputActionProperty rightFistAction;
         
         [Range(1, 144)] public int framesPerSecond = 30;
         
@@ -44,10 +40,6 @@ namespace VRRecorder.Core {
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
-            leftPinchAction.action.Enable();
-            rightPinchAction.action.Enable();
-            leftFistAction.action.Enable();
-            rightFistAction.action.Enable();
         }
         
         private void Update() {
@@ -93,37 +85,12 @@ namespace VRRecorder.Core {
 
         public void RecordFrame() {
             var timestamp = Time.time - startTime;
-            
-            if(leftHand) {
-                motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
-                    timestamp = Time.time - startTime,
-                    position = leftHand.position,
-                    rotation = leftHand.rotation,
-                    animationName = GetHandState(leftPinchAction, leftFistAction)
-                });
-            }     
-            if(rightHand) {
-                motionData.rightHandTrajectory.keyframes.Add(new HandKeyframe {
-                    timestamp = Time.time - startTime,
-                    position = rightHand.position,
-                    rotation = rightHand.rotation,
-                    animationName = GetHandState(rightPinchAction, rightFistAction)
-                });
-            }
-            
+            if(gestureRecorder) gestureRecorder.RecordFrame(motionData, timestamp);
             if(objectRecorder) objectRecorder.RecordFrame(motionData, timestamp);
             if(eventRecorder) eventRecorder.CollectEvents(motionData, timestamp);
             if(bookmarkRecorder) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
         }
         
-        private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
-            if(pinchAction.action.IsPressed())
-                return "pinch";
-            if(fistAction.action.IsPressed())
-                return "fist";
-            return "open";
-        }
-
         public void SaveRecording() {
             var json = JsonUtility.ToJson(motionData, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
