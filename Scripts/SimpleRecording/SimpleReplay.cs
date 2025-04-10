@@ -4,6 +4,7 @@ using Bookmarks;
 using EventRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -13,6 +14,7 @@ namespace VRRecorder.Core {
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
+        private readonly ObjectReplay objectReplay = new();
         private EventRegistry eventRegistry;
         private BookmarkManager bookmarkManager;
         private CommentaryUI commentaryUI;
@@ -65,6 +67,7 @@ namespace VRRecorder.Core {
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = GetEitherValidTrajectory();
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
+            objectReplay.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -142,14 +145,7 @@ namespace VRRecorder.Core {
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
-            if(recordTransforms != null) {
-                for(var i = 0; i < recordTransforms.Length; i++) {
-                    var recordTransform = recordTransforms[i];
-                    var keyframe = motionData.recordedObjectTrajectories[i].keyframes[currentFrameIndex];
-                    recordTransform.position = keyframe.position;
-                    recordTransform.rotation = keyframe.rotation;
-                }
-            }
+            objectReplay.PlayKeyframe(motionData, currentFrameIndex);
 
             if(eventRegistry != null) {
                 foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
@@ -194,6 +190,8 @@ namespace VRRecorder.Core {
                 // nothing to do.
                 return;
             }
+            
+            objectReplay.PlayKeyframe(motionData, currentFrameIndex);
 
             var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
