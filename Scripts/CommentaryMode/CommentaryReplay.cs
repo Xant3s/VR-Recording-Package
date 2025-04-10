@@ -5,15 +5,14 @@ using UnityEngine;
 using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
+using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class CommentaryReplay : MonoBehaviour {
-        [SerializeField] private Transform leftHandCommentaryTarget;
-        [SerializeField] private Transform rightHandCommentaryTarget;
+        [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private AudioSource originalAudioSource;
-        [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         
         public UnityEvent OnReplayStart;
@@ -33,39 +32,15 @@ namespace VRRecorder {
         
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
-        private Animator leftHandCommentaryAnimator;
-        private Animator rightHandCommentaryAnimator;
         private string loadedFilePath;
-        private static readonly int gripParam = Animator.StringToHash("Grip");
-        private static readonly int triggerParam = Animator.StringToHash("Trigger");
+        private const float speed = 1;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
 
-
-        private void Start() {
-            leftHandCommentaryTarget.gameObject.SetActive(false);
-            rightHandCommentaryTarget.gameObject.SetActive(false);
-            leftHandCommentaryAnimator = leftHandCommentaryTarget?.GetComponentInChildren<Animator>();
-            rightHandCommentaryAnimator = rightHandCommentaryTarget?.GetComponentInChildren<Animator>();
-        }
         
         private void Update() {
             if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
             fixedFrameTime.Update();
-        }
-     
-        public void ToggleIsLooping() {
-            IsLooping = !IsLooping;
-        }
-
-        public static List<string> GetReplayClipNames() {
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            var replayClipNames = new List<string>();
-            foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(Path.GetExtension(file) != ".json") continue;
-                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
-            }
-            return replayClipNames;
         }
 
         public void LoadMotionDataFromFile(string filePath) {
@@ -89,36 +64,21 @@ namespace VRRecorder {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) currentFrameIndex = 0;
-            IsPlaying = !IsPlaying;
-            if(IsPlaying) {
-                OnReplayStart.Invoke();
-            }
-            else {
-                OnReplayPaused.Invoke();
-            }
-            leftHandCommentaryTarget.gameObject.SetActive(IsPlaying);
-            rightHandCommentaryTarget.gameObject.SetActive(IsPlaying);
-            if(audioReplay) {
-                if(IsPlaying) {
-                    audioReplay.Resume();
-                }
-                else {
-                    audioReplay.Pause();
-                }
-            }
+            SetPlayState(!IsPlaying);
         }
 
         public void SetPlayState(bool isPlaying) {
             IsPlaying = isPlaying;
-            if(IsPlaying) OnReplayStart.Invoke();
-            else OnReplayPaused.Invoke();
-            leftHandCommentaryTarget.gameObject.SetActive(isPlaying);
-            rightHandCommentaryTarget.gameObject.SetActive(isPlaying);
-            originalAudioSource.mute = isPlaying;
-            if(audioReplay) {
-                if(IsPlaying) audioReplay.Resume();
-                else audioReplay.Pause();
+            if(IsPlaying) {
+                OnReplayStart.Invoke();
+                audioReplay?.Resume();
             }
+            else {
+                OnReplayPaused.Invoke();
+                audioReplay?.Pause();
+            }
+            originalAudioSource.mute = isPlaying;
+            gestureReplay?.SetPlayState(IsPlaying);
         }
         
         public MotionData GetMotionData() => motionData;
@@ -137,29 +97,15 @@ namespace VRRecorder {
                 }
                 else {
                     IsPlaying = false;
-                    leftHandCommentaryTarget.gameObject.SetActive(false);
-                    rightHandCommentaryTarget.gameObject.SetActive(false);
                     OnReplayFinished?.Invoke();
                     return;
                 }
             }
 
-            if(leftHandCommentaryTarget) {
-                leftHandCommentaryTarget.position = motionData.leftHandTrajectory[currentFrameIndex].position;
-                leftHandCommentaryTarget.rotation = motionData.leftHandTrajectory[currentFrameIndex].rotation;
-                leftHandCommentaryAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                leftHandCommentaryAnimator.SetFloat(gripParam, motionData.leftHandTrajectory[currentFrameIndex].animationName == "fist" ? 1 : 0);
-            }
-
-            if(rightHandCommentaryAnimator) {
-                rightHandCommentaryTarget.position = motionData.rightHandTrajectory[currentFrameIndex].position;
-                rightHandCommentaryTarget.rotation = motionData.rightHandTrajectory[currentFrameIndex].rotation;
-                rightHandCommentaryAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                rightHandCommentaryAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[currentFrameIndex].animationName == "fist" ? 1 : 0);
-            }
+            gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
 
             if(audioReplay) {
-                var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, MotionDataUtils.GetEitherValidTrajectory(motionData)[currentFrameIndex].timestamp);
+                var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
                 if(audioStartedThisFrame) {
                     originalAudioSource.mute = true;
                     Invoke(nameof(RestoreOriginalAudio), motionData.clipLengthInSeconds);
@@ -218,14 +164,13 @@ namespace VRRecorder {
         public void Unload() {
             loadedFilePath = string.Empty;
             motionData = null;
-            leftHandCommentaryTarget.gameObject.SetActive(false);
-            rightHandCommentaryTarget.gameObject.SetActive(false);
             currentFrameIndex = 0;
             clipLengthInSeconds = 0;
             fixedFrameTime = null;
             originalAudioSource.mute = false;
             IsPlaying = false;
             audioReplay?.Pause();
+            gestureReplay?.SetPlayState(false);
         }
 
         private bool TrajectoriesNullOrEmpty() {
