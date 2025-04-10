@@ -2,7 +2,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 
 namespace VRRecorder {
     public class HandRecorder: Recorder {
@@ -74,7 +74,7 @@ namespace VRRecorder {
         private void AddAudioRecordings() { 
             var audioRecordings = audioRecorder.GetAudioRecordings();
             foreach(var audioRecording in audioRecordings) {
-                var newAudioRecording = new SimpleRecording.AudioRecording {
+                var newAudioRecording = new Core.AudioRecording {
                     timestamp = GetClosestTimestamp(audioRecording.timestamp - startTime),
                     durationInSeconds = audioRecording.durationInSeconds,
                     fileName = audioRecording.fileName

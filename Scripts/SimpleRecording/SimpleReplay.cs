@@ -6,7 +6,7 @@ using UnityEngine;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder.SimpleRecording {
+namespace VRRecorder.Core {
     public class SimpleReplay : ReplayManager {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;

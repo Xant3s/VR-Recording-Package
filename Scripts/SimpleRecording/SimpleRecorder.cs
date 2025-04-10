@@ -9,7 +9,7 @@ using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder.SimpleRecording {
+namespace VRRecorder.Core {
     public class SimpleRecorder : Recorder {
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;

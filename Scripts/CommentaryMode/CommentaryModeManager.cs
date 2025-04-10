@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder {

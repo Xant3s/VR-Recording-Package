@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 
-namespace VRRecorder.SimpleRecording {
+namespace VRRecorder.Core {
     public class RecordIndicatorBlinking :MonoBehaviour {
         [SerializeField] private Image image;
         

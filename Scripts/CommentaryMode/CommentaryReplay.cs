@@ -2,7 +2,7 @@
 using System.IO;
 using UnityEngine;
 using VRRecorder.AudioRecording;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder {

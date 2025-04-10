@@ -1,5 +1,5 @@
 ﻿using UnityEngine;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 
 namespace Bookmarks {
     // TODO: only allow jumping in time when recording is paused?

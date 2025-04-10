@@ -2,7 +2,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder {

@@ -2,7 +2,20 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace VRRecorder.SimpleRecording {
+namespace VRRecorder.Core {
+    [Serializable]
+    public class MotionData {
+        public HandTrajectory leftHandTrajectory = new();
+        public HandTrajectory rightHandTrajectory = new();
+        public List<Trajectory> recordedObjectTrajectories = new();
+        public EventList eventList = new();
+        public List<Bookmark> bookmarks = new();
+        public List<AudioRecording> audioRecordings = new();
+        public List<Commentary> commentaries = new();
+        public float clipLengthInSeconds;
+        public int framesPerSecond;
+    }
+    
     [Serializable]
     public class Keyframe {
         public float timestamp;
@@ -53,18 +66,5 @@ namespace VRRecorder.SimpleRecording {
         public float timestamp;
         public float durationInSeconds;
         public string fileName; 
-    }
-
-    [Serializable]
-    public class MotionData {
-        public HandTrajectory leftHandTrajectory = new();
-        public HandTrajectory rightHandTrajectory = new();
-        public List<Trajectory> recordedObjectTrajectories = new();
-        public EventList eventList = new();
-        public List<Bookmark> bookmarks = new();
-        public List<AudioRecording> audioRecordings = new();
-        public List<Commentary> commentaries = new();
-        public float clipLengthInSeconds;
-        public int framesPerSecond;
     }
 }

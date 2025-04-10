@@ -22,7 +22,7 @@ namespace VRRecorder.AudioRecording {
 
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
         
-        private List<SimpleRecording.AudioRecording> audioRecordings = new();
+        private List<Core.AudioRecording> audioRecordings = new();
         private List<float> recordedSamples;
         private int currentFrequency;
         private int currentChannels;
@@ -119,7 +119,7 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError($"Failed to save WAV file: {e.Message}\n{e.StackTrace}");
             }
             
-            audioRecordings.Add(new SimpleRecording.AudioRecording {
+            audioRecordings.Add(new Core.AudioRecording {
                 timestamp = startTime,
                 durationInSeconds = Time.time - startTime,
                 fileName = fileName,
@@ -128,7 +128,7 @@ namespace VRRecorder.AudioRecording {
             recordedSamples = null;
         }
 
-        public List<SimpleRecording.AudioRecording> GetAudioRecordings() {
+        public List<Core.AudioRecording> GetAudioRecordings() {
             return audioRecordings;
         }
         
