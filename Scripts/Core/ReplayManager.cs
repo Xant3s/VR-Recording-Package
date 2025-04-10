@@ -76,7 +76,7 @@ namespace VRRecorder.Core {
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = GetEitherValidTrajectory();
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
             objectReplay.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
@@ -93,7 +93,7 @@ namespace VRRecorder.Core {
         }
         
         public void TogglePlayState() {
-            var eitherTrajectory = GetEitherValidTrajectory();
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
             IsPlaying = !IsPlaying;
@@ -136,7 +136,7 @@ namespace VRRecorder.Core {
         }
 
         private void PlayNextFrame() {
-            var eitherTrajectory = GetEitherValidTrajectory();
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             
             if(currentFrameIndex >= eitherTrajectory.Count) {
                 if(IsLooping) {
@@ -166,7 +166,7 @@ namespace VRRecorder.Core {
             // Get target frame index:
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
-            var eitherTrajectory = GetEitherValidTrajectory();
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
             for(var i = 0; i < eitherTrajectory.Count; i++) {
@@ -211,15 +211,6 @@ namespace VRRecorder.Core {
             }
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
-        }
-
-        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private List<HandKeyframe> GetEitherValidTrajectory() {
-            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
-                return motionData.leftHandTrajectory;
-            }
-            return motionData.rightHandTrajectory;
         }
     }
 }

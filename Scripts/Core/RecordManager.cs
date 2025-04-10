@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
             }
             
             motionData.framesPerSecond = framesPerSecond;
-            var eitherTrajectory = GetEitherValidTrajectory();
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
             if(audioRecorder) {
                 var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
@@ -101,14 +101,6 @@ namespace VRRecorder.Core {
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);
             File.WriteAllText(filePath, json);
-        }
-        
-        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private List<HandKeyframe> GetEitherValidTrajectory() {
-            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
-                return motionData.leftHandTrajectory;
-            }
-            return motionData.rightHandTrajectory;
         }
     }
 }
