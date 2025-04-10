@@ -1,9 +1,9 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Bookmarks;
 using EventRecording;
+using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
@@ -14,7 +14,7 @@ namespace VRRecorder.Core {
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
-        [SerializeField] private Transform[] recordTransforms;
+        [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private InputActionProperty leftPinchAction;
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
@@ -45,12 +45,8 @@ namespace VRRecorder.Core {
         public void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
-            motionData = new MotionData {   // Reset the motion data.
-                recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Length)
-            };  
-            for(var i = 0; i < recordTransforms.Length; i++) {
-                motionData.recordedObjectTrajectories.Add(new Trajectory());
-            }
+            motionData = new MotionData();
+            if(objectRecorder != null) objectRecorder.StartRecording(motionData);
             if(audioRecorder) audioRecorder.allowAudioRecording = true;
         }
 
@@ -73,6 +69,8 @@ namespace VRRecorder.Core {
         }
 
         public void RecordFrame() {
+            var timestamp = Time.time - startTime;
+            
             if(leftHand) {
                 motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
@@ -90,16 +88,7 @@ namespace VRRecorder.Core {
                 });
             }
             
-            if(recordTransforms != null) {
-                for(var i = 0; i < recordTransforms.Length; i++) {
-                    var recordTransform = recordTransforms[i];
-                    motionData.recordedObjectTrajectories[i].keyframes.Add(new Keyframe {
-                        timestamp = Time.time - startTime,
-                        position = recordTransform.position,
-                        rotation = recordTransform.rotation
-                    });
-                }
-            }
+            if(objectRecorder != null) objectRecorder.RecordFrame(motionData, timestamp);
 
             if(eventRecorder != null) {
                 var eventKeyframe = new EventKeyframe {
