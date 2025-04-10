@@ -1,6 +1,6 @@
 using System;
 using System.IO;
-using Bookmarks;
+using VRRecorder.Bookmarks;
 using EventRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
@@ -16,7 +16,7 @@ namespace VRRecorder.Core {
         [SerializeField] private Transform[] recordTransforms;
         private readonly ObjectReplay objectReplay = new();
         private EventRegistry eventRegistry;
-        private BookmarkManager bookmarkManager;
+        private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
         private MotionData motionData;
@@ -31,7 +31,7 @@ namespace VRRecorder.Core {
 
         private void Awake() {
             eventRegistry = FindObjectOfType<EventRegistry>();
-            bookmarkManager = FindObjectOfType<BookmarkManager>();
+            bookmarkReplay = FindObjectOfType<BookmarkReplay>();
             audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
@@ -71,9 +71,9 @@ namespace VRRecorder.Core {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
-            if(bookmarkManager != null) {
-                bookmarkManager.ClearBookmarks();
-                bookmarkManager.CreateBookmarks(motionData);
+            if(bookmarkReplay != null) {
+                bookmarkReplay.ClearBookmarks();
+                bookmarkReplay.CreateBookmarks(motionData);
             }
             if(commentaryUI != null) {
                 commentaryUI.ClearAnnotations();

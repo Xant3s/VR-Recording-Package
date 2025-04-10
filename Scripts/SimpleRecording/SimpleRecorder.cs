@@ -1,7 +1,7 @@
 ﻿using System;
 using System.IO;
 using System.Linq;
-using Bookmarks;
+using VRRecorder.Bookmarks;
 using EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
@@ -99,16 +99,7 @@ namespace VRRecorder.Core {
                 eventRecorder.ClearCachedEvents();
             }
             
-            if(bookmarkRecorder != null) {
-                var cachedTimestamps = bookmarkRecorder.GetCachedTimestamps();
-                foreach(var _ in cachedTimestamps) {
-                    var bookmark = new Bookmark {
-                        timestamp = Time.time - startTime
-                    };
-                    motionData.bookmarks.Add(bookmark);
-                }
-                bookmarkRecorder.ClearCachedTimestamps();
-            }
+            if(bookmarkRecorder != null) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
         }
 
         private void AddAudioRecordings() { 
