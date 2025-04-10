@@ -32,17 +32,17 @@ namespace VRRecorder.GestureRecording {
 
         public void PlayKeyframe(MotionData motionData, int frameIndex) {
             if(leftHandReplayTarget) {
-                leftHandReplayTarget.position = motionData.leftHandTrajectory.keyframes[frameIndex].position;
-                leftHandReplayTarget.rotation = motionData.leftHandTrajectory.keyframes[frameIndex].rotation;
-                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[frameIndex].animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[frameIndex].animationName == "fist" ? 1 : 0);
+                leftHandReplayTarget.position = motionData.leftHandTrajectory[frameIndex].position;
+                leftHandReplayTarget.rotation = motionData.leftHandTrajectory[frameIndex].rotation;
+                leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory[frameIndex].animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget) {
-                rightHandReplayTarget.position = motionData.rightHandTrajectory.keyframes[frameIndex].position;
-                rightHandReplayTarget.rotation = motionData.rightHandTrajectory.keyframes[frameIndex].rotation;
-                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[frameIndex].animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[frameIndex].animationName == "fist" ? 1 : 0);
+                rightHandReplayTarget.position = motionData.rightHandTrajectory[frameIndex].position;
+                rightHandReplayTarget.rotation = motionData.rightHandTrajectory[frameIndex].rotation;
+                rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory[frameIndex].animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
         }
     }

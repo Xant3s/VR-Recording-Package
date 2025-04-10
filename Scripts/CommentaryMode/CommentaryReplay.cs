@@ -78,7 +78,7 @@ namespace VRRecorder {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = GetEitherValidTrajectory();
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
+            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -87,7 +87,7 @@ namespace VRRecorder {
         public void TogglePlayState() {
             if(motionData == null) return;
             var eitherTrajectory = GetEitherValidTrajectory();
-            var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
+            var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) currentFrameIndex = 0;
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
@@ -136,7 +136,7 @@ namespace VRRecorder {
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();
             
-            if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
+            if(currentFrameIndex >= eitherTrajectory.Count) {
                 if(IsLooping) {
                     // Jump to start.
                     currentFrameIndex = 0;
@@ -153,28 +153,28 @@ namespace VRRecorder {
             }
 
             if(leftHandCommentaryTarget) {
-                leftHandCommentaryTarget.position = motionData.leftHandTrajectory.keyframes[currentFrameIndex].position;
-                leftHandCommentaryTarget.rotation = motionData.leftHandTrajectory.keyframes[currentFrameIndex].rotation;
-                leftHandCommentaryAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                leftHandCommentaryAnimator.SetFloat(gripParam, motionData.leftHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
+                leftHandCommentaryTarget.position = motionData.leftHandTrajectory[currentFrameIndex].position;
+                leftHandCommentaryTarget.rotation = motionData.leftHandTrajectory[currentFrameIndex].rotation;
+                leftHandCommentaryAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                leftHandCommentaryAnimator.SetFloat(gripParam, motionData.leftHandTrajectory[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandCommentaryAnimator) {
-                rightHandCommentaryTarget.position = motionData.rightHandTrajectory.keyframes[currentFrameIndex].position;
-                rightHandCommentaryTarget.rotation = motionData.rightHandTrajectory.keyframes[currentFrameIndex].rotation;
-                rightHandCommentaryAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "pinch" ? 1 : 0);
-                rightHandCommentaryAnimator.SetFloat(gripParam, motionData.rightHandTrajectory.keyframes[currentFrameIndex].animationName == "fist" ? 1 : 0);
+                rightHandCommentaryTarget.position = motionData.rightHandTrajectory[currentFrameIndex].position;
+                rightHandCommentaryTarget.rotation = motionData.rightHandTrajectory[currentFrameIndex].rotation;
+                rightHandCommentaryAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory[currentFrameIndex].animationName == "pinch" ? 1 : 0);
+                rightHandCommentaryAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[currentFrameIndex].animationName == "fist" ? 1 : 0);
             }
 
             if(audioReplay != null) {
-                var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
+                var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory()[currentFrameIndex].timestamp);
                 if(audioStartedThisFrame) {
                     originalAudioSource.mute = true;
                     Invoke(nameof(RestoreOriginalAudio), motionData.clipLengthInSeconds);
                 }
             }
 
-            ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
+            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
@@ -188,8 +188,8 @@ namespace VRRecorder {
             var eitherTrajectory = GetEitherValidTrajectory();
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < eitherTrajectory.keyframes.Count; i++) {
-                var delta = Mathf.Abs(eitherTrajectory.keyframes[i].timestamp - targetTime);
+            for(var i = 0; i < eitherTrajectory.Count; i++) {
+                var delta = Mathf.Abs(eitherTrajectory[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
@@ -240,13 +240,13 @@ namespace VRRecorder {
 
         private bool TrajectoriesNullOrEmpty() {
             return (motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) ||
-                   (motionData.leftHandTrajectory?.keyframes.Count == 0 && motionData.rightHandTrajectory?.keyframes.Count == 0);
+                   (motionData.leftHandTrajectory?.Count == 0 && motionData.rightHandTrajectory?.Count == 0);
         }
 
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private HandTrajectory GetEitherValidTrajectory() {
+        private List<HandKeyframe> GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
                 return motionData.leftHandTrajectory;
             }
             return motionData.rightHandTrajectory;

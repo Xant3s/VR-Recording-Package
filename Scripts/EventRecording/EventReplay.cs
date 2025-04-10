@@ -12,7 +12,7 @@ namespace VRRecorder.EventRecording {
         }
 
         public void PlayKeyframe(MotionData motionData, int currentFrameIndex) {
-            foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
+            foreach(var actionId in motionData.eventKeyframes[currentFrameIndex].eventIds) {
                 eventRegistry.GetAction(new Guid(actionId)).Invoke();
             }
         }
@@ -24,7 +24,7 @@ namespace VRRecorder.EventRecording {
             
             // apply actions/inverseActions until the target time is reached.
             for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
-                foreach(var actionId in motionData.eventList.eventKeyframes[i].eventIds) {
+                foreach(var actionId in motionData.eventKeyframes[i].eventIds) {
                     if(jumpDirectionIsForward) {
                         eventRegistry.GetAction(new Guid(actionId)).Invoke();
                     }

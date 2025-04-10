@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using VRRecorder.GestureRecording;
@@ -70,9 +71,9 @@ namespace VRRecorder.Core {
             
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
-            motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
+            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
             if(audioRecorder) {
-                var availableTimestamps = eitherTrajectory.keyframes.Select(keyframe => keyframe.timestamp).ToList();
+                var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
@@ -103,9 +104,8 @@ namespace VRRecorder.Core {
         }
         
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private HandTrajectory GetEitherValidTrajectory() {
-            if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+        private List<HandKeyframe> GetEitherValidTrajectory() {
+            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
                 return motionData.leftHandTrajectory;
             }
             return motionData.rightHandTrajectory;

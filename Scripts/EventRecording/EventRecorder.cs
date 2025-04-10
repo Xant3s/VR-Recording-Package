@@ -24,7 +24,7 @@ namespace VRRecorder.EventRecording {
                 timestamp = timestamp
             };
             eventKeyframe.eventIds.AddRange(cachedEvents);
-            motionData.eventList.eventKeyframes.Add(eventKeyframe);
+            motionData.eventKeyframes.Add(eventKeyframe);
             cachedEvents.Clear();
         }
     }

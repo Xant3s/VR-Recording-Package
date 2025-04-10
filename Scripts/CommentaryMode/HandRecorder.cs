@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
@@ -47,13 +48,13 @@ namespace VRRecorder {
             }
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
-            motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
+            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
             AddAudioRecordings();
         }
 
         public void RecordFrame() {
             if(leftHand) {
-                motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
+                motionData.leftHandTrajectory.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
                     position = leftHand.position,
                     rotation = leftHand.rotation,
@@ -61,7 +62,7 @@ namespace VRRecorder {
                 });
             }     
             if(rightHand) {
-                motionData.rightHandTrajectory.keyframes.Add(new HandKeyframe {
+                motionData.rightHandTrajectory.Add(new HandKeyframe {
                     timestamp = Time.time - startTime,
                     position = rightHand.position,
                     rotation = rightHand.rotation,
@@ -89,7 +90,7 @@ namespace VRRecorder {
         
         private float GetClosestTimestamp(float targetTimestamp) {
             var closestTimestamp = 0f;
-            var timestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp);
+            var timestamps = GetEitherValidTrajectory().Select(keyframe => keyframe.timestamp);
             foreach(var timestamp in timestamps) {
                 if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
                     closestTimestamp = timestamp;
@@ -107,9 +108,9 @@ namespace VRRecorder {
         }
 
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        public HandTrajectory GetEitherValidTrajectory() {
+        public List<HandKeyframe> GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
                 return motionData.leftHandTrajectory;
             }
             return motionData.rightHandTrajectory;

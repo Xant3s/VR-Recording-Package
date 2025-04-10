@@ -21,7 +21,7 @@ namespace VRRecorder.GestureRecording {
 
         public void RecordFrame(MotionData motionData, float timestamp) {
             if(leftHand) {
-                motionData.leftHandTrajectory.keyframes.Add(new HandKeyframe {
+                motionData.leftHandTrajectory.Add(new HandKeyframe {
                     timestamp = timestamp,
                     position = leftHand.position,
                     rotation = leftHand.rotation,
@@ -29,7 +29,7 @@ namespace VRRecorder.GestureRecording {
                 });
             }     
             if(rightHand) {
-                motionData.rightHandTrajectory.keyframes.Add(new HandKeyframe {
+                motionData.rightHandTrajectory.Add(new HandKeyframe {
                     timestamp = timestamp,
                     position = rightHand.position,
                     rotation = rightHand.rotation,

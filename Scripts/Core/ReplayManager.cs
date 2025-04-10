@@ -77,7 +77,7 @@ namespace VRRecorder.Core {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = GetEitherValidTrajectory();
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.keyframes.Count * NormalizedStartTime);
+            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
             objectReplay.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
@@ -94,7 +94,7 @@ namespace VRRecorder.Core {
         
         public void TogglePlayState() {
             var eitherTrajectory = GetEitherValidTrajectory();
-            var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
+            var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
@@ -138,7 +138,7 @@ namespace VRRecorder.Core {
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();
             
-            if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
+            if(currentFrameIndex >= eitherTrajectory.Count) {
                 if(IsLooping) {
                     JumpToTime(0);
                 }
@@ -152,10 +152,10 @@ namespace VRRecorder.Core {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory.keyframes[currentFrameIndex].timestamp);
-            commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory.keyframes[currentFrameIndex].timestamp);
+            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory[currentFrameIndex].timestamp);
 
-            ReplayTimeInSeconds = eitherTrajectory.keyframes[currentFrameIndex].timestamp;
+            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
@@ -169,8 +169,8 @@ namespace VRRecorder.Core {
             var eitherTrajectory = GetEitherValidTrajectory();
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < eitherTrajectory.keyframes.Count; i++) {
-                var delta = Mathf.Abs(eitherTrajectory.keyframes[i].timestamp - targetTime);
+            for(var i = 0; i < eitherTrajectory.Count; i++) {
+                var delta = Mathf.Abs(eitherTrajectory[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
@@ -214,9 +214,9 @@ namespace VRRecorder.Core {
         }
 
         // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        private HandTrajectory GetEitherValidTrajectory() {
+        private List<HandKeyframe> GetEitherValidTrajectory() {
             if(motionData.leftHandTrajectory == null && motionData.rightHandTrajectory == null) return null;
-            if(motionData.leftHandTrajectory?.keyframes.Count > motionData.rightHandTrajectory?.keyframes.Count) {
+            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
                 return motionData.leftHandTrajectory;
             }
             return motionData.rightHandTrajectory;

@@ -5,10 +5,10 @@ using UnityEngine;
 namespace VRRecorder.Core {
     [Serializable]
     public class MotionData {
-        public HandTrajectory leftHandTrajectory = new();
-        public HandTrajectory rightHandTrajectory = new();
+        public List<HandKeyframe> leftHandTrajectory = new();
+        public List<HandKeyframe> rightHandTrajectory = new();
         public List<Trajectory> recordedObjectTrajectories = new();
-        public EventList eventList = new();
+        public List<EventKeyframe> eventKeyframes = new();
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
         public List<Commentary> commentaries = new();
@@ -32,21 +32,11 @@ namespace VRRecorder.Core {
     public class Trajectory {
         public List<Keyframe> keyframes = new();
     }
-    
-    [Serializable]
-    public class HandTrajectory {
-        public List<HandKeyframe> keyframes = new();
-    }
 
     [Serializable]
     public class EventKeyframe {
         public float timestamp;
         public List<string> eventIds = new();
-    }
-
-    [Serializable]
-    public class EventList {
-        public List<EventKeyframe> eventKeyframes = new();
     }
 
     [Serializable]
