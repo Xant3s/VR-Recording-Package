@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using VRRecorder.GestureRecording;
@@ -87,10 +86,10 @@ namespace VRRecorder.Core {
 
         public void RecordFrame() {
             var timestamp = Time.time - startTime;
-            if(gestureRecorder) gestureRecorder.RecordFrame(motionData, timestamp);
-            if(objectRecorder) objectRecorder.RecordFrame(motionData, timestamp);
-            if(eventRecorder) eventRecorder.CollectEvents(motionData, timestamp);
-            if(bookmarkRecorder) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
+            gestureRecorder?.RecordFrame(motionData, timestamp);
+            objectRecorder?.RecordFrame(motionData, timestamp);
+            eventRecorder?.CollectEvents(motionData, timestamp);
+            bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
         }
         
         public void SaveRecording() {

@@ -69,7 +69,7 @@ namespace VRRecorder.Core {
 
         public void LoadMotionDataFromFile(string filePath) {
             loadedFilePath = filePath;
-            var clip = System.IO.File.ReadAllText(filePath);
+            var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
         }
 
@@ -99,22 +99,14 @@ namespace VRRecorder.Core {
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
                 OnReplayStart.Invoke();
+                audioReplay?.Resume();
             }
             else {
                 OnReplayPaused.Invoke();
+                audioReplay?.Pause();
             }
-            if(gestureReplay) gestureReplay.SetPlayState(IsPlaying);
-            if(audioReplay != null) {
-                if(IsPlaying) {
-                    audioReplay.Resume();
-                }
-                else {
-                    audioReplay.Pause();
-                }
-            }
-            if(commentaryReplay != null) {
-                commentaryReplay.TogglePlayState();
-            }
+            gestureReplay?.SetPlayState(IsPlaying);
+            commentaryReplay?.TogglePlayState();
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
