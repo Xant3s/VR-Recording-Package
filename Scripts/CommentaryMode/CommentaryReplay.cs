@@ -1,16 +1,36 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
+using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
-    public class CommentaryReplay : ReplayManager {
+    public class CommentaryReplay : MonoBehaviour {
         [SerializeField] private Transform leftHandCommentaryTarget;
         [SerializeField] private Transform rightHandCommentaryTarget;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private AudioSource originalAudioSource;
+        [SerializeField] private float speed = 1;
+        [SerializeField][Range(0, 1)] private float normalizedStartTime;
+        
+        public UnityEvent OnReplayStart;
+        public UnityEvent OnReplayPaused;
+        public UnityEvent OnReplayFinished;
+        public bool IsPlaying { get; protected set; }
+        public bool IsLooping { get; protected set; }
+        public float NormalizedReplayTime { get; protected set; }
+        public float ReplayTimeInSeconds { get; protected set; } 
+        public float NormalizedStartTime {
+            get => normalizedStartTime;
+            set {
+                normalizedStartTime = value;
+                ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
+            }
+        }
+        
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private Animator leftHandCommentaryAnimator;
@@ -18,6 +38,7 @@ namespace VRRecorder {
         private string loadedFilePath;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
+        private float clipLengthInSeconds;
         private int currentFrameIndex;
 
 
@@ -31,6 +52,20 @@ namespace VRRecorder {
         private void Update() {
             if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
             fixedFrameTime.Update();
+        }
+     
+        public void ToggleIsLooping() {
+            IsLooping = !IsLooping;
+        }
+
+        public static List<string> GetReplayClipNames() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            var replayClipNames = new List<string>();
+            foreach(var file in Directory.GetFiles(recordingsPath)) {
+                if(Path.GetExtension(file) != ".json") continue;
+                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
+            }
+            return replayClipNames;
         }
 
         public void LoadMotionDataFromFile(string filePath) {
@@ -49,12 +84,18 @@ namespace VRRecorder {
             fixedFrameTime.speed = speed;
         }
         
-        public override void TogglePlayState() {
+        public void TogglePlayState() {
             if(motionData == null) return;
             var eitherTrajectory = GetEitherValidTrajectory();
             var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
             if(clipFinished) currentFrameIndex = 0;
-            base.TogglePlayState();
+            IsPlaying = !IsPlaying;
+            if(IsPlaying) {
+                OnReplayStart.Invoke();
+            }
+            else {
+                OnReplayPaused.Invoke();
+            }
             leftHandCommentaryTarget.gameObject.SetActive(IsPlaying);
             rightHandCommentaryTarget.gameObject.SetActive(IsPlaying);
             if(audioReplay != null) {
@@ -67,8 +108,14 @@ namespace VRRecorder {
             }
         }
 
-        public override void SetPlayState(bool isPlaying) {
-            base.SetPlayState(isPlaying);
+        public void SetPlayState(bool isPlaying) {
+            IsPlaying = isPlaying;
+            if(IsPlaying) {
+                OnReplayStart.Invoke();
+            }
+            else {
+                OnReplayPaused.Invoke();
+            }
             leftHandCommentaryTarget.gameObject.SetActive(isPlaying);
             rightHandCommentaryTarget.gameObject.SetActive(isPlaying);
             originalAudioSource.mute = isPlaying;

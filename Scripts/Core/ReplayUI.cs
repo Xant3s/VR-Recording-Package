@@ -7,7 +7,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
-        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private SimpleReplay replayManager;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -57,7 +57,7 @@ namespace VRRecorder {
             
             replayClipDropdown.ClearOptions();
             replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
-            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+            replayClipDropdown.AddOptions(SimpleReplay.GetReplayClipNames());
             replayClipDropdown.onValueChanged.AddListener(index => {
                 if(index == 0) {
                     noClipInfoBox.SetActive(true);
@@ -68,12 +68,12 @@ namespace VRRecorder {
                 replayControls.SetActive(true);
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
-                ((SimpleReplay) replayManager).LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
+                replayManager.LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });
             
-            var hasInitialReplayClip = ((SimpleReplay)replayManager).HasInitialReplayClip();
+            var hasInitialReplayClip = replayManager.HasInitialReplayClip();
             noClipInfoBox.SetActive(!hasInitialReplayClip);
             replayControls.SetActive(hasInitialReplayClip);
         }

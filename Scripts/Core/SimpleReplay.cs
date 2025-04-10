@@ -1,19 +1,39 @@
-using System;
+using System.Collections.Generic;
 using System.IO;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
+using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class SimpleReplay : ReplayManager {
+    public class SimpleReplay : MonoBehaviour {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
+        [SerializeField] private float speed = 1;
+        [SerializeField][Range(0, 1)] private float normalizedStartTime;
+
+        public UnityEvent OnReplayStart;
+        public UnityEvent OnReplayPaused;
+        public UnityEvent OnReplayFinished;
+        
+        public bool IsPlaying { get; protected set; }
+        public bool IsLooping { get; protected set; }
+        public float NormalizedReplayTime { get; protected set; }
+        public float ReplayTimeInSeconds { get; protected set; } 
+        public float NormalizedStartTime {
+            get => normalizedStartTime;
+            set {
+                normalizedStartTime = value;
+                ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
+            }
+        }
+        
         private readonly ObjectReplay objectReplay = new();
         private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
@@ -26,6 +46,7 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
+        private float clipLengthInSeconds;
         private int currentFrameIndex;
 
 
@@ -81,11 +102,17 @@ namespace VRRecorder.Core {
             }
         }
         
-        public override void TogglePlayState() {
+        public void TogglePlayState() {
             var eitherTrajectory = GetEitherValidTrajectory();
             var clipFinished = currentFrameIndex >= eitherTrajectory.keyframes.Count;
             if(clipFinished) JumpToTime(0);
-            base.TogglePlayState();
+            IsPlaying = !IsPlaying;
+            if(IsPlaying) {
+                OnReplayStart.Invoke();
+            }
+            else {
+                OnReplayPaused.Invoke();
+            }
             leftHandReplayTarget.gameObject.SetActive(IsPlaying);
             rightHandReplayTarget.gameObject.SetActive(IsPlaying);
             if(audioReplay != null) {
@@ -106,6 +133,18 @@ namespace VRRecorder.Core {
         public MotionData GetMotionData() => motionData;
         
         public string GetLoadedFilePath() => loadedFilePath;
+        
+        public void ToggleIsLooping() => IsLooping = !IsLooping;
+        
+        public static List<string> GetReplayClipNames() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            var replayClipNames = new List<string>();
+            foreach(var file in Directory.GetFiles(recordingsPath)) {
+                if(Path.GetExtension(file) != ".json") continue;
+                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
+            }
+            return replayClipNames;
+        }
 
         private void PlayNextFrame() {
             var eitherTrajectory = GetEitherValidTrajectory();
