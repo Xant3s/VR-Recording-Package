@@ -59,14 +59,15 @@ namespace VRRecorder.Core {
             motionData.framesPerSecond = framesPerSecond;
             var eitherTrajectory = GetEitherValidTrajectory();
             motionData.clipLengthInSeconds = eitherTrajectory.keyframes.Count / ((float)framesPerSecond);
-            FindObjectOfType<SimpleReplay>()?.SetMotionData(motionData);
             if(audioRecorder) {
-                var availableTimestamps =  GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp).ToList();
+                var availableTimestamps = GetEitherValidTrajectory().keyframes.Select(keyframe => keyframe.timestamp).ToList();
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
             // TODO: for testing only
-            FindObjectOfType<SimpleReplay>()?.TogglePlayState();
+            var replayManager = FindObjectOfType<ReplayManager>();
+            replayManager?.SetMotionData(motionData);
+            replayManager?.TogglePlayState();
             
             SaveRecording();
         }

@@ -2,6 +2,7 @@
 using System.IO;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
@@ -9,7 +10,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class CommentaryModeManager : MonoBehaviour {
-        [SerializeField] private SimpleReplay simpleReplay;
+        [FormerlySerializedAs("simpleReplay")] [SerializeField] private ReplayManager replayManager;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private HandRecorder handRecorder;
         [SerializeField] private AudioSource replayAudioSource;
@@ -31,9 +32,9 @@ namespace VRRecorder {
         }
 
         private void Start() {
-            simpleReplay.OnReplayStart.AddListener(EnableCommentaryMode);
-            simpleReplay.OnReplayPaused.AddListener(DisableCommentaryMode);
-            simpleReplay.OnReplayFinished.AddListener(() => {
+            replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
+            replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
+            replayManager.OnReplayFinished.AddListener(() => {
                 DisableCommentaryMode();
                 if(IsRecording) {
                     ToggleRecording();
@@ -69,14 +70,14 @@ namespace VRRecorder {
             if(IsRecording) {
                 replayAudioSource.mute = true;
                 audioRecorder.allowAudioRecording = true;
-                startTimeInReplayClip = simpleReplay.ReplayTimeInSeconds;
+                startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
                 handRecorder.StartRecording();
                 audioRecorder.StartRecording();
             }
             else {
                 handRecorder.StopRecording();   // Also stops audio recording.
                 replayAudioSource.mute = false;
-                var originalMotionData = simpleReplay.GetMotionData();
+                var originalMotionData = replayManager.GetMotionData();
                 var commentaryMotionData = handRecorder.GetMotionData();
                 var fileName = CreateFileName();
                 
@@ -90,7 +91,7 @@ namespace VRRecorder {
                 });
                 
                 SaveRecording(commentaryMotionData, fileName);
-                SaveRecording(originalMotionData, simpleReplay.GetLoadedFilePath());
+                SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             }
         }
         

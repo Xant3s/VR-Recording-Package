@@ -7,7 +7,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
-        [SerializeField] private SimpleReplay replayManager;
+        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -57,7 +57,7 @@ namespace VRRecorder {
             
             replayClipDropdown.ClearOptions();
             replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
-            replayClipDropdown.AddOptions(SimpleReplay.GetReplayClipNames());
+            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
             replayClipDropdown.onValueChanged.AddListener(index => {
                 if(index == 0) {
                     noClipInfoBox.SetActive(true);

@@ -9,7 +9,7 @@ using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class SimpleReplay : MonoBehaviour {
+    public class ReplayManager : MonoBehaviour {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform leftHandReplayTarget;
