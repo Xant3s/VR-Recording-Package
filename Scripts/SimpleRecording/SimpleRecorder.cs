@@ -2,7 +2,7 @@
 using System.IO;
 using System.Linq;
 using VRRecorder.Bookmarks;
-using EventRecording;
+using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -88,18 +88,9 @@ namespace VRRecorder.Core {
                 });
             }
             
-            if(objectRecorder != null) objectRecorder.RecordFrame(motionData, timestamp);
-
-            if(eventRecorder != null) {
-                var eventKeyframe = new EventKeyframe {
-                    timestamp = Time.time - startTime
-                };
-                eventKeyframe.eventIds.AddRange(eventRecorder.GetCachedEventIds());
-                motionData.eventList.eventKeyframes.Add(eventKeyframe);
-                eventRecorder.ClearCachedEvents();
-            }
-            
-            if(bookmarkRecorder != null) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
+            if(objectRecorder) objectRecorder.RecordFrame(motionData, timestamp);
+            if(eventRecorder) eventRecorder.CollectEvents(motionData, timestamp);
+            if(bookmarkRecorder) bookmarkRecorder.CollectBookmarks(motionData, timestamp);
         }
 
         private void AddAudioRecordings() { 

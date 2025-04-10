@@ -1,11 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using UnityEngine;
-using VRRecorder;
+using VRRecorder.Core;
 
-namespace EventRecording {
+namespace VRRecorder.EventRecording {
     // cache events until then next recorded frame (depends on fps)
-    public class EventRecorder : MonoBehaviour {     // TODO: is there a need for monobehavior?
+    public class EventRecorder : MonoBehaviour {
         private RecordManager recordingManager;
         private readonly List<string> cachedEvents = new();
 
@@ -19,12 +18,13 @@ namespace EventRecording {
                 cachedEvents.Add(id);
             }
         }
-        
-        public ICollection<string> GetCachedEventIds() {
-            return cachedEvents;
-        }
-        
-        public void ClearCachedEvents() {
+
+        internal void CollectEvents(MotionData motionData, float timestamp) {
+            var eventKeyframe = new EventKeyframe {
+                timestamp = timestamp
+            };
+            eventKeyframe.eventIds.AddRange(cachedEvents);
+            motionData.eventList.eventKeyframes.Add(eventKeyframe);
             cachedEvents.Clear();
         }
     }

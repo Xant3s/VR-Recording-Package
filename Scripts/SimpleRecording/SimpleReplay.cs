@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using VRRecorder.Bookmarks;
-using EventRecording;
+using VRRecorder.EventRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
 using VRRecorder.ObjectRecording;
@@ -15,7 +15,7 @@ namespace VRRecorder.Core {
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Transform[] recordTransforms;
         private readonly ObjectReplay objectReplay = new();
-        private EventRegistry eventRegistry;
+        private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
@@ -30,7 +30,7 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            eventRegistry = FindObjectOfType<EventRegistry>();
+            eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
             audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
@@ -112,17 +112,7 @@ namespace VRRecorder.Core {
             
             if(currentFrameIndex >= eitherTrajectory.keyframes.Count) {
                 if(IsLooping) {
-                    // Apply inverse events to all events that have happened so far.
-                    for(var i = currentFrameIndex - 1; i > 0; i--) {    // -1 because frameIndex points to the next frame to replay.
-                        foreach(var eventId in motionData.eventList.eventKeyframes[i].eventIds) {
-                            eventRegistry.GetInverseAction(new Guid(eventId))?.Invoke();
-                        }
-                    }
-    
-                    // Jump to start.
-                    currentFrameIndex = 0;
-                    
-                    PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+                    JumpToTime(0);
                 }
                 else {
                     IsPlaying = false;
@@ -147,17 +137,15 @@ namespace VRRecorder.Core {
 
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
 
-            if(eventRegistry != null) {
-                foreach(var actionId in motionData.eventList.eventKeyframes[currentFrameIndex].eventIds) {
-                    eventRegistry.GetAction(new Guid(actionId)).Invoke();
-                }
+            if(eventReplay) {
+                eventReplay.PlayKeyframe(motionData, currentFrameIndex);
             }
 
-            if(audioReplay != null) {
+            if(audioReplay) {
                 audioReplay.TryStartPlayingAudio(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
             }
 
-            if(commentaryReplay != null) {
+            if(commentaryReplay) {
                 commentaryReplay.TryStartPlayingCommentary(motionData, GetEitherValidTrajectory().keyframes[currentFrameIndex].timestamp);
             }
 
@@ -192,28 +180,13 @@ namespace VRRecorder.Core {
             }
             
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
+            eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);   // TODO: play target keyframe?
 
-            var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
-            var jumpStep = jumpDirectionIsForward ? 1 : -1;
-            var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);  // -1 because frameIndex points to the next frame to replay.
-            
-            // apply actions/inverseActions until the target time is reached.
-            for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
-                foreach(var actionId in motionData.eventList.eventKeyframes[i].eventIds) {
-                    if(jumpDirectionIsForward) {
-                        eventRegistry.GetAction(new Guid(actionId)).Invoke();
-                    }
-                    else {
-                        eventRegistry.GetInverseAction(new Guid(actionId)).Invoke();
-                    }
-                }
-            }
-
-            if(audioReplay != null) {
+            if(audioReplay) {
                 audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             }
             
-            if(commentaryReplay != null) {
+            if(commentaryReplay) {
                 var playingCommentary = false;
                 foreach(var commentary in motionData.commentaries) {
                     var startTime = commentary.timestamp;
