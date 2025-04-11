@@ -177,8 +177,9 @@ namespace VRRecorder.Core {
                 return;
             }
             
+            gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
-            eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);   // TODO: play target keyframe?
+            eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);
             
@@ -186,25 +187,24 @@ namespace VRRecorder.Core {
         }
 
         private void LoadProperCommentaryAndJumpToTime(float targetTime) {
-            if(commentaryReplay) {
-                var playingCommentary = false;
-                foreach(var commentary in motionData.commentaries) {
-                    var startTime = commentary.timestamp;
-                    var endTime = commentary.timestamp + commentary.durationInSeconds;
-                    if(targetTime >= startTime && targetTime <= endTime) {
-                        playingCommentary = true;
-                        var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
-                        commentaryReplay.LoadMotionDataFromFile(filePath);
-                        var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                        commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
-                        commentaryReplay.SetPlayState(IsPlaying);
-                        break;
-                    }
+            if(!commentaryReplay) return;
+            var playingCommentary = false;
+            foreach(var commentary in motionData.commentaries) {
+                var startTime = commentary.timestamp;
+                var endTime = commentary.timestamp + commentary.durationInSeconds;
+                if(targetTime >= startTime && targetTime <= endTime) {
+                    playingCommentary = true;
+                    var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
+                    commentaryReplay.LoadMotionDataFromFile(filePath);
+                    var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
+                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
+                    commentaryReplay.SetPlayState(IsPlaying);
+                    break;
                 }
+            }
 
-                if(!playingCommentary) {
-                    commentaryReplay.Unload();
-                }
+            if(!playingCommentary) {
+                commentaryReplay.Unload();
             }
         }
     }

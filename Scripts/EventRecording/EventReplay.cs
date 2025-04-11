@@ -33,6 +33,8 @@ namespace VRRecorder.EventRecording {
                     }
                 }
             }
+            
+            PlayKeyframe(motionData, currentFrameIndex);
         }
     }
 }
