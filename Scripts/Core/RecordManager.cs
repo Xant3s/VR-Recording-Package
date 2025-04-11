@@ -13,8 +13,9 @@ using VRRecorder.Utils;
 namespace VRRecorder.Core {
     public class RecordManager: MonoBehaviour {
         [SerializeField] private GestureRecorder gestureRecorder;
-        [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private ObjectRecorder objectRecorder;
+        [SerializeField] private AudioRecorder audioRecorder;
+        [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
@@ -24,7 +25,6 @@ namespace VRRecorder.Core {
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
-        private AudioRecorder audioRecorder;
         private MotionData motionData = new();
         private float startTime;
         
@@ -32,7 +32,6 @@ namespace VRRecorder.Core {
         private void Awake() {
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
-            audioRecorder = FindObjectOfType<AudioRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
@@ -57,7 +56,7 @@ namespace VRRecorder.Core {
             if(recordingIndicator) recordingIndicator.SetActive(true);
             startTime = Time.time;
             motionData = new MotionData();
-            if(objectRecorder != null) objectRecorder.StartRecording(motionData);
+            if(objectRecorder) objectRecorder.StartRecording(motionData);
             if(audioRecorder) audioRecorder.allowAudioRecording = true;
         }
 

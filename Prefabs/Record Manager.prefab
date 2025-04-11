@@ -528,8 +528,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   gestureRecorder: {fileID: 5574974810272753058}
-  recordingIndicator: {fileID: 5574974809204911023}
   objectRecorder: {fileID: 5574974809286130870}
+  audioRecorder: {fileID: 5574974810051622889}
+  recordingIndicator: {fileID: 5574974809204911023}
   recordButton:
     m_UseReference: 1
     m_Action:
