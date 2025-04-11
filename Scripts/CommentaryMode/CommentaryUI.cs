@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 
 namespace VRRecorder {
     public class CommentaryUI : MonoBehaviour {

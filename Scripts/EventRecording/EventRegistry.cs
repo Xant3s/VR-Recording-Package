@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace EventRecording {
+namespace VRRecorder.EventRecording {
     // Stores all events that can be recorded. Exists at runtime only, i.e. cannot be serialized.
-    public class EventRegistry : MonoBehaviour {    // TODO: is there a need for monobehavior?
+    public class EventRegistry : MonoBehaviour {
         private readonly Dictionary<Guid, EventEntry> eventTable = new();   // Using Guid as key instead of string to avoid runtime string comparison.
         
         public void RegisterEvent(Guid id, Action action, Guid inverseActionId) {

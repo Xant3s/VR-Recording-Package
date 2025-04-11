@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System;
 using UnityEngine.InputSystem;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 
@@ -22,7 +23,7 @@ namespace VRRecorder.AudioRecording {
 
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
         
-        private List<SimpleRecording.AudioRecording> audioRecordings = new();
+        private List<Core.AudioRecording> audioRecordings = new();
         private List<float> recordedSamples;
         private int currentFrequency;
         private int currentChannels;
@@ -87,6 +88,18 @@ namespace VRRecorder.AudioRecording {
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
         }
+        
+        public void CollectAudioRecordings(MotionData motionData, List<float> availableTimestamps, float targetTimestamp) {
+            foreach(var audioRecording in audioRecordings) {
+                var newAudioRecording = new Core.AudioRecording {
+                    timestamp = GetClosestTimestamp(availableTimestamps, audioRecording.timestamp - targetTimestamp),
+                    durationInSeconds = audioRecording.durationInSeconds,
+                    fileName = audioRecording.fileName
+                };
+                motionData.audioRecordings.Add(newAudioRecording);
+            }
+            audioRecordings.Clear();
+        }
 
         public void StopRecordingAndSave() {
             if(!IsRecording) {
@@ -119,7 +132,7 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError($"Failed to save WAV file: {e.Message}\n{e.StackTrace}");
             }
             
-            audioRecordings.Add(new SimpleRecording.AudioRecording {
+            audioRecordings.Add(new Core.AudioRecording {
                 timestamp = startTime,
                 durationInSeconds = Time.time - startTime,
                 fileName = fileName,
@@ -128,12 +141,23 @@ namespace VRRecorder.AudioRecording {
             recordedSamples = null;
         }
 
-        public List<SimpleRecording.AudioRecording> GetAudioRecordings() {
+        public List<Core.AudioRecording> GetAudioRecordings() {
             return audioRecordings;
         }
         
         public void ClearAudioRecordings() {
             audioRecordings.Clear();
+        }
+        
+        private float GetClosestTimestamp(List<float> availableTimestamps,
+            float targetTimestamp) {
+            var closestTimestamp = 0f;
+            foreach(var timestamp in availableTimestamps) {
+                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
+                    closestTimestamp = timestamp;
+                }
+            }
+            return closestTimestamp;
         }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {

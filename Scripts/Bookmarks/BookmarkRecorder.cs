@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using VRRecorder;
+using VRRecorder.Core;
 
-namespace Bookmarks {
+namespace VRRecorder.Bookmarks {
     public class BookmarkRecorder : MonoBehaviour {
         private RecordManager recordingManager;
         private readonly List<float> cachedTimestamps = new();
@@ -18,11 +18,13 @@ namespace Bookmarks {
             }
         }
         
-        public ICollection<float> GetCachedTimestamps() {
-            return cachedTimestamps;
-        }
-        
-        public void ClearCachedTimestamps() {
+        internal void CollectBookmarks(MotionData motionData, float timestamp) {
+            foreach(var _ in cachedTimestamps) {
+                var bookmark = new Bookmark {
+                    timestamp = timestamp
+                };
+                motionData.bookmarks.Add(bookmark);
+            }
             cachedTimestamps.Clear();
         }
     }

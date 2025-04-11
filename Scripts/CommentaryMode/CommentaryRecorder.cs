@@ -1,39 +1,43 @@
 ﻿using System;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
+using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
-    public class CommentaryModeManager : MonoBehaviour {
-        [SerializeField] private SimpleReplay simpleReplay;
+    public class CommentaryRecorder : MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private HandRecorder handRecorder;
-        [SerializeField] private AudioSource replayAudioSource;
+        [SerializeField] private AudioSource originalAudioSource;
+        [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
-        private const int framesPerSecond = 30;
+
         private FixedFrameTime fixedFrameTime;
+        private MotionData motionData = new();
+        private const int framesPerSecond = 30;
+        private float startTime;
         private float startTimeInReplayClip;
         private bool allowRecording;
 
         public bool IsRecording { get; private set; }
-
-
+        
+        
         private void Awake() {
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
-            fixedFrameTime.SetCallback(handRecorder.RecordFrame);
-            handRecorder.framesPerSecond = framesPerSecond;
-            handRecorder.Init(audioRecorder);
+            fixedFrameTime.SetCallback(RecordFrame);
         }
 
         private void Start() {
-            simpleReplay.OnReplayStart.AddListener(EnableCommentaryMode);
-            simpleReplay.OnReplayPaused.AddListener(DisableCommentaryMode);
-            simpleReplay.OnReplayFinished.AddListener(() => {
+            replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
+            replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
+            replayManager.OnReplayFinished.AddListener(() => {
                 DisableCommentaryMode();
                 if(IsRecording) {
                     ToggleRecording();
@@ -48,7 +52,7 @@ namespace VRRecorder {
             if(!IsRecording) return;
             fixedFrameTime.Update();
         }
-
+        
         private void EnableCommentaryMode() {
             allowRecording = true;
             foreach(var controller in XRInteractionControllers) {
@@ -62,36 +66,59 @@ namespace VRRecorder {
                 controller.enableInputActions = true;
             }
         }
-
+        
         private void ToggleRecording() {
             if(!allowRecording) return;
             IsRecording = !IsRecording;
             if(IsRecording) {
-                replayAudioSource.mute = true;
-                audioRecorder.allowAudioRecording = true;
-                startTimeInReplayClip = simpleReplay.ReplayTimeInSeconds;
-                handRecorder.StartRecording();
-                audioRecorder.StartRecording();
+                StartRecording();
             }
             else {
-                handRecorder.StopRecording();   // Also stops audio recording.
-                replayAudioSource.mute = false;
-                var originalMotionData = simpleReplay.GetMotionData();
-                var commentaryMotionData = handRecorder.GetMotionData();
+                StopRecording();
+                originalAudioSource.mute = false;
+                var originalMotionData = replayManager.GetMotionData();
                 var fileName = CreateFileName();
                 
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                commentaryMotionData.audioRecordings[0].timestamp = handRecorder.GetEitherValidTrajectory().keyframes[0].timestamp;
+                motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
                 
                 originalMotionData.commentaries.Add(new Commentary {
                     timestamp = startTimeInReplayClip,
-                    durationInSeconds = commentaryMotionData.clipLengthInSeconds,
+                    durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName
                 });
                 
-                SaveRecording(commentaryMotionData, fileName);
-                SaveRecording(originalMotionData, simpleReplay.GetLoadedFilePath());
+                SaveRecording(motionData, fileName);
+                SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             }
+        }
+
+        private void StartRecording() {
+            startTime = Time.time;
+            motionData = new MotionData(); // Reset the motion data.
+            recordingIndicator?.SetActive(true);
+            audioRecorder.allowAudioRecording = true;
+            originalAudioSource.mute = true;
+            startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
+            audioRecorder.StartRecording();
+        }
+
+        private void StopRecording() {
+            if(recordingIndicator) recordingIndicator.SetActive(false);
+            if(audioRecorder) {
+                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.allowAudioRecording = false;
+            }
+            motionData.framesPerSecond = framesPerSecond;
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
+            var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+            audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
+        }
+
+        private void RecordFrame() {
+            var timestamp = Time.time - startTime;
+            gestureRecorder?.RecordFrame(motionData, timestamp);
         }
         
         private void SaveRecording(MotionData motionData, string fileName) {

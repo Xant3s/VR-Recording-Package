@@ -1,39 +1,104 @@
-﻿using UnityEngine;
+﻿using System;
+using System.IO;
+using System.Linq;
+using VRRecorder.GestureRecording;
+using VRRecorder.Bookmarks;
+using VRRecorder.EventRecording;
+using VRRecorder.ObjectRecording;
+using UnityEngine;
 using UnityEngine.InputSystem;
+using VRRecorder.AudioRecording;
+using VRRecorder.Utils;
 
-namespace VRRecorder {
-    public class RecordManager : MonoBehaviour {
-        [SerializeField] private Recorder recorder;
+namespace VRRecorder.Core {
+    public class RecordManager: MonoBehaviour {
+        [SerializeField] private GestureRecorder gestureRecorder;
+        [SerializeField] private ObjectRecorder objectRecorder;
+        [SerializeField] private AudioRecorder audioRecorder;
+        [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] [Range(1, 144)] private int framesPerSecond = 30;
-        private FixedFrameTime fixedFrameTime;
+        
+        [Range(1, 144)] public int framesPerSecond = 30;
+        
         public bool IsRecording { get; private set; }
+
+        private FixedFrameTime fixedFrameTime;
+        private EventRecorder eventRecorder;
+        private BookmarkRecorder bookmarkRecorder;
+        private MotionData motionData = new();
+        private float startTime;
         
 
         private void Awake() {
+            eventRecorder = FindObjectOfType<EventRecorder>();
+            bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
-            fixedFrameTime.SetCallback(recorder.RecordFrame);
-            recorder.framesPerSecond = framesPerSecond;
+            fixedFrameTime.SetCallback(RecordFrame);
         }
         
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
         }
-
+        
         private void Update() {
             if(!IsRecording) return;
             fixedFrameTime.Update();
         }
-
+        
         private void ToggleRecording() {
             IsRecording = !IsRecording;
-            if(IsRecording) {
-                recorder.StartRecording();
+            if(IsRecording) StartRecording();
+            else StopRecording();
+        }
+
+        public void StartRecording() {
+            if(recordingIndicator) recordingIndicator.SetActive(true);
+            startTime = Time.time;
+            motionData = new MotionData();
+            if(objectRecorder) objectRecorder.StartRecording(motionData);
+            if(audioRecorder) audioRecorder.allowAudioRecording = true;
+        }
+
+        public void StopRecording() {
+            recordingIndicator?.SetActive(false);
+            if(audioRecorder) {
+                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.allowAudioRecording = false;
             }
-            else {
-                recorder.StopRecording();                
+            
+            motionData.framesPerSecond = framesPerSecond;
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
+            if(audioRecorder) {
+                var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
+            
+            SaveRecording();
+            
+            // TODO: for testing only
+            var replayManager = FindObjectOfType<ReplayManager>();
+            replayManager?.SetMotionData(motionData);
+            replayManager?.TogglePlayState();
+        }
+
+        public void RecordFrame() {
+            var timestamp = Time.time - startTime;
+            gestureRecorder?.RecordFrame(motionData, timestamp);
+            objectRecorder?.RecordFrame(motionData, timestamp);
+            eventRecorder?.CollectEvents(motionData, timestamp);
+            bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
+        }
+        
+        public void SaveRecording() {
+            var json = JsonUtility.ToJson(motionData, true);
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var fileName = $"recording_{timestamp}.json";
+            var folderPath = FileUtils.GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
+            var filePath = Path.Combine(folderPath, fileName);
+            File.WriteAllText(filePath, json);
         }
     }
 }

@@ -2,7 +2,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using VRRecorder.SimpleRecording;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
@@ -68,12 +68,12 @@ namespace VRRecorder {
                 replayControls.SetActive(true);
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
-                ((SimpleReplay) replayManager).LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
+                replayManager.LoadMotionDataFromFile($"{recordingsFolderPath}/{clipName}.json");
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });
             
-            var hasInitialReplayClip = ((SimpleReplay)replayManager).HasInitialReplayClip();
+            var hasInitialReplayClip = replayManager.HasInitialReplayClip();
             noClipInfoBox.SetActive(!hasInitialReplayClip);
             replayControls.SetActive(hasInitialReplayClip);
         }
