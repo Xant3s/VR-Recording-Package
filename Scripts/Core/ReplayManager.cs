@@ -4,6 +4,8 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -16,6 +18,7 @@ namespace VRRecorder.Core {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform[] recordTransforms;
+        [SerializeField] private InputActionProperty jumpToAnnotationThumbstickAction;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
@@ -57,6 +60,9 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
+            jumpToAnnotationThumbstickAction.action.Enable();
+            jumpToAnnotationThumbstickAction.action.started += JumpBetweenAnnotations;
+            
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
@@ -208,5 +214,66 @@ namespace VRRecorder.Core {
                 commentaryReplay.Unload();
             }
         }
+
+        private void JumpBetweenAnnotations(InputAction.CallbackContext context) {
+            var input = context.ReadValue<Vector2>();
+
+            if(input.x > 0.1f) {
+                JumpToNextAnnotation();
+            }
+            else if(input.x < -0.1f) {
+                JumpToPreviousAnnotation();
+            }
+        }
+
+        private void JumpToNextAnnotation() {
+            if(motionData == null) return;
+            var timestamps = GetAnnotationTimestamps();
+
+            // get current timestamp
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
+            
+            // get target timestamp
+            foreach(var timestamp in timestamps) {
+                if(timestamp > currentTimestamp) {
+                    var normalizedTargetTime = timestamp / clipLengthInSeconds;
+                    JumpToTime(normalizedTargetTime);
+                    return;
+                }
+            }
+        }
+
+        private void JumpToPreviousAnnotation() {
+            if(motionData == null) return;
+            var timestamps = GetAnnotationTimestamps();
+            
+            // get current timestamp
+            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
+            
+            // get target timestamp
+            for (var i = timestamps.Count - 1; i >= 0; i--) {
+                if (timestamps[i] < currentTimestamp) {
+                    var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
+                    JumpToTime(normalizedTargetTime);
+                    return;
+                }
+            }
+        }
+        
+        private List<float> GetAnnotationTimestamps() {
+            var timestamps = new List<float>();
+            foreach(var commentary in motionData.commentaries) {
+                timestamps.Add(commentary.timestamp);
+            }
+
+            foreach(var bookmark in motionData.bookmarks) {
+                timestamps.Add(bookmark.timestamp);
+            }
+
+            return timestamps;
+        }
+
     }
 }
