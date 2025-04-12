@@ -15,9 +15,6 @@ namespace VRRecorder.Commentary {
         [SerializeField] private AudioSource originalAudioSource;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         
-        public UnityEvent OnReplayStart;
-        public UnityEvent OnReplayPaused;
-        public UnityEvent OnReplayFinished;
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
         public float NormalizedReplayTime { get; protected set; }
@@ -70,11 +67,9 @@ namespace VRRecorder.Commentary {
         public void SetPlayState(bool isPlaying) {
             IsPlaying = isPlaying;
             if(IsPlaying) {
-                OnReplayStart.Invoke();
                 audioReplay?.Resume();
             }
             else {
-                OnReplayPaused.Invoke();
                 audioReplay?.Pause();
             }
             originalAudioSource.mute = isPlaying;
@@ -97,7 +92,6 @@ namespace VRRecorder.Commentary {
                 }
                 else {
                     IsPlaying = false;
-                    OnReplayFinished?.Invoke();
                     return;
                 }
             }

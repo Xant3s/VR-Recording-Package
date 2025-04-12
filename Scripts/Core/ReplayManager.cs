@@ -19,9 +19,9 @@ namespace VRRecorder.Core {
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
-        public UnityEvent OnReplayStart;
-        public UnityEvent OnReplayPaused;
-        public UnityEvent OnReplayFinished;
+        [HideInInspector] public UnityEvent OnReplayStart;
+        [HideInInspector] public UnityEvent OnReplayPaused;
+        [HideInInspector] public UnityEvent OnReplayFinished;
         
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
