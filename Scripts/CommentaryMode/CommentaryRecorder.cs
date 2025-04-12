@@ -9,7 +9,7 @@ using VRRecorder.Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder {
+namespace VRRecorder.Commentary {
     public class CommentaryRecorder : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
@@ -82,14 +82,14 @@ namespace VRRecorder {
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
                 
-                originalMotionData.commentaries.Add(new Commentary {
+                originalMotionData.commentaries.Add(new Core.Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName
                 });
                 
-                SaveRecording(motionData, fileName);
-                SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+                RecordManager.SaveRecording(motionData, fileName);
+                RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             }
         }
 
@@ -119,14 +119,6 @@ namespace VRRecorder {
         private void RecordFrame() {
             var timestamp = Time.time - startTime;
             gestureRecorder?.RecordFrame(motionData, timestamp);
-        }
-        
-        private void SaveRecording(MotionData motionData, string fileName) {
-            var json = JsonUtility.ToJson(motionData, true);
-            var folderPath = FileUtils.GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllText(filePath, json);
         }
 
         private string CreateFileName() {

@@ -92,9 +92,13 @@ namespace VRRecorder.Core {
         }
         
         public void SaveRecording() {
-            var json = JsonUtility.ToJson(motionData, true);
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
+            SaveRecording(motionData, fileName);
+        }
+        
+        public static void SaveRecording(MotionData motionData, string fileName) {
+            var json = JsonUtility.ToJson(motionData, true);
             var folderPath = FileUtils.GetRecordingsPath();
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);
