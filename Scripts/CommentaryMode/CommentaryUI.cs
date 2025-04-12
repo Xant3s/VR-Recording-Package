@@ -3,12 +3,12 @@ using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
 
-namespace VRRecorder {
+namespace VRRecorder.Commentary {
     public class CommentaryUI : MonoBehaviour {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider timeSlider;
-        private readonly List<GameObject> annotations = new();
+        private readonly List<Commentary> commentaries = new();
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
@@ -32,7 +32,7 @@ namespace VRRecorder {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                annotations.Add(annotationObject);
+                commentaries.Add(annotationObject.GetComponent<Commentary>());
                 
                 var startBarObject = Instantiate(verticalBarPrefab, transform);
                 var endBarObject = Instantiate(verticalBarPrefab, transform);
@@ -48,14 +48,20 @@ namespace VRRecorder {
         }
 
         public void ClearAnnotations() {
-            foreach(var annotationObject in annotations) {
-                Destroy(annotationObject);
+            foreach(var commentary in commentaries) {
+                Destroy(commentary.gameObject);
             }
             foreach(var verticalBar in verticalBars) {
                 Destroy(verticalBar);
             }
-            annotations.Clear();
+            commentaries.Clear();
             verticalBars.Clear();
+        }
+
+        public void ToggleDeleteMode() {
+            foreach(var commentary in commentaries) {
+                commentary.ToggleDeleteButtonVisibility();
+            }
         }
     }
 }

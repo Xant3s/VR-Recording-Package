@@ -5,6 +5,7 @@ using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using VRRecorder.AudioRecording;
+using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;

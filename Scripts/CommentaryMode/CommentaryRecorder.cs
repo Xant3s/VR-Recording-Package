@@ -9,7 +9,7 @@ using VRRecorder.Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder {
+namespace VRRecorder.Commentary {
     public class CommentaryRecorder : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
@@ -82,7 +82,7 @@ namespace VRRecorder {
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
                 
-                originalMotionData.commentaries.Add(new Commentary {
+                originalMotionData.commentaries.Add(new Core.Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName

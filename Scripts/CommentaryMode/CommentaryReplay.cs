@@ -8,7 +8,7 @@ using VRRecorder.Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder {
+namespace VRRecorder.Commentary {
     public class CommentaryReplay : MonoBehaviour {
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
