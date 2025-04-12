@@ -8,6 +8,10 @@ namespace VRRecorder.Commentary {
 
 
         private void Start() {
+            var commentaryRectTransform = GetComponent<RectTransform>();
+            var deleteButtonRectTransform = deleteButton.GetComponent<RectTransform>();
+            deleteButtonRectTransform.anchoredPosition = new Vector2(commentaryRectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
+
             deleteButton.onClick.AddListener(() => {
                 // TODO: delete commentary from motion data
                 Destroy(gameObject);
