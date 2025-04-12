@@ -912,6 +912,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b26281f48194541bd1126aa2a4c641c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  replayManager: {fileID: 7178135925831321893}
   annotationPrefab: {fileID: 8775259476955021569, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,

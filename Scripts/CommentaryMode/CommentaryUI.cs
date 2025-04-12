@@ -1,10 +1,14 @@
 ﻿using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
     public class CommentaryUI : MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider timeSlider;
@@ -21,9 +25,9 @@ namespace VRRecorder.Commentary {
         }
         
         public void CreateAnnotations(MotionData motionData) {
-            foreach(var commentary in motionData.commentaries) {
-                var normalizedStartTime = commentary.timestamp / motionData.clipLengthInSeconds;
-                var normalizedEndTime = (commentary.timestamp + commentary.durationInSeconds) / motionData.clipLengthInSeconds;
+            foreach(var commentaryData in motionData.commentaries) {
+                var normalizedStartTime = commentaryData.timestamp / motionData.clipLengthInSeconds;
+                var normalizedEndTime = (commentaryData.timestamp + commentaryData.durationInSeconds) / motionData.clipLengthInSeconds;
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
                 var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
@@ -32,7 +36,9 @@ namespace VRRecorder.Commentary {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                commentaries.Add(annotationObject.GetComponent<Commentary>());
+                var commentary = annotationObject.GetComponent<Commentary>();
+                commentary.SetDeleteFunction(() => DeleteCommentary(motionData, commentaryData));
+                commentaries.Add(commentary);
                 
                 var startBarObject = Instantiate(verticalBarPrefab, transform);
                 var endBarObject = Instantiate(verticalBarPrefab, transform);
@@ -46,7 +52,7 @@ namespace VRRecorder.Commentary {
                 verticalBars.Add(endBarObject);
             }
         }
-
+        
         public void ClearAnnotations() {
             foreach(var commentary in commentaries) {
                 Destroy(commentary.gameObject);
@@ -62,6 +68,34 @@ namespace VRRecorder.Commentary {
             foreach(var commentary in commentaries) {
                 commentary.ToggleDeleteButtonVisibility();
             }
+        }
+
+        private void DeleteCommentary(MotionData motionData, Core.Commentary commentaryData) {
+            var commentaryToLoad = motionData.commentaries.FirstOrDefault(commentary => commentary.fileName == commentaryData.fileName);
+            if(commentaryToLoad == null) return;
+            
+            // delete related audio recordings
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            var clip = File.ReadAllText(Path.Combine(recordingsPath, commentaryToLoad.fileName));
+            var commentaryMotionData = JsonUtility.FromJson<MotionData>(clip);
+            foreach(var audioRecording in commentaryMotionData.audioRecordings) {
+                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
+                if(File.Exists(audioRecordingFilePath)) {
+                    File.Delete(audioRecordingFilePath);
+                }
+            }
+            
+            // delete file
+            var commentaryFilePath = Path.Combine(recordingsPath, commentaryToLoad.fileName);
+            if(File.Exists(commentaryFilePath)) {
+                File.Delete(commentaryFilePath);
+            }
+            
+            // remove from motion data
+            motionData.commentaries.Remove(commentaryToLoad);
+            
+            // save
+            RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }
     }
 }

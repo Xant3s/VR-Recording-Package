@@ -88,8 +88,8 @@ namespace VRRecorder.Commentary {
                     fileName = fileName
                 });
                 
-                SaveRecording(motionData, fileName);
-                SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+                RecordManager.SaveRecording(motionData, fileName);
+                RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             }
         }
 
@@ -119,14 +119,6 @@ namespace VRRecorder.Commentary {
         private void RecordFrame() {
             var timestamp = Time.time - startTime;
             gestureRecorder?.RecordFrame(motionData, timestamp);
-        }
-        
-        private void SaveRecording(MotionData motionData, string fileName) {
-            var json = JsonUtility.ToJson(motionData, true);
-            var folderPath = FileUtils.GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllText(filePath, json);
         }
 
         private string CreateFileName() {
