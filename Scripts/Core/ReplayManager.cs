@@ -186,7 +186,7 @@ namespace VRRecorder.Core {
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);
             
-            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+            PlayNextFrame();
         }
         
         public void JumpToNextAnnotation() {
