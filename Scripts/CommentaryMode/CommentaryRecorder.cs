@@ -37,12 +37,7 @@ namespace VRRecorder.Commentary {
         private void Start() {
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
-            replayManager.OnReplayFinished.AddListener(() => {
-                DisableCommentaryMode();
-                if(IsRecording) {
-                    ToggleRecording();
-                }
-            });
+            replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -64,6 +59,9 @@ namespace VRRecorder.Commentary {
             allowRecording = false;
             foreach(var controller in XRInteractionControllers) {
                 controller.enableInputActions = true;
+            }
+            if(IsRecording) {
+                ToggleRecording();
             }
         }
         
