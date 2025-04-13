@@ -1229,7 +1229,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 5347621528144730790}
         m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
-        m_MethodName: PlayNext
+        m_MethodName: JumpToNextAnnotation
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -2711,19 +2711,6 @@ MonoBehaviour:
   audioReplay: {fileID: 510622197862249051}
   initialReplayClip: {fileID: 0}
   recordTransforms: []
-  jumpToAnnotationThumbstickAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Jump To Annotation Thumbstick
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: d4bdb2db-0439-4347-bc21-558b53662a76
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -877196476914303146, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
   speed: 1
   normalizedStartTime: 0
   OnReplayStart:
@@ -3307,7 +3294,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 5347621528144730790}
         m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
-        m_MethodName: PlayPrevious
+        m_MethodName: JumpToPreviousAnnotation
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

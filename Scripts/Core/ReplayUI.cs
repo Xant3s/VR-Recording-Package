@@ -30,24 +30,18 @@ namespace VRRecorder {
         private void Start() {
             replayManager.OnReplayStart.AddListener(() => {
                 replayClipDropdown.enabled = false;
-                nextButton.interactable = false;
-                previousButton.interactable = false;
                 selectRecordingText.text = "Playing:";
                 playButtonImage.sprite = pauseIcon;
             });
             
             replayManager.OnReplayPaused.AddListener(() => {
                 replayClipDropdown.enabled = true;
-                nextButton.interactable = true;
-                previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = playIcon;
             });
             
             replayManager.OnReplayFinished.AddListener(() => {
                 replayClipDropdown.enabled = true;
-                nextButton.interactable = true;
-                previousButton.interactable = true;
                 selectRecordingText.text = "Select recording:";
                 playButtonImage.sprite = replayIcon;
             });
@@ -90,18 +84,28 @@ namespace VRRecorder {
             loopButtonImage.sprite = replayManager.IsLooping ? stopLoopIcon : loopIcon;
         }
 
-        public void PlayNext() {
+        public void PlayNextClip() {
             var currentIndex = replayClipDropdown.value;
             if(currentIndex <= replayClipDropdown.options.Count - 1) {
                 replayClipDropdown.value = currentIndex + 1;
             }
         }
 
-        public void PlayPrevious() {
+        public void PlayPreviousClip() {
             var currentIndex = replayClipDropdown.value;
             if(currentIndex > 1) {
                 replayClipDropdown.value = currentIndex - 1;
             }
+        }
+
+        public void JumpToNextAnnotation() {
+            replayManager.JumpToNextAnnotation();
+            timeSlider.value = replayManager.NormalizedReplayTime;
+        }
+        
+        public void JumpToPreviousAnnotation() {
+            replayManager.JumpToPreviousAnnotation();
+            timeSlider.value = replayManager.NormalizedReplayTime;
         }
     }
 }

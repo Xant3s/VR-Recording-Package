@@ -188,30 +188,8 @@ namespace VRRecorder.Core {
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
         }
-
-        private void LoadProperCommentaryAndJumpToTime(float targetTime) {
-            if(!commentaryReplay) return;
-            var playingCommentary = false;
-            foreach(var commentary in motionData.commentaries) {
-                var startTime = commentary.timestamp;
-                var endTime = commentary.timestamp + commentary.durationInSeconds;
-                if(targetTime >= startTime && targetTime <= endTime) {
-                    playingCommentary = true;
-                    var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
-                    commentaryReplay.LoadMotionDataFromFile(filePath);
-                    var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
-                    commentaryReplay.SetPlayState(IsPlaying);
-                    break;
-                }
-            }
-
-            if(!playingCommentary) {
-                commentaryReplay.Unload();
-            }
-        }
-
-        private void JumpToNextAnnotation() {
+        
+        public void JumpToNextAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();
 
@@ -229,7 +207,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        private void JumpToPreviousAnnotation() {
+        public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();
             
@@ -260,5 +238,26 @@ namespace VRRecorder.Core {
             return timestamps;
         }
 
+        private void LoadProperCommentaryAndJumpToTime(float targetTime) {
+            if(!commentaryReplay) return;
+            var playingCommentary = false;
+            foreach(var commentary in motionData.commentaries) {
+                var startTime = commentary.timestamp;
+                var endTime = commentary.timestamp + commentary.durationInSeconds;
+                if(targetTime >= startTime && targetTime <= endTime) {
+                    playingCommentary = true;
+                    var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
+                    commentaryReplay.LoadMotionDataFromFile(filePath);
+                    var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
+                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
+                    commentaryReplay.SetPlayState(IsPlaying);
+                    break;
+                }
+            }
+
+            if(!playingCommentary) {
+                commentaryReplay.Unload();
+            }
+        }
     }
 }
