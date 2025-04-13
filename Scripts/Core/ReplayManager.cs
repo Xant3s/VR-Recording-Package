@@ -4,6 +4,8 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -185,6 +187,47 @@ namespace VRRecorder.Core {
             LoadProperCommentaryAndJumpToTime(targetTime);
             
             PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+        }
+        
+        public void JumpToNextAnnotation() {
+            if(motionData == null) return;
+            var timestamps = GetAnnotationTimestamps();
+            var currentTimestamp = ReplayTimeInSeconds;
+            
+            foreach(var timestamp in timestamps) {
+                if(timestamp > currentTimestamp) {
+                    var normalizedTargetTime = timestamp / clipLengthInSeconds;
+                    JumpToTime(normalizedTargetTime);
+                    return;
+                }
+            }
+        }
+
+        public void JumpToPreviousAnnotation() {
+            if(motionData == null) return;
+            var timestamps = GetAnnotationTimestamps();
+            var currentTimestamp = ReplayTimeInSeconds;
+            
+            for (var i = timestamps.Count - 1; i >= 0; i--) {
+                if (timestamps[i] < currentTimestamp) {
+                    var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
+                    JumpToTime(normalizedTargetTime);
+                    return;
+                }
+            }
+        }
+        
+        private List<float> GetAnnotationTimestamps() {
+            var timestamps = new List<float>();
+            foreach(var commentary in motionData.commentaries) {
+                timestamps.Add(commentary.timestamp);
+            }
+
+            foreach(var bookmark in motionData.bookmarks) {
+                timestamps.Add(bookmark.timestamp);
+            }
+
+            return timestamps;
         }
 
         private void LoadProperCommentaryAndJumpToTime(float targetTime) {

@@ -1229,7 +1229,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 5347621528144730790}
         m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
-        m_MethodName: PlayNext
+        m_MethodName: JumpToNextAnnotation
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -3294,7 +3294,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 5347621528144730790}
         m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
-        m_MethodName: PlayPrevious
+        m_MethodName: JumpToPreviousAnnotation
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -3357,15 +3357,6 @@ MonoBehaviour:
   audioReplay: {fileID: 6906414553660364561}
   originalAudioSource: {fileID: 914745423183524945}
   normalizedStartTime: 0
-  OnReplayStart:
-    m_PersistentCalls:
-      m_Calls: []
-  OnReplayPaused:
-    m_PersistentCalls:
-      m_Calls: []
-  OnReplayFinished:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!114 &7220300075710297438
 MonoBehaviour:
   m_ObjectHideFlags: 0
