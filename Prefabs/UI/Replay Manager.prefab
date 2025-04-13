@@ -1596,12 +1596,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 761a3625801b40e3a39a4887fcb32084, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  testPositionIndicator: {fileID: 1792877967028039734, guid: 2a9adf3692e9f954e9a374937a9b6744,
+    type: 3}
   replayManager: {fileID: 7178135925831321893}
   annotationPrefab: {fileID: 6220872637668290313, guid: 09d30c16e28c9484197ceabbc997ca9e,
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,
     type: 3}
-  timeSlider: {fileID: 8141182292219831269}
+  originalTimeSlider: {fileID: 8141182292219831269}
 --- !u!1 &4306285247440098747
 GameObject:
   m_ObjectHideFlags: 0

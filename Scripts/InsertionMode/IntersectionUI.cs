@@ -8,18 +8,20 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
     public class IntersectionUI : MonoBehaviour {
+        public GameObject testPositionIndicator;
+        
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
-        [SerializeField] private Slider timeSlider;
+        [SerializeField] private Slider originalTimeSlider;
         private readonly List<Commentary.Commentary> commentaries = new();
-        private readonly List<GameObject> verticalBars = new();
+        private readonly List<GameObject> diagonalBars = new();
         private float minX;
         private float maxX;
         
         
         private void Awake() {
-            var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
+            var timeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
             minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
         }
@@ -40,28 +42,60 @@ namespace VRRecorder.Intersection {
                 commentary.SetDeleteFunction(() => DeleteCommentary(motionData, intersectionData));
                 commentaries.Add(commentary);
                 
-                var startBarObject = Instantiate(verticalBarPrefab, transform);
-                var endBarObject = Instantiate(verticalBarPrefab, transform);
-                var startBarRectTransform = startBarObject.GetComponent<RectTransform>();
-                var endBarRectTransform = endBarObject.GetComponent<RectTransform>();
-                var startBarXPosition = Mathf.Lerp(minX, maxX, normalizedStartTime) + startBarRectTransform.rect.width / 2;
-                startBarRectTransform.anchoredPosition = new Vector2(startBarXPosition, startBarRectTransform.anchoredPosition.y);
-                var endBarXPosition = Mathf.Lerp(minX, maxX, normalizedEndTime) - endBarRectTransform.rect.width / 2;
-                endBarRectTransform.anchoredPosition = new Vector2(endBarXPosition, endBarRectTransform.anchoredPosition.y);
-                verticalBars.Add(startBarObject);
-                verticalBars.Add(endBarObject);
+                var verticalBarPrefabRectTransform = verticalBarPrefab.GetComponent<RectTransform>();
+                var fromYPosition = verticalBarPrefabRectTransform.anchoredPosition.y;
+                var toYPosition = fromYPosition - verticalBarPrefabRectTransform.rect.height;
+                
+                var startFromPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), fromYPosition);
+                var startToPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), toYPosition);
+                
+                var endFromPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), fromYPosition);
+                var endToPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), toYPosition);  // also normalizedStartTime, making this diagonal
+
+                // CreateTestObj(startFromPosition);
+                // CreateTestObj(startToPosition);
+                // CreateTestObj(endFromPosition);
+                // CreateTestObj(endToPosition);
+                
+                // CreateDiagonalLine(startFromPosition, endFromPosition);
+                // CreateDiagonalLine(startToPosition, endToPosition);
             }
+        }
+
+        private void CreateTestObj(Vector2 position) {
+            var go = Instantiate(testPositionIndicator, transform);
+            var testRectTransform = go.GetComponent<RectTransform>();
+            testRectTransform.anchoredPosition = position;
+        }
+        
+        private void CreateDiagonalLine(Vector2 from, Vector2 to) {
+            var barObject = Instantiate(verticalBarPrefab, transform);
+            var barRectTransform = barObject.GetComponent<RectTransform>();
+
+            var direction = to - from;
+            var length = direction.magnitude;
+            var angleInDegrees = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+
+            barRectTransform.anchoredPosition = from;
+
+            // Set the size (length and thickness)
+            // Assumes the prefab is oriented vertically (width is thickness, height is length)
+            // And pivot is (0, 0.5) -> left-center // TODO: ?
+            barRectTransform.sizeDelta = new Vector2(barRectTransform.sizeDelta.x, length * angleInDegrees);
+            barRectTransform.localEulerAngles = new Vector3(0, 0, angleInDegrees);
+
+            diagonalBars.Add(barObject);
         }
         
         public void ClearAnnotations() {
             foreach(var commentary in commentaries) {
                 Destroy(commentary.gameObject);
             }
-            foreach(var verticalBar in verticalBars) {
+            foreach(var verticalBar in diagonalBars) {
                 Destroy(verticalBar);
             }
             commentaries.Clear();
-            verticalBars.Clear();
+            diagonalBars.Clear();
         }
 
         public void ToggleDeleteMode() {
@@ -85,16 +119,13 @@ namespace VRRecorder.Intersection {
                 }
             }
             
-            // delete file
             var commentaryFilePath = Path.Combine(recordingsPath, commentaryToLoad.fileName);
             if(File.Exists(commentaryFilePath)) {
                 File.Delete(commentaryFilePath);
             }
             
-            // remove from motion data
             motionData.commentaries.Remove(commentaryToLoad);
             
-            // save
             RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }
     }
