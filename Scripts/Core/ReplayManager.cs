@@ -18,7 +18,6 @@ namespace VRRecorder.Core {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private Transform[] recordTransforms;
-        [SerializeField] private InputActionProperty jumpToAnnotationThumbstickAction;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
@@ -60,9 +59,6 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
-            jumpToAnnotationThumbstickAction.action.Enable();
-            jumpToAnnotationThumbstickAction.action.started += JumpBetweenAnnotations;
-            
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
@@ -212,17 +208,6 @@ namespace VRRecorder.Core {
 
             if(!playingCommentary) {
                 commentaryReplay.Unload();
-            }
-        }
-
-        private void JumpBetweenAnnotations(InputAction.CallbackContext context) {
-            var input = context.ReadValue<Vector2>();
-
-            if(input.x > 0.1f) {
-                JumpToNextAnnotation();
-            }
-            else if(input.x < -0.1f) {
-                JumpToPreviousAnnotation();
             }
         }
 
