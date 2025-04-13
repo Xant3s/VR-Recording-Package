@@ -38,19 +38,9 @@ namespace VRRecorder.Intersection {
         }
 
         private void Start() {
-            replayManager.OnReplayStart.AddListener(() => {
-                DisableCommentaryMode();
-                if(IsRecording) {
-                    ToggleRecording();
-                }
-            });
+            replayManager.OnReplayStart.AddListener(DisableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(EnableCommentaryMode);
-            replayManager.OnReplayFinished.AddListener(() => {
-                DisableCommentaryMode();
-                if(IsRecording) {
-                    ToggleRecording();
-                }
-            });
+            replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -72,6 +62,9 @@ namespace VRRecorder.Intersection {
             allowRecording = false;
             foreach(var controller in XRInteractionControllers) {
                 controller.enableInputActions = true;
+            }
+            if(IsRecording) {
+                ToggleRecording();
             }
         }
         
