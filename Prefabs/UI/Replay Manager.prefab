@@ -1653,6 +1653,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c79b2c7c3884dd481d369d0f52f0043, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  replayManager: {fileID: 7178135925831321893}
   gestureReplay: {fileID: 8223049972078857821}
   audioReplay: {fileID: 3089638813930510146}
   originalAudioSource: {fileID: 914745423183524945}

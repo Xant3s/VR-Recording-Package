@@ -1,0 +1,24 @@
+﻿using UnityEngine;
+using UnityEngine.UI;
+using VRRecorder.Core;
+
+namespace VRRecorder.Intersection {
+    public class Intersection : MonoBehaviour {
+        [SerializeField] private Slider timeSlider;
+        private IntersectionReplay intersectionReplay;
+        private MotionData motionData;
+        
+        
+        private void Awake() {
+            intersectionReplay = FindObjectOfType<IntersectionReplay>();
+            timeSlider.onValueChanged.AddListener(newValue => {
+                    intersectionReplay.SetMotionData(motionData);
+                    intersectionReplay.JumpToTime(newValue); 
+            });
+        }
+        
+        public void SetMotionData(MotionData motionData) {
+            this.motionData = motionData;
+        }
+    }
+}

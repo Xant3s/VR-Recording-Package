@@ -187,6 +187,8 @@ namespace VRRecorder.Core {
                 return;
             }
             
+            SetOriginalActiveTrack();
+            
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
@@ -195,7 +197,12 @@ namespace VRRecorder.Core {
             
             PlayNextFrame();
         }
-        
+
+        private void SetOriginalActiveTrack() {
+            // TODO: activate this and deactivate intersection
+            
+        }
+
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();

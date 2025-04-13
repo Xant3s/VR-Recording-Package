@@ -41,6 +41,11 @@ namespace VRRecorder.Intersection {
                 var commentary = annotationObject.GetComponent<Commentary.Commentary>();
                 commentary.SetDeleteFunction(() => DeleteCommentary(motionData, intersectionData));
                 commentaries.Add(commentary);
+
+                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName);
+                var clip = File.ReadAllText(filePath);
+                var intersectionMotionData = JsonUtility.FromJson<MotionData>(clip);
+                commentary.GetComponentInChildren<Intersection>().SetMotionData(intersectionMotionData);
                 
                 var verticalBarPrefabRectTransform = verticalBarPrefab.GetComponent<RectTransform>();
                 var fromYPosition = verticalBarPrefabRectTransform.anchoredPosition.y;

@@ -2,6 +2,7 @@
 using System.IO;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 using VRRecorder.EventRecording;
@@ -11,6 +12,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
     public class IntersectionReplay : MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private AudioSource originalAudioSource;
@@ -46,7 +48,6 @@ namespace VRRecorder.Intersection {
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
             audioReplay = FindObjectOfType<AudioReplay>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
         
         private void Update() {
@@ -153,6 +154,8 @@ namespace VRRecorder.Intersection {
                 return;
             }
             
+            SetIntersectionActiveTrack();
+
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
@@ -167,7 +170,15 @@ namespace VRRecorder.Intersection {
             
             PlayNextFrame();
         }
-        
+
+        private void SetIntersectionActiveTrack() {
+            // TODO: pause original, activate intersection
+            Debug.Log("set intersection active");
+            IsPlaying = replayManager.IsPlaying;
+            if(replayManager.IsPlaying) replayManager.TogglePlayState();
+            if(!IsPlaying) TogglePlayState();   // TODO: for testing: play intersection mode
+        }
+
         private void RestoreOriginalAudio() {
             if(originalAudioSource) originalAudioSource.mute = false;
         }
