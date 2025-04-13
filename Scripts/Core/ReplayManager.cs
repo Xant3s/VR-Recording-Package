@@ -9,6 +9,7 @@ using UnityEngine.Serialization;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
+using VRRecorder.Intersection;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
@@ -42,6 +43,7 @@ namespace VRRecorder.Core {
         private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
+        private IntersectionUI intersectionUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
@@ -55,6 +57,7 @@ namespace VRRecorder.Core {
             audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
+            intersectionUI = FindObjectOfType<IntersectionUI>();
             FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
         
@@ -92,6 +95,10 @@ namespace VRRecorder.Core {
             if(commentaryUI != null) {
                 commentaryUI.ClearAnnotations();
                 commentaryUI.CreateAnnotations(motionData);
+            }
+            if(intersectionUI != null) {
+                intersectionUI.ClearAnnotations();
+                intersectionUI.CreateAnnotations(motionData);
             }
         }
         
