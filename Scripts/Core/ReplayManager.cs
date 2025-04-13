@@ -192,12 +192,8 @@ namespace VRRecorder.Core {
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();
-
-            // get current timestamp
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
+            var currentTimestamp = ReplayTimeInSeconds;
             
-            // get target timestamp
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
                     var normalizedTargetTime = timestamp / clipLengthInSeconds;
@@ -210,12 +206,8 @@ namespace VRRecorder.Core {
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();
+            var currentTimestamp = ReplayTimeInSeconds;
             
-            // get current timestamp
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
-            
-            // get target timestamp
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
                     var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
