@@ -48,6 +48,8 @@ namespace VRRecorder.Commentary {
                 startBarRectTransform.anchoredPosition = new Vector2(startBarXPosition, startBarRectTransform.anchoredPosition.y);
                 var endBarXPosition = Mathf.Lerp(minX, maxX, normalizedEndTime) - endBarRectTransform.rect.width / 2;
                 endBarRectTransform.anchoredPosition = new Vector2(endBarXPosition, endBarRectTransform.anchoredPosition.y);
+                startBarObject.transform.SetParent(commentary.transform);
+                endBarObject.transform.SetParent(commentary.transform);
                 verticalBars.Add(startBarObject);
                 verticalBars.Add(endBarObject);
             }
