@@ -206,7 +206,6 @@ namespace VRRecorder.Core {
 
         public void SetOriginalAsActiveTrack() {
             if(!IntersectionIsActive) return;
-            Debug.Log("set original active");
             var shouldStartPlaying = IsPlaying != intersectionReplay.IsPlaying;
             if(intersectionReplay.IsPlaying) intersectionReplay.TogglePlayState();
             IntersectionIsActive = false;
@@ -215,7 +214,6 @@ namespace VRRecorder.Core {
         
         public void SetIntersectionAsActiveTrack() {
             if(IntersectionIsActive) return;
-            Debug.Log("set intersection active");
             var shouldStartPlaying = intersectionReplay.IsPlaying != IsPlaying;
             if(IsPlaying) TogglePlayState();
             IntersectionIsActive = true;

@@ -144,7 +144,7 @@ namespace VRRecorder.Commentary {
                 Invoke(nameof(RestoreOriginalAudio), remainingTime);
             }
             
-            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+            PlayNextFrame();
         }
         
         public void TryStartPlayingCommentary(MotionData originalMotionData, float timestamp) {
