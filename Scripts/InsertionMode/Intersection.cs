@@ -1,5 +1,4 @@
-﻿using System;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
@@ -14,10 +13,12 @@ namespace VRRecorder.Intersection {
         private void Awake() {
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                    intersectionReplay.SetMotionData(motionData);
-                    intersectionReplay.JumpToTime(newValue); 
+                intersectionReplay.JumpToTime(newValue); 
             });
-            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(intersectionReplay.SetIntersectionAsActiveTrack);
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
+                intersectionReplay.SetMotionData(motionData);
+                intersectionReplay.SetIntersectionAsActiveTrack();
+            });
         }
 
         private void Update() {
