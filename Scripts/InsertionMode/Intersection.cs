@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
 
@@ -16,7 +17,13 @@ namespace VRRecorder.Intersection {
                     intersectionReplay.JumpToTime(newValue); 
             });
         }
-        
+
+        private void Update() {
+            if(intersectionReplay.IsPlaying) {
+                timeSlider.SetValueWithoutNotify(intersectionReplay.NormalizedReplayTime);
+            }
+        }
+
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
         }
