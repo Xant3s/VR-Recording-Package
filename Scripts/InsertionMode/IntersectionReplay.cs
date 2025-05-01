@@ -2,7 +2,6 @@
 using System.IO;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 using VRRecorder.EventRecording;

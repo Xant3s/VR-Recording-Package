@@ -3264,6 +3264,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
+  intersectionReplay: {fileID: 8692122216477392322}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}
   nextButton: {fileID: 5227076337797722946}
