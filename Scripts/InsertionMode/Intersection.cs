@@ -6,11 +6,13 @@ using VRRecorder.Utils;
 namespace VRRecorder.Intersection {
     public class Intersection : MonoBehaviour {
         [SerializeField] private Slider timeSlider;
+        private ReplayManager replayManager;
         private IntersectionReplay intersectionReplay;
         private MotionData motionData;
         
         
         private void Awake() {
+            replayManager = FindObjectOfType<ReplayManager>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 intersectionReplay.SetMotionData(motionData);
@@ -18,7 +20,7 @@ namespace VRRecorder.Intersection {
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
                 intersectionReplay.SetMotionData(motionData);
-                intersectionReplay.SetIntersectionAsActiveTrack();
+                replayManager.SetIntersectionAsActiveTrack();
             });
         }
 

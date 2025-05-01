@@ -169,14 +169,6 @@ namespace VRRecorder.Intersection {
             PlayNextFrame();
         }
 
-        public void SetIntersectionAsActiveTrack() {
-            if(replayManager.IntersectionIsActive) return;
-            Debug.Log("set intersection active");
-            IsPlaying = replayManager.IsPlaying;
-            if(replayManager.IsPlaying) replayManager.TogglePlayState();
-            replayManager.IntersectionIsActive = true;
-        }
-
         private void RestoreOriginalAudio() {
             if(originalAudioSource) originalAudioSource.mute = false;
         }

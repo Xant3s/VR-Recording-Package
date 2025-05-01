@@ -29,18 +29,7 @@ namespace VRRecorder.Core {
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
 
-        public bool IntersectionIsActive {
-            get => intersectionIsActive;
-            set {
-                // if playing original and switching to intersection, pause original
-                if(IsPlaying && value) TogglePlayState();
-
-                // if playing intersection and switching to original, pause intersection
-                if(intersectionReplay.IsPlaying && !value) intersectionReplay.TogglePlayState();
-                
-                intersectionIsActive = value;
-            }
-        }
+        public bool IntersectionIsActive { get; set; }
 
         public float NormalizedReplayTime { get; protected set; }
         public float ReplayTimeInSeconds { get; protected set; } 
@@ -64,7 +53,6 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
-        private bool intersectionIsActive;
 
 
         private void Awake() {
@@ -216,10 +204,22 @@ namespace VRRecorder.Core {
             PlayNextFrame();
         }
 
-        private void SetOriginalAsActiveTrack() {
-            if(!intersectionIsActive) return;
-            IntersectionIsActive = false;
+        public void SetOriginalAsActiveTrack() {
+            if(!IntersectionIsActive) return;
             Debug.Log("set original active");
+            var shouldStartPlaying = IsPlaying != intersectionReplay.IsPlaying;
+            if(intersectionReplay.IsPlaying) intersectionReplay.TogglePlayState();
+            IntersectionIsActive = false;
+            if(shouldStartPlaying) TogglePlayState();
+        }
+        
+        public void SetIntersectionAsActiveTrack() {
+            if(IntersectionIsActive) return;
+            Debug.Log("set intersection active");
+            var shouldStartPlaying = intersectionReplay.IsPlaying != IsPlaying;
+            if(IsPlaying) TogglePlayState();
+            IntersectionIsActive = true;
+            if(shouldStartPlaying) intersectionReplay.TogglePlayState();
         }
 
         public void JumpToNextAnnotation() {
