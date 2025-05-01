@@ -25,6 +25,7 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
+        [HideInInspector] public UnityEvent OnSelectionChanged;
         
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
@@ -40,7 +41,14 @@ namespace VRRecorder.Core {
                 ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
             }
         }
-        
+        public GameObject Selection {
+            get => selection;
+            set {
+                selection = value;
+                OnSelectionChanged?.Invoke();
+            }
+        }
+
         private readonly ObjectReplay objectReplay = new();
         private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
@@ -50,6 +58,7 @@ namespace VRRecorder.Core {
         private IntersectionUI intersectionUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
+        private GameObject selection;
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
@@ -210,6 +219,7 @@ namespace VRRecorder.Core {
             if(intersectionReplay.IsPlaying) intersectionReplay.TogglePlayState();
             IntersectionIsActive = false;
             if(shouldStartPlaying) TogglePlayState();
+            Selection = null;
         }
         
         public void SetIntersectionAsActiveTrack() {
