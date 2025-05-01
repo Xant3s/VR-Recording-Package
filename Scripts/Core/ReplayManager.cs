@@ -28,6 +28,20 @@ namespace VRRecorder.Core {
         
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
+
+        public bool IntersectionIsActive {
+            get => intersectionIsActive;
+            set {
+                // if playing original and switching to intersection, pause original
+                if(IsPlaying && value) TogglePlayState();
+
+                // if playing intersection and switching to original, pause intersection
+                if(intersectionReplay.IsPlaying && !value) intersectionReplay.TogglePlayState();
+                
+                intersectionIsActive = value;
+            }
+        }
+
         public float NormalizedReplayTime { get; protected set; }
         public float ReplayTimeInSeconds { get; protected set; } 
         public float NormalizedStartTime {
@@ -43,12 +57,14 @@ namespace VRRecorder.Core {
         private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
+        private IntersectionReplay intersectionReplay;
         private IntersectionUI intersectionUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
+        private bool intersectionIsActive;
 
 
         private void Awake() {
@@ -57,6 +73,7 @@ namespace VRRecorder.Core {
             audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
+            intersectionReplay = FindObjectOfType<IntersectionReplay>();
             intersectionUI = FindObjectOfType<IntersectionUI>();
             FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
         }
@@ -103,6 +120,7 @@ namespace VRRecorder.Core {
         }
         
         public void TogglePlayState() {
+            if(IntersectionIsActive) return;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
@@ -182,12 +200,12 @@ namespace VRRecorder.Core {
                 }
             }
             
+            SetOriginalAsActiveTrack();
+            
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.
                 return;
             }
-            
-            SetOriginalActiveTrack();
             
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
@@ -198,9 +216,10 @@ namespace VRRecorder.Core {
             PlayNextFrame();
         }
 
-        private void SetOriginalActiveTrack() {
-            // TODO: activate this and deactivate intersection
-            
+        private void SetOriginalAsActiveTrack() {
+            if(!intersectionIsActive) return;
+            IntersectionIsActive = false;
+            Debug.Log("set original active");
         }
 
         public void JumpToNextAnnotation() {

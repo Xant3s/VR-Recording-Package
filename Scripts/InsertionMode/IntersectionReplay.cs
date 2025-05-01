@@ -73,6 +73,7 @@ namespace VRRecorder.Intersection {
         }
         
         public void TogglePlayState() {
+            if(!replayManager.IntersectionIsActive) return;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
@@ -149,12 +150,12 @@ namespace VRRecorder.Intersection {
                 }
             }
             
+            SetIntersectionAsActiveTrack();
+            
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.
                 return;
             }
-            
-            SetIntersectionActiveTrack();
 
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
@@ -171,12 +172,12 @@ namespace VRRecorder.Intersection {
             PlayNextFrame();
         }
 
-        private void SetIntersectionActiveTrack() {
-            // TODO: pause original, activate intersection
+        private void SetIntersectionAsActiveTrack() {
+            if(replayManager.IntersectionIsActive) return;
             Debug.Log("set intersection active");
             IsPlaying = replayManager.IsPlaying;
             if(replayManager.IsPlaying) replayManager.TogglePlayState();
-            if(!IsPlaying) TogglePlayState();   // TODO: for testing: play intersection mode
+            replayManager.IntersectionIsActive = true;
         }
 
         private void RestoreOriginalAudio() {
