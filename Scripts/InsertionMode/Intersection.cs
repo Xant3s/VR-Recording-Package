@@ -1,15 +1,19 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+using VRRecorder.Commentary;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
-    public class Intersection : MonoBehaviour {
+    public class Intersection : Annotation {
         [SerializeField] private Slider timeSlider;
+
+        [HideInInspector] public float timestamp;
+
+        private MotionData motionData;
         private ReplayManager replayManager;
         private IntersectionReplay intersectionReplay;
         private Outline outline;
-        private MotionData motionData;
         
         
         private void Awake() {
@@ -23,8 +27,7 @@ namespace VRRecorder.Intersection {
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
                 if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
                 replayManager.SetIntersectionAsActiveTrack();
-                replayManager.Selection = gameObject;
-                outline.enabled = true;
+                Select();
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 if(replayManager.Selection != gameObject) outline.enabled = false;
@@ -39,6 +42,11 @@ namespace VRRecorder.Intersection {
 
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
+        }
+        
+        public void Select() {
+            replayManager.Selection = gameObject;
+            outline.enabled = true;
         }
     }
 }

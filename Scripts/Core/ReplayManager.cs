@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
@@ -239,6 +241,7 @@ namespace VRRecorder.Core {
                 if(timestamp > currentTimestamp) {
                     var normalizedTargetTime = timestamp / clipLengthInSeconds;
                     JumpToTime(normalizedTargetTime);
+                    TryToPlayIntersection(timestamp);
                     return;
                 }
             }
@@ -253,11 +256,12 @@ namespace VRRecorder.Core {
                 if (timestamps[i] < currentTimestamp) {
                     var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
                     JumpToTime(normalizedTargetTime);
+                    TryToPlayIntersection(timestamps[i]);
                     return;
                 }
             }
         }
-        
+
         private List<float> GetAnnotationTimestamps() {
             var timestamps = new List<float>();
             foreach(var commentary in motionData.commentaries) {
@@ -273,6 +277,20 @@ namespace VRRecorder.Core {
             }
 
             return timestamps;
+        }
+        
+        private void TryToPlayIntersection(float timestamp) {
+            if(intersectionReplay == null) return;
+            const float epsilon = 0.0001f;
+
+            var intersectionData = motionData.intersections.FirstOrDefault(intersectionData => Math.Abs(intersectionData.timestamp - timestamp) < epsilon);
+            if(intersectionData == null) return;
+            
+            var correspondingAnnotation = intersectionUI.intersections.First(annotation => Math.Abs(annotation.timestamp - timestamp) < epsilon);
+            intersectionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName));
+            intersectionReplay.JumpToTime(0);
+            SetIntersectionAsActiveTrack();
+            correspondingAnnotation.Select();
         }
 
         private void LoadProperCommentaryAndJumpToTime(float targetTime) {

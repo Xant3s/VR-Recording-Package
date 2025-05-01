@@ -3,25 +3,25 @@ using UnityEngine;
 using UnityEngine.UI;
 
 namespace VRRecorder.Commentary {
-    public class Commentary: MonoBehaviour {
+    public class Annotation: MonoBehaviour {
         [SerializeField] private Button deleteButton;
 
-        private Action deleteCommentaryFunction;
+        private Action deleteAnnotationFunction;
 
 
         private void Start() {
-            var commentaryRectTransform = GetComponent<RectTransform>();
+            var rectTransform = GetComponent<RectTransform>();
             var deleteButtonRectTransform = deleteButton.GetComponent<RectTransform>();
-            deleteButtonRectTransform.anchoredPosition = new Vector2(commentaryRectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
+            deleteButtonRectTransform.anchoredPosition = new Vector2(rectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
 
             deleteButton.onClick.AddListener(() => {
-                deleteCommentaryFunction?.Invoke();
+                deleteAnnotationFunction?.Invoke();
                 Destroy(gameObject);
             });
         }
         
         public void SetDeleteFunction(Action deleteFunction) {
-            deleteCommentaryFunction = deleteFunction;
+            deleteAnnotationFunction = deleteFunction;
         }
         
         public void ToggleDeleteButtonVisibility() {

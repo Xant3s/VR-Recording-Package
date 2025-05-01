@@ -12,7 +12,7 @@ namespace VRRecorder.Intersection {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider originalTimeSlider;
-        private readonly List<Commentary.Commentary> commentaries = new();
+        public readonly List<Intersection> intersections = new();
         private readonly List<GameObject> diagonalBars = new();
         private float annotationHeight;
         private float originalTimeSliderHeight;
@@ -41,14 +41,15 @@ namespace VRRecorder.Intersection {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                var commentary = annotationObject.GetComponent<Commentary.Commentary>();
-                commentary.SetDeleteFunction(() => DeleteCommentary(motionData, intersectionData));
-                commentaries.Add(commentary);
+                var intersection = annotationObject.GetComponent<Intersection>();
+                intersection.SetDeleteFunction(() => DeleteCommentary(motionData, intersectionData));
+                intersections.Add(intersection);
 
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName);
                 var clip = File.ReadAllText(filePath);
                 var intersectionMotionData = JsonUtility.FromJson<MotionData>(clip);
-                commentary.GetComponentInChildren<Intersection>().SetMotionData(intersectionMotionData);
+                intersection.SetMotionData(intersectionMotionData);
+                intersection.timestamp = intersectionData.timestamp;
                 
                 var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
                 var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
@@ -80,29 +81,29 @@ namespace VRRecorder.Intersection {
         }
         
         public void ClearAnnotations() {
-            foreach(var commentary in commentaries) {
+            foreach(var commentary in intersections) {
                 Destroy(commentary.gameObject);
             }
             foreach(var verticalBar in diagonalBars) {
                 Destroy(verticalBar);
             }
-            commentaries.Clear();
+            intersections.Clear();
             diagonalBars.Clear();
         }
 
         public void ToggleDeleteMode() {
-            foreach(var commentary in commentaries) {
+            foreach(var commentary in intersections) {
                 commentary.ToggleDeleteButtonVisibility();
             }
         }
 
         private void DeleteCommentary(MotionData motionData, Core.Commentary commentaryData) {
-            var commentaryToLoad = motionData.commentaries.FirstOrDefault(commentary => commentary.fileName == commentaryData.fileName);
-            if(commentaryToLoad == null) return;
+            var intersectionToLoad = motionData.commentaries.FirstOrDefault(intersection => intersection.fileName == commentaryData.fileName);
+            if(intersectionToLoad == null) return;
             
             // delete related audio recordings
             var recordingsPath = FileUtils.GetRecordingsPath();
-            var clip = File.ReadAllText(Path.Combine(recordingsPath, commentaryToLoad.fileName));
+            var clip = File.ReadAllText(Path.Combine(recordingsPath, intersectionToLoad.fileName));
             var commentaryMotionData = JsonUtility.FromJson<MotionData>(clip);
             foreach(var audioRecording in commentaryMotionData.audioRecordings) {
                 var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
@@ -111,12 +112,12 @@ namespace VRRecorder.Intersection {
                 }
             }
             
-            var commentaryFilePath = Path.Combine(recordingsPath, commentaryToLoad.fileName);
+            var commentaryFilePath = Path.Combine(recordingsPath, intersectionToLoad.fileName);
             if(File.Exists(commentaryFilePath)) {
                 File.Delete(commentaryFilePath);
             }
             
-            motionData.commentaries.Remove(commentaryToLoad);
+            motionData.commentaries.Remove(intersectionToLoad);
             
             RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }

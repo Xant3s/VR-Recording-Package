@@ -526,7 +526,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Intersection Variant
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 7541182567602189099, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
   m_SourcePrefab: {fileID: 100100000, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
 --- !u!1 &6220872637668290313 stripped
 GameObject:
@@ -546,6 +547,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 765a21be928e4a2db40493f51bb97a45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  deleteButton: {fileID: 8247529837138453126}
   timeSlider: {fileID: 2370080137896895779}
 --- !u!114 &8603660969097108010
 MonoBehaviour:
@@ -562,6 +564,18 @@ MonoBehaviour:
   m_EffectColor: {r: 1, g: 1, b: 1, a: 0.5}
   m_EffectDistance: {x: 1, y: -1}
   m_UseGraphicAlpha: 1
+--- !u!114 &8247529837138453126 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6766124098544209038, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
+    type: 3}
+  m_PrefabInstance: {fileID: 3428091113383308808}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!224 &9194413448163493547 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5767449645856762019, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
