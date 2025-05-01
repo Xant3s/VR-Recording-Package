@@ -15,11 +15,11 @@ namespace VRRecorder.Intersection {
             replayManager = FindObjectOfType<ReplayManager>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                intersectionReplay.SetMotionData(motionData);
+                if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
                 intersectionReplay.JumpToTime(newValue); 
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
-                intersectionReplay.SetMotionData(motionData);
+                if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
                 replayManager.SetIntersectionAsActiveTrack();
             });
         }
