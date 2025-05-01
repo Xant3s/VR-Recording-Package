@@ -150,8 +150,6 @@ namespace VRRecorder.Intersection {
                 }
             }
             
-            SetIntersectionAsActiveTrack();
-            
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.
                 return;
@@ -172,7 +170,7 @@ namespace VRRecorder.Intersection {
             PlayNextFrame();
         }
 
-        private void SetIntersectionAsActiveTrack() {
+        public void SetIntersectionAsActiveTrack() {
             if(replayManager.IntersectionIsActive) return;
             Debug.Log("set intersection active");
             IsPlaying = replayManager.IsPlaying;

@@ -75,7 +75,9 @@ namespace VRRecorder.Core {
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             intersectionUI = FindObjectOfType<IntersectionUI>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
+            var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
+            timeSlider?.onValueChanged.AddListener(JumpToTime);
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
         }
         
         private void Start() {
@@ -199,8 +201,6 @@ namespace VRRecorder.Core {
                     break; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
-            
-            SetOriginalAsActiveTrack();
             
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.

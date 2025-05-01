@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
     public class Intersection : MonoBehaviour {
@@ -16,6 +17,7 @@ namespace VRRecorder.Intersection {
                     intersectionReplay.SetMotionData(motionData);
                     intersectionReplay.JumpToTime(newValue); 
             });
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(intersectionReplay.SetIntersectionAsActiveTrack);
         }
 
         private void Update() {

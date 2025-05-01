@@ -1326,6 +1326,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3741836327201979416}
   - component: {fileID: 8141182292219831269}
+  - component: {fileID: 938476274344836930}
   m_Layer: 5
   m_Name: Time Slider
   m_TagString: Untagged
@@ -1407,6 +1408,18 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &938476274344836930
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3130388235478280457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f26575b8bea048b68b8455ae4bb34fbe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &3259835571176843310
 GameObject:
   m_ObjectHideFlags: 0
@@ -1596,8 +1609,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 761a3625801b40e3a39a4887fcb32084, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  testPositionIndicator: {fileID: 1792877967028039734, guid: 2a9adf3692e9f954e9a374937a9b6744,
-    type: 3}
   replayManager: {fileID: 7178135925831321893}
   annotationPrefab: {fileID: 6220872637668290313, guid: 09d30c16e28c9484197ceabbc997ca9e,
     type: 3}
