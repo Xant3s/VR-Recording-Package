@@ -263,6 +263,10 @@ namespace VRRecorder.Core {
             foreach(var commentary in motionData.commentaries) {
                 timestamps.Add(commentary.timestamp);
             }
+            
+            foreach(var intersection in motionData.intersections) {
+                timestamps.Add(intersection.timestamp);
+            }
 
             foreach(var bookmark in motionData.bookmarks) {
                 timestamps.Add(bookmark.timestamp);
