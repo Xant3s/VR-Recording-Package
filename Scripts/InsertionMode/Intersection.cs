@@ -13,6 +13,7 @@ namespace VRRecorder.Intersection {
         private void Awake() {
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             timeSlider.onValueChanged.AddListener(newValue => {
+                intersectionReplay.SetMotionData(motionData);
                 intersectionReplay.JumpToTime(newValue); 
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
