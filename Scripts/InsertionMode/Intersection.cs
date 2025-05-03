@@ -19,6 +19,7 @@ namespace VRRecorder.Intersection {
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
+            var replayUI = FindObjectOfType<ReplayUI>();
             outline = GetComponent<Outline>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
@@ -26,7 +27,8 @@ namespace VRRecorder.Intersection {
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
                 if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
-                replayManager.SetIntersectionAsActiveTrack();
+                replayManager.SetIntersectionAsActiveTrack(timestamp);
+                replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 Select();
             });
             replayManager.OnSelectionChanged.AddListener(() => {

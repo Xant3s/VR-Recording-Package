@@ -225,12 +225,12 @@ namespace VRRecorder.Core {
             Selection = null;
         }
         
-        public void SetIntersectionAsActiveTrack() {
+        public void SetIntersectionAsActiveTrack(float timestamp) {
             if(IntersectionIsActive) return;
             var shouldStartPlaying = intersectionReplay.IsPlaying != IsPlaying;
             if(IsPlaying) TogglePlayState();
-            // TODO: identify intersection to play, jump to original start time of the intersection
-            // JumpToTime(0); // TODO:
+            var normalizedTargetTime = timestamp / clipLengthInSeconds;
+            JumpToTime(normalizedTargetTime);
             IntersectionIsActive = true;
             if(shouldStartPlaying) intersectionReplay.TogglePlayState();
         }
@@ -242,8 +242,6 @@ namespace VRRecorder.Core {
             
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
-                    var normalizedTargetTime = timestamp / clipLengthInSeconds;
-                    JumpToTime(normalizedTargetTime);
                     TryToPlayIntersection(timestamp);
                     return;
                 }
@@ -257,8 +255,6 @@ namespace VRRecorder.Core {
             
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
-                    var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
-                    JumpToTime(normalizedTargetTime);
                     TryToPlayIntersection(timestamps[i]);
                     return;
                 }
@@ -292,7 +288,7 @@ namespace VRRecorder.Core {
             var correspondingAnnotation = intersectionUI.intersections.First(annotation => Math.Abs(annotation.timestamp - timestamp) < epsilon);
             intersectionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName));
             intersectionReplay.JumpToTime(0);
-            SetIntersectionAsActiveTrack();
+            SetIntersectionAsActiveTrack(timestamp);
             correspondingAnnotation.Select();
         }
 
