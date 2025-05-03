@@ -37,9 +37,7 @@ namespace VRRecorder.Intersection {
         }
 
         private void Update() {
-            if(intersectionReplay.IsPlaying) {
-                timeSlider.SetValueWithoutNotify(intersectionReplay.NormalizedReplayTime);
-            }
+            timeSlider.SetValueWithoutNotify(intersectionReplay.NormalizedReplayTime);
         }
 
         public void SetMotionData(MotionData motionData) {
