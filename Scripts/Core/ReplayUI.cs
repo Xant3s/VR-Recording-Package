@@ -109,12 +109,12 @@ namespace VRRecorder {
 
         public void JumpToNextAnnotation() {
             replayManager.JumpToNextAnnotation();
-            timeSlider.value = replayManager.NormalizedReplayTime;
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
         
         public void JumpToPreviousAnnotation() {
             replayManager.JumpToPreviousAnnotation();
-            timeSlider.value = replayManager.NormalizedReplayTime;
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
     }
 }
