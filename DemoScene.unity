@@ -243,6 +243,14 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1090674481570009537, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
+      propertyPath: leftHand
+      value: 
+      objectReference: {fileID: 1052182901}
+    - target: {fileID: 1090674481570009537, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
+      propertyPath: rightHand
+      value: 
+      objectReference: {fileID: 1052182900}
     - target: {fileID: 5574974809286130870, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
       propertyPath: recordTransforms.Array.size
       value: 1
@@ -323,6 +331,14 @@ PrefabInstance:
       propertyPath: m_Name
       value: Record Manager
       objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
+      propertyPath: replayManager
+      value: 
+      objectReference: {fileID: 994163402901019772}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
+      propertyPath: originalAudioSource
+      value: 
+      objectReference: {fileID: 994163402901019771}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
 --- !u!1001 &836243092
