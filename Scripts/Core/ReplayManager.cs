@@ -69,7 +69,6 @@ namespace VRRecorder.Core {
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
-            audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();

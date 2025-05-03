@@ -46,7 +46,6 @@ namespace VRRecorder.Intersection {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
-            audioReplay = FindObjectOfType<AudioReplay>();
         }
         
         private void Update() {
