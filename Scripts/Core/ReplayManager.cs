@@ -219,6 +219,7 @@ namespace VRRecorder.Core {
             if(!IntersectionIsActive) return;
             var shouldStartPlaying = IsPlaying != intersectionReplay.IsPlaying;
             if(intersectionReplay.IsPlaying) intersectionReplay.TogglePlayState();
+            intersectionReplay.JumpToTime(0);
             IntersectionIsActive = false;
             if(shouldStartPlaying) TogglePlayState();
             Selection = null;
@@ -228,6 +229,8 @@ namespace VRRecorder.Core {
             if(IntersectionIsActive) return;
             var shouldStartPlaying = intersectionReplay.IsPlaying != IsPlaying;
             if(IsPlaying) TogglePlayState();
+            // TODO: identify intersection to play, jump to original start time of the intersection
+            // JumpToTime(0); // TODO:
             IntersectionIsActive = true;
             if(shouldStartPlaying) intersectionReplay.TogglePlayState();
         }
