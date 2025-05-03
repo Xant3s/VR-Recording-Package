@@ -302,8 +302,8 @@ namespace VRRecorder.Core {
                     var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
                     commentaryReplay.LoadMotionDataFromFile(filePath);
                     var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
                     commentaryReplay.SetPlayState(IsPlaying);
+                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
                     break;
                 }
             }
