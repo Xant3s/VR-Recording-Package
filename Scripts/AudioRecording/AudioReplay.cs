@@ -55,8 +55,8 @@ namespace VRRecorder.AudioRecording {
                     var clip = DownloadHandlerAudioClip.GetContent(www);
                     audioSource.clip = clip;
                     audioSource.time = startTime;
-                    if(startPlaying) audioSource.Play();
-                    else audioSource.Pause();
+                    audioSource.Play();
+                    if(!startPlaying) audioSource.Pause();
                 }
                 else {
                     Debug.LogError("Error loading audio clip: " + www.error);
