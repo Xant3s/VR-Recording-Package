@@ -11,7 +11,7 @@ using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
-    public class InsertionRecorder : MonoBehaviour {
+    public class IntersectionRecorder : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
