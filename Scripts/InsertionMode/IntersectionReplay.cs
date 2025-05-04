@@ -14,7 +14,6 @@ namespace VRRecorder.Intersection {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private AudioSource originalAudioSource;
         [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private float speed = 1;
         [Range(0, 1)] private float normalizedStartTime;
@@ -84,7 +83,6 @@ namespace VRRecorder.Intersection {
                 OnReplayPaused.Invoke();
                 audioReplay?.Pause();
             }
-            originalAudioSource.mute = IsPlaying;
             gestureReplay?.SetPlayState(IsPlaying);
         }
         
@@ -156,14 +154,7 @@ namespace VRRecorder.Intersection {
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
-            
-            if(audioReplay) {
-                audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
-                CancelInvoke(nameof(RestoreOriginalAudio));
-                originalAudioSource.mute = true;
-                var remainingTime = motionData.clipLengthInSeconds - (targetTime - motionData.audioRecordings[0].timestamp);
-                Invoke(nameof(RestoreOriginalAudio), remainingTime);
-            }
+            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             PlayNextFrame();
         }
@@ -174,10 +165,6 @@ namespace VRRecorder.Intersection {
         
         public void Unmute() {
             audioReplay.Unmute();
-        }
-
-        private void RestoreOriginalAudio() {
-            if(originalAudioSource) originalAudioSource.mute = false;
         }
     }
 }
