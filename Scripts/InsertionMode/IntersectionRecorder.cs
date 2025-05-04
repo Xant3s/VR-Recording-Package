@@ -27,7 +27,7 @@ namespace VRRecorder.Intersection {
         private const int framesPerSecond = 30;
         private float startTime;
         private float startTimeInReplayClip;
-        private bool allowRecording;
+        private bool allowRecording = true;
 
         public bool IsRecording { get; private set; }
         
@@ -69,7 +69,7 @@ namespace VRRecorder.Intersection {
         }
         
         private void ToggleRecording() {
-            if(!allowRecording) return;
+            if(!allowRecording || replayManager.GetMotionData() == null) return;
             IsRecording = !IsRecording;
             if(IsRecording) {
                 StartRecording();
