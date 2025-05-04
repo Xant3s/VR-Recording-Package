@@ -9,7 +9,7 @@ namespace VRRecorder.Commentary {
         [SerializeField] private Button deleteButton;
         [SerializeField] private Outline outline;
         
-        [HideInInspector] public float timestamp;
+        [HideInInspector] public float normalizedTimestamp;
 
         private ReplayManager replayManager;
         private Action deleteAnnotationFunction;
@@ -34,9 +34,9 @@ namespace VRRecorder.Commentary {
             
             var replayUI = FindObjectOfType<ReplayUI>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
-                Debug.Log(timestamp);
-                replayManager.JumpToTime(timestamp);
+                replayManager.JumpToTime(normalizedTimestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                Debug.Log(replayManager.NormalizedReplayTime);
             });
         }
         
