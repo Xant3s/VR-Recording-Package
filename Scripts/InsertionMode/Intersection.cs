@@ -1,18 +1,22 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using UnityEngine.UI;
-using VRRecorder.Commentary;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Intersection {
-    public class Intersection : Annotation {
+    public class Intersection : MonoBehaviour {
         [SerializeField] private Slider timeSlider;
-
+        [SerializeField] private Button deleteButton;
+        [SerializeField] private Outline outline;
+        
         [HideInInspector] public float timestamp;
 
-        private MotionData motionData;
         private ReplayManager replayManager;
         private IntersectionReplay intersectionReplay;
+        private MotionData motionData;
+        private Action deleteAnnotationFunction;
+
         
         
         private void Awake() {
@@ -29,6 +33,24 @@ namespace VRRecorder.Intersection {
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             });
         }
+        
+        private void Start() {
+            var rectTransform = GetComponent<RectTransform>();
+            var deleteButtonRectTransform = deleteButton.GetComponent<RectTransform>();
+            deleteButtonRectTransform.anchoredPosition = new Vector2(rectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
+
+            deleteButton.onClick.AddListener(() => {
+                deleteAnnotationFunction?.Invoke();
+                Destroy(gameObject);
+            });
+            
+            replayManager = FindObjectOfType<ReplayManager>();
+            replayManager.OnSelectionChanged.AddListener(() => {
+                if(replayManager.Selection != gameObject) outline.enabled = false;
+            });
+            var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
+            pointerUpHandler?.onPointerUp.AddListener(Select);
+        }
 
         private void Update() {
             timeSlider.SetValueWithoutNotify(intersectionReplay.NormalizedReplayTime);
@@ -36,6 +58,19 @@ namespace VRRecorder.Intersection {
 
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
+        }
+        
+        public void Select() {
+            replayManager.Selection = gameObject;
+            outline.enabled = true;
+        }
+        
+        public void SetDeleteFunction(Action deleteFunction) {
+            deleteAnnotationFunction = deleteFunction;
+        }
+        
+        public void ToggleDeleteButtonVisibility() {
+            deleteButton.gameObject.SetActive(!deleteButton.gameObject.activeSelf);
         }
     }
 }

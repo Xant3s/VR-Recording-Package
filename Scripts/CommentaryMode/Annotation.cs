@@ -8,6 +8,8 @@ namespace VRRecorder.Commentary {
     public class Annotation: MonoBehaviour {
         [SerializeField] private Button deleteButton;
         [SerializeField] private Outline outline;
+        
+        [HideInInspector] public float timestamp;
 
         private ReplayManager replayManager;
         private Action deleteAnnotationFunction;
@@ -27,7 +29,15 @@ namespace VRRecorder.Commentary {
             replayManager.OnSelectionChanged.AddListener(() => {
                 if(replayManager.Selection != gameObject) outline.enabled = false;
             });
-            GetComponentInChildren<PointerUpHandler>()?.onPointerUp.AddListener(Select);
+            var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
+            pointerUpHandler?.onPointerUp.AddListener(Select);
+            
+            var replayUI = FindObjectOfType<ReplayUI>();
+            pointerUpHandler?.onPointerUp.AddListener(() => {
+                Debug.Log(timestamp);
+                replayManager.JumpToTime(timestamp);
+                replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            });
         }
         
         public void Select() {
