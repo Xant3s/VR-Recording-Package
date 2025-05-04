@@ -3,11 +3,13 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
+using VRRecorder.Intersection;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private IntersectionReplay intersectionReplay;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -28,23 +30,12 @@ namespace VRRecorder {
         
 
         private void Start() {
-            replayManager.OnReplayStart.AddListener(() => {
-                replayClipDropdown.enabled = false;
-                selectRecordingText.text = "Playing:";
-                playButtonImage.sprite = pauseIcon;
-            });
-            
-            replayManager.OnReplayPaused.AddListener(() => {
-                replayClipDropdown.enabled = true;
-                selectRecordingText.text = "Select recording:";
-                playButtonImage.sprite = playIcon;
-            });
-            
-            replayManager.OnReplayFinished.AddListener(() => {
-                replayClipDropdown.enabled = true;
-                selectRecordingText.text = "Select recording:";
-                playButtonImage.sprite = replayIcon;
-            });
+            replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
+            replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
+            replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
+            intersectionReplay?.OnReplayStart.AddListener(UpdateUIPlaying);
+            intersectionReplay?.OnReplayPaused.AddListener(UpdateUIPaused);
+            intersectionReplay?.OnReplayFinished.AddListener(UpdateUIFinished);
             
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
@@ -70,6 +61,24 @@ namespace VRRecorder {
             var hasInitialReplayClip = replayManager.HasInitialReplayClip();
             noClipInfoBox.SetActive(!hasInitialReplayClip);
             replayControls.SetActive(hasInitialReplayClip);
+        }
+        
+        private void UpdateUIPlaying() {
+            replayClipDropdown.enabled = false;
+            selectRecordingText.text = "Playing:";
+            playButtonImage.sprite = pauseIcon;
+        }
+
+        private void UpdateUIPaused() {
+            replayClipDropdown.enabled = true;
+            selectRecordingText.text = "Select recording:";
+            playButtonImage.sprite = playIcon;
+        }
+
+        private void UpdateUIFinished() {
+            replayClipDropdown.enabled = true;
+            selectRecordingText.text = "Select recording:";
+            playButtonImage.sprite = replayIcon;
         }
 
         private void Update() {
@@ -100,12 +109,12 @@ namespace VRRecorder {
 
         public void JumpToNextAnnotation() {
             replayManager.JumpToNextAnnotation();
-            timeSlider.value = replayManager.NormalizedReplayTime;
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
         
         public void JumpToPreviousAnnotation() {
             replayManager.JumpToPreviousAnnotation();
-            timeSlider.value = replayManager.NormalizedReplayTime;
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
     }
 }

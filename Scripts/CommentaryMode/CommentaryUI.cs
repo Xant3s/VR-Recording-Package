@@ -12,7 +12,7 @@ namespace VRRecorder.Commentary {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider timeSlider;
-        private readonly List<Commentary> commentaries = new();
+        private readonly List<Annotation> commentaries = new();
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
@@ -36,7 +36,7 @@ namespace VRRecorder.Commentary {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                var commentary = annotationObject.GetComponent<Commentary>();
+                var commentary = annotationObject.GetComponent<Annotation>();
                 commentary.SetDeleteFunction(() => DeleteCommentary(motionData, commentaryData));
                 commentaries.Add(commentary);
                 

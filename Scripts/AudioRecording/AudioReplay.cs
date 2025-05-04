@@ -20,6 +20,14 @@ namespace VRRecorder.AudioRecording {
             audioSource.UnPause();
         }
 
+        public void Mute() {
+            audioSource.mute = true;
+        }
+        
+        public void Unmute() {
+            audioSource.mute = false;       
+        }
+
         public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             // clear audio playback
             audioSource.Stop();
@@ -55,8 +63,8 @@ namespace VRRecorder.AudioRecording {
                     var clip = DownloadHandlerAudioClip.GetContent(www);
                     audioSource.clip = clip;
                     audioSource.time = startTime;
-                    if(startPlaying) audioSource.Play();
-                    else audioSource.Pause();
+                    audioSource.Play();
+                    if(!startPlaying) audioSource.Pause();
                 }
                 else {
                     Debug.LogError("Error loading audio clip: " + www.error);

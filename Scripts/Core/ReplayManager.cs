@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
@@ -9,6 +11,7 @@ using UnityEngine.Serialization;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
+using VRRecorder.Intersection;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
@@ -24,9 +27,13 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
+        [HideInInspector] public UnityEvent OnSelectionChanged;
         
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
+
+        public bool IntersectionIsActive { get; set; }
+
         public float NormalizedReplayTime { get; protected set; }
         public float ReplayTimeInSeconds { get; protected set; } 
         public float NormalizedStartTime {
@@ -36,14 +43,24 @@ namespace VRRecorder.Core {
                 ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
             }
         }
-        
+        public GameObject Selection {
+            get => selection;
+            set {
+                selection = value;
+                OnSelectionChanged?.Invoke();
+            }
+        }
+
         private readonly ObjectReplay objectReplay = new();
         private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
+        private IntersectionReplay intersectionReplay;
+        private IntersectionUI intersectionUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
+        private GameObject selection;
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
@@ -52,10 +69,13 @@ namespace VRRecorder.Core {
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
-            audioReplay = FindObjectOfType<AudioReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
-            FindObjectOfType<ReplayUI>()?.timeSlider?.onValueChanged.AddListener(JumpToTime);
+            intersectionReplay = FindObjectOfType<IntersectionReplay>();
+            intersectionUI = FindObjectOfType<IntersectionUI>();
+            var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
+            timeSlider?.onValueChanged.AddListener(JumpToTime);
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
         }
         
         private void Start() {
@@ -82,6 +102,7 @@ namespace VRRecorder.Core {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
             objectReplay.SetRecordedTransforms(recordTransforms);
+            intersectionReplay?.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -93,9 +114,14 @@ namespace VRRecorder.Core {
                 commentaryUI.ClearAnnotations();
                 commentaryUI.CreateAnnotations(motionData);
             }
+            if(intersectionUI != null) {
+                intersectionUI.ClearAnnotations();
+                intersectionUI.CreateAnnotations(motionData);
+            }
         }
         
         public void TogglePlayState() {
+            if(IntersectionIsActive) return;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
@@ -147,8 +173,8 @@ namespace VRRecorder.Core {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
-            commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory[currentFrameIndex].timestamp);
 
             ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
@@ -188,7 +214,31 @@ namespace VRRecorder.Core {
             
             PlayNextFrame();
         }
+
+        public void SetOriginalAsActiveTrack() {
+            if(!IntersectionIsActive) return;
+            var shouldStartPlaying = IsPlaying != intersectionReplay.IsPlaying;
+            if(intersectionReplay.IsPlaying) intersectionReplay.TogglePlayState();
+            intersectionReplay.JumpToTime(0);
+            IntersectionIsActive = false;
+            if(shouldStartPlaying) TogglePlayState();
+            Selection = null;
+            audioReplay.Unmute();
+            intersectionReplay.Mute();
+        }
         
+        public void SetIntersectionAsActiveTrack(float timestamp) {
+            if(IntersectionIsActive) return;
+            var shouldStartPlaying = intersectionReplay.IsPlaying != IsPlaying;
+            if(IsPlaying) TogglePlayState();
+            var normalizedTargetTime = timestamp / clipLengthInSeconds;
+            JumpToTime(normalizedTargetTime);
+            IntersectionIsActive = true;
+            if(shouldStartPlaying) intersectionReplay.TogglePlayState();
+            audioReplay.Mute();
+            intersectionReplay.Unmute();
+        }
+
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
             var timestamps = GetAnnotationTimestamps();
@@ -196,8 +246,7 @@ namespace VRRecorder.Core {
             
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
-                    var normalizedTargetTime = timestamp / clipLengthInSeconds;
-                    JumpToTime(normalizedTargetTime);
+                    TryToPlayIntersection(timestamp);
                     return;
                 }
             }
@@ -210,17 +259,20 @@ namespace VRRecorder.Core {
             
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
-                    var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
-                    JumpToTime(normalizedTargetTime);
+                    TryToPlayIntersection(timestamps[i]);
                     return;
                 }
             }
         }
-        
+
         private List<float> GetAnnotationTimestamps() {
             var timestamps = new List<float>();
             foreach(var commentary in motionData.commentaries) {
                 timestamps.Add(commentary.timestamp);
+            }
+            
+            foreach(var intersection in motionData.intersections) {
+                timestamps.Add(intersection.timestamp);
             }
 
             foreach(var bookmark in motionData.bookmarks) {
@@ -228,6 +280,20 @@ namespace VRRecorder.Core {
             }
 
             return timestamps;
+        }
+        
+        private void TryToPlayIntersection(float timestamp) {
+            if(intersectionReplay == null) return;
+            const float epsilon = 0.0001f;
+
+            var intersectionData = motionData.intersections.FirstOrDefault(intersectionData => Math.Abs(intersectionData.timestamp - timestamp) < epsilon);
+            if(intersectionData == null) return;
+            
+            var correspondingAnnotation = intersectionUI.intersections.First(annotation => Math.Abs(annotation.timestamp - timestamp) < epsilon);
+            intersectionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName));
+            intersectionReplay.JumpToTime(0);
+            SetIntersectionAsActiveTrack(timestamp);
+            correspondingAnnotation.Select();
         }
 
         private void LoadProperCommentaryAndJumpToTime(float targetTime) {
@@ -241,8 +307,8 @@ namespace VRRecorder.Core {
                     var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
                     commentaryReplay.LoadMotionDataFromFile(filePath);
                     var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
                     commentaryReplay.SetPlayState(IsPlaying);
+                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
                     break;
                 }
             }

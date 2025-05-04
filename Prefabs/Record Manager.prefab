@@ -1,5 +1,164 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &668565506042941336
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1213865984815294780}
+  - component: {fileID: 6950498386513672849}
+  - component: {fileID: 1090674481570009537}
+  - component: {fileID: 972838031343279471}
+  m_Layer: 0
+  m_Name: Intersection Recorder
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1213865984815294780
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 668565506042941336}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5574974810479889737}
+  m_RootOrder: 6
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6950498386513672849
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 668565506042941336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c5fe14f9f594ee14a9ea4115f59337c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  replayManager: {fileID: 0}
+  gestureRecorder: {fileID: 1090674481570009537}
+  objectRecorder: {fileID: 5574974809286130870}
+  eventRecorder: {fileID: 5574974809025514685}
+  audioRecorder: {fileID: 972838031343279471}
+  originalAudioSource: {fileID: 0}
+  recordingIndicator: {fileID: 5574974809204911023}
+  recordButton:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Record Button
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: c13d8b98-4fa2-473f-8fc2-59285b1c8b0d
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -7875829738444412475, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  XRInteractionControllers: []
+--- !u!114 &1090674481570009537
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 668565506042941336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df002d6f11ed42df912b46031d6f795f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  leftHand: {fileID: 0}
+  rightHand: {fileID: 0}
+  leftPinchAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Left Pinch
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: d9426fd8-0d02-4fa4-a8ec-9e998bd45977
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 5329781958553639121, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  rightPinchAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Right Pinch
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 8b9ecaa8-db27-4d90-8725-f4b3795aab38
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -9045691795009557290, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  leftFistAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Left Fist
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 9b9894c5-8719-477e-b006-685f0a632176
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -958360714609598132, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  rightFistAction:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Right Fist
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: a2b402ac-caa6-4463-ab63-422bebb85fee
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+--- !u!114 &972838031343279471
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 668565506042941336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  toggleAudioRecordingAction:
+    m_UseReference: 0
+    m_Action:
+      m_Name: Toggle Audio Recording
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 95b943de-e0c8-4be1-a91e-1ebbae8d2bd8
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 0}
+  recordingFrequency: 44100
+  allowAudioRecording: 0
 --- !u!1 &5574974809025514624
 GameObject:
   m_ObjectHideFlags: 0
@@ -511,6 +670,7 @@ Transform:
   - {fileID: 5574974810051622890}
   - {fileID: 5574974809266836279}
   - {fileID: 5574974809625854408}
+  - {fileID: 1213865984815294780}
   - {fileID: 5574974809204911022}
   m_Father: {fileID: 0}
   m_RootOrder: 0
@@ -560,7 +720,7 @@ PrefabInstance:
     - target: {fileID: 8176601178937161965, guid: 7f5a15af9e6ddeb4281917c1e4b1a070,
         type: 3}
       propertyPath: m_RootOrder
-      value: 6
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 8176601178937161965, guid: 7f5a15af9e6ddeb4281917c1e4b1a070,
         type: 3}

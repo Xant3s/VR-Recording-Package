@@ -98,7 +98,7 @@ namespace VRRecorder.Commentary {
 
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
 
-            if(audioReplay) {
+            if(audioReplay && IsPlaying) {
                 var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
                 if(audioStartedThisFrame) {
                     originalAudioSource.mute = true;
@@ -144,7 +144,7 @@ namespace VRRecorder.Commentary {
                 Invoke(nameof(RestoreOriginalAudio), remainingTime);
             }
             
-            PlayNextFrame();    // Play one frame to ensure hands are in the correct position.
+            PlayNextFrame();
         }
         
         public void TryStartPlayingCommentary(MotionData originalMotionData, float timestamp) {

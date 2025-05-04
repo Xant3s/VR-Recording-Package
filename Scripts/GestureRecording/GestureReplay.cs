@@ -6,6 +6,8 @@ namespace VRRecorder.GestureRecording {
     public class GestureReplay : MonoBehaviour {
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
+        [SerializeField] private Vector3 leftRotationOffset;
+        [SerializeField] private Vector3 rightRotationOffset;
 
         private static readonly int gripParam = Animator.StringToHash("Grip");
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
@@ -34,6 +36,7 @@ namespace VRRecorder.GestureRecording {
             if(leftHandReplayTarget) {
                 leftHandReplayTarget.position = motionData.leftHandTrajectory[frameIndex].position;
                 leftHandReplayTarget.rotation = motionData.leftHandTrajectory[frameIndex].rotation;
+                leftHandReplayTarget.rotation *= Quaternion.Euler(leftRotationOffset);
                 leftHandReplayAnimator.SetFloat(triggerParam, motionData.leftHandTrajectory[frameIndex].animationName == "pinch" ? 1 : 0);
                 leftHandReplayAnimator.SetFloat(gripParam, motionData.leftHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
@@ -41,6 +44,7 @@ namespace VRRecorder.GestureRecording {
             if(rightHandReplayTarget) {
                 rightHandReplayTarget.position = motionData.rightHandTrajectory[frameIndex].position;
                 rightHandReplayTarget.rotation = motionData.rightHandTrajectory[frameIndex].rotation;
+                rightHandReplayTarget.rotation *= Quaternion.Euler(rightRotationOffset);
                 rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory[frameIndex].animationName == "pinch" ? 1 : 0);
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
