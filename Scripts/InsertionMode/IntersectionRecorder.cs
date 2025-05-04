@@ -91,6 +91,7 @@ namespace VRRecorder.Intersection {
                 
                 RecordManager.SaveRecording(motionData, fileName);
                 RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+                replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
             }
         }
 
