@@ -528,7 +528,21 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents:
     - {fileID: 7541182567602189099, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
+    - {fileID: 3964378523241940709, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
+    - {fileID: 5849941213460521990, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
   m_SourcePrefab: {fileID: 100100000, guid: 5a3e32a3ca792ad4aa1f3078636f3aae, type: 3}
+--- !u!114 &2567691218263547431 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 878557324667498543, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
+    type: 3}
+  m_PrefabInstance: {fileID: 3428091113383308808}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6220872637668290313}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &6220872637668290313 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8775259476955021569, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
@@ -548,22 +562,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   deleteButton: {fileID: 8247529837138453126}
+  outline: {fileID: 2567691218263547431}
   timeSlider: {fileID: 2370080137896895779}
---- !u!114 &8603660969097108010
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6220872637668290313}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_EffectColor: {r: 1, g: 1, b: 1, a: 0.5}
-  m_EffectDistance: {x: 1, y: -1}
-  m_UseGraphicAlpha: 1
+  timestamp: 0
 --- !u!114 &8247529837138453126 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 6766124098544209038, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,

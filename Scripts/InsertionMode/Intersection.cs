@@ -13,14 +13,12 @@ namespace VRRecorder.Intersection {
         private MotionData motionData;
         private ReplayManager replayManager;
         private IntersectionReplay intersectionReplay;
-        private Outline outline;
         
         
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
             intersectionReplay = FindObjectOfType<IntersectionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
-            outline = GetComponent<Outline>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
                 intersectionReplay.JumpToTime(newValue); 
@@ -29,10 +27,6 @@ namespace VRRecorder.Intersection {
                 if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
                 replayManager.SetIntersectionAsActiveTrack(timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
-                Select();
-            });
-            replayManager.OnSelectionChanged.AddListener(() => {
-                if(replayManager.Selection != gameObject) outline.enabled = false;
             });
         }
 
@@ -42,11 +36,6 @@ namespace VRRecorder.Intersection {
 
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
-        }
-        
-        public void Select() {
-            replayManager.Selection = gameObject;
-            outline.enabled = true;
         }
     }
 }
