@@ -20,6 +20,14 @@ namespace VRRecorder.AudioRecording {
             audioSource.UnPause();
         }
 
+        public void Mute() {
+            audioSource.mute = true;
+        }
+        
+        public void Unmute() {
+            audioSource.mute = false;       
+        }
+
         public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             // clear audio playback
             audioSource.Stop();

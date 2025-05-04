@@ -222,6 +222,8 @@ namespace VRRecorder.Core {
             IntersectionIsActive = false;
             if(shouldStartPlaying) TogglePlayState();
             Selection = null;
+            audioReplay.Unmute();
+            intersectionReplay.Mute();
         }
         
         public void SetIntersectionAsActiveTrack(float timestamp) {
@@ -232,6 +234,8 @@ namespace VRRecorder.Core {
             JumpToTime(normalizedTargetTime);
             IntersectionIsActive = true;
             if(shouldStartPlaying) intersectionReplay.TogglePlayState();
+            audioReplay.Mute();
+            intersectionReplay.Unmute();
         }
 
         public void JumpToNextAnnotation() {

@@ -168,6 +168,14 @@ namespace VRRecorder.Intersection {
             PlayNextFrame();
         }
 
+        public void Mute() {
+            audioReplay.Mute();
+        }
+        
+        public void Unmute() {
+            audioReplay.Unmute();
+        }
+
         private void RestoreOriginalAudio() {
             if(originalAudioSource) originalAudioSource.mute = false;
         }
