@@ -42,7 +42,7 @@ namespace VRRecorder.Intersection {
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var intersection = annotationObject.GetComponent<Intersection>();
-                intersection.SetDeleteFunction(() => DeleteCommentary(motionData, intersectionData));
+                intersection.SetDeleteFunction(() => DeleteIntersection(motionData, intersectionData));
                 intersections.Add(intersection);
 
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName);
@@ -91,33 +91,27 @@ namespace VRRecorder.Intersection {
             diagonalBars.Clear();
         }
 
-        public void ToggleDeleteMode() {
-            foreach(var commentary in intersections) {
-                commentary.ToggleDeleteButtonVisibility();
-            }
-        }
-
-        private void DeleteCommentary(MotionData motionData, Core.Commentary commentaryData) {
-            var intersectionToLoad = motionData.commentaries.FirstOrDefault(intersection => intersection.fileName == commentaryData.fileName);
+        private void DeleteIntersection(MotionData motionData, Core.Commentary commentaryData) {
+            var intersectionToLoad = motionData.intersections.FirstOrDefault(intersection => intersection.fileName == commentaryData.fileName);
             if(intersectionToLoad == null) return;
             
             // delete related audio recordings
             var recordingsPath = FileUtils.GetRecordingsPath();
             var clip = File.ReadAllText(Path.Combine(recordingsPath, intersectionToLoad.fileName));
-            var commentaryMotionData = JsonUtility.FromJson<MotionData>(clip);
-            foreach(var audioRecording in commentaryMotionData.audioRecordings) {
+            var intersectionMotionData = JsonUtility.FromJson<MotionData>(clip);
+            foreach(var audioRecording in intersectionMotionData.audioRecordings) {
                 var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
                 if(File.Exists(audioRecordingFilePath)) {
                     File.Delete(audioRecordingFilePath);
                 }
             }
             
-            var commentaryFilePath = Path.Combine(recordingsPath, intersectionToLoad.fileName);
-            if(File.Exists(commentaryFilePath)) {
-                File.Delete(commentaryFilePath);
+            var intersectionFilePath = Path.Combine(recordingsPath, intersectionToLoad.fileName);
+            if(File.Exists(intersectionFilePath)) {
+                File.Delete(intersectionFilePath);
             }
             
-            motionData.commentaries.Remove(intersectionToLoad);
+            motionData.intersections.Remove(intersectionToLoad);
             
             RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }

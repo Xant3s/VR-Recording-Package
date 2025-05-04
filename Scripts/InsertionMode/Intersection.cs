@@ -7,7 +7,6 @@ using VRRecorder.Utils;
 namespace VRRecorder.Intersection {
     public class Intersection : MonoBehaviour {
         [SerializeField] private Slider timeSlider;
-        [SerializeField] private Button deleteButton;
         [SerializeField] private Outline outline;
         
         [HideInInspector] public float timestamp;
@@ -35,19 +34,8 @@ namespace VRRecorder.Intersection {
         }
         
         private void Start() {
-            var rectTransform = GetComponent<RectTransform>();
-            var deleteButtonRectTransform = deleteButton.GetComponent<RectTransform>();
-            deleteButtonRectTransform.anchoredPosition = new Vector2(rectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
-
-            deleteButton.onClick.AddListener(() => {
-                deleteAnnotationFunction?.Invoke();
-                Destroy(gameObject);
-            });
-            
             replayManager = FindObjectOfType<ReplayManager>();
-            replayManager.OnSelectionChanged.AddListener(() => {
-                if(replayManager.Selection != gameObject) outline.enabled = false;
-            });
+            replayManager.OnSelectionChanged.AddListener(DisableOutline);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(Select);
         }
@@ -68,9 +56,15 @@ namespace VRRecorder.Intersection {
         public void SetDeleteFunction(Action deleteFunction) {
             deleteAnnotationFunction = deleteFunction;
         }
+
+        public void Delete() {
+            replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
+            deleteAnnotationFunction?.Invoke();
+            Destroy(gameObject);
+        }
         
-        public void ToggleDeleteButtonVisibility() {
-            deleteButton.gameObject.SetActive(!deleteButton.gameObject.activeSelf);
+        private void DisableOutline() {
+            if(replayManager.Selection != gameObject) outline.enabled = false;
         }
     }
 }

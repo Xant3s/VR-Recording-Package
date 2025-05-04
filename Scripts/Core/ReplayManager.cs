@@ -156,6 +156,14 @@ namespace VRRecorder.Core {
             return replayClipNames;
         }
 
+        public void DeleteSelection() {
+            var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
+            var intersection = Selection?.GetComponent<Intersection.Intersection>();
+            Selection = null;
+            if(commentary) commentary.Delete();
+            if(intersection) intersection.Delete();
+        }
+
         private void PlayNextFrame() {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             

@@ -14,6 +14,7 @@ namespace VRRecorder {
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
+        [SerializeField] private Button deleteButton;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private TMP_Text selectRecordingText;
         [SerializeField] private Image playButtonImage;
@@ -61,6 +62,12 @@ namespace VRRecorder {
             var hasInitialReplayClip = replayManager.HasInitialReplayClip();
             noClipInfoBox.SetActive(!hasInitialReplayClip);
             replayControls.SetActive(hasInitialReplayClip);
+            
+            replayManager.OnSelectionChanged.AddListener(() => {
+                var commentary = replayManager.Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
+                var intersection = replayManager.Selection?.GetComponent<Intersection.Intersection>();
+                deleteButton.interactable = commentary || intersection;
+            });
         }
         
         private void UpdateUIPlaying() {

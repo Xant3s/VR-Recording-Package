@@ -1,12 +1,12 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
-    public class Annotation: MonoBehaviour {
-        [SerializeField] private Button deleteButton;
+    public class Commentary: MonoBehaviour {
         [SerializeField] private Outline outline;
         
         [HideInInspector] public float normalizedTimestamp;
@@ -16,19 +16,8 @@ namespace VRRecorder.Commentary {
 
 
         private void Start() {
-            var rectTransform = GetComponent<RectTransform>();
-            var deleteButtonRectTransform = deleteButton.GetComponent<RectTransform>();
-            deleteButtonRectTransform.anchoredPosition = new Vector2(rectTransform.rect.width / 2, deleteButtonRectTransform.anchoredPosition.y);
-
-            deleteButton.onClick.AddListener(() => {
-                deleteAnnotationFunction?.Invoke();
-                Destroy(gameObject);
-            });
-            
             replayManager = FindObjectOfType<ReplayManager>();
-            replayManager.OnSelectionChanged.AddListener(() => {
-                if(replayManager.Selection != gameObject) outline.enabled = false;
-            });
+            replayManager.OnSelectionChanged.AddListener(DisableOutline);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(Select);
             
@@ -36,10 +25,9 @@ namespace VRRecorder.Commentary {
             pointerUpHandler?.onPointerUp.AddListener(() => {
                 replayManager.JumpToTime(normalizedTimestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
-                Debug.Log(replayManager.NormalizedReplayTime);
             });
         }
-        
+
         public void Select() {
             replayManager.Selection = gameObject;
             outline.enabled = true;
@@ -48,9 +36,15 @@ namespace VRRecorder.Commentary {
         public void SetDeleteFunction(Action deleteFunction) {
             deleteAnnotationFunction = deleteFunction;
         }
+
+        public void Delete() {
+            replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
+            deleteAnnotationFunction?.Invoke();
+            Destroy(gameObject);
+        }
         
-        public void ToggleDeleteButtonVisibility() {
-            deleteButton.gameObject.SetActive(!deleteButton.gameObject.activeSelf);
+        private void DisableOutline() {
+            if(replayManager.Selection != gameObject) outline.enabled = false;
         }
     }
 }
