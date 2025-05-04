@@ -92,6 +92,7 @@ namespace VRRecorder.Commentary {
                 }
                 else {
                     IsPlaying = false;
+                    gestureReplay?.SetPlayState(IsPlaying);
                     return;
                 }
             }
