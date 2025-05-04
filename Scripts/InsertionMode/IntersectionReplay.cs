@@ -121,7 +121,7 @@ namespace VRRecorder.Intersection {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
 
             ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;

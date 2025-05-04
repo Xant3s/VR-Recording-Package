@@ -172,8 +172,8 @@ namespace VRRecorder.Core {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
-            commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, eitherTrajectory[currentFrameIndex].timestamp);
 
             ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;

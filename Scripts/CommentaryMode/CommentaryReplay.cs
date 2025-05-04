@@ -98,7 +98,7 @@ namespace VRRecorder.Commentary {
 
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
 
-            if(audioReplay) {
+            if(audioReplay && IsPlaying) {
                 var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
                 if(audioStartedThisFrame) {
                     originalAudioSource.mute = true;
