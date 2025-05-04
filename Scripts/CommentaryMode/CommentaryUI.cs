@@ -38,6 +38,7 @@ namespace VRRecorder.Commentary {
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var commentary = annotationObject.GetComponent<Annotation>();
                 commentary.SetDeleteFunction(() => DeleteCommentary(motionData, commentaryData));
+                commentary.normalizedTimestamp = commentaryData.timestamp / motionData.clipLengthInSeconds;
                 commentaries.Add(commentary);
                 
                 var startBarObject = Instantiate(verticalBarPrefab, transform);
