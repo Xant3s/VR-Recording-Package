@@ -21,10 +21,10 @@ namespace VRRecorder.Intersection {
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
         
-        public bool IsPlaying { get; protected set; }
-        public bool IsLooping { get; protected set; }
-        public float NormalizedReplayTime { get; protected set; }
-        public float ReplayTimeInSeconds { get; protected set; } 
+        public bool IsPlaying { get; private set; }
+        public bool IsLooping { get; private set; }
+        public float NormalizedReplayTime { get; private set; }
+        public float ReplayTimeInSeconds { get; private set; } 
         public float NormalizedStartTime {
             get => normalizedStartTime;
             set {
@@ -114,6 +114,7 @@ namespace VRRecorder.Intersection {
                 else {
                     IsPlaying = false;
                     OnReplayFinished?.Invoke();
+                    gestureReplay?.SetPlayState(IsPlaying);
                     return;
                 }
             }
