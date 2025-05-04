@@ -246,7 +246,11 @@ namespace VRRecorder.Core {
             
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
-                    TryToPlayIntersection(timestamp);
+                    var targetIsIntersection = TryToPlayIntersection(timestamp);
+                    if(!targetIsIntersection) {
+                        var normalizedTargetTime = timestamp / clipLengthInSeconds;
+                        JumpToTime(normalizedTargetTime);
+                    }
                     return;
                 }
             }
@@ -259,7 +263,11 @@ namespace VRRecorder.Core {
             
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
-                    TryToPlayIntersection(timestamps[i]);
+                    var targetIsIntersection = TryToPlayIntersection(timestamps[i]);
+                    if (!targetIsIntersection) {
+                        var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
+                        JumpToTime(normalizedTargetTime);
+                    }
                     return;
                 }
             }
@@ -282,18 +290,19 @@ namespace VRRecorder.Core {
             return timestamps;
         }
         
-        private void TryToPlayIntersection(float timestamp) {
-            if(intersectionReplay == null) return;
+        private bool TryToPlayIntersection(float timestamp) {
+            if(intersectionReplay == null) return false;
             const float epsilon = 0.0001f;
 
             var intersectionData = motionData.intersections.FirstOrDefault(intersectionData => Math.Abs(intersectionData.timestamp - timestamp) < epsilon);
-            if(intersectionData == null) return;
+            if(intersectionData == null) return false;
             
             var correspondingAnnotation = intersectionUI.intersections.First(annotation => Math.Abs(annotation.timestamp - timestamp) < epsilon);
             intersectionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName));
             intersectionReplay.JumpToTime(0);
             SetIntersectionAsActiveTrack(timestamp);
             correspondingAnnotation.Select();
+            return true;
         }
 
         private void LoadProperCommentaryAndJumpToTime(float targetTime) {
