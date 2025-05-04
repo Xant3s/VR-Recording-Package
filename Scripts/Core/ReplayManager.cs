@@ -241,6 +241,7 @@ namespace VRRecorder.Core {
 
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
+            if(IntersectionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
             var currentTimestamp = ReplayTimeInSeconds;
             
@@ -258,6 +259,7 @@ namespace VRRecorder.Core {
 
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
+            if(IntersectionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
             var currentTimestamp = ReplayTimeInSeconds;
             
