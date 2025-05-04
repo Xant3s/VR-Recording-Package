@@ -102,6 +102,7 @@ namespace VRRecorder.Core {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
             objectReplay.SetRecordedTransforms(recordTransforms);
+            intersectionReplay?.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;

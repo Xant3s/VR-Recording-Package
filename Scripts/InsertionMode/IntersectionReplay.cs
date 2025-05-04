@@ -14,7 +14,6 @@ namespace VRRecorder.Intersection {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private float speed = 1;
         [Range(0, 1)] private float normalizedStartTime;
 
@@ -63,10 +62,13 @@ namespace VRRecorder.Intersection {
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
-            objectReplay.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
+        }
+
+        public void SetRecordedTransforms(Transform[] recordTransforms) {
+            objectReplay.SetRecordedTransforms(recordTransforms);
         }
         
         public void TogglePlayState() {

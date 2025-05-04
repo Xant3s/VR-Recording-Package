@@ -11,7 +11,6 @@ GameObject:
   - component: {fileID: 1213865984815294780}
   - component: {fileID: 6950498386513672849}
   - component: {fileID: 1090674481570009537}
-  - component: {fileID: 2752070403110419787}
   - component: {fileID: 972838031343279471}
   m_Layer: 0
   m_Name: Intersection Recorder
@@ -49,7 +48,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   replayManager: {fileID: 0}
   gestureRecorder: {fileID: 1090674481570009537}
-  objectRecorder: {fileID: 2752070403110419787}
+  objectRecorder: {fileID: 5574974809286130870}
   eventRecorder: {fileID: 5574974809025514685}
   audioRecorder: {fileID: 972838031343279471}
   originalAudioSource: {fileID: 0}
@@ -134,19 +133,6 @@ MonoBehaviour:
       m_Flags: 0
     m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
---- !u!114 &2752070403110419787
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 668565506042941336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45700b8ac3394209816c8a5a9bd14cc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  recordTransforms: []
 --- !u!114 &972838031343279471
 MonoBehaviour:
   m_ObjectHideFlags: 0
