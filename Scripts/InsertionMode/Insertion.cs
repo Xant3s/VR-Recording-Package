@@ -31,6 +31,9 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             });
+            replayManager.OnSelectionChanged.AddListener(() => {
+                timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
+            });
         }
         
         private void Start() {

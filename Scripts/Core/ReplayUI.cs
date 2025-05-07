@@ -68,6 +68,7 @@ namespace VRRecorder {
                 var commentary = replayManager.Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
                 var insertion = replayManager.Selection?.GetComponent<Insertion.Insertion>();
                 deleteButton.interactable = commentary || insertion;
+                timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
             });
         }
         
