@@ -9,8 +9,8 @@ using VRRecorder.GestureRecording;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Intersection {
-    public class IntersectionReplay : MonoBehaviour {
+namespace VRRecorder.Insertion {
+    public class InsertionReplay : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
@@ -72,7 +72,7 @@ namespace VRRecorder.Intersection {
         }
         
         public void TogglePlayState() {
-            if(!replayManager.IntersectionIsActive) return;
+            if(!replayManager.InsertionIsActive) return;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);

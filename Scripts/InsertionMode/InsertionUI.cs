@@ -6,13 +6,13 @@ using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Intersection {
-    public class IntersectionUI : MonoBehaviour {
+namespace VRRecorder.Insertion {
+    public class InsertionUI : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider originalTimeSlider;
-        public readonly List<Intersection> intersections = new();
+        public readonly List<Insertion> insertions = new();
         private readonly List<GameObject> diagonalBars = new();
         private float annotationHeight;
         private float originalTimeSliderHeight;
@@ -30,9 +30,9 @@ namespace VRRecorder.Intersection {
         }
         
         public void CreateAnnotations(MotionData motionData) {
-            foreach(var intersectionData in motionData.intersections) {
-                var normalizedStartTime = intersectionData.timestamp / motionData.clipLengthInSeconds;
-                var normalizedEndTime = (intersectionData.timestamp + intersectionData.durationInSeconds) / motionData.clipLengthInSeconds;
+            foreach(var insertionData in motionData.insertions) {
+                var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
+                var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
                 var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
@@ -41,15 +41,15 @@ namespace VRRecorder.Intersection {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                var intersection = annotationObject.GetComponent<Intersection>();
-                intersection.SetDeleteFunction(() => DeleteIntersection(motionData, intersectionData));
-                intersections.Add(intersection);
+                var insertion = annotationObject.GetComponent<Insertion>();
+                insertion.SetDeleteFunction(() => DeleteInsertion(motionData, insertionData));
+                insertions.Add(insertion);
 
-                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), intersectionData.fileName);
+                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
                 var clip = File.ReadAllText(filePath);
-                var intersectionMotionData = JsonUtility.FromJson<MotionData>(clip);
-                intersection.SetMotionData(intersectionMotionData);
-                intersection.timestamp = intersectionData.timestamp;
+                var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
+                insertion.SetMotionData(insertionMotionData);
+                insertion.timestamp = insertionData.timestamp;
                 
                 var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
                 var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
@@ -81,37 +81,37 @@ namespace VRRecorder.Intersection {
         }
         
         public void ClearAnnotations() {
-            foreach(var commentary in intersections) {
+            foreach(var commentary in insertions) {
                 Destroy(commentary.gameObject);
             }
             foreach(var verticalBar in diagonalBars) {
                 Destroy(verticalBar);
             }
-            intersections.Clear();
+            insertions.Clear();
             diagonalBars.Clear();
         }
 
-        private void DeleteIntersection(MotionData motionData, Core.Commentary commentaryData) {
-            var intersectionToLoad = motionData.intersections.FirstOrDefault(intersection => intersection.fileName == commentaryData.fileName);
-            if(intersectionToLoad == null) return;
+        private void DeleteInsertion(MotionData motionData, Core.Commentary commentaryData) {
+            var insertionToLoad = motionData.insertions.FirstOrDefault(insertion => insertion.fileName == commentaryData.fileName);
+            if(insertionToLoad == null) return;
             
             // delete related audio recordings
             var recordingsPath = FileUtils.GetRecordingsPath();
-            var clip = File.ReadAllText(Path.Combine(recordingsPath, intersectionToLoad.fileName));
-            var intersectionMotionData = JsonUtility.FromJson<MotionData>(clip);
-            foreach(var audioRecording in intersectionMotionData.audioRecordings) {
+            var clip = File.ReadAllText(Path.Combine(recordingsPath, insertionToLoad.fileName));
+            var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
+            foreach(var audioRecording in insertionMotionData.audioRecordings) {
                 var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
                 if(File.Exists(audioRecordingFilePath)) {
                     File.Delete(audioRecordingFilePath);
                 }
             }
             
-            var intersectionFilePath = Path.Combine(recordingsPath, intersectionToLoad.fileName);
-            if(File.Exists(intersectionFilePath)) {
-                File.Delete(intersectionFilePath);
+            var insertionFilePath = Path.Combine(recordingsPath, insertionToLoad.fileName);
+            if(File.Exists(insertionFilePath)) {
+                File.Delete(insertionFilePath);
             }
             
-            motionData.intersections.Remove(intersectionToLoad);
+            motionData.insertions.Remove(insertionToLoad);
             
             RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }

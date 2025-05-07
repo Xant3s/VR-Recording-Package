@@ -10,8 +10,8 @@ using VRRecorder.GestureRecording;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Intersection {
-    public class IntersectionRecorder : MonoBehaviour {
+namespace VRRecorder.Insertion {
+    public class InsertionRecorder : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
@@ -83,7 +83,7 @@ namespace VRRecorder.Intersection {
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
                 
-                originalMotionData.intersections.Add(new VRRecorder.Core.Commentary {
+                originalMotionData.insertions.Add(new VRRecorder.Core.Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName
@@ -128,7 +128,7 @@ namespace VRRecorder.Intersection {
 
         private string CreateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            return $"intersection_{timestamp}.json";
+            return $"insertion_{timestamp}.json";
         }
     }
 }

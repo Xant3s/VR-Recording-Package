@@ -1618,7 +1618,7 @@ GameObject:
   - component: {fileID: 6999766753269342374}
   - component: {fileID: 8356842639980387817}
   m_Layer: 5
-  m_Name: Intersection UI
+  m_Name: Insertion UI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1676,7 +1676,7 @@ GameObject:
   - component: {fileID: 8242144359819872130}
   - component: {fileID: 3089638813930510146}
   m_Layer: 0
-  m_Name: Intersection Replay
+  m_Name: Insertion Replay
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3301,7 +3301,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
-  intersectionReplay: {fileID: 8692122216477392322}
+  insertionReplay: {fileID: 8692122216477392322}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}
   nextButton: {fileID: 5227076337797722946}

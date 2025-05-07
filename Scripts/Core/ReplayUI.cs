@@ -1,15 +1,16 @@
 ﻿using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VRRecorder.Core;
-using VRRecorder.Intersection;
+using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
-        [SerializeField] private IntersectionReplay intersectionReplay;
+        [SerializeField] private InsertionReplay insertionReplay;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -34,9 +35,9 @@ namespace VRRecorder {
             replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
-            intersectionReplay?.OnReplayStart.AddListener(UpdateUIPlaying);
-            intersectionReplay?.OnReplayPaused.AddListener(UpdateUIPaused);
-            intersectionReplay?.OnReplayFinished.AddListener(UpdateUIFinished);
+            insertionReplay?.OnReplayStart.AddListener(UpdateUIPlaying);
+            insertionReplay?.OnReplayPaused.AddListener(UpdateUIPaused);
+            insertionReplay?.OnReplayFinished.AddListener(UpdateUIFinished);
             
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
@@ -65,8 +66,8 @@ namespace VRRecorder {
             
             replayManager.OnSelectionChanged.AddListener(() => {
                 var commentary = replayManager.Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
-                var intersection = replayManager.Selection?.GetComponent<Intersection.Intersection>();
-                deleteButton.interactable = commentary || intersection;
+                var insertion = replayManager.Selection?.GetComponent<Insertion.Insertion>();
+                deleteButton.interactable = commentary || insertion;
             });
         }
         

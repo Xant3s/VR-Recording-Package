@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace VRRecorder.Core {
     [Serializable]
@@ -12,7 +13,7 @@ namespace VRRecorder.Core {
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
         public List<Commentary> commentaries = new();
-        public List<Commentary> intersections = new();
+        public List<Commentary> insertions = new();
         public float clipLengthInSeconds;
         public int framesPerSecond;
     }

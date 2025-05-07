@@ -4,15 +4,15 @@ using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Intersection {
-    public class Intersection : MonoBehaviour {
+namespace VRRecorder.Insertion {
+    public class Insertion : MonoBehaviour {
         [SerializeField] private Slider timeSlider;
         [SerializeField] private Outline outline;
         
         [HideInInspector] public float timestamp;
 
         private ReplayManager replayManager;
-        private IntersectionReplay intersectionReplay;
+        private InsertionReplay insertionReplay;
         private MotionData motionData;
         private Action deleteAnnotationFunction;
 
@@ -20,15 +20,15 @@ namespace VRRecorder.Intersection {
         
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
-            intersectionReplay = FindObjectOfType<IntersectionReplay>();
+            insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
-                intersectionReplay.JumpToTime(newValue); 
+                if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
+                insertionReplay.JumpToTime(newValue); 
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
-                if(intersectionReplay.GetMotionData() != motionData) intersectionReplay.SetMotionData(motionData);
-                replayManager.SetIntersectionAsActiveTrack(timestamp);
+                if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
+                replayManager.SetInsertionAsActiveTrack(timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             });
         }
@@ -41,7 +41,7 @@ namespace VRRecorder.Intersection {
         }
 
         private void Update() {
-            timeSlider.SetValueWithoutNotify(intersectionReplay.NormalizedReplayTime);
+            timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
         }
 
         public void SetMotionData(MotionData motionData) {

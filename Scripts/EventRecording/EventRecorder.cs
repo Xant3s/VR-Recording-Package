@@ -1,23 +1,23 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using VRRecorder.Core;
-using VRRecorder.Intersection;
+using VRRecorder.Insertion;
 
 namespace VRRecorder.EventRecording {
     // cache events until then next recorded frame (depends on fps)
     public class EventRecorder : MonoBehaviour {
         private RecordManager recordingManager;
-        private IntersectionRecorder intersectionRecorder;
+        private InsertionRecorder insertionRecorder;
         private readonly List<string> cachedEvents = new();
 
         
         private void Awake() {
             recordingManager = FindObjectOfType<RecordManager>();
-            intersectionRecorder = FindObjectOfType<IntersectionRecorder>();
+            insertionRecorder = FindObjectOfType<InsertionRecorder>();
         }
         
         public void CacheEvent(string id) {
-            if(recordingManager.IsRecording || intersectionRecorder.IsRecording) {
+            if(recordingManager.IsRecording || insertionRecorder.IsRecording) {
                 cachedEvents.Add(id);
             }
         }

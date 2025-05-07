@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 1090674481570009537}
   - component: {fileID: 972838031343279471}
   m_Layer: 0
-  m_Name: Intersection Recorder
+  m_Name: Insertion Recorder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
