@@ -30,6 +30,7 @@ namespace VRRecorder.Insertion {
                 if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
                 replayManager.SetInsertionAsActiveTrack(timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                transform.SetAsLastSibling();
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
