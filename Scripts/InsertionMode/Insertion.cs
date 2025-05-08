@@ -11,17 +11,21 @@ namespace VRRecorder.Insertion {
         
         [HideInInspector] public float timestamp;
 
+        private static readonly int expandTrigger = Animator.StringToHash("Expand");
+        private static readonly int collapseTrigger = Animator.StringToHash("Collapse");
         private ReplayManager replayManager;
         private InsertionReplay insertionReplay;
         private MotionData motionData;
         private Action deleteAnnotationFunction;
+        private Animator animator;
+        private bool isExpanded;
 
-        
-        
+
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
+            animator = GetComponent<Animator>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
                 insertionReplay.JumpToTime(newValue); 
@@ -31,9 +35,15 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
+                animator.SetTrigger(expandTrigger);
+                isExpanded = true;
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
+                if(isExpanded && replayManager.Selection != gameObject) {
+                    animator.SetTrigger(collapseTrigger);
+                    isExpanded = false;
+                }
             });
         }
         
