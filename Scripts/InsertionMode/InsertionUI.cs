@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
     public class InsertionUI : MonoBehaviour {
@@ -12,6 +13,7 @@ namespace VRRecorder.Insertion {
         
         public readonly List<Insertion> insertions = new();
         private readonly List<GameObject> diagonalBars = new();
+        private RectTransform originalTimeSliderRectTransform;
         private float annotationHeight;
         private float originalTimeSliderHeight;
         private float minX;
@@ -19,10 +21,10 @@ namespace VRRecorder.Insertion {
         
         
         private void Awake() {
-            var timeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
-            originalTimeSliderHeight = timeSliderRectTransform.anchoredPosition.y + timeSliderRectTransform.rect.height / 4;
-            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
-            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+            originalTimeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
+            originalTimeSliderHeight = originalTimeSliderRectTransform.anchoredPosition.y + originalTimeSliderRectTransform.rect.height / 4;
+            minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
+            maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;
             var annotationRectTransform = annotationPrefab.GetComponent<RectTransform>();
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;
         }
@@ -40,16 +42,30 @@ namespace VRRecorder.Insertion {
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var insertion = annotationObject.GetComponent<Insertion>();
-                insertion.Init(insertionData, motionData);
+                insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
-                
-                var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
-                var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
-                var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
-                
-                CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationObject.transform);
-                CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationObject.transform);
+                RecreateDiagonalLines(insertion.transform, insertionData, motionData);
             }
+        }
+
+        public void RecreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData) {
+            // if(annotationTransform.childCount == 3) {
+            //     Destroy(annotationTransform.GetChild(2).gameObject);
+            //     Destroy(annotationTransform.GetChild(1).gameObject);
+            // }
+            
+            minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
+            maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;
+            
+            var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
+            var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
+            
+            var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
+            var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
+            var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
+                
+            CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationTransform);
+            CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationTransform);
         }
         
         private void CreateDiagonalLine(Vector2 from, Vector2 to, Transform parent) {

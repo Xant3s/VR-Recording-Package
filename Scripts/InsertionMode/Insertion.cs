@@ -15,6 +15,7 @@ namespace VRRecorder.Insertion {
         private static readonly int collapseTrigger = Animator.StringToHash("Collapse");
         private ReplayManager replayManager;
         private InsertionReplay insertionReplay;
+        private InsertionUI insertionUI;
         private MotionData insertionMotionData;
         private MotionData originalMotionData;
         private Core.Commentary insertionData;
@@ -39,6 +40,7 @@ namespace VRRecorder.Insertion {
                 transform.SetAsLastSibling();
                 animator.SetTrigger(expandTrigger);
                 isExpanded = true;
+                insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
@@ -59,9 +61,10 @@ namespace VRRecorder.Insertion {
             timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
         }
 
-        public void Init(Core.Commentary insertionData, MotionData originalMotionData) {
+        public void Init(Core.Commentary insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
             this.insertionData = insertionData;
             this.originalMotionData = originalMotionData;
+            this.insertionUI = insertionUI;
             Timestamp = insertionData.timestamp;
             
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
