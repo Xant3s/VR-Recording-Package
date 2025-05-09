@@ -41,6 +41,7 @@ namespace VRRecorder.Insertion {
                 var centerX = minXPos + (width / 2.0f);
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
+                // annotationObject.GetComponent<CollapseAnimator>().CollapseInstantly();
                 var insertion = annotationObject.GetComponent<Insertion>();
                 insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
@@ -49,10 +50,10 @@ namespace VRRecorder.Insertion {
         }
 
         public void RecreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData) {
-            // if(annotationTransform.childCount == 3) {
-            //     Destroy(annotationTransform.GetChild(2).gameObject);
-            //     Destroy(annotationTransform.GetChild(1).gameObject);
-            // }
+            if(annotationTransform.childCount == 3) {
+                Destroy(annotationTransform.GetChild(2).gameObject);
+                Destroy(annotationTransform.GetChild(1).gameObject);
+            }
             
             minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
             maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;

@@ -19,16 +19,18 @@ namespace VRRecorder.Insertion {
         private MotionData insertionMotionData;
         private MotionData originalMotionData;
         private Core.Commentary insertionData;
-        private Animator animator;
+        // private Animator animator;
+        private CollapseAnimator collapseAnimator;
         private string originalMotionDataFilePath;
-        private bool isExpanded;
+        // private bool isExpanded;
 
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
-            animator = GetComponent<Animator>();
+            // animator = GetComponent<Animator>();
+            collapseAnimator = GetComponent<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
                 insertionReplay.JumpToTime(newValue); 
@@ -38,17 +40,19 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
-                if(!isExpanded) {
-                    animator.SetTrigger(expandTrigger);
-                    isExpanded = true;
-                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
+                if(!collapseAnimator.IsExpanded) {
+                    collapseAnimator.Toggle();
+                //     animator.SetTrigger(expandTrigger);
+                //     isExpanded = true;
+                //     insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
                 }
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
-                if(isExpanded && replayManager.Selection != gameObject) {
-                    animator.SetTrigger(collapseTrigger);
-                    isExpanded = false;
+                if(collapseAnimator.IsExpanded) {
+                    collapseAnimator.Toggle();
+                //     animator.SetTrigger(collapseTrigger);
+                //     isExpanded = false;
                 }
             });
         }
