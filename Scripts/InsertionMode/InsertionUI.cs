@@ -1,10 +1,7 @@
 ﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
-using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
     public class InsertionUI : MonoBehaviour {
@@ -12,6 +9,7 @@ namespace VRRecorder.Insertion {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider originalTimeSlider;
+        
         public readonly List<Insertion> insertions = new();
         private readonly List<GameObject> diagonalBars = new();
         private float annotationHeight;
@@ -42,14 +40,8 @@ namespace VRRecorder.Insertion {
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var insertion = annotationObject.GetComponent<Insertion>();
-                insertion.SetDeleteFunction(() => DeleteInsertion(motionData, insertionData));
+                insertion.Init(insertionData, motionData);
                 insertions.Add(insertion);
-
-                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
-                var clip = File.ReadAllText(filePath);
-                var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
-                insertion.SetMotionData(insertionMotionData);
-                insertion.timestamp = insertionData.timestamp;
                 
                 var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
                 var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
@@ -89,31 +81,6 @@ namespace VRRecorder.Insertion {
             }
             insertions.Clear();
             diagonalBars.Clear();
-        }
-
-        private void DeleteInsertion(MotionData motionData, Core.Commentary commentaryData) {
-            var insertionToLoad = motionData.insertions.FirstOrDefault(insertion => insertion.fileName == commentaryData.fileName);
-            if(insertionToLoad == null) return;
-            
-            // delete related audio recordings
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            var clip = File.ReadAllText(Path.Combine(recordingsPath, insertionToLoad.fileName));
-            var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
-            foreach(var audioRecording in insertionMotionData.audioRecordings) {
-                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
-                if(File.Exists(audioRecordingFilePath)) {
-                    File.Delete(audioRecordingFilePath);
-                }
-            }
-            
-            var insertionFilePath = Path.Combine(recordingsPath, insertionToLoad.fileName);
-            if(File.Exists(insertionFilePath)) {
-                File.Delete(insertionFilePath);
-            }
-            
-            motionData.insertions.Remove(insertionToLoad);
-            
-            RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }
     }
 }

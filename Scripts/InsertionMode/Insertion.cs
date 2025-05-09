@@ -1,4 +1,4 @@
-﻿using System;
+﻿using System.IO;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -9,15 +9,17 @@ namespace VRRecorder.Insertion {
         [SerializeField] private Slider timeSlider;
         [SerializeField] private Outline outline;
         
-        [HideInInspector] public float timestamp;
+        public float Timestamp { get; private set; }
 
         private static readonly int expandTrigger = Animator.StringToHash("Expand");
         private static readonly int collapseTrigger = Animator.StringToHash("Collapse");
         private ReplayManager replayManager;
         private InsertionReplay insertionReplay;
-        private MotionData motionData;
-        private Action deleteAnnotationFunction;
+        private MotionData insertionMotionData;
+        private MotionData originalMotionData;
+        private Core.Commentary insertionData;
         private Animator animator;
+        private string originalMotionDataFilePath;
         private bool isExpanded;
 
 
@@ -27,12 +29,12 @@ namespace VRRecorder.Insertion {
             var replayUI = FindObjectOfType<ReplayUI>();
             animator = GetComponent<Animator>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
+                if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
                 insertionReplay.JumpToTime(newValue); 
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
-                if(insertionReplay.GetMotionData() != motionData) insertionReplay.SetMotionData(motionData);
-                replayManager.SetInsertionAsActiveTrack(timestamp);
+                if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
+                replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
                 animator.SetTrigger(expandTrigger);
@@ -48,7 +50,6 @@ namespace VRRecorder.Insertion {
         }
         
         private void Start() {
-            replayManager = FindObjectOfType<ReplayManager>();
             replayManager.OnSelectionChanged.AddListener(DisableOutline);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(Select);
@@ -58,22 +59,38 @@ namespace VRRecorder.Insertion {
             timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
         }
 
-        public void SetMotionData(MotionData motionData) {
-            this.motionData = motionData;
+        public void Init(Core.Commentary insertionData, MotionData originalMotionData) {
+            this.insertionData = insertionData;
+            this.originalMotionData = originalMotionData;
+            Timestamp = insertionData.timestamp;
+            
+            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
+            var clip = File.ReadAllText(filePath);
+            insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
         }
-        
+
         public void Select() {
             replayManager.Selection = gameObject;
             outline.enabled = true;
         }
-        
-        public void SetDeleteFunction(Action deleteFunction) {
-            deleteAnnotationFunction = deleteFunction;
-        }
 
         public void Delete() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            foreach(var audioRecording in insertionMotionData.audioRecordings) {
+                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
+                if(File.Exists(audioRecordingFilePath)) {
+                    File.Delete(audioRecordingFilePath);
+                }
+            }
+            
+            var insertionFilePath = Path.Combine(recordingsPath, insertionData.fileName);
+            if(File.Exists(insertionFilePath)) {
+                File.Delete(insertionFilePath);
+            }
+            
+            originalMotionData.insertions.Remove(insertionData);
+            RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
-            deleteAnnotationFunction?.Invoke();
             Destroy(gameObject);
         }
         

@@ -1,6 +1,6 @@
 ﻿using System;
+using System.IO;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
@@ -9,10 +9,12 @@ namespace VRRecorder.Commentary {
     public class Commentary: MonoBehaviour {
         [SerializeField] private Outline outline;
         
-        [HideInInspector] public float normalizedTimestamp;
-
         private ReplayManager replayManager;
+        private MotionData commentaryMotionData;
+        private MotionData originalMotionData;
+        private Core.Commentary commentaryData;
         private Action deleteAnnotationFunction;
+        private float normalizedTimestamp;
 
 
         private void Start() {
@@ -28,18 +30,39 @@ namespace VRRecorder.Commentary {
             });
         }
 
+        public void Init(Core.Commentary commentaryData, MotionData originalMotionData) {
+            this.commentaryData = commentaryData;
+            this.originalMotionData = originalMotionData;
+            normalizedTimestamp = commentaryData.timestamp / originalMotionData.clipLengthInSeconds;
+
+            
+            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryData.fileName);
+            var clip = File.ReadAllText(filePath);
+            commentaryMotionData = JsonUtility.FromJson<MotionData>(clip);
+        }
+
         public void Select() {
             replayManager.Selection = gameObject;
             outline.enabled = true;
         }
-        
-        public void SetDeleteFunction(Action deleteFunction) {
-            deleteAnnotationFunction = deleteFunction;
-        }
 
         public void Delete() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            foreach(var audioRecording in commentaryMotionData.audioRecordings) {
+                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
+                if(File.Exists(audioRecordingFilePath)) {
+                    File.Delete(audioRecordingFilePath);
+                }
+            }
+            
+            var commentaryFilePath = Path.Combine(recordingsPath, commentaryData.fileName);
+            if(File.Exists(commentaryFilePath)) {
+                File.Delete(commentaryFilePath);
+            }
+            
+            originalMotionData.commentaries.Remove(commentaryData);
+            RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
-            deleteAnnotationFunction?.Invoke();
             Destroy(gameObject);
         }
         
