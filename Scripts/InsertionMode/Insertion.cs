@@ -38,9 +38,11 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
-                animator.SetTrigger(expandTrigger);
-                isExpanded = true;
-                insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
+                if(!isExpanded) {
+                    animator.SetTrigger(expandTrigger);
+                    isExpanded = true;
+                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
+                }
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
