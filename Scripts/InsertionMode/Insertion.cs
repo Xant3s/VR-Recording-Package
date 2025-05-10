@@ -11,25 +11,20 @@ namespace VRRecorder.Insertion {
         
         public float Timestamp { get; private set; }
 
-        private static readonly int expandTrigger = Animator.StringToHash("Expand");
-        private static readonly int collapseTrigger = Animator.StringToHash("Collapse");
         private ReplayManager replayManager;
         private InsertionReplay insertionReplay;
         private InsertionUI insertionUI;
         private MotionData insertionMotionData;
         private MotionData originalMotionData;
         private Core.Commentary insertionData;
-        // private Animator animator;
         private CollapseAnimator collapseAnimator;
         private string originalMotionDataFilePath;
-        // private bool isExpanded;
 
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
-            // animator = GetComponent<Animator>();
             collapseAnimator = GetComponent<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
