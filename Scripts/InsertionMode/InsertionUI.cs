@@ -38,8 +38,7 @@ namespace VRRecorder.Insertion {
                 var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
                 var rectTransform = annotationObject.GetComponent<RectTransform>();
                 var width = maxXPos - minXPos;
-                var centerX = minXPos + (width / 2.0f);
-                rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
+                rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var collapseAnimator = annotationObject.GetComponent<CollapseAnimator>();
                 collapseAnimator.expandedWidth = width;
