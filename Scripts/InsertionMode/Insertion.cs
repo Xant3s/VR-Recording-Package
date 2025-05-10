@@ -42,15 +42,16 @@ namespace VRRecorder.Insertion {
                 transform.SetAsLastSibling();
                 if(!collapseAnimator.IsExpanded) {
                     collapseAnimator.Toggle();
+                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
                 //     animator.SetTrigger(expandTrigger);
                 //     isExpanded = true;
-                //     insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
                 }
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
-                if(collapseAnimator.IsExpanded) {
+                if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
                     collapseAnimator.Toggle();
+                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
                 //     animator.SetTrigger(collapseTrigger);
                 //     isExpanded = false;
                 }

@@ -3,22 +3,18 @@ using UnityEngine;
 
 namespace VRRecorder.Utils {
     public class CollapseAnimator : MonoBehaviour {
-        [SerializeField] private float animationDuration = 0.5f;
-        [SerializeField] private float collapsedWidth = 10f;
-        
+        public float animationDuration = 0.5f;
+        public float collapsedWidth = 10f;
+        public float expandedWidth = 50f;
+
         public bool IsExpanded { get; private set; }
         
         private RectTransform rectTransform;
-        private float expandedWidth;
         private Coroutine runningCoroutine;
         
         
         private void Awake() {
             rectTransform = GetComponent<RectTransform>();
-        }
-        
-        private void Start() {
-            expandedWidth = rectTransform.sizeDelta.x;
         }
 
         public void ExpandInstantly() {
@@ -41,6 +37,7 @@ namespace VRRecorder.Utils {
             var elapsedTime = 0f;
             var startSize = rectTransform.sizeDelta;
             var targetSize = new Vector2(targetWidth, rectTransform.sizeDelta.y);
+            Debug.Log("start");
             while(elapsedTime < animationDuration) {
                 elapsedTime += Time.deltaTime;
                 var t = Mathf.Clamp01(elapsedTime / animationDuration);
@@ -49,6 +46,7 @@ namespace VRRecorder.Utils {
             }
             
             rectTransform.sizeDelta = targetSize;
+            Debug.Log("done " + targetWidth);
             IsExpanded = !IsExpanded;
             runningCoroutine = null;
         }
