@@ -47,18 +47,15 @@ namespace VRRecorder.Insertion {
                 var insertion = annotationObject.GetComponent<Insertion>();
                 insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
-                RecreateDiagonalLines(insertion.transform, insertionData, motionData);
+                RecreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
             }
         }
 
-        public void RecreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData) {
+        public void RecreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData, float collapsedWidth = -1) {
             if(annotationTransform.childCount == 3) {
                 Destroy(annotationTransform.GetChild(2).gameObject);
                 Destroy(annotationTransform.GetChild(1).gameObject);
             }
-            
-            minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
-            maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;
             
             var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
             var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
@@ -66,6 +63,10 @@ namespace VRRecorder.Insertion {
             var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
             var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
             var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
+
+            if(!Mathf.Approximately(collapsedWidth, -1)) {
+                annotationEndPosition.x = annotationStartPosition.x + collapsedWidth;
+            }
                 
             CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationTransform);
             CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationTransform);

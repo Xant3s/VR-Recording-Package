@@ -37,7 +37,6 @@ namespace VRRecorder.Utils {
             var elapsedTime = 0f;
             var startSize = rectTransform.sizeDelta;
             var targetSize = new Vector2(targetWidth, rectTransform.sizeDelta.y);
-            Debug.Log("start");
             while(elapsedTime < animationDuration) {
                 elapsedTime += Time.deltaTime;
                 var t = Mathf.Clamp01(elapsedTime / animationDuration);
@@ -46,7 +45,6 @@ namespace VRRecorder.Utils {
             }
             
             rectTransform.sizeDelta = targetSize;
-            Debug.Log("done " + targetWidth);
             IsExpanded = !IsExpanded;
             runningCoroutine = null;
         }

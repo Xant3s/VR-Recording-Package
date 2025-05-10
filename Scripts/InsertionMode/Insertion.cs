@@ -51,7 +51,7 @@ namespace VRRecorder.Insertion {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
                 if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
                     collapseAnimator.Toggle();
-                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
+                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData, collapseAnimator.collapsedWidth);
                 //     animator.SetTrigger(collapseTrigger);
                 //     isExpanded = false;
                 }
