@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using UnityEngine;
 
 namespace VRRecorder.Utils {
@@ -38,13 +39,13 @@ namespace VRRecorder.Utils {
             IsExpanded = false;
         }
 
-        public void Toggle() {
+        public void Toggle(Action callback = null) {
             if(runningCoroutine != null) StopCoroutine(runningCoroutine);
             var targetWidth = IsExpanded ? collapsedWidth : expandedWidth;
-            runningCoroutine = StartCoroutine(AnimateWidth(targetWidth));
+            runningCoroutine = StartCoroutine(AnimateWidth(targetWidth, callback));
         }
 
-        private IEnumerator AnimateWidth(float targetWidth) {
+        private IEnumerator AnimateWidth(float targetWidth, Action callback = null) {
             var elapsedTime = 0f;
             var startSize = rectTransform.sizeDelta;
             var targetSize = new Vector2(targetWidth, rectTransform.sizeDelta.y);
@@ -58,6 +59,7 @@ namespace VRRecorder.Utils {
             rectTransform.sizeDelta = targetSize;
             IsExpanded = !IsExpanded;
             runningCoroutine = null;
+            callback?.Invoke();
         }
     }
 }

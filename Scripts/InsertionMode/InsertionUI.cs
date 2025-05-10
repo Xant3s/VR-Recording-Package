@@ -46,16 +46,18 @@ namespace VRRecorder.Insertion {
                 var insertion = annotationObject.GetComponent<Insertion>();
                 insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
-                RecreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
+                CreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
             }
         }
 
-        public void RecreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData, float collapsedWidth = -1) {
+        public void TryClearDiagonalLines(Transform annotationTransform) {
             if(annotationTransform.childCount == 3) {
                 Destroy(annotationTransform.GetChild(2).gameObject);
                 Destroy(annotationTransform.GetChild(1).gameObject);
             }
-            
+        }
+
+        public void CreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData, float collapsedWidth = -1) {
             var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
             var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
             

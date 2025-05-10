@@ -40,21 +40,11 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
-                if(!collapseAnimator.IsExpanded) {
-                    collapseAnimator.Toggle();
-                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData);
-                //     animator.SetTrigger(expandTrigger);
-                //     isExpanded = true;
-                }
+                Expand();
             });
             replayManager.OnSelectionChanged.AddListener(() => {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
-                if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
-                    collapseAnimator.Toggle();
-                    insertionUI.RecreateDiagonalLines(transform, insertionData, originalMotionData, collapseAnimator.collapsedWidth);
-                //     animator.SetTrigger(collapseTrigger);
-                //     isExpanded = false;
-                }
+                Collapse();
             });
         }
         
@@ -106,6 +96,22 @@ namespace VRRecorder.Insertion {
         
         private void DisableOutline() {
             if(replayManager.Selection != gameObject) outline.enabled = false;
+        }
+
+        private void Collapse() {
+            if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
+                insertionUI.TryClearDiagonalLines(transform);
+                collapseAnimator.Toggle(() => 
+                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMotionData, collapseAnimator.collapsedWidth));
+            }
+        }
+
+        private void Expand() {
+            if(!collapseAnimator.IsExpanded) {
+                insertionUI.TryClearDiagonalLines(transform);
+                collapseAnimator.Toggle(() => 
+                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMotionData));
+            }
         }
     }
 }
