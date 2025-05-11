@@ -43,7 +43,6 @@ namespace VRRecorder.Commentary {
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
-            keepExistingButton.onClick.AddListener(KeepExistingCommentary);
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -95,6 +94,7 @@ namespace VRRecorder.Commentary {
                 var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
                 if(hasOverlap) {
                     SetCommentaryOverlapDialogVisibility(true);
+                    keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
                     deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
                 }
                 else {
@@ -118,9 +118,11 @@ namespace VRRecorder.Commentary {
             keepExistingButton.transform.parent.gameObject.SetActive(value);
         }
         
-        public void KeepExistingCommentary() {
+        public void KeepExistingCommentary(MotionData commentaryMotionData) {
+            var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName);
+            if(File.Exists(audioPath)) File.Delete(audioPath);
             SetCommentaryOverlapDialogVisibility(false);
-            // TODO: delete new audio
+            keepExistingButton.onClick.RemoveAllListeners();
         }
         
         public void DeleteExistingCommentary(Core.Commentary newCommentary, string fileName, MotionData originalMotionData) {
