@@ -101,6 +101,7 @@ namespace VRRecorder.Core {
         }
 
         public void LoadMotionDataFromFile(string filePath) {
+            if(filePath.EndsWith(".rec")) filePath = filePath.Substring(0, filePath.Length - ".rec".Length) + ".json";
             loadedFilePath = filePath;
             var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
