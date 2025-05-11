@@ -1,6 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -12,8 +10,10 @@ namespace VRRecorder.Insertion {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private Slider originalTimeSlider;
+        
         public readonly List<Insertion> insertions = new();
         private readonly List<GameObject> diagonalBars = new();
+        private RectTransform originalTimeSliderRectTransform;
         private float annotationHeight;
         private float originalTimeSliderHeight;
         private float minX;
@@ -21,10 +21,10 @@ namespace VRRecorder.Insertion {
         
         
         private void Awake() {
-            var timeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
-            originalTimeSliderHeight = timeSliderRectTransform.anchoredPosition.y + timeSliderRectTransform.rect.height / 4;
-            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
-            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+            originalTimeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
+            originalTimeSliderHeight = originalTimeSliderRectTransform.anchoredPosition.y + originalTimeSliderRectTransform.rect.height / 4;
+            minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
+            maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;
             var annotationRectTransform = annotationPrefab.GetComponent<RectTransform>();
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;
         }
@@ -38,26 +38,39 @@ namespace VRRecorder.Insertion {
                 var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
                 var rectTransform = annotationObject.GetComponent<RectTransform>();
                 var width = maxXPos - minXPos;
-                var centerX = minXPos + (width / 2.0f);
-                rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
+                rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
+                var collapseAnimator = annotationObject.GetComponent<CollapseAnimator>();
+                collapseAnimator.expandedWidth = width;
+                collapseAnimator.CollapseInstantly();
                 var insertion = annotationObject.GetComponent<Insertion>();
-                insertion.SetDeleteFunction(() => DeleteInsertion(motionData, insertionData));
+                insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
-
-                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
-                var clip = File.ReadAllText(filePath);
-                var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
-                insertion.SetMotionData(insertionMotionData);
-                insertion.timestamp = insertionData.timestamp;
-                
-                var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
-                var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
-                var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
-                
-                CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationObject.transform);
-                CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationObject.transform);
+                CreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
             }
+        }
+
+        public void TryClearDiagonalLines(Transform annotationTransform) {
+            if(annotationTransform.childCount == 3) {
+                Destroy(annotationTransform.GetChild(2).gameObject);
+                Destroy(annotationTransform.GetChild(1).gameObject);
+            }
+        }
+
+        public void CreateDiagonalLines(Transform annotationTransform, Core.Commentary insertionData, MotionData motionData, float collapsedWidth = -1) {
+            var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
+            var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
+            
+            var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
+            var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
+            var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
+
+            if(!Mathf.Approximately(collapsedWidth, -1)) {
+                annotationEndPosition.x = annotationStartPosition.x + collapsedWidth;
+            }
+                
+            CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationTransform);
+            CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationTransform);
         }
         
         private void CreateDiagonalLine(Vector2 from, Vector2 to, Transform parent) {
@@ -89,31 +102,6 @@ namespace VRRecorder.Insertion {
             }
             insertions.Clear();
             diagonalBars.Clear();
-        }
-
-        private void DeleteInsertion(MotionData motionData, Core.Commentary commentaryData) {
-            var insertionToLoad = motionData.insertions.FirstOrDefault(insertion => insertion.fileName == commentaryData.fileName);
-            if(insertionToLoad == null) return;
-            
-            // delete related audio recordings
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            var clip = File.ReadAllText(Path.Combine(recordingsPath, insertionToLoad.fileName));
-            var insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
-            foreach(var audioRecording in insertionMotionData.audioRecordings) {
-                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
-                if(File.Exists(audioRecordingFilePath)) {
-                    File.Delete(audioRecordingFilePath);
-                }
-            }
-            
-            var insertionFilePath = Path.Combine(recordingsPath, insertionToLoad.fileName);
-            if(File.Exists(insertionFilePath)) {
-                File.Delete(insertionFilePath);
-            }
-            
-            motionData.insertions.Remove(insertionToLoad);
-            
-            RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }
     }
 }

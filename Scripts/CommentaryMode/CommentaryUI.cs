@@ -1,10 +1,7 @@
 ﻿using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
-using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
     public class CommentaryUI : MonoBehaviour {
@@ -37,8 +34,7 @@ namespace VRRecorder.Commentary {
                 rectTransform.anchoredPosition = new Vector2(centerX, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var commentary = annotationObject.GetComponent<Commentary>();
-                commentary.SetDeleteFunction(() => DeleteCommentary(motionData, commentaryData));
-                commentary.normalizedTimestamp = commentaryData.timestamp / motionData.clipLengthInSeconds;
+                commentary.Init(commentaryData, motionData);
                 commentaries.Add(commentary);
                 
                 var startBarObject = Instantiate(verticalBarPrefab, transform);
@@ -65,34 +61,6 @@ namespace VRRecorder.Commentary {
             }
             commentaries.Clear();
             verticalBars.Clear();
-        }
-
-        private void DeleteCommentary(MotionData motionData, Core.Commentary commentaryData) {
-            var commentaryToLoad = motionData.commentaries.FirstOrDefault(commentary => commentary.fileName == commentaryData.fileName);
-            if(commentaryToLoad == null) return;
-            
-            // delete related audio recordings
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            var clip = File.ReadAllText(Path.Combine(recordingsPath, commentaryToLoad.fileName));
-            var commentaryMotionData = JsonUtility.FromJson<MotionData>(clip);
-            foreach(var audioRecording in commentaryMotionData.audioRecordings) {
-                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
-                if(File.Exists(audioRecordingFilePath)) {
-                    File.Delete(audioRecordingFilePath);
-                }
-            }
-            
-            // delete file
-            var commentaryFilePath = Path.Combine(recordingsPath, commentaryToLoad.fileName);
-            if(File.Exists(commentaryFilePath)) {
-                File.Delete(commentaryFilePath);
-            }
-            
-            // remove from motion data
-            motionData.commentaries.Remove(commentaryToLoad);
-            
-            // save
-            RecordManager.SaveRecording(motionData, replayManager.GetLoadedFilePath());
         }
     }
 }

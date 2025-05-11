@@ -307,7 +307,7 @@ namespace VRRecorder.Core {
             var insertionData = motionData.insertions.FirstOrDefault(insertionData => Math.Abs(insertionData.timestamp - timestamp) < epsilon);
             if(insertionData == null) return false;
             
-            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.timestamp - timestamp) < epsilon);
+            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - timestamp) < epsilon);
             insertionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName));
             insertionReplay.JumpToTime(0);
             SetInsertionAsActiveTrack(timestamp);
