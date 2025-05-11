@@ -9,12 +9,14 @@ namespace VRRecorder.Bookmarks {
         [SerializeField] private Slider timeSlider;
         private readonly List<GameObject> bookmarks = new();
         private ReplayManager replayManager;
+        private ReplayUI replayUI;
         private float minX;
         private float maxX;
 
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
+            replayUI = FindObjectOfType<ReplayUI>();
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
             minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
@@ -24,7 +26,10 @@ namespace VRRecorder.Bookmarks {
             foreach(var bookmark in motionData.bookmarks) {
                 var normalizedTargetTime = bookmark.timestamp / motionData.clipLengthInSeconds;
                 var bookmarkObject = Instantiate(bookmarkPrefab, transform);
-                bookmarkObject.GetComponent<Button>().onClick.AddListener(() => replayManager.JumpToTime(normalizedTargetTime));
+                bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
+                    replayManager.JumpToTime(normalizedTargetTime);
+                    replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                });
                 var xPos = Mathf.Lerp(minX, maxX, normalizedTargetTime);
                 bookmarkObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(xPos, 0);
                 bookmarks.Add(bookmarkObject);
