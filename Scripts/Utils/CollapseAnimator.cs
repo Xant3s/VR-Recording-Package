@@ -30,11 +30,13 @@ namespace VRRecorder.Utils {
         }
 
         public void ExpandInstantly() {
+            if(!rectTransform) rectTransform = GetComponent<RectTransform>();
             rectTransform.sizeDelta = new Vector2(expandedWidth, rectTransform.sizeDelta.y);
             IsExpanded = true;
         }
 
         public void CollapseInstantly() {
+            if(!rectTransform) rectTransform = GetComponent<RectTransform>();
             rectTransform.sizeDelta = new Vector2(collapsedWidth, rectTransform.sizeDelta.y);
             IsExpanded = false;
         }
