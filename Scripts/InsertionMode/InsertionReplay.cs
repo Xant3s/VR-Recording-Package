@@ -119,12 +119,13 @@ namespace VRRecorder.Insertion {
                 }
             }
 
+            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            eventReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp);
+            eventReplay?.PlayKeyframe(motionData, currentTimestamp);
+            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp);
 
-            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
+            ReplayTimeInSeconds = currentTimestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }

@@ -23,6 +23,8 @@ namespace VRRecorder.EventRecording {
         }
 
         internal void CollectEvents(MotionData motionData, float timestamp) {
+            if(cachedEvents.Count == 0) return;
+            
             var eventKeyframe = new EventKeyframe {
                 timestamp = timestamp
             };
