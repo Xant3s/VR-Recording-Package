@@ -79,13 +79,16 @@ namespace VRRecorder.Commentary {
                 
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
-                
-                originalMotionData.commentaries.Add(new Core.Commentary {
+
+                var newCommentary = new Core.Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName
-                });
+                };
+
+                var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
                 
+                originalMotionData.commentaries.Add(newCommentary);
                 RecordManager.SaveRecording(motionData, fileName);
                 RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
                 replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
@@ -118,6 +121,23 @@ namespace VRRecorder.Commentary {
         private void RecordFrame() {
             var timestamp = Time.time - startTime;
             gestureRecorder?.RecordFrame(motionData, timestamp);
+        }
+
+        private bool CheckForOverlap(Core.Commentary newCommentary, MotionData originalMotionData) {
+            var newCommentaryStart = newCommentary.timestamp;
+            var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
+            
+            foreach(var commentary in originalMotionData.commentaries) {
+                var existingCommentaryStart = commentary.timestamp;
+                var existingCommentaryEnd = existingCommentaryStart + commentary.durationInSeconds;
+
+                if(newCommentaryStart > existingCommentaryEnd || newCommentaryEnd < existingCommentaryStart)
+                    continue; // No overlap
+
+                return true;
+            }
+
+            return false;
         }
 
         private string CreateFileName() {
