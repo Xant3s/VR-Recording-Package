@@ -39,10 +39,7 @@ namespace VRRecorder.Insertion {
                 transform.GetLastChild().localScale = Vector3.one;
                 Expand();
             });
-            replayManager.OnSelectionChanged.AddListener(() => {
-                timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
-                Collapse();
-            });
+            replayManager.OnSelectionChanged.AddListener(Collapse);
         }
         
         private void Start() {
@@ -98,6 +95,7 @@ namespace VRRecorder.Insertion {
             
             originalMotionData.insertions.Remove(insertionData);
             RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+            replayManager.OnSelectionChanged.RemoveListener(Collapse);
             replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
             Destroy(gameObject);
         }
@@ -107,6 +105,7 @@ namespace VRRecorder.Insertion {
         }
 
         private void Collapse() {
+            timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
             if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
                 insertionUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() => 
