@@ -91,6 +91,7 @@ namespace VRRecorder.Insertion {
                 
                 RecordManager.SaveRecording(motionData, fileName);
                 RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+                FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
                 replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
             }
         }

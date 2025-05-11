@@ -90,7 +90,18 @@ namespace VRRecorder.Core {
             fixedFrameTime.Update();
         }
 
+        private void OnDestroy() {
+            FileUtils.ClearAuxiliaryFiles();
+        }
+
+        public void LoadMotionDataFromRecFile(string filePath) {
+            FileUtils.ClearAuxiliaryFiles();
+            FileUtils.ExtractRecFile(filePath);
+            LoadMotionDataFromFile(filePath);
+        }
+
         public void LoadMotionDataFromFile(string filePath) {
+            if(filePath.EndsWith(".rec")) filePath = filePath.Substring(0, filePath.Length - ".rec".Length) + ".json";
             loadedFilePath = filePath;
             var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
@@ -150,7 +161,7 @@ namespace VRRecorder.Core {
             var recordingsPath = FileUtils.GetRecordingsPath();
             var replayClipNames = new List<string>();
             foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(Path.GetExtension(file) != ".json") continue;
+                if(Path.GetExtension(file) != ".rec") continue;
                 replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
             }
             return replayClipNames;

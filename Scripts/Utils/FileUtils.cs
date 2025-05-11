@@ -1,5 +1,9 @@
-﻿using System.IO;
+﻿using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
 using UnityEngine;
+using VRRecorder.Core;
+using CompressionLevel = System.IO.Compression.CompressionLevel;
 
 namespace VRRecorder.Utils {
     public static class FileUtils {
@@ -18,6 +22,53 @@ namespace VRRecorder.Utils {
 #else
             return Path.Combine(Application.persistentDataPath, recordingFolderName);
 #endif
+        }
+        
+        public static void SaveToRecFile(MotionData motionData, string fileName) {
+            var motionDataPath = Path.Combine(GetRecordingsPath(), fileName);
+            var recDataPath = motionDataPath.Substring(0, motionDataPath.Length - ".json".Length) + ".rec";
+            var filePaths = new List<string> { motionDataPath };
+            foreach(var audioRecording in motionData.audioRecordings) {
+                filePaths.Add(Path.Combine(GetRecordingsPath(), audioRecording.fileName));
+            }
+            foreach(var commentary in motionData.commentaries) {
+                var commentaryFilePath = Path.Combine(GetRecordingsPath(), commentary.fileName);
+                filePaths.Add(commentaryFilePath);
+                var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryFilePath));
+                filePaths.Add(Path.Combine(GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName));
+            }
+            foreach(var insertion in motionData.insertions) {
+                var insertionFilePath = Path.Combine(GetRecordingsPath(), insertion.fileName);
+                filePaths.Add(insertionFilePath);
+                var insertionMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(insertionFilePath));
+                filePaths.Add(Path.Combine(GetRecordingsPath(), insertionMotionData.audioRecordings[0].fileName));
+            }
+
+            using(var zipToOpen = new FileStream(recDataPath, FileMode.Create))
+            using(var archive = new ZipArchive(zipToOpen, ZipArchiveMode.Create)) {
+                foreach(var filePath in filePaths) {
+                    if(!File.Exists(filePath)) continue;
+
+                    var entryName = Path.GetFileName(filePath);
+                    archive.CreateEntryFromFile(filePath, entryName, CompressionLevel.Optimal);
+                }
+            }
+        }
+        
+        public static void ExtractRecFile(string fileName) {
+            if(fileName.EndsWith(".json")) fileName = fileName.Substring(0, fileName.Length - ".json".Length) + ".rec";
+            var recFilePath = Path.Combine(GetRecordingsPath(), fileName);
+            ZipFile.ExtractToDirectory(recFilePath, GetRecordingsPath());
+        }
+        
+        public static void ClearAuxiliaryFiles() {
+            var path = GetRecordingsPath();
+            if(!Directory.Exists(path)) return;
+            var files = Directory.GetFiles(path);
+            foreach(var file in files) {
+                if(file.EndsWith(".rec")) continue;
+                File.Delete(file);
+            }
         }
     }
 }
