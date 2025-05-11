@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using UnityEngine;
+using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public static class FileUtils {
@@ -18,6 +19,29 @@ namespace VRRecorder.Utils {
 #else
             return Path.Combine(Application.persistentDataPath, recordingFolderName);
 #endif
+        }
+        
+        public static void SaveToRecFile(MotionData motionData, string fileName) {
+            if(fileName.EndsWith(".json")) fileName = fileName.Substring(0, fileName.Length - ".json".Length) + ".rec";
+            var path = Path.Combine(GetRecordingsPath(), fileName);
+            Debug.Log("save to rec file");
+        }
+        
+        public static void ExtractRecFile(string fileName) {
+            if(fileName.EndsWith(".json")) fileName = fileName.Substring(0, fileName.Length - ".json".Length) + ".rec";
+            var path = Path.Combine(GetRecordingsPath(), fileName);
+            Debug.Log("load from rec file");
+        }
+        
+        public static void ClearAuxiliaryFiles() {
+            var path = GetRecordingsPath();
+            if(!Directory.Exists(path)) return;
+            var files = Directory.GetFiles(path);
+            foreach(var file in files) {
+                if(file.EndsWith(".rec")) continue;
+                // File.Delete(file);
+                Debug.Log($"Deleted file: {file}");
+            }
         }
     }
 }

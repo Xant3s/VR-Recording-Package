@@ -95,6 +95,7 @@ namespace VRRecorder.Core {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"recording_{timestamp}.json";
             SaveRecording(motionData, fileName);
+            FileUtils.SaveToRecFile(motionData, fileName);
         }
         
         public static void SaveRecording(MotionData motionData, string fileName) {
