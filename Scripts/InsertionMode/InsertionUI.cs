@@ -40,7 +40,7 @@ namespace VRRecorder.Insertion {
                 var width = maxXPos - minXPos;
                 rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
-                var collapseAnimator = annotationObject.GetComponent<CollapseAnimator>();
+                var collapseAnimator = annotationObject.GetComponentInChildren<CollapseAnimator>();
                 collapseAnimator.expandedWidth = width;
                 collapseAnimator.CollapseInstantly();
                 var insertion = annotationObject.GetComponent<Insertion>();
@@ -52,8 +52,8 @@ namespace VRRecorder.Insertion {
 
         public void TryClearDiagonalLines(Transform annotationTransform) {
             if(annotationTransform.childCount == 3) {
-                Destroy(annotationTransform.GetChild(2).gameObject);
                 Destroy(annotationTransform.GetChild(1).gameObject);
+                Destroy(annotationTransform.GetChild(0).gameObject);
             }
         }
 
@@ -91,6 +91,7 @@ namespace VRRecorder.Insertion {
 
             diagonalBars.Add(barObject);
             barObject.transform.SetParent(parent);
+            barObject.transform.SetAsFirstSibling();
         }
         
         public void ClearAnnotations() {
