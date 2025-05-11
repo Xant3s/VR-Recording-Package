@@ -52,8 +52,8 @@ namespace VRRecorder.Insertion {
 
         public void TryClearDiagonalLines(Transform annotationTransform) {
             if(annotationTransform.childCount == 3) {
-                Destroy(annotationTransform.GetChild(2).gameObject);
                 Destroy(annotationTransform.GetChild(1).gameObject);
+                Destroy(annotationTransform.GetChild(0).gameObject);
             }
         }
 
@@ -91,6 +91,7 @@ namespace VRRecorder.Insertion {
 
             diagonalBars.Add(barObject);
             barObject.transform.SetParent(parent);
+            barObject.transform.SetAsFirstSibling();
         }
         
         public void ClearAnnotations() {

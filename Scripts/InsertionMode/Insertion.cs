@@ -36,7 +36,7 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
-                transform.GetChild(0).localScale = Vector3.one;
+                transform.GetLastChild().localScale = Vector3.one;
                 Expand();
             });
             replayManager.OnSelectionChanged.AddListener(() => {
@@ -59,11 +59,11 @@ namespace VRRecorder.Insertion {
            if(replayManager.Selection == gameObject) return;
             transform.SetAsLastSibling();
             const float increasePercent = 1.5f;
-            transform.GetChild(0).localScale = Vector3.one * increasePercent;
+            transform.GetLastChild().localScale = Vector3.one * increasePercent;
         }
 
         public void OnPointerExit(PointerEventData eventData) {
-            transform.GetChild(0).localScale = Vector3.one;
+            transform.GetLastChild().localScale = Vector3.one;
         }
 
         public void Init(Core.Commentary insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
