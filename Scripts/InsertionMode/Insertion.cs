@@ -1,11 +1,12 @@
 ﻿using System.IO;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
-    public class Insertion : MonoBehaviour {
+    public class Insertion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
         [SerializeField] private Slider timeSlider;
         [SerializeField] private Outline outline;
         
@@ -25,7 +26,7 @@ namespace VRRecorder.Insertion {
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
-            collapseAnimator = GetComponent<CollapseAnimator>();
+            collapseAnimator = GetComponentInChildren<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
                 insertionReplay.JumpToTime(newValue); 
@@ -35,6 +36,7 @@ namespace VRRecorder.Insertion {
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
+                transform.GetChild(0).localScale = Vector3.one;
                 Expand();
             });
             replayManager.OnSelectionChanged.AddListener(() => {
@@ -51,6 +53,17 @@ namespace VRRecorder.Insertion {
 
         private void Update() {
             timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
+        }
+        
+        public void OnPointerEnter(PointerEventData eventData) {
+           if(replayManager.Selection == gameObject) return;
+            transform.SetAsLastSibling();
+            const float increasePercent = 1.5f;
+            transform.GetChild(0).localScale = Vector3.one * increasePercent;
+        }
+
+        public void OnPointerExit(PointerEventData eventData) {
+            transform.GetChild(0).localScale = Vector3.one;
         }
 
         public void Init(Core.Commentary insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
