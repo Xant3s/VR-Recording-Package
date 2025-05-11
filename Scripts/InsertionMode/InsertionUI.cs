@@ -41,6 +41,7 @@ namespace VRRecorder.Insertion {
                 rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
                 rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
                 var collapseAnimator = annotationObject.GetComponentInChildren<CollapseAnimator>();
+                collapseAnimator.Init();
                 collapseAnimator.expandedWidth = width;
                 collapseAnimator.CollapseInstantly();
                 var insertion = annotationObject.GetComponent<Insertion>();

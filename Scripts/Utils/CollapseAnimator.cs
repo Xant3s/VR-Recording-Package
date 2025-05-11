@@ -14,11 +14,11 @@ namespace VRRecorder.Utils {
         private Coroutine runningCoroutine;
         
         
-        private void Awake() {
+        public void Init() {
             rectTransform = GetComponent<RectTransform>();
             var originalAnchoredPosition = rectTransform.anchoredPosition;
             var originalPivot = rectTransform.pivot;
-            var currentWidth = rectTransform.sizeDelta.x; 
+            var currentWidth = rectTransform.sizeDelta.x;
             var leftEdgeAnchoredX = originalAnchoredPosition.x - (originalPivot.x * currentWidth);
             rectTransform.pivot = new Vector2(0, originalPivot.y);
             
@@ -30,13 +30,11 @@ namespace VRRecorder.Utils {
         }
 
         public void ExpandInstantly() {
-            if(!rectTransform) rectTransform = GetComponent<RectTransform>();
             rectTransform.sizeDelta = new Vector2(expandedWidth, rectTransform.sizeDelta.y);
             IsExpanded = true;
         }
 
         public void CollapseInstantly() {
-            if(!rectTransform) rectTransform = GetComponent<RectTransform>();
             rectTransform.sizeDelta = new Vector2(collapsedWidth, rectTransform.sizeDelta.y);
             IsExpanded = false;
         }
