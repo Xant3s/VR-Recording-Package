@@ -117,15 +117,15 @@ namespace VRRecorder.Commentary {
 
             keepExistingButton.transform.parent.gameObject.SetActive(value);
         }
-        
-        public void KeepExistingCommentary(MotionData commentaryMotionData) {
+
+        private void KeepExistingCommentary(MotionData commentaryMotionData) {
             var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName);
             if(File.Exists(audioPath)) File.Delete(audioPath);
             SetCommentaryOverlapDialogVisibility(false);
             keepExistingButton.onClick.RemoveAllListeners();
         }
-        
-        public void DeleteExistingCommentary(Core.Commentary newCommentary, string fileName, MotionData originalMotionData) {
+
+        private void DeleteExistingCommentary(Core.Commentary newCommentary, string fileName, MotionData originalMotionData) {
             var overlappingCommentaries = GetOverlappingCommentaries(newCommentary, originalMotionData);
             foreach(var commentary in overlappingCommentaries) {
                 var commentaryPath = Path.Combine(FileUtils.GetRecordingsPath(), commentary);
