@@ -93,6 +93,7 @@ namespace VRRecorder.Commentary {
 
                 var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
                 if(hasOverlap) {
+                    if(replayManager.IsPlaying) replayManager.TogglePlayState();
                     SetCommentaryOverlapDialogVisibility(true);
                     keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
                     deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
