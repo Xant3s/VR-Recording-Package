@@ -32,7 +32,8 @@ namespace VRRecorder.Bookmarks {
                     replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 });
                 var xPos = Mathf.Lerp(minX, maxX, normalizedTargetTime);
-                bookmarkObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(xPos, 0);
+                var rectTransform = bookmarkObject.GetComponent<RectTransform>();
+                rectTransform.anchoredPosition = new Vector2(xPos, rectTransform.anchoredPosition.y);
                 bookmarks.Add(bookmarkObject);
             }
             label.SetActive(motionData.bookmarks.Count > 0);
