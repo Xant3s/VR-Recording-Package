@@ -9,6 +9,7 @@ namespace VRRecorder.Insertion {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
+        [SerializeField] private GameObject label;
         [SerializeField] private Slider originalTimeSlider;
         
         public readonly List<Insertion> insertions = new();
@@ -49,6 +50,7 @@ namespace VRRecorder.Insertion {
                 insertions.Add(insertion);
                 CreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
             }
+            label.SetActive(motionData.insertions.Count > 0);
         }
 
         public void TryClearDiagonalLines(Transform annotationTransform) {

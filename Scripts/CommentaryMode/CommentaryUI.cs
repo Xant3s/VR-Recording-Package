@@ -8,6 +8,7 @@ namespace VRRecorder.Commentary {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
+        [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
         private readonly List<Commentary> commentaries = new();
         private readonly List<GameObject> verticalBars = new();
@@ -50,6 +51,7 @@ namespace VRRecorder.Commentary {
                 verticalBars.Add(startBarObject);
                 verticalBars.Add(endBarObject);
             }
+            label.SetActive(motionData.commentaries.Count > 0);
         }
         
         public void ClearAnnotations() {

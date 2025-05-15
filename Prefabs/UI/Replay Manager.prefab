@@ -1225,6 +1225,7 @@ MonoBehaviour:
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,
     type: 3}
+  label: {fileID: 7053651752326309679}
   timeSlider: {fileID: 8141182292219831269}
 --- !u!1 &2233691132772289689
 GameObject:
@@ -1482,7 +1483,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -16, y: -81.05}
+  m_AnchoredPosition: {x: -16, y: -21}
   m_SizeDelta: {x: 434.91, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &2838742477322532067
@@ -1996,6 +1997,7 @@ MonoBehaviour:
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,
     type: 3}
+  label: {fileID: 486092866103035547}
   originalTimeSlider: {fileID: 8141182292219831269}
 --- !u!1 &3771279783946337377
 GameObject:
@@ -4173,6 +4175,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   bookmarkPrefab: {fileID: 6199372231709794830, guid: 87f091232923f3f469b62c76ce9c3188,
     type: 3}
+  label: {fileID: 5073579173454842992}
   timeSlider: {fileID: 8141182292219831269}
 --- !u!1 &6911814357997845011
 GameObject:

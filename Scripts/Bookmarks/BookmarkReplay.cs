@@ -6,6 +6,7 @@ using VRRecorder.Core;
 namespace VRRecorder.Bookmarks {
     public class BookmarkReplay : MonoBehaviour {
         [SerializeField] private GameObject bookmarkPrefab;
+        [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
         private readonly List<GameObject> bookmarks = new();
         private ReplayManager replayManager;
@@ -34,6 +35,7 @@ namespace VRRecorder.Bookmarks {
                 bookmarkObject.GetComponent<RectTransform>().anchoredPosition = new Vector2(xPos, 0);
                 bookmarks.Add(bookmarkObject);
             }
+            label.SetActive(motionData.bookmarks.Count > 0);
         }
 
         public void ClearBookmarks() {
