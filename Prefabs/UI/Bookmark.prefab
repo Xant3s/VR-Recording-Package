@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1033497266003877817}
   - component: {fileID: 4455792163031826640}
   - component: {fileID: 7425936174498410354}
+  - component: {fileID: 2435773248584709106}
   m_Layer: 5
   m_Name: Bookmark
   m_TagString: Untagged
@@ -121,3 +122,16 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &2435773248584709106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6199372231709794830}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac112a6f54df49688068011acc46b502, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  increasePercent: 1.5
