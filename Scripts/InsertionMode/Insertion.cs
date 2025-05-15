@@ -52,6 +52,9 @@ namespace VRRecorder.Insertion {
             if(replayManager.Selection == gameObject) {
                 timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
             }
+            else {
+                timeSlider.SetValueWithoutNotify(0);
+            }
         }
         
         public void OnPointerEnter(PointerEventData eventData) {
