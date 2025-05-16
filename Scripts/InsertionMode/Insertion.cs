@@ -28,24 +28,26 @@ namespace VRRecorder.Insertion {
             var replayUI = FindObjectOfType<ReplayUI>();
             collapseAnimator = GetComponentInChildren<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
+                if(replayManager.Selection != gameObject) {
+                    Select();
+                    insertionReplay.SetMotionData(insertionMotionData);
+                }
+                
                 insertionReplay.JumpToTime(newValue); 
             });
-            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
-                if(insertionReplay.GetMotionData() != insertionMotionData) insertionReplay.SetMotionData(insertionMotionData);
+            var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
+            pointerUpHandler?.onPointerUp.AddListener(() => {
+                if(replayManager.Selection != gameObject) {
+                    Select();
+                    insertionReplay.SetMotionData(insertionMotionData);
+                }
+                
                 replayManager.SetInsertionAsActiveTrack(Timestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 transform.SetAsLastSibling();
                 transform.GetLastChild().localScale = Vector3.one;
-                Expand();
             });
-            replayManager.OnSelectionChanged.AddListener(Collapse);
-        }
-        
-        private void Start() {
-            replayManager.OnSelectionChanged.AddListener(DisableOutline);
-            var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
-            pointerUpHandler?.onPointerUp.AddListener(Select);
+            replayManager.OnSelectionChanged.AddListener(HandleSelectionChanged);
         }
 
         private void Update() {
@@ -78,10 +80,9 @@ namespace VRRecorder.Insertion {
             var clip = File.ReadAllText(filePath);
             insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
         }
-
+        
         public void Select() {
             replayManager.Selection = gameObject;
-            outline.enabled = true;
         }
 
         public void Delete() {
@@ -100,13 +101,21 @@ namespace VRRecorder.Insertion {
             
             originalMotionData.insertions.Remove(insertionData);
             RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager.OnSelectionChanged.RemoveListener(Collapse);
-            replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
+            replayManager.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
             Destroy(gameObject);
         }
         
-        private void DisableOutline() {
-            if(replayManager.Selection != gameObject) outline.enabled = false;
+        private void HandleSelectionChanged() {
+            var isSelected = replayManager.Selection == gameObject;
+            outline.enabled = isSelected;
+            if(isSelected) {
+                Expand();
+            }
+            else {
+                Collapse();
+                if(insertionReplay.GetMotionData() != null) insertionReplay.JumpToTime(0);
+                timeSlider.SetValueWithoutNotify(0);
+            }
         }
 
         private void Collapse() {

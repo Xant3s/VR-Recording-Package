@@ -239,7 +239,6 @@ namespace VRRecorder.Core {
             if(!InsertionIsActive) return;
             var shouldStartPlaying = IsPlaying != insertionReplay.IsPlaying;
             if(insertionReplay.IsPlaying) insertionReplay.TogglePlayState();
-            insertionReplay.JumpToTime(0);
             InsertionIsActive = false;
             if(shouldStartPlaying) TogglePlayState();
             Selection = null;

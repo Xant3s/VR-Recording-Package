@@ -21,10 +21,10 @@ namespace VRRecorder.Commentary {
             replayManager = FindObjectOfType<ReplayManager>();
             replayManager.OnSelectionChanged.AddListener(DisableOutline);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
-            pointerUpHandler?.onPointerUp.AddListener(Select);
-            
             var replayUI = FindObjectOfType<ReplayUI>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
+                Select();
+                replayManager.SetOriginalAsActiveTrack();
                 replayManager.JumpToTime(normalizedTimestamp);
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             });
