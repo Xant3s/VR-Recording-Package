@@ -22,6 +22,7 @@ namespace VRRecorder.Core {
         
         public bool IsRecording { get; private set; }
 
+        private ReplayUI replayUI;
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
@@ -30,6 +31,7 @@ namespace VRRecorder.Core {
         
 
         private void Awake() {
+            replayUI = FindObjectOfType<ReplayUI>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
@@ -77,10 +79,8 @@ namespace VRRecorder.Core {
             
             SaveRecording();
             
-            // TODO: for testing only
-            var replayManager = FindObjectOfType<ReplayManager>();
-            replayManager?.SetMotionData(motionData);
-            replayManager?.TogglePlayState();
+            replayUI?.PopulateReplayClipDropdown();
+            replayUI?.SelectLatestRecording();
         }
 
         public void RecordFrame() {

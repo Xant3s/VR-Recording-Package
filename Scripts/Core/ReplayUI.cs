@@ -42,9 +42,7 @@ namespace VRRecorder {
             playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
             timeText.text = "00:00:000";
             
-            replayClipDropdown.ClearOptions();
-            replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
-            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+            PopulateReplayClipDropdown();
             replayClipDropdown.onValueChanged.AddListener(index => {
                 if(index == 0) {
                     noClipInfoBox.SetActive(true);
@@ -71,7 +69,17 @@ namespace VRRecorder {
                 timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
             });
         }
-        
+
+        public void PopulateReplayClipDropdown() {
+            replayClipDropdown.ClearOptions();
+            replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
+            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+        }
+
+        public void SelectLatestRecording() {
+            replayClipDropdown.value = replayClipDropdown.options.Count - 1;
+        }
+
         private void UpdateUIPlaying() {
             replayClipDropdown.enabled = false;
             selectRecordingText.text = "Playing:";
