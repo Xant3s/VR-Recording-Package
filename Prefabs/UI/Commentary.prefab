@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 6775209026904678416}
   - component: {fileID: 5636418755701261444}
   - component: {fileID: 7541182567602189099}
-  - component: {fileID: 878557324667498543}
   - component: {fileID: 3964378523241940709}
   - component: {fileID: 5849941213460521990}
   m_Layer: 5
@@ -92,22 +91,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbbab79fa7b4478695db8393f66e630b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  outline: {fileID: 878557324667498543}
---- !u!114 &878557324667498543
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8775259476955021569}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  m_EffectColor: {r: 1, g: 1, b: 1, a: 0.7176471}
-  m_EffectDistance: {x: 2, y: -2}
-  m_UseGraphicAlpha: 1
+  regularColor: {r: 1, g: 0.5019608, b: 0, a: 1}
+  selectedColor: {r: 1, g: 0, b: 0, a: 1}
 --- !u!114 &3964378523241940709
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -7,19 +7,26 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
     public class Commentary: MonoBehaviour {
-        [SerializeField] private Outline outline;
+        [SerializeField] private Color regularColor;
+        [SerializeField] private Color selectedColor;
         
         private ReplayManager replayManager;
         private MotionData commentaryMotionData;
         private MotionData originalMotionData;
         private Core.Commentary commentaryData;
         private Action deleteAnnotationFunction;
+        private Image image;
         private float normalizedTimestamp;
 
 
-        private void Start() {
+        private void Awake() {
+            image = GetComponent<Image>();
             replayManager = FindObjectOfType<ReplayManager>();
-            replayManager.OnSelectionChanged.AddListener(DisableOutline);
+        }
+
+        private void Start() {
+            image.color = regularColor;
+            replayManager.OnSelectionChanged.AddListener(DisableSelectionEffect);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             var replayUI = FindObjectOfType<ReplayUI>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
@@ -43,7 +50,7 @@ namespace VRRecorder.Commentary {
 
         public void Select() {
             replayManager.Selection = gameObject;
-            outline.enabled = true;
+            image.color = selectedColor;
         }
 
         public void Delete() {
@@ -62,12 +69,12 @@ namespace VRRecorder.Commentary {
             
             originalMotionData.commentaries.Remove(commentaryData);
             RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager.OnSelectionChanged.RemoveListener(DisableOutline);
+            replayManager.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }
         
-        private void DisableOutline() {
-            if(replayManager.Selection != gameObject) outline.enabled = false;
+        private void DisableSelectionEffect() {
+            if(replayManager.Selection != gameObject) image.color = regularColor;
         }
     }
 }

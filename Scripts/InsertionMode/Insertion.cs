@@ -8,7 +8,8 @@ using VRRecorder.Utils;
 namespace VRRecorder.Insertion {
     public class Insertion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
         [SerializeField] private Slider timeSlider;
-        [SerializeField] private Outline outline;
+        [SerializeField] private Color regularColor;
+        [SerializeField] private Color selectedColor;
         
         public float Timestamp { get; private set; }
 
@@ -19,10 +20,13 @@ namespace VRRecorder.Insertion {
         private MotionData originalMotionData;
         private Core.Commentary insertionData;
         private CollapseAnimator collapseAnimator;
+        private Image image;
         private string originalMotionDataFilePath;
 
 
         private void Awake() {
+            image = GetComponentInChildren<Image>();
+            image.color = regularColor;
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             var replayUI = FindObjectOfType<ReplayUI>();
@@ -107,12 +111,13 @@ namespace VRRecorder.Insertion {
         
         private void HandleSelectionChanged() {
             var isSelected = replayManager.Selection == gameObject;
-            outline.enabled = isSelected;
             if(isSelected) {
                 Expand();
+                image.color = selectedColor;
             }
             else {
                 Collapse();
+                image.color = regularColor;
                 if(insertionReplay.GetMotionData() != null) insertionReplay.JumpToTime(0);
                 timeSlider.SetValueWithoutNotify(0);
             }
