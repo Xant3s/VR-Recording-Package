@@ -73,10 +73,10 @@ namespace VRRecorder.Insertion {
         
         public void TogglePlayState() {
             if(!replayManager.InsertionIsActive) return;
+            IsPlaying = !IsPlaying;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
             if(clipFinished) JumpToTime(0);
-            IsPlaying = !IsPlaying;
             if(IsPlaying) {
                 OnReplayStart.Invoke();
                 audioReplay?.Resume();
@@ -123,7 +123,7 @@ namespace VRRecorder.Insertion {
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframe(motionData, currentTimestamp);
-            if(IsPlaying) audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp);
+            audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
 
             ReplayTimeInSeconds = currentTimestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
