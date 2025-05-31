@@ -227,6 +227,9 @@ namespace VRRecorder.Core {
                 return;
             }
             
+            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
+            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
+            
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);

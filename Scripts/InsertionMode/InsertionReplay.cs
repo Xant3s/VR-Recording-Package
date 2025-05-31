@@ -155,6 +155,9 @@ namespace VRRecorder.Insertion {
                 // nothing to do.
                 return;
             }
+            
+            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
+            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
 
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay.PlayKeyframe(motionData, currentFrameIndex);

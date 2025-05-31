@@ -106,6 +106,7 @@ namespace VRRecorder.Commentary {
             if(audioReplay) {
                 var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, eitherTrajectory[currentFrameIndex].timestamp, IsPlaying);
                 if(audioStartedThisFrame) {
+                    CancelInvoke(nameof(RestoreOriginalAudio));
                     originalAudioSource.mute = true;
                     Invoke(nameof(RestoreOriginalAudio), motionData.clipLengthInSeconds);
                 }
@@ -141,6 +142,9 @@ namespace VRRecorder.Commentary {
                 return;
             }
 
+            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
+            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
+            
             if(audioReplay) {
                 audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
                 if(IsPlaying) {
