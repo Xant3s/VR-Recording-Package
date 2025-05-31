@@ -313,6 +313,8 @@ namespace VRRecorder.Core {
                 timestamps.Add(bookmark.timestamp);
             }
 
+            timestamps.Sort();
+            
             return timestamps;
         }
         
