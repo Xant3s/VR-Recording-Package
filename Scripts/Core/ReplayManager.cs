@@ -28,6 +28,7 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
         [HideInInspector] public UnityEvent OnSelectionChanged;
+        [HideInInspector] public UnityEvent OnJumpToTime;
         
         public bool IsPlaying { get; protected set; }
         public bool IsLooping { get; protected set; }
@@ -233,6 +234,7 @@ namespace VRRecorder.Core {
             LoadProperCommentaryAndJumpToTime(targetTime);
             
             PlayNextFrame();
+            OnJumpToTime?.Invoke();
         }
 
         public void SetOriginalAsActiveTrack() {

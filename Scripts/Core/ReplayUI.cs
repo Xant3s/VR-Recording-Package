@@ -35,11 +35,13 @@ namespace VRRecorder {
             replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
+            replayManager.OnJumpToTime.AddListener(UpdatePlayIcon);
             insertionReplay?.OnReplayStart.AddListener(UpdateUIPlaying);
             insertionReplay?.OnReplayPaused.AddListener(UpdateUIPaused);
             insertionReplay?.OnReplayFinished.AddListener(UpdateUIFinished);
+            insertionReplay?.OnJumpToTime.AddListener(UpdatePlayIcon);
             
-            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
+            UpdatePlayIcon();
             timeText.text = "00:00:000";
             
             PopulateReplayClipDropdown();
@@ -68,6 +70,10 @@ namespace VRRecorder {
                 deleteButton.interactable = commentary || insertion;
                 timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
             });
+        }
+
+        private void UpdatePlayIcon() {
+            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
         }
 
         public void PopulateReplayClipDropdown() {

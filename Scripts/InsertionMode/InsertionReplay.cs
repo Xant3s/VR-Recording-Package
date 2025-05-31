@@ -20,6 +20,7 @@ namespace VRRecorder.Insertion {
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
+        [HideInInspector] public UnityEvent OnJumpToTime;
         
         public bool IsPlaying { get; private set; }
         public bool IsLooping { get; private set; }
@@ -161,6 +162,7 @@ namespace VRRecorder.Insertion {
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             PlayNextFrame();
+            OnJumpToTime.Invoke();
         }
 
         public void Mute() {
