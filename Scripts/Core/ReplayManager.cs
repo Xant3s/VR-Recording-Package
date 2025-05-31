@@ -59,6 +59,7 @@ namespace VRRecorder.Core {
         private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
         private InsertionUI insertionUI;
+        private ReplayUI replayUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
         private GameObject selection;
@@ -74,6 +75,7 @@ namespace VRRecorder.Core {
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             insertionUI = FindObjectOfType<InsertionUI>();
+            replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener(JumpToTime);
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
@@ -174,6 +176,15 @@ namespace VRRecorder.Core {
             Selection = null;
             if(commentary) commentary.Delete();
             if(insertion) insertion.Delete();
+            if(!commentary && !insertion) {
+                // no selection, delete current recording
+                replayUI.UnselectRecording();
+                var filePath = loadedFilePath.Replace(".json", ".rec");
+                if(File.Exists(filePath)) File.Delete(filePath);
+                motionData = null;
+                loadedFilePath = null;
+                replayUI.PopulateReplayClipDropdown();
+            }
         }
 
         private void PlayNextFrame() {

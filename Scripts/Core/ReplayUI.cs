@@ -65,9 +65,7 @@ namespace VRRecorder {
             replayControls.SetActive(hasInitialReplayClip);
             
             replayManager.OnSelectionChanged.AddListener(() => {
-                var commentary = replayManager.Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
                 var insertion = replayManager.Selection?.GetComponent<Insertion.Insertion>();
-                deleteButton.interactable = commentary || insertion;
                 timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
             });
         }
@@ -84,6 +82,10 @@ namespace VRRecorder {
 
         public void SelectLatestRecording() {
             replayClipDropdown.value = replayClipDropdown.options.Count - 1;
+        }
+
+        public void UnselectRecording() {
+            replayClipDropdown.value = 0;
         }
 
         private void UpdateUIPlaying() {
