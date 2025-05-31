@@ -68,9 +68,13 @@ namespace VRRecorder.Commentary {
             IsPlaying = isPlaying;
             if(IsPlaying) {
                 audioReplay?.Resume();
+                originalAudioSource.mute = true;
+                var remainingTime = motionData.clipLengthInSeconds - ReplayTimeInSeconds;
+                Invoke(nameof(RestoreOriginalAudio), remainingTime);
             }
             else {
                 audioReplay?.Pause();
+                CancelInvoke(nameof(RestoreOriginalAudio));
             }
             originalAudioSource.mute = isPlaying;
             gestureReplay?.SetPlayState(IsPlaying);
@@ -137,12 +141,14 @@ namespace VRRecorder.Commentary {
                 return;
             }
 
-            if(audioReplay != null) {
+            if(audioReplay) {
                 audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
-                CancelInvoke(nameof(RestoreOriginalAudio));
-                originalAudioSource.mute = true;
-                var remainingTime = motionData.clipLengthInSeconds - (targetTime - motionData.audioRecordings[0].timestamp);
-                Invoke(nameof(RestoreOriginalAudio), remainingTime);
+                if(IsPlaying) {
+                    CancelInvoke(nameof(RestoreOriginalAudio));
+                    originalAudioSource.mute = true;
+                    var remainingTime = motionData.clipLengthInSeconds - (targetTime - motionData.audioRecordings[0].timestamp);
+                    Invoke(nameof(RestoreOriginalAudio), remainingTime);
+                }
             }
             
             PlayNextFrame();
