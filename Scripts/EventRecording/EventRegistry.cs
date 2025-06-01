@@ -8,6 +8,7 @@ namespace VRRecorder.EventRecording {
         private readonly Dictionary<Guid, EventEntry> eventTable = new();   // Using Guid as key instead of string to avoid runtime string comparison.
         
         public void RegisterEvent(Guid id, Action action, Guid inverseActionId) {
+            if(eventTable.ContainsKey(id)) return;
             eventTable.Add(id, new EventEntry {
                 id = id,
                 action = action,
