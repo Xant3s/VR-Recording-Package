@@ -19,10 +19,10 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
-        [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
+        public Transform[] recordTransforms;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
