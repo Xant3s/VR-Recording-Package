@@ -14,6 +14,7 @@ namespace VRRecorder.Core {
         public List<AudioRecording> audioRecordings = new();
         public List<Commentary> commentaries = new();
         public List<Commentary> insertions = new();
+        public string savegameId;
         public float clipLengthInSeconds;
         public int framesPerSecond;
     }

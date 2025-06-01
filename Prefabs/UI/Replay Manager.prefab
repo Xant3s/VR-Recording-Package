@@ -4813,12 +4813,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62be657159024dbaabf9a6818ac4880a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
   audioReplay: {fileID: 510622197862249051}
   initialReplayClip: {fileID: 0}
-  recordTransforms: []
   speed: 1
   normalizedStartTime: 0
+  recordTransforms: []
   OnReplayStart:
     m_PersistentCalls:
       m_Calls: []
@@ -5124,6 +5125,8 @@ MonoBehaviour:
   loopIcon: {fileID: 21300000, guid: e8dace34355c0f2408c42dc52e223a14, type: 3}
   stopLoopIcon: {fileID: 21300000, guid: 4a0cf434f77425c4f9bc824a1be003a4, type: 3}
   timeSlider: {fileID: 8141182292219831269}
+  commentaryOverlapPromptKeepExistingButton: {fileID: 388965096425253415}
+  commentaryOverlapPromptDeleteExistingButton: {fileID: 8876609472282988184}
 --- !u!114 &1811899431642774154
 MonoBehaviour:
   m_ObjectHideFlags: 0

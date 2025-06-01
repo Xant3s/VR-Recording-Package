@@ -6,8 +6,6 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
-using UnityEngine.Serialization;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -17,13 +15,14 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
+        [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private TextAsset initialReplayClip;
-        [SerializeField] private Transform[] recordTransforms;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
+        public Transform[] recordTransforms;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -52,6 +51,7 @@ namespace VRRecorder.Core {
             }
         }
 
+        private static ReplayManager instance;
         private readonly ObjectReplay objectReplay = new();
         private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
@@ -69,6 +69,15 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
+            // if(!instance) {
+            //     instance = this;
+            //     DontDestroyOnLoad(gameObject);
+            // }
+            // else {
+            //     Destroy(gameObject);
+            //     return;
+            // }
+            
             eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
@@ -101,6 +110,7 @@ namespace VRRecorder.Core {
             FileUtils.ClearAuxiliaryFiles();
             FileUtils.ExtractRecFile(filePath);
             LoadMotionDataFromFile(filePath);
+            savegameManager?.LoadSave(motionData.savegameId);
         }
 
         public void LoadMotionDataFromFile(string filePath) {

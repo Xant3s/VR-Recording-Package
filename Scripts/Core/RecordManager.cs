@@ -12,6 +12,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class RecordManager: MonoBehaviour {
+        [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
@@ -60,6 +61,7 @@ namespace VRRecorder.Core {
             motionData = new MotionData();
             if(objectRecorder) objectRecorder.StartRecording(motionData);
             if(audioRecorder) audioRecorder.allowAudioRecording = true;
+            if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
         }
 
         public void StopRecording() {

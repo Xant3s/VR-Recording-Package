@@ -13,17 +13,17 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
     public class CommentaryRecorder : MonoBehaviour {
-        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private AudioSource originalAudioSource;
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
-        [SerializeField] private GameObject[] replayUIElements;
-        [SerializeField] private Button keepExistingButton;
-        [SerializeField] private Button deleteExistingButton;
 
+        private ReplayManager replayManager;
+        private ReplayUI replayUI;
+        private AudioSource originalAudioSource;
+        private Button keepExistingButton;
+        private Button deleteExistingButton;
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private const int framesPerSecond = 30;
@@ -40,6 +40,11 @@ namespace VRRecorder.Commentary {
         }
 
         private void Start() {
+            replayManager = FindObjectOfType<ReplayManager>();
+            replayUI = FindObjectOfType<ReplayUI>();
+            keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
+            deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
+            originalAudioSource = replayManager.GetComponent<AudioSource>();
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
@@ -94,7 +99,7 @@ namespace VRRecorder.Commentary {
                 var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
                 if(hasOverlap) {
                     if(replayManager.IsPlaying) replayManager.TogglePlayState();
-                    SetCommentaryOverlapDialogVisibility(true);
+                    replayUI.SetCommentaryOverlapDialogVisibility(true);
                     keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
                     deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
                 }
@@ -112,18 +117,10 @@ namespace VRRecorder.Commentary {
             replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
         }
 
-        private void SetCommentaryOverlapDialogVisibility(bool value) {
-            foreach(var uiElement in replayUIElements) {
-                uiElement.gameObject.SetActive(!value);
-            }
-
-            keepExistingButton.transform.parent.gameObject.SetActive(value);
-        }
-
         private void KeepExistingCommentary(MotionData commentaryMotionData) {
             var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName);
             if(File.Exists(audioPath)) File.Delete(audioPath);
-            SetCommentaryOverlapDialogVisibility(false);
+            replayUI.SetCommentaryOverlapDialogVisibility(false);
             keepExistingButton.onClick.RemoveAllListeners();
         }
 
@@ -141,7 +138,7 @@ namespace VRRecorder.Commentary {
             }
 
             Save(originalMotionData, newCommentary, fileName);
-            SetCommentaryOverlapDialogVisibility(false);
+            replayUI.SetCommentaryOverlapDialogVisibility(false);
             deleteExistingButton.onClick.RemoveAllListeners();
         }
 
