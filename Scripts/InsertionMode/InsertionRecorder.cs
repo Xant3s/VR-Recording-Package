@@ -12,16 +12,16 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
     public class InsertionRecorder : MonoBehaviour {
-        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private EventRecorder eventRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private AudioSource originalAudioSource;
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
+        private ReplayManager replayManager;
+        private AudioSource originalAudioSource;
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private const int framesPerSecond = 30;
@@ -33,6 +33,8 @@ namespace VRRecorder.Insertion {
         
         
         private void Awake() {
+            replayManager = FindObjectOfType<ReplayManager>();
+            originalAudioSource = replayManager.GetComponent<AudioSource>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
