@@ -35,16 +35,16 @@ namespace VRRecorder.Commentary {
         
         
         private void Awake() {
-            replayManager = FindObjectOfType<ReplayManager>();
-            replayUI = FindObjectOfType<ReplayUI>();
-            keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
-            deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
-            originalAudioSource = replayManager.GetComponent<AudioSource>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
 
         private void Start() {
+            replayManager = FindObjectOfType<ReplayManager>();
+            replayUI = FindObjectOfType<ReplayUI>();
+            keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
+            deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
+            originalAudioSource = replayManager.GetComponent<AudioSource>();
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);

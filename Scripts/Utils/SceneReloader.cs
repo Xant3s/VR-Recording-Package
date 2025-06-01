@@ -1,18 +1,30 @@
-﻿using VRRecorder;
+﻿using UnityEngine.SceneManagement;
+using System.Collections;
 
-namespace a {
+namespace VRRecorder.Utils {
     public class SceneReloader : SavegameManagerAdapter {
         public override string CreateSavegame() {
             return "fakeSaveId";
         }
 
         public override void LoadSave(string id) {
-            ReloadScene();
+            StartCoroutine(ReloadLastLoadedScene());
         }
-        
-        private void ReloadScene() {
-            var currentScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            UnityEngine.SceneManagement.SceneManager.LoadScene(currentScene.name);
+
+        private IEnumerator ReloadLastLoadedScene() {
+            var count = SceneManager.sceneCount;
+            if(count == 0) yield break;
+            var lastScene = SceneManager.GetSceneAt(count - 1);
+            if(!lastScene.isLoaded) yield break;
+            var lastName = lastScene.name;
+            
+            var unloadOp = SceneManager.UnloadSceneAsync(lastScene);
+            if(unloadOp == null) yield break;
+            yield return unloadOp;
+            
+            var loadOp = SceneManager.LoadSceneAsync(lastName, LoadSceneMode.Additive);
+            if(loadOp == null) yield break;
+            yield return loadOp;
         }
     }
 }

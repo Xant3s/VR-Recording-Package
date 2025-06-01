@@ -33,13 +33,13 @@ namespace VRRecorder.Insertion {
         
         
         private void Awake() {
-            replayManager = FindObjectOfType<ReplayManager>();
-            originalAudioSource = replayManager.GetComponent<AudioSource>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
 
         private void Start() {
+            replayManager = FindObjectOfType<ReplayManager>();
+            originalAudioSource = replayManager.GetComponent<AudioSource>();
             replayManager.OnReplayStart.AddListener(DisableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(EnableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
