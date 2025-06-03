@@ -83,28 +83,6 @@
                 },
                 {
                     "name": "",
-                    "id": "4e73ed3c-a6b9-4b7b-921f-7c069ef813ec",
-                    "path": "<XRController>{RightHand}/{PrimaryButton}",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Record",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "469de296-3216-4409-9d5a-49a00dd39ad5",
-                    "path": "<XRController>{LeftHand}/primaryButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Record",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "683b78ea-c2f0-4ce5-9b95-7ba87a26c0b1",
                     "path": "<XRController>{LeftHand}/{TriggerButton}",
                     "interactions": "",
@@ -160,17 +138,6 @@
                 },
                 {
                     "name": "",
-                    "id": "15dec9cf-9398-4e66-a47a-5b622b524a9b",
-                    "path": "<XRController>{RightHand}/{SecondaryButton}",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Commentary",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "ca315abe-f271-4c25-b247-d37a02de83f4",
                     "path": "<XRController>{LeftHand}/secondaryButton",
                     "interactions": "",
@@ -199,6 +166,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Jump to Annotation",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "15dec9cf-9398-4e66-a47a-5b622b524a9b",
+                    "path": "<XRController>{RightHand}/{SecondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Record",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
