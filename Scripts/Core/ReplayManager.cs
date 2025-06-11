@@ -257,8 +257,8 @@ namespace VRRecorder.Core {
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);
             
-            PlayNextFrame();
             OnJumpToTime?.Invoke();
+            currentFrameIndex++;
         }
 
         public void SetOriginalAsActiveTrack() {
