@@ -12,7 +12,7 @@ namespace VRRecorder.EventRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
         }
 
-        public void PlayKeyframe(MotionData motionData, float currentTimestamp) {
+        public void PlayKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
             var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - currentTimestamp) < 0.00001f);
             if(eventKeyframe == null) return;
             
@@ -42,8 +42,6 @@ namespace VRRecorder.EventRecording {
                     }
                 }
             }
-            
-            PlayKeyframe(motionData, currentFrameIndex);
         }
     }
 }

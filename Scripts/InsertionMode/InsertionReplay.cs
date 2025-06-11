@@ -123,7 +123,7 @@ namespace VRRecorder.Insertion {
             var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            eventReplay?.PlayKeyframe(motionData, currentTimestamp);
+            eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
             audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
 
             ReplayTimeInSeconds = currentTimestamp;
