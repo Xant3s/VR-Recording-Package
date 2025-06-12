@@ -34,7 +34,7 @@ namespace VRRecorder.Insertion {
             }
         }
         
-        private readonly ObjectReplay objectReplay = new();
+        private ObjectReplay objectReplay;
         private EventReplay eventReplay;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
@@ -45,6 +45,7 @@ namespace VRRecorder.Insertion {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
+            objectReplay = FindObjectOfType<ObjectReplay>();
         }
         
         private void Update() {
@@ -66,10 +67,6 @@ namespace VRRecorder.Insertion {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
-        }
-
-        public void SetRecordedTransforms(Transform[] recordTransforms) {
-            objectReplay.SetRecordedTransforms(recordTransforms);
         }
         
         public void TogglePlayState() {

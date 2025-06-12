@@ -22,7 +22,6 @@ namespace VRRecorder.Core {
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
-        public Transform[] recordTransforms;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -52,7 +51,7 @@ namespace VRRecorder.Core {
         }
 
         private static ReplayManager instance;
-        private readonly ObjectReplay objectReplay = new();
+        private ObjectReplay objectReplay;
         private EventReplay eventReplay;
         private BookmarkReplay bookmarkReplay;
         private CommentaryUI commentaryUI;
@@ -78,6 +77,7 @@ namespace VRRecorder.Core {
             //     return;
             // }
             
+            objectReplay = FindObjectOfType<ObjectReplay>();
             eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
             commentaryUI = FindObjectOfType<CommentaryUI>();
@@ -125,8 +125,6 @@ namespace VRRecorder.Core {
             clipLengthInSeconds = motionData.clipLengthInSeconds;
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
-            objectReplay.SetRecordedTransforms(recordTransforms);
-            insertionReplay?.SetRecordedTransforms(recordTransforms);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
