@@ -12,9 +12,10 @@ namespace VRRecorder.ObjectRecording {
 
         public void PlayKeyframe(MotionData motionData, int frameIndex) {
             if(objectRecorder?.recordTransforms == null) return;
-            for(var i = 0; i < objectRecorder.recordTransforms.Length; i++) {
-                var recordTransform = objectRecorder.recordTransforms[i];
-                var keyframe = motionData.recordedObjectTrajectories[i].keyframes[frameIndex];
+            
+            foreach(var trajectory in motionData.recordedObjectTrajectories) {
+                var keyframe = trajectory.keyframes[frameIndex];
+                var recordTransform = objectRecorder.recordTransforms[trajectory.transformId];
                 recordTransform.position = keyframe.position;
                 recordTransform.rotation = keyframe.rotation;
             }

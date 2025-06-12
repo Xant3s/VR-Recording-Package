@@ -33,6 +33,7 @@ namespace VRRecorder.Core {
 
     [Serializable]
     public class Trajectory {
+        public string transformId;
         public List<Keyframe> keyframes = new();
     }
 

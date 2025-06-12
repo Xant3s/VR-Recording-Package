@@ -5,24 +5,24 @@ using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : MonoBehaviour {
-        public Transform[] recordTransforms;
+        public readonly Dictionary<string, Transform> recordTransforms = new();
 
         
         public void StartRecording(MotionData motionData) {
-            motionData.recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Length);
-            for(var i = 0; i < recordTransforms.Length; i++) {
+            motionData.recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Count);
+            for(var i = 0; i < recordTransforms.Count; i++) {
                 motionData.recordedObjectTrajectories.Add(new Trajectory());
             }
         }
         
         public void RecordFrame(MotionData motionData, float timestamp) {
             if(recordTransforms == null) return;
-            for(var i = 0; i < recordTransforms.Length; i++) {
-                var recordTransform = recordTransforms[i];
-                motionData.recordedObjectTrajectories[i].keyframes.Add(new Keyframe {
+            foreach(var (id, t) in recordTransforms) {
+                var correspondingTrajectory = motionData.recordedObjectTrajectories.Find(trajectory => trajectory.transformId == id);
+                correspondingTrajectory.keyframes.Add(new Keyframe {
                     timestamp = timestamp,
-                    position = recordTransform.position,
-                    rotation = recordTransform.rotation
+                    position = t.position,
+                    rotation = t.rotation
                 });
             }
         }
