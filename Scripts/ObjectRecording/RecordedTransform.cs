@@ -26,6 +26,8 @@ namespace VRRecorder.ObjectRecording {
         }
         
         private void OnDestroy() {
+            usedUuids.Remove(uuid);
+            
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Remove(uuid);
             }
