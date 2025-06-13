@@ -19,6 +19,10 @@ namespace VRRecorder.ObjectRecording {
             if(recordTransforms == null) return;
             foreach(var (id, t) in recordTransforms) {
                 var correspondingTrajectory = motionData.recordedObjectTrajectories.Find(trajectory => trajectory.transformId == id);
+                if(correspondingTrajectory == null) {
+                    correspondingTrajectory = new Trajectory { transformId = id };
+                    motionData.recordedObjectTrajectories.Add(correspondingTrajectory);
+                }
                 correspondingTrajectory.keyframes.Add(new Keyframe {
                     timestamp = timestamp,
                     position = t.position,
