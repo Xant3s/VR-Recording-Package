@@ -5,29 +5,26 @@ using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : MonoBehaviour {
-        [SerializeField] private Transform[] recordTransforms;
+        public readonly Dictionary<string, Transform> recordTransforms = new();
 
-
-        private void Start() {
-            var replayManager = FindObjectOfType<ReplayManager>();
-            replayManager.recordTransforms = recordTransforms;
-        }
-
+        
         public void StartRecording(MotionData motionData) {
-            motionData.recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Length);
-            for(var i = 0; i < recordTransforms.Length; i++) {
-                motionData.recordedObjectTrajectories.Add(new Trajectory());
+            motionData.recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Count);
+            foreach(var (id, _) in recordTransforms) {
+                motionData.recordedObjectTrajectories.Add(new Trajectory {
+                    transformId = id
+                });
             }
         }
         
         public void RecordFrame(MotionData motionData, float timestamp) {
             if(recordTransforms == null) return;
-            for(var i = 0; i < recordTransforms.Length; i++) {
-                var recordTransform = recordTransforms[i];
-                motionData.recordedObjectTrajectories[i].keyframes.Add(new Keyframe {
+            foreach(var (id, t) in recordTransforms) {
+                var correspondingTrajectory = motionData.recordedObjectTrajectories.Find(trajectory => trajectory.transformId == id);
+                correspondingTrajectory.keyframes.Add(new Keyframe {
                     timestamp = timestamp,
-                    position = recordTransform.position,
-                    rotation = recordTransform.rotation
+                    position = t.position,
+                    rotation = t.rotation
                 });
             }
         }

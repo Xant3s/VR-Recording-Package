@@ -4774,6 +4774,7 @@ GameObject:
   - component: {fileID: 914745423183524945}
   - component: {fileID: 510622197862249051}
   - component: {fileID: 6556389055835372131}
+  - component: {fileID: 4803979368855589135}
   m_Layer: 0
   m_Name: Replay Manager
   m_TagString: Untagged
@@ -4819,7 +4820,6 @@ MonoBehaviour:
   initialReplayClip: {fileID: 0}
   speed: 1
   normalizedStartTime: 0
-  recordTransforms: []
   OnReplayStart:
     m_PersistentCalls:
       m_Calls: []
@@ -4970,6 +4970,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 29596b855ecc45bd9da458535ca9b258, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4803979368855589135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7178135926058749024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c31671eb38b54961954dc66b3cf34d27, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
 --- !u!1 &7178135926081254234
