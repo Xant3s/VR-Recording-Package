@@ -46,12 +46,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5fe14f9f594ee14a9ea4115f59337c4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  replayManager: {fileID: 0}
   gestureRecorder: {fileID: 1090674481570009537}
   objectRecorder: {fileID: 5574974809286130870}
   eventRecorder: {fileID: 5574974809025514685}
   audioRecorder: {fileID: 972838031343279471}
-  originalAudioSource: {fileID: 0}
   recordingIndicator: {fileID: 5574974809204911023}
   recordButton:
     m_UseReference: 1
@@ -304,7 +302,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45700b8ac3394209816c8a5a9bd14cc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  recordTransforms: []
 --- !u!1 &5574974809625854409
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,10 +348,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2ffbc31efe04157b80b861f5e95f75f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  replayManager: {fileID: 0}
   gestureRecorder: {fileID: 5574974809625854406}
   audioRecorder: {fileID: 5574974809625854407}
-  originalAudioSource: {fileID: 0}
   recordingIndicator: {fileID: 5574974809204911023}
   recordButton:
     m_UseReference: 1
@@ -687,6 +682,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f6b7d718f764d8eb30c8c425760752e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  savegameManager: {fileID: 0}
   gestureRecorder: {fileID: 5574974810272753058}
   objectRecorder: {fileID: 5574974809286130870}
   audioRecorder: {fileID: 5574974810051622889}
@@ -712,6 +708,11 @@ PrefabInstance:
   m_Modification:
     m_TransformParent: {fileID: 5574974810479889737}
     m_Modifications:
+    - target: {fileID: 6379284894690317807, guid: 7f5a15af9e6ddeb4281917c1e4b1a070,
+        type: 3}
+      propertyPath: distance
+      value: 0.7
+      objectReference: {fileID: 0}
     - target: {fileID: 8176601178937161964, guid: 7f5a15af9e6ddeb4281917c1e4b1a070,
         type: 3}
       propertyPath: m_Name
