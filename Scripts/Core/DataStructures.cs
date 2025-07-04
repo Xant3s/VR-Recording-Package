@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace VRRecorder.Core {
     [Serializable]
@@ -40,7 +39,13 @@ namespace VRRecorder.Core {
     [Serializable]
     public class EventKeyframe {
         public float timestamp;
-        public List<string> eventIds = new();
+        public List<Event> events = new();
+    }
+
+    [Serializable]
+    public class Event {
+        public string eventID;
+        public List<object> parameters = new();
     }
 
     [Serializable]

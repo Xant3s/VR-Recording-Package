@@ -16,8 +16,8 @@ namespace VRRecorder.EventRecording {
             var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - currentTimestamp) < 0.00001f);
             if(eventKeyframe == null) return;
             
-            foreach(var actionId in eventKeyframe.eventIds) {
-                eventRegistry.GetAction(new Guid(actionId)).Invoke();
+            foreach(var e in eventKeyframe.events) {
+                eventRegistry.GetAction(new Guid(e.eventID)).Invoke();
             }
         }
 
@@ -33,12 +33,12 @@ namespace VRRecorder.EventRecording {
                 var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - correspondingTimestamp) < 0.00001f);
                 if(eventKeyframe == null) continue;
                 
-                foreach(var actionId in eventKeyframe.eventIds) {
+                foreach(var e in eventKeyframe.events) {
                     if(jumpDirectionIsForward) {
-                        eventRegistry.GetAction(new Guid(actionId)).Invoke();
+                        eventRegistry.GetAction(new Guid(e.eventID)).Invoke();
                     }
                     else {
-                        eventRegistry.GetInverseAction(new Guid(actionId)).Invoke();
+                        eventRegistry.GetInverseAction(new Guid(e.eventID)).Invoke();
                     }
                 }
             }

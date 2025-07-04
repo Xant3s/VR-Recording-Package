@@ -2,13 +2,14 @@
 using UnityEngine;
 using VRRecorder.Core;
 using VRRecorder.Insertion;
+using Event = VRRecorder.Core.Event;
 
 namespace VRRecorder.EventRecording {
     // cache events until then next recorded frame (depends on fps)
     public class EventRecorder : MonoBehaviour {
         private RecordManager recordingManager;
         private InsertionRecorder insertionRecorder;
-        private readonly List<string> cachedEvents = new();
+        private readonly List<Event> cachedEvents = new();
 
         
         private void Awake() {
@@ -18,7 +19,13 @@ namespace VRRecorder.EventRecording {
         
         public void CacheEvent(string id) {
             if(recordingManager.IsRecording || insertionRecorder.IsRecording) {
-                cachedEvents.Add(id);
+                cachedEvents.Add(new Event {eventID = id});
+            }
+        }
+        
+        public void CacheEvent(Event newEvent) {
+            if(recordingManager.IsRecording || insertionRecorder.IsRecording) {
+                cachedEvents.Add(newEvent);
             }
         }
 
@@ -28,7 +35,7 @@ namespace VRRecorder.EventRecording {
             var eventKeyframe = new EventKeyframe {
                 timestamp = timestamp
             };
-            eventKeyframe.eventIds.AddRange(cachedEvents);
+            eventKeyframe.events.AddRange(cachedEvents);
             motionData.eventKeyframes.Add(eventKeyframe);
             cachedEvents.Clear();
         }
