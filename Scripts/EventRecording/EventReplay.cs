@@ -35,10 +35,10 @@ namespace VRRecorder.EventRecording {
                 
                 foreach(var e in eventKeyframe.events) {
                     if(jumpDirectionIsForward) {
-                        eventRegistry.GetAction(e.eventID).Invoke();
+                        eventRegistry.GetAction(e.eventID).Invoke(e.parameters);
                     }
                     else {
-                        eventRegistry.GetInverseAction(e.eventID).Invoke();
+                        eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters);
                     }
                 }
             }
