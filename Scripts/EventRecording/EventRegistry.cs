@@ -5,9 +5,9 @@ using UnityEngine;
 namespace VRRecorder.EventRecording {
     // Stores all events that can be recorded. Exists at runtime only, i.e. cannot be serialized.
     public class EventRegistry : MonoBehaviour {
-        private readonly Dictionary<Guid, EventEntry> eventTable = new();   // Using Guid as key instead of string to avoid runtime string comparison.
+        private readonly Dictionary<string, EventEntry> eventTable = new();   // Using string instead of Guid is slower, but allows for deterministic dynamic registration of events.
         
-        public void RegisterEvent(Guid id, Action action, Guid inverseActionId) {
+        public void RegisterEvent(string id, Action action, string inverseActionId) {
             if(eventTable.ContainsKey(id)) {
                 Debug.LogError("Event with id " + id + " is already registered. Make sure to unregister it when destroying the object that registered it.");
                 return;
@@ -19,24 +19,24 @@ namespace VRRecorder.EventRecording {
             });
         }
         
-        public void UnregisterEvent(Guid id) {
+        public void UnregisterEvent(string id) {
             if(!eventTable.Remove(id)) {
                 Debug.LogError("Event with id " + id + " is not registered. Make sure to register it before unregistering.");
             }
         }
         
-        public Action GetAction(Guid id) {
+        public Action GetAction(string id) {
             return eventTable[id].action;
         }
         
-        public Action GetInverseAction(Guid id) {
+        public Action GetInverseAction(string id) {
             return eventTable[eventTable[id].inverseActionId].action;
         }
     }
 
     public struct EventEntry {
-        public Guid id;
+        public string id;
         public Action action;
-        public Guid inverseActionId;
+        public string inverseActionId;
     }
 }
