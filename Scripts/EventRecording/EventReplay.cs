@@ -17,7 +17,7 @@ namespace VRRecorder.EventRecording {
             if(eventKeyframe == null) return;
             
             foreach(var e in eventKeyframe.events) {
-                eventRegistry.GetAction(e.eventID).Invoke();
+                eventRegistry.GetAction(e.eventID).Invoke(e.parameters);
             }
         }
 
