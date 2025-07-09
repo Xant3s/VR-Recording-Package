@@ -1,6 +1,8 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
@@ -101,7 +103,11 @@ namespace VRRecorder.Core {
         }
         
         public static void SaveRecording(MotionData motionData, string fileName) {
-            var json = JsonUtility.ToJson(motionData, true);
+            var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
+                Formatting = Formatting.Indented,
+                ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+                Converters = new List<JsonConverter>{ new Vector3JsonConverter(), new QuaternionJsonConverter() }
+            });
             var folderPath = FileUtils.GetRecordingsPath();
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);
