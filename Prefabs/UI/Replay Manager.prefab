@@ -4851,6 +4851,7 @@ GameObject:
   - component: {fileID: 983209559368673672}
   - component: {fileID: 4094552251728629169}
   - component: {fileID: 5233573337143140342}
+  - component: {fileID: 3790223091533592797}
   m_Layer: 30
   m_Name: Loop Button
   m_TagString: Untagged
@@ -4972,18 +4973,20 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-      - m_Target: {fileID: 5347621528144730790}
-        m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
-        m_MethodName: ToggleRepeatState
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
+--- !u!114 &3790223091533592797
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7082054984937755215}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88e5427af8ef492ba4d0fa808b64508e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  normalSprite: {fileID: 21300000, guid: e8dace34355c0f2408c42dc52e223a14, type: 3}
+  pressedSprite: {fileID: 21300000, guid: 066809d743aa35f4ca4c9c150c77bf60, type: 3}
 --- !u!1 &7084123279137704703
 GameObject:
   m_ObjectHideFlags: 0
