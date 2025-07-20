@@ -8,5 +8,6 @@ trash icon by bqlqn https://www.flaticon.com/free-icon/trash_3096687
 delete icon by Freepik https://www.flaticon.com/free-icon/delete_32178
 microphone icon by Freepik https://www.flaticon.com/free-icon/microphone_1082861
 mute_microphone icon by Freepik https://www.flaticon.com/free-icon/mute-microphone_59120
+overlapped_objects icon by Freepik https://www.flaticon.com/free-icon/overlapped-objects_13893
 iconconflicted@2x by Unity Technologies com.unity.collab-proxy package
 checkmark_whiteboard see femtoPro
