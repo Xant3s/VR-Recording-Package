@@ -2413,6 +2413,7 @@ GameObject:
   - component: {fileID: 804610768548507096}
   - component: {fileID: 9177055678887707668}
   - component: {fileID: 5695154090674393900}
+  - component: {fileID: 5236255571211540121}
   - component: {fileID: 2272394116208105078}
   m_Layer: 30
   m_Name: Always on top Button
@@ -2522,7 +2523,32 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 9177055678887707668}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 5236255571211540121}
+        m_TargetAssemblyTypeName: VRRecorder.Utils.ToggleAlwaysOnTop, vrrecorder.runtime
+        m_MethodName: Toggle
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+--- !u!114 &5236255571211540121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4768850036522653806}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15f3b3ad8eb94666b6a71a04321a3760, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  container: {fileID: 2482688228898683171}
 --- !u!114 &2272394116208105078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4120,7 +4146,6 @@ GameObject:
   - component: {fileID: 5974917929767387247}
   - component: {fileID: 1979241592369676552}
   - component: {fileID: 7989002233226981432}
-  - component: {fileID: 4285083138020457934}
   - component: {fileID: 4171878820324675738}
   m_Layer: 30
   m_Name: Pin Button
@@ -4230,32 +4255,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1979241592369676552}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls:
-      - m_Target: {fileID: 4285083138020457934}
-        m_TargetAssemblyTypeName: VRRecorder.Utils.ToggleAlwaysOnTop, vrrecorder.runtime
-        m_MethodName: Toggle
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
---- !u!114 &4285083138020457934
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6454157737864120182}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 15f3b3ad8eb94666b6a71a04321a3760, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  container: {fileID: 2482688228898683171}
+      m_Calls: []
 --- !u!114 &4171878820324675738
 MonoBehaviour:
   m_ObjectHideFlags: 0
