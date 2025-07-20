@@ -75,8 +75,9 @@ namespace VRRecorder.Commentary {
             }
         }
         
-        private void ToggleRecording() {
+        public void ToggleRecording() {
             if(!allowRecording) return;
+            Debug.Log("toggle commentary recording");
             IsRecording = !IsRecording;
             if(IsRecording) {
                 StartRecording();

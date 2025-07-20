@@ -70,8 +70,9 @@ namespace VRRecorder.Insertion {
             }
         }
         
-        private void ToggleRecording() {
+        public void ToggleRecording() {
             if(!allowRecording || replayManager.GetMotionData() == null) return;
+            Debug.Log("toggle insertion recording");
             IsRecording = !IsRecording;
             if(IsRecording) {
                 StartRecording();
