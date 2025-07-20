@@ -14,7 +14,7 @@ public class VRCanvas : MonoBehaviour {
 
 
     private void Awake() {
-        pinButton.onClick.AddListener(() => {
+        pinButton?.onClick.AddListener(() => {
             isPinned = !isPinned;
             carryCanvas.AllowPickup = isPinned;
         });
@@ -26,7 +26,7 @@ public class VRCanvas : MonoBehaviour {
     }
 
     private void Update() {
-        if(isPinned) {
+        if(isPinned && carryCanvas) {
             carryCanvas.transform.LookAt(Camera.main.transform);
             carryCanvas.transform.Rotate(0, 180, 0);
             carryCanvas.transform.rotation = Quaternion.Euler(0, carryCanvas.transform.rotation.eulerAngles.y, 0);
