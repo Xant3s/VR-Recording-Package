@@ -11,16 +11,7 @@
                     "id": "8d897914-4a22-457a-9950-f2b71e03e0fe",
                     "expectedControlType": "Button",
                     "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "Toggle Annotation Recording",
-                    "type": "Button",
-                    "id": "3b8d2571-bbd4-4b50-952b-64dabe65bb28",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
+                    "interactions": "Tap",
                     "initialStateCheck": false
                 },
                 {
@@ -30,6 +21,15 @@
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "Hold(duration=1)",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Toggle Annotation Recording",
+                    "type": "Button",
+                    "id": "3b8d2571-bbd4-4b50-952b-64dabe65bb28",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
                     "initialStateCheck": false
                 },
                 {
@@ -147,28 +147,6 @@
                 },
                 {
                     "name": "",
-                    "id": "c0bd36c6-b681-4c3b-bfff-464c8d7631c1",
-                    "path": "<Keyboard>/r",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Annotation Recording",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "ca315abe-f271-4c25-b247-d37a02de83f4",
-                    "path": "<XRController>{LeftHand}/secondaryButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Annotation Recording",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "d73be101-c93c-4257-a74b-f02b7115021d",
                     "path": "<OculusTouchController>/thumbstick/x",
                     "interactions": "",
@@ -191,8 +169,30 @@
                 },
                 {
                     "name": "",
-                    "id": "82ed5dea-3b39-42b4-8865-83e12e96f0c2",
+                    "id": "16103f5c-4717-4fd4-bc2f-5d6c6e97095f",
                     "path": "<Keyboard>/r",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Annotation Recording",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "865939d7-85de-4bad-8bd7-89e702fc61ab",
+                    "path": "<XRController>{LeftHand}/secondaryButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Annotation Recording",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5f3c6ab1-aae4-4db3-8b5c-6e20b2d391cc",
+                    "path": "<Keyboard>/space",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
@@ -202,8 +202,8 @@
                 },
                 {
                     "name": "",
-                    "id": "9858c311-ef7e-4dd0-bf74-8e0353dec97e",
-                    "path": "<XRController>{LeftHand}/secondaryButton",
+                    "id": "ce91643b-e291-4933-ad25-9a37744424eb",
+                    "path": "<XRController>{RightHand}/{SecondaryButton}",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
