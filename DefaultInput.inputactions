@@ -15,6 +15,33 @@
                     "initialStateCheck": false
                 },
                 {
+                    "name": "Toggle Annotation Recording",
+                    "type": "Button",
+                    "id": "3b8d2571-bbd4-4b50-952b-64dabe65bb28",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Toggle Audio Recording",
+                    "type": "Button",
+                    "id": "9014d234-047d-4953-97fb-49c77a25f480",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "Hold(duration=1)",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "Jump to Annotation",
+                    "type": "Value",
+                    "id": "11320d88-35bd-42bd-8b18-a31e29e5f7e5",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": true
+                },
+                {
                     "name": "Left Pinch",
                     "type": "Button",
                     "id": "0fc7be0c-9437-447c-b3bf-6590fb788bf1",
@@ -49,24 +76,6 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
-                },
-                {
-                    "name": "Toggle Commentary",
-                    "type": "Button",
-                    "id": "3b8d2571-bbd4-4b50-952b-64dabe65bb28",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
-                    "name": "Jump to Annotation",
-                    "type": "Value",
-                    "id": "11320d88-35bd-42bd-8b18-a31e29e5f7e5",
-                    "expectedControlType": "Axis",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": true
                 }
             ],
             "bindings": [
@@ -127,12 +136,23 @@
                 },
                 {
                     "name": "",
+                    "id": "15dec9cf-9398-4e66-a47a-5b622b524a9b",
+                    "path": "<XRController>{RightHand}/{SecondaryButton}",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Record",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "c0bd36c6-b681-4c3b-bfff-464c8d7631c1",
                     "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Toggle Commentary",
+                    "action": "Toggle Annotation Recording",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -143,7 +163,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Toggle Commentary",
+                    "action": "Toggle Annotation Recording",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -171,12 +191,23 @@
                 },
                 {
                     "name": "",
-                    "id": "15dec9cf-9398-4e66-a47a-5b622b524a9b",
-                    "path": "<XRController>{RightHand}/{SecondaryButton}",
+                    "id": "82ed5dea-3b39-42b4-8865-83e12e96f0c2",
+                    "path": "<Keyboard>/r",
                     "interactions": "",
                     "processors": "",
                     "groups": "",
-                    "action": "Toggle Record",
+                    "action": "Toggle Audio Recording",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "9858c311-ef7e-4dd0-bf74-8e0353dec97e",
+                    "path": "<XRController>{LeftHand}/secondaryButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Audio Recording",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }
