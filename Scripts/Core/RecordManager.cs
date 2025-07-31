@@ -20,6 +20,7 @@ namespace VRRecorder.Core {
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private GameObject recordingIndicator;
         [SerializeField] private InputActionProperty recordButton;
+        [SerializeField] private InputActionProperty recordWithAudioButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
         
@@ -44,6 +45,13 @@ namespace VRRecorder.Core {
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
+            recordWithAudioButton.action.Enable();
+            recordWithAudioButton.action.performed += _ => {
+                if(!IsRecording) {
+                    ToggleRecording();
+                    audioRecorder.StartRecording();
+                }
+            };
         }
         
         private void Update() {
