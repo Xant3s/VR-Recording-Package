@@ -16,6 +16,8 @@ namespace VRRecorder.Commentary {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private GameObject recordingIndicator;
+        [SerializeField] private Image touchIndicatorImage;
+        [SerializeField] private Sprite touchDisabledSprite;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
@@ -77,7 +79,6 @@ namespace VRRecorder.Commentary {
         
         public void ToggleRecording() {
             if(!allowRecording) return;
-            Debug.Log("toggle commentary recording");
             IsRecording = !IsRecording;
             if(IsRecording) {
                 StartRecording();
@@ -147,6 +148,7 @@ namespace VRRecorder.Commentary {
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
             recordingIndicator?.SetActive(true);
+            touchIndicatorImage.sprite = touchDisabledSprite;
             audioRecorder.allowAudioRecording = true;
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;

@@ -9,6 +9,7 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -19,6 +20,8 @@ namespace VRRecorder.Core {
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private GameObject recordingIndicator;
+        [SerializeField] private Image touchIndicatorImage;
+        [SerializeField] private Sprite touchEnabledSprite;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private InputActionProperty recordWithAudioButton;
         
@@ -67,6 +70,7 @@ namespace VRRecorder.Core {
 
         public void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
+            touchIndicatorImage.sprite = touchEnabledSprite;
             startTime = Time.time;
             motionData = new MotionData();
             if(objectRecorder) objectRecorder.StartRecording(motionData);
