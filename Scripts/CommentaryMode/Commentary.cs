@@ -30,9 +30,9 @@ namespace VRRecorder.Commentary {
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             var replayUI = FindObjectOfType<ReplayUI>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
-                Select();
                 replayManager.SetOriginalAsActiveTrack();
                 replayManager.JumpToTime(normalizedTimestamp);
+                Select();
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             });
         }
