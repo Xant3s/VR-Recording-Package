@@ -69,15 +69,6 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            // if(!instance) {
-            //     instance = this;
-            //     DontDestroyOnLoad(gameObject);
-            // }
-            // else {
-            //     Destroy(gameObject);
-            //     return;
-            // }
-            
             objectReplay = FindObjectOfType<ObjectReplay>();
             eventReplay = FindObjectOfType<EventReplay>();
             bookmarkReplay = FindObjectOfType<BookmarkReplay>();
@@ -257,6 +248,13 @@ namespace VRRecorder.Core {
             LoadProperCommentaryAndJumpToTime(targetTime);
             
             OnJumpToTime?.Invoke();
+
+            var jumpedToLastTimestampInClip = currentFrameIndex >= eitherTrajectory.Count - 1;
+            if(jumpedToLastTimestampInClip && !IsLooping) {
+                IsPlaying = false;
+                OnReplayFinished?.Invoke();
+            }
+            
             currentFrameIndex++;
         }
 
@@ -287,7 +285,9 @@ namespace VRRecorder.Core {
             if(motionData == null) return;
             if(InsertionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
-            var currentTimestamp = ReplayTimeInSeconds;
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, anyTrajectory.Count - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
+            var currentTimestamp = anyTrajectory[clampedFrameIndex].timestamp;
             
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
@@ -305,7 +305,9 @@ namespace VRRecorder.Core {
             if(motionData == null) return;
             if(InsertionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
-            var currentTimestamp = ReplayTimeInSeconds;
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, anyTrajectory.Count - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
+            var currentTimestamp = anyTrajectory[clampedFrameIndex].timestamp;
             
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
@@ -321,6 +323,7 @@ namespace VRRecorder.Core {
 
         private List<float> GetAnnotationTimestamps() {
             var timestamps = new List<float>();
+            
             foreach(var commentary in motionData.commentaries) {
                 timestamps.Add(commentary.timestamp);
             }
@@ -332,9 +335,12 @@ namespace VRRecorder.Core {
             foreach(var bookmark in motionData.bookmarks) {
                 timestamps.Add(bookmark.timestamp);
             }
+            
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            timestamps.Add(anyTrajectory.First().timestamp);
+            timestamps.Add(anyTrajectory.Last().timestamp);
 
             timestamps.Sort();
-            
             return timestamps;
         }
         
