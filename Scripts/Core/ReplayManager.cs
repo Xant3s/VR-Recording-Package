@@ -125,8 +125,9 @@ namespace VRRecorder.Core {
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
+            currentFrameIndex = 0;
+            ReplayTimeInSeconds = 0;
+            NormalizedReplayTime = 0;
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
