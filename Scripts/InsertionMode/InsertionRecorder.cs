@@ -60,16 +60,10 @@ namespace VRRecorder.Insertion {
         
         private void EnableCommentaryMode() {
             allowRecording = true;
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = false;
-            }
         }
 
         private void DisableCommentaryMode() {
             allowRecording = false;
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = true;
-            }
             if(IsRecording) {
                 ToggleRecording();
             }
@@ -113,6 +107,7 @@ namespace VRRecorder.Insertion {
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             audioRecorder.StartRecording();
             objectRecorder?.StartRecording(motionData);
+            SetInteractionsAllowed(true);
         }
         
         private void StopRecording() {
@@ -126,6 +121,7 @@ namespace VRRecorder.Insertion {
             motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
             var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
             audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
+            SetInteractionsAllowed(false);
         }
 
         private void RecordFrame() {
@@ -138,6 +134,13 @@ namespace VRRecorder.Insertion {
         private string CreateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             return $"insertion_{timestamp}.json";
+        }
+        
+        private void SetInteractionsAllowed(bool value) {
+            Debug.Log("insertion set interactions allowed: " + value);
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = value;
+            }
         }
     }
 }

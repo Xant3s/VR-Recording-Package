@@ -8,6 +8,7 @@ using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -27,6 +28,7 @@ namespace VRRecorder.Core {
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         [SerializeField] private InputActionProperty toggleReplayModeButton;
+        [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         [HideInInspector] public UnityEvent OnEnableReplayMode;
         [HideInInspector] public UnityEvent OnDisableReplayMode;
@@ -91,6 +93,7 @@ namespace VRRecorder.Core {
                 ReplayModeEnabled = !ReplayModeEnabled;
                 if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
                 else OnDisableReplayMode?.Invoke();
+                SetInteractionsAllowed(!ReplayModeEnabled);
             };
             
             if(initialReplayClip != null) {
@@ -389,6 +392,12 @@ namespace VRRecorder.Core {
 
             if(!playingCommentary) {
                 commentaryReplay.Unload();
+            }
+        }
+        
+        private void SetInteractionsAllowed(bool value) {
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = value;
             }
         }
     }

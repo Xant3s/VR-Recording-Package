@@ -19,7 +19,6 @@ namespace VRRecorder.Commentary {
         [SerializeField] private Image touchIndicatorImage;
         [SerializeField] private Sprite touchDisabledSprite;
         [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
@@ -63,16 +62,10 @@ namespace VRRecorder.Commentary {
         
         private void EnableCommentaryMode() {
             allowRecording = true;
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = false;
-            }
         }
 
         private void DisableCommentaryMode() {
             allowRecording = false;
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = true;
-            }
             if(IsRecording) {
                 ToggleRecording();
             }
