@@ -7,6 +7,7 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -19,10 +20,16 @@ namespace VRRecorder.Core {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
+        [SerializeField] private BookmarkReplay bookmarkReplay;
+        [SerializeField] private CommentaryUI commentaryUI;
+        [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
+        [SerializeField] private InputActionProperty toggleReplayModeButton;
 
+        [HideInInspector] public UnityEvent OnEnableReplayMode;
+        [HideInInspector] public UnityEvent OnDisableReplayMode;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -50,15 +57,14 @@ namespace VRRecorder.Core {
                 OnSelectionChanged?.Invoke();
             }
         }
+        
+        public bool ReplayModeEnabled { get; private set; }
 
         private static ReplayManager instance;
         private ObjectReplay objectReplay;
         private EventReplay eventReplay;
-        private BookmarkReplay bookmarkReplay;
-        private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
-        private InsertionUI insertionUI;
         private ReplayUI replayUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
@@ -71,11 +77,8 @@ namespace VRRecorder.Core {
         private void Awake() {
             objectReplay = FindObjectOfType<ObjectReplay>();
             eventReplay = FindObjectOfType<EventReplay>();
-            bookmarkReplay = FindObjectOfType<BookmarkReplay>();
-            commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
-            insertionUI = FindObjectOfType<InsertionUI>();
             replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener(JumpToTime);
@@ -83,6 +86,13 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
+            toggleReplayModeButton.action.Enable();
+            toggleReplayModeButton.action.performed += _ => {
+                ReplayModeEnabled = !ReplayModeEnabled;
+                if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
+                else OnDisableReplayMode?.Invoke();
+            };
+            
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);

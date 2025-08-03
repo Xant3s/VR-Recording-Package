@@ -64,7 +64,7 @@ MonoBehaviour:
       m_Interactions: 
       m_SingletonActionBindings: []
       m_Flags: 0
-    m_Reference: {fileID: -7875829738444412475, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
   XRInteractionControllers: []
 --- !u!114 &1090674481570009537
@@ -763,7 +763,7 @@ MonoBehaviour:
       m_Interactions: 
       m_SingletonActionBindings: []
       m_Flags: 0
-    m_Reference: {fileID: -7875829738444412475, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
   XRInteractionControllers: []
 --- !u!114 &5574974809625854406
@@ -1092,6 +1092,7 @@ MonoBehaviour:
   objectRecorder: {fileID: 5574974809286130870}
   audioRecorder: {fileID: 5574974810051622889}
   recordingIndicator: {fileID: 3185104049677275789}
+  audioRecordingRadialProgressBar: {fileID: 377349364088672581}
   touchIndicatorImage: {fileID: 8674919261865877251}
   touchEnabledSprite: {fileID: 21300000, guid: c5bbfe2c7b6817e49bc0236cb3709954, type: 3}
   recordButton:

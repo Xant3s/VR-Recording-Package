@@ -24,9 +24,9 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Toggle Annotation Recording",
+                    "name": "Toggle Replay Mode",
                     "type": "Button",
-                    "id": "3b8d2571-bbd4-4b50-952b-64dabe65bb28",
+                    "id": "3956ed35-7489-446e-ac53-94e78864e4bf",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -169,28 +169,6 @@
                 },
                 {
                     "name": "",
-                    "id": "16103f5c-4717-4fd4-bc2f-5d6c6e97095f",
-                    "path": "<Keyboard>/r",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Annotation Recording",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "865939d7-85de-4bad-8bd7-89e702fc61ab",
-                    "path": "<XRController>{LeftHand}/secondaryButton",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Toggle Annotation Recording",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "5f3c6ab1-aae4-4db3-8b5c-6e20b2d391cc",
                     "path": "<Keyboard>/space",
                     "interactions": "",
@@ -208,6 +186,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "Toggle Audio Recording",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "93f4a339-765c-411e-877f-0b141c5a0b81",
+                    "path": "<Keyboard>/t",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Replay Mode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "538dc5f9-76e6-4752-9b41-56320d904d0f",
+                    "path": "<XRController>{LeftHand}/secondaryButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Toggle Replay Mode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

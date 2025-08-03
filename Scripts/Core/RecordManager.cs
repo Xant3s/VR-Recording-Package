@@ -20,6 +20,7 @@ namespace VRRecorder.Core {
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private GameObject recordingIndicator;
+        [SerializeField] private GameObject audioRecordingRadialProgressBar;
         [SerializeField] private Image touchIndicatorImage;
         [SerializeField] private Sprite touchEnabledSprite;
         [SerializeField] private InputActionProperty recordButton;
@@ -29,15 +30,18 @@ namespace VRRecorder.Core {
         
         public bool IsRecording { get; private set; }
 
+        private ReplayManager replayManager;
         private ReplayUI replayUI;
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
         private float startTime;
+        private bool allowRecording = true;
         
 
         private void Awake() {
+            replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
@@ -50,11 +54,20 @@ namespace VRRecorder.Core {
             recordButton.action.performed += _ => ToggleRecording();
             recordWithAudioButton.action.Enable();
             recordWithAudioButton.action.performed += _ => {
-                if(!IsRecording) {
+                if(!IsRecording && !replayManager.ReplayModeEnabled) {
                     ToggleRecording();
                     audioRecorder.StartRecording();
                 }
             };
+            replayManager.OnEnableReplayMode.AddListener(() => {
+                allowRecording = false;
+                audioRecordingRadialProgressBar.SetActive(false);
+                if(IsRecording) StopRecording();
+            });
+            replayManager.OnDisableReplayMode.AddListener(() => {
+                allowRecording = true;
+                audioRecordingRadialProgressBar.SetActive(true);
+            });
         }
         
         private void Update() {
@@ -63,6 +76,7 @@ namespace VRRecorder.Core {
         }
         
         private void ToggleRecording() {
+            if(!allowRecording) return;
             IsRecording = !IsRecording;
             if(IsRecording) StartRecording();
             else StopRecording();

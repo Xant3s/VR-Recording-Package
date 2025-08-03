@@ -50,6 +50,7 @@ namespace VRRecorder.Commentary {
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
+            replayManager.OnDisableReplayMode.AddListener(DisableCommentaryMode);
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -78,12 +79,12 @@ namespace VRRecorder.Commentary {
         }
         
         public void ToggleRecording() {
-            if(!allowRecording) return;
-            IsRecording = !IsRecording;
-            if(IsRecording) {
+            if(!IsRecording && allowRecording) {
+                IsRecording = !IsRecording;
                 StartRecording();
             }
-            else {
+            else if(IsRecording) {
+                IsRecording = !IsRecording;
                 StopRecording();
                 originalAudioSource.mute = false;
                 var originalMotionData = replayManager.GetMotionData();

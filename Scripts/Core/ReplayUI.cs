@@ -30,6 +30,8 @@ namespace VRRecorder {
         
 
         private void Start() {
+            replayManager.OnEnableReplayMode.AddListener(() => transform.GetChild(0).gameObject.SetActive(true));
+            replayManager.OnDisableReplayMode.AddListener(() => transform.GetChild(0).gameObject.SetActive(false));
             replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);

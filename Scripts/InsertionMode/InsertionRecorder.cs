@@ -30,7 +30,7 @@ namespace VRRecorder.Insertion {
         private const int framesPerSecond = 30;
         private float startTime;
         private float startTimeInReplayClip;
-        private bool allowRecording = true;
+        private bool allowRecording;
 
         public bool IsRecording { get; private set; }
         
@@ -46,6 +46,8 @@ namespace VRRecorder.Insertion {
             replayManager.OnReplayStart.AddListener(DisableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(EnableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
+            replayManager.OnEnableReplayMode.AddListener(EnableCommentaryMode);
+            replayManager.OnDisableReplayMode.AddListener(DisableCommentaryMode);
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
@@ -74,12 +76,12 @@ namespace VRRecorder.Insertion {
         }
         
         public void ToggleRecording() {
-            if(!allowRecording || replayManager.GetMotionData() == null) return;
-            IsRecording = !IsRecording;
-            if(IsRecording) {
+            if(!IsRecording && allowRecording) {
+                IsRecording = !IsRecording;
                 StartRecording();
             }
-            else {
+            else if(IsRecording) {
+                IsRecording = !IsRecording;
                 StopRecording();
                 originalAudioSource.mute = false;
                 var originalMotionData = replayManager.GetMotionData();
