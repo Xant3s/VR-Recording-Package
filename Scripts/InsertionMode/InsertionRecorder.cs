@@ -24,6 +24,7 @@ namespace VRRecorder.Insertion {
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         private ReplayManager replayManager;
+        private RecordingIconSwitcher recordingIconSwitcher;
         private AudioSource originalAudioSource;
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
@@ -42,6 +43,7 @@ namespace VRRecorder.Insertion {
 
         private void Start() {
             replayManager = FindObjectOfType<ReplayManager>();
+            recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
             originalAudioSource = replayManager.GetComponent<AudioSource>();
             replayManager.OnReplayStart.AddListener(DisableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(EnableCommentaryMode);
@@ -72,10 +74,12 @@ namespace VRRecorder.Insertion {
         public void ToggleRecording() {
             if(!IsRecording && allowRecording) {
                 IsRecording = !IsRecording;
+                recordingIconSwitcher.SetIsRecording(IsRecording);
                 StartRecording();
             }
             else if(IsRecording) {
                 IsRecording = !IsRecording;
+                recordingIconSwitcher.SetIsRecording(IsRecording);
                 StopRecording();
                 originalAudioSource.mute = false;
                 var originalMotionData = replayManager.GetMotionData();

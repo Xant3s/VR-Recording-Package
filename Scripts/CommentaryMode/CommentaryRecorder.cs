@@ -5,7 +5,6 @@ using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 using VRRecorder.GestureRecording;
@@ -22,6 +21,7 @@ namespace VRRecorder.Commentary {
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
+        private RecordingIconSwitcher recordingIconSwitcher;
         private AudioSource originalAudioSource;
         private Button keepExistingButton;
         private Button deleteExistingButton;
@@ -43,6 +43,7 @@ namespace VRRecorder.Commentary {
         private void Start() {
             replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
+            recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
             keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
             deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
             originalAudioSource = replayManager.GetComponent<AudioSource>();
@@ -74,10 +75,12 @@ namespace VRRecorder.Commentary {
         public void ToggleRecording() {
             if(!IsRecording && allowRecording) {
                 IsRecording = !IsRecording;
+                recordingIconSwitcher.SetIsRecording(IsRecording);
                 StartRecording();
             }
             else if(IsRecording) {
                 IsRecording = !IsRecording;
+                recordingIconSwitcher.SetIsRecording(IsRecording);
                 StopRecording();
                 originalAudioSource.mute = false;
                 var originalMotionData = replayManager.GetMotionData();

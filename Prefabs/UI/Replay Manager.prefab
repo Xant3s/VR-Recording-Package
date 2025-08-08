@@ -5158,6 +5158,7 @@ MonoBehaviour:
       m_Flags: 0
     m_Reference: {fileID: -5137036899438659215, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
+  XRInteractionControllers: []
   OnEnableReplayMode:
     m_PersistentCalls:
       m_Calls: []
@@ -5343,6 +5344,7 @@ GameObject:
   - component: {fileID: 7178135926081254218}
   - component: {fileID: 5347621528144730790}
   - component: {fileID: 1811899431642774154}
+  - component: {fileID: 8306345090914914757}
   m_Layer: 30
   m_Name: Replay UI
   m_TagString: Untagged
@@ -5497,6 +5499,23 @@ MonoBehaviour:
   carryCanvas: {fileID: 7649007604912174114}
   distance: 4
   speed: 10
+--- !u!114 &8306345090914914757
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7178135926081254234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46196b3107c7463a913621ea120135df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  targetImage: {fileID: 1098711329564482155}
+  startRecordingSprite: {fileID: 21300000, guid: 94204b9f1f7cb2943999bf8fb0b47061,
+    type: 3}
+  stopRecordingSprite: {fileID: 21300000, guid: a482404a393601846a899e581f3fab3d,
+    type: 3}
 --- !u!1 &7794353421742979552
 GameObject:
   m_ObjectHideFlags: 0
@@ -5806,7 +5825,6 @@ GameObject:
   - component: {fileID: 2000599038581856902}
   - component: {fileID: 1098711329564482155}
   - component: {fileID: 781004792690653326}
-  - component: {fileID: 5402451988026535035}
   m_Layer: 30
   m_Name: Record Button
   m_TagString: Untagged
@@ -5940,20 +5958,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
---- !u!114 &5402451988026535035
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8159804020963229496}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 88e5427af8ef492ba4d0fa808b64508e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  normalSprite: {fileID: 21300000, guid: 94204b9f1f7cb2943999bf8fb0b47061, type: 3}
-  pressedSprite: {fileID: 21300000, guid: a482404a393601846a899e581f3fab3d, type: 3}
 --- !u!1 &8449406777833613304
 GameObject:
   m_ObjectHideFlags: 0
