@@ -370,6 +370,7 @@ namespace VRRecorder.Core {
             insertionReplay.JumpToTime(0);
             SetInsertionAsActiveTrack(timestamp);
             correspondingAnnotation.Select();
+            correspondingAnnotation.transform.SetAsLastSibling();
             return true;
         }
 
