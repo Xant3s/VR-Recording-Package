@@ -141,7 +141,6 @@ namespace VRRecorder.Insertion {
         }
         
         private void SetInteractionsAllowed(bool value) {
-            Debug.Log("insertion set interactions allowed: " + value);
             foreach(var controller in XRInteractionControllers) {
                 controller.enableInputActions = value;
             }
