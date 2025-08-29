@@ -110,7 +110,6 @@ namespace VRRecorder.Core {
             SaveRecording();
             
             replayUI?.PopulateReplayClipDropdown();
-            replayUI?.SelectLatestRecording();
         }
 
         public void RecordFrame() {

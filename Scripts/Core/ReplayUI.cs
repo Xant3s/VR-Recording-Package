@@ -80,10 +80,6 @@ namespace VRRecorder {
             replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
         }
 
-        public void SelectLatestRecording() {
-            replayClipDropdown.value = replayClipDropdown.options.Count - 1;
-        }
-
         public void UnselectRecording() {
             replayClipDropdown.value = 0;
         }
@@ -117,20 +113,6 @@ namespace VRRecorder {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
-            }
-        }
-
-        public void PlayNextClip() {
-            var currentIndex = replayClipDropdown.value;
-            if(currentIndex <= replayClipDropdown.options.Count - 1) {
-                replayClipDropdown.value = currentIndex + 1;
-            }
-        }
-
-        public void PlayPreviousClip() {
-            var currentIndex = replayClipDropdown.value;
-            if(currentIndex > 1) {
-                replayClipDropdown.value = currentIndex - 1;
             }
         }
 
