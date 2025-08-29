@@ -6,5 +6,10 @@ Back icon by nawicon https://www.flaticon.com/free-icon/back_4211379
 Replay icon by nawicon https://www.flaticon.com/free-icon/replay_4211497
 trash icon by bqlqn https://www.flaticon.com/free-icon/trash_3096687
 delete icon by Freepik https://www.flaticon.com/free-icon/delete_32178
+microphone icon by Freepik https://www.flaticon.com/free-icon/microphone_1082861
+mute_microphone icon by Freepik https://www.flaticon.com/free-icon/mute-microphone_59120
+overlapped-objects icon by Freepik https://www.flaticon.com/free-icon/overlapped-objects_13893
+office-push-pin icon by Freepik https://www.flaticon.com/free-icon/office-push-pin_73169
+touch-screen icon by kerismaker https://www.flaticon.com/free-icon/touch-screen_3162481
 iconconflicted@2x by Unity Technologies com.unity.collab-proxy package
 checkmark_whiteboard see femtoPro

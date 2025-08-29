@@ -11,6 +11,8 @@ using VRRecorder.Utils;
 namespace VRRecorder.AudioRecording {
     public class AudioRecorder : MonoBehaviour {
         [SerializeField] private InputActionProperty toggleAudioRecordingAction;
+        [SerializeField] private GameObject microphoneIndicator;
+        [SerializeField] private GameObject mutedIndicator;
         
         public Mic.Device micDevice;
 
@@ -79,6 +81,8 @@ namespace VRRecorder.AudioRecording {
 
             if(micDevice.IsRecording) {
                 IsRecording = true;
+                if(microphoneIndicator) microphoneIndicator.SetActive(true);
+                if(mutedIndicator) mutedIndicator.SetActive(false);
                 // Initialize frequency and channels - might get updated in HandleFrameData
                 currentFrequency = micDevice.SamplingFrequency;
                 currentChannels = micDevice.ChannelCount; // Note: ChannelCount might be 0 until first frame
@@ -112,6 +116,9 @@ namespace VRRecorder.AudioRecording {
                 IsRecording = false;
                 return;
             }
+            
+            if(microphoneIndicator) microphoneIndicator.SetActive(false);
+            if(mutedIndicator) mutedIndicator.SetActive(true);
 
             micDevice.StopRecording();
             micDevice.OnFrameCollected -= HandleFrameData;

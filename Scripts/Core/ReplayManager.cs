@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.InputSystem;
+using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -18,10 +21,17 @@ namespace VRRecorder.Core {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private AudioReplay audioReplay;
+        [SerializeField] private BookmarkReplay bookmarkReplay;
+        [SerializeField] private CommentaryUI commentaryUI;
+        [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
+        [SerializeField] private InputActionProperty toggleReplayModeButton;
+        [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
+        [HideInInspector] public UnityEvent OnEnableReplayMode;
+        [HideInInspector] public UnityEvent OnDisableReplayMode;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -49,15 +59,14 @@ namespace VRRecorder.Core {
                 OnSelectionChanged?.Invoke();
             }
         }
+        
+        public bool ReplayModeEnabled { get; private set; }
 
         private static ReplayManager instance;
         private ObjectReplay objectReplay;
         private EventReplay eventReplay;
-        private BookmarkReplay bookmarkReplay;
-        private CommentaryUI commentaryUI;
         private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
-        private InsertionUI insertionUI;
         private ReplayUI replayUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
@@ -68,22 +77,10 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            // if(!instance) {
-            //     instance = this;
-            //     DontDestroyOnLoad(gameObject);
-            // }
-            // else {
-            //     Destroy(gameObject);
-            //     return;
-            // }
-            
             objectReplay = FindObjectOfType<ObjectReplay>();
             eventReplay = FindObjectOfType<EventReplay>();
-            bookmarkReplay = FindObjectOfType<BookmarkReplay>();
-            commentaryUI = FindObjectOfType<CommentaryUI>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
-            insertionUI = FindObjectOfType<InsertionUI>();
             replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener(JumpToTime);
@@ -91,6 +88,14 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
+            toggleReplayModeButton.action.Enable();
+            toggleReplayModeButton.action.performed += _ => {
+                ReplayModeEnabled = !ReplayModeEnabled;
+                if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
+                else OnDisableReplayMode?.Invoke();
+                SetInteractionsAllowed(!ReplayModeEnabled);
+            };
+            
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
                 SetMotionData(motionData);
@@ -117,14 +122,15 @@ namespace VRRecorder.Core {
             if(filePath.EndsWith(".rec")) filePath = filePath.Substring(0, filePath.Length - ".rec".Length) + ".json";
             loadedFilePath = filePath;
             var clip = File.ReadAllText(filePath);
-            SetMotionData(JsonUtility.FromJson<MotionData>(clip));
+            SetMotionData(JsonConvert.DeserializeObject<MotionData>(clip));
         }
 
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
+            currentFrameIndex = 0;
+            ReplayTimeInSeconds = 0;
+            NormalizedReplayTime = 0;
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -256,6 +262,13 @@ namespace VRRecorder.Core {
             LoadProperCommentaryAndJumpToTime(targetTime);
             
             OnJumpToTime?.Invoke();
+
+            var jumpedToLastTimestampInClip = currentFrameIndex >= eitherTrajectory.Count - 1;
+            if(jumpedToLastTimestampInClip && !IsLooping) {
+                IsPlaying = false;
+                OnReplayFinished?.Invoke();
+            }
+            
             currentFrameIndex++;
         }
 
@@ -286,7 +299,9 @@ namespace VRRecorder.Core {
             if(motionData == null) return;
             if(InsertionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
-            var currentTimestamp = ReplayTimeInSeconds;
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, anyTrajectory.Count - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
+            var currentTimestamp = anyTrajectory[clampedFrameIndex].timestamp;
             
             foreach(var timestamp in timestamps) {
                 if(timestamp > currentTimestamp) {
@@ -304,7 +319,9 @@ namespace VRRecorder.Core {
             if(motionData == null) return;
             if(InsertionIsActive) SetOriginalAsActiveTrack();
             var timestamps = GetAnnotationTimestamps();
-            var currentTimestamp = ReplayTimeInSeconds;
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, anyTrajectory.Count - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
+            var currentTimestamp = anyTrajectory[clampedFrameIndex].timestamp;
             
             for (var i = timestamps.Count - 1; i >= 0; i--) {
                 if (timestamps[i] < currentTimestamp) {
@@ -320,6 +337,7 @@ namespace VRRecorder.Core {
 
         private List<float> GetAnnotationTimestamps() {
             var timestamps = new List<float>();
+            
             foreach(var commentary in motionData.commentaries) {
                 timestamps.Add(commentary.timestamp);
             }
@@ -331,9 +349,12 @@ namespace VRRecorder.Core {
             foreach(var bookmark in motionData.bookmarks) {
                 timestamps.Add(bookmark.timestamp);
             }
+            
+            var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            timestamps.Add(anyTrajectory.First().timestamp);
+            timestamps.Add(anyTrajectory.Last().timestamp);
 
             timestamps.Sort();
-            
             return timestamps;
         }
         
@@ -349,6 +370,7 @@ namespace VRRecorder.Core {
             insertionReplay.JumpToTime(0);
             SetInsertionAsActiveTrack(timestamp);
             correspondingAnnotation.Select();
+            correspondingAnnotation.transform.SetAsLastSibling();
             return true;
         }
 
@@ -371,6 +393,12 @@ namespace VRRecorder.Core {
 
             if(!playingCommentary) {
                 commentaryReplay.Unload();
+            }
+        }
+        
+        private void SetInteractionsAllowed(bool value) {
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = value;
             }
         }
     }

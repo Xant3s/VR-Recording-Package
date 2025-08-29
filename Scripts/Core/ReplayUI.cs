@@ -1,7 +1,6 @@
 ﻿using System;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Insertion;
@@ -24,8 +23,6 @@ namespace VRRecorder {
         [SerializeField] private Sprite playIcon;
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
-        [SerializeField] private Sprite loopIcon;
-        [SerializeField] private Sprite stopLoopIcon;
         
         public Slider timeSlider;
         public Button commentaryOverlapPromptKeepExistingButton;
@@ -33,6 +30,8 @@ namespace VRRecorder {
         
 
         private void Start() {
+            replayManager.OnEnableReplayMode.AddListener(() => transform.GetChild(0).gameObject.SetActive(true));
+            replayManager.OnDisableReplayMode.AddListener(() => transform.GetChild(0).gameObject.SetActive(false));
             replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
@@ -119,10 +118,6 @@ namespace VRRecorder {
                 var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
             }
-        }
-
-        public void ToggleRepeatState() {
-            loopButtonImage.sprite = replayManager.IsLooping ? stopLoopIcon : loopIcon;
         }
 
         public void PlayNextClip() {

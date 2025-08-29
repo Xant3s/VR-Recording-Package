@@ -1,12 +1,15 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -17,21 +20,28 @@ namespace VRRecorder.Core {
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private GameObject recordingIndicator;
+        [SerializeField] private GameObject audioRecordingRadialProgressBar;
+        [SerializeField] private Image touchIndicatorImage;
+        [SerializeField] private Sprite touchEnabledSprite;
         [SerializeField] private InputActionProperty recordButton;
+        [SerializeField] private InputActionProperty recordWithAudioButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
         
         public bool IsRecording { get; private set; }
 
+        private ReplayManager replayManager;
         private ReplayUI replayUI;
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
         private float startTime;
+        private bool allowRecording = true;
         
 
         private void Awake() {
+            replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
@@ -42,6 +52,22 @@ namespace VRRecorder.Core {
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
+            recordWithAudioButton.action.Enable();
+            recordWithAudioButton.action.performed += _ => {
+                if(!IsRecording && !replayManager.ReplayModeEnabled) {
+                    ToggleRecording();
+                    audioRecorder.StartRecording();
+                }
+            };
+            replayManager.OnEnableReplayMode.AddListener(() => {
+                allowRecording = false;
+                audioRecordingRadialProgressBar.SetActive(false);
+                if(IsRecording) StopRecording();
+            });
+            replayManager.OnDisableReplayMode.AddListener(() => {
+                allowRecording = true;
+                audioRecordingRadialProgressBar.SetActive(true);
+            });
         }
         
         private void Update() {
@@ -50,6 +76,7 @@ namespace VRRecorder.Core {
         }
         
         private void ToggleRecording() {
+            if(!allowRecording) return;
             IsRecording = !IsRecording;
             if(IsRecording) StartRecording();
             else StopRecording();
@@ -57,6 +84,7 @@ namespace VRRecorder.Core {
 
         public void StartRecording() {
             if(recordingIndicator) recordingIndicator.SetActive(true);
+            touchIndicatorImage.sprite = touchEnabledSprite;
             startTime = Time.time;
             motionData = new MotionData();
             if(objectRecorder) objectRecorder.StartRecording(motionData);
@@ -72,9 +100,9 @@ namespace VRRecorder.Core {
             }
             
             motionData.framesPerSecond = framesPerSecond;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
+            motionData.clipLengthInSeconds = Time.time - startTime;
             if(audioRecorder) {
+                var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
                 var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
@@ -101,7 +129,11 @@ namespace VRRecorder.Core {
         }
         
         public static void SaveRecording(MotionData motionData, string fileName) {
-            var json = JsonUtility.ToJson(motionData, true);
+            var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
+                Formatting = Formatting.Indented,
+                ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+                Converters = new List<JsonConverter>{ new Vector3JsonConverter(), new QuaternionJsonConverter() }
+            });
             var folderPath = FileUtils.GetRecordingsPath();
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);

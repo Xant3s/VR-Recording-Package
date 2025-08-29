@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
-using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
 using VRRecorder.GestureRecording;
