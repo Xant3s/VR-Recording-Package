@@ -5512,9 +5512,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   targetImage: {fileID: 1098711329564482155}
-  startRecordingSprite: {fileID: 21300000, guid: 94204b9f1f7cb2943999bf8fb0b47061,
+  startRecordingSprite: {fileID: 21300000, guid: 74332d750afd78e43b4f7e1fbd291b8e,
     type: 3}
-  stopRecordingSprite: {fileID: 21300000, guid: a482404a393601846a899e581f3fab3d,
+  stopRecordingSprite: {fileID: 21300000, guid: bdb3fe7e6c9a20241afa93d43ca2d234,
     type: 3}
 --- !u!1 &7794353421742979552
 GameObject:
@@ -5880,8 +5880,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 94204b9f1f7cb2943999bf8fb0b47061, type: 3}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 74332d750afd78e43b4f7e1fbd291b8e, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4

@@ -10,6 +10,7 @@ microphone icon by Freepik https://www.flaticon.com/free-icon/microphone_1082861
 mute_microphone icon by Freepik https://www.flaticon.com/free-icon/mute-microphone_59120
 overlapped-objects icon by Freepik https://www.flaticon.com/free-icon/overlapped-objects_13893
 office-push-pin icon by Freepik https://www.flaticon.com/free-icon/office-push-pin_73169
+speech-bubble icon by Freepik https://www.flaticon.com/free-icon/speech-bubble_2462719
 touch-screen icon by kerismaker https://www.flaticon.com/free-icon/touch-screen_3162481
 iconconflicted@2x by Unity Technologies com.unity.collab-proxy package
 checkmark_whiteboard see femtoPro
