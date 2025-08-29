@@ -93,6 +93,7 @@ namespace VRRecorder.Core {
                 ReplayModeEnabled = !ReplayModeEnabled;
                 if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
                 else OnDisableReplayMode?.Invoke();
+                if(IsPlaying) TogglePlayState();
                 SetInteractionsAllowed(!ReplayModeEnabled);
             };
             
