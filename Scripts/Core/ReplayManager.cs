@@ -177,6 +177,7 @@ namespace VRRecorder.Core {
         
         public static List<string> GetReplayClipNames() {
             var recordingsPath = FileUtils.GetRecordingsPath();
+            Directory.CreateDirectory(recordingsPath);
             var replayClipNames = new List<string>();
             foreach(var file in Directory.GetFiles(recordingsPath)) {
                 if(Path.GetExtension(file) != ".rec") continue;
