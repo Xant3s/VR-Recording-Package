@@ -55,10 +55,10 @@ namespace VRRecorder.Utils {
             }
         }
         
-        public static void ExtractRecFile(string fileName) {
-            if(fileName.EndsWith(".json")) fileName = fileName.Substring(0, fileName.Length - ".json".Length) + ".rec";
-            var recFilePath = Path.Combine(GetRecordingsPath(), fileName);
-            ZipFile.ExtractToDirectory(recFilePath, GetRecordingsPath());
+        public static void ExtractRecFile(string filePath) {
+            if(filePath.EndsWith(".json")) filePath = filePath.Substring(0, filePath.Length - ".json".Length) + ".rec";
+            var directory = Path.GetDirectoryName(filePath);
+            ZipFile.ExtractToDirectory(filePath, directory);
         }
         
         public static void ClearAuxiliaryFiles() {
