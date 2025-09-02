@@ -116,7 +116,6 @@ namespace VRRecorder.Core {
             FileUtils.ClearAuxiliaryFiles();
             FileUtils.ExtractRecFile(filePath);
             LoadMotionDataFromFile(filePath);
-            savegameManager?.LoadSave(motionData.savegameId);
         }
 
         public void LoadMotionDataFromFile(string filePath) {
@@ -156,8 +155,15 @@ namespace VRRecorder.Core {
             if(clipFinished) JumpToTime(0);
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
-                OnReplayStart.Invoke();
-                audioReplay?.Resume();
+                var targetNormalizedReplayTime = NormalizedReplayTime;
+                savegameManager?.LoadSave(motionData.savegameId, () => {
+                    currentFrameIndex = 0;
+                    NormalizedReplayTime = 0;
+                    ReplayTimeInSeconds = 0;
+                    JumpToTime(targetNormalizedReplayTime);
+                    OnReplayStart.Invoke();
+                    audioReplay?.Resume();
+                });
             }
             else {
                 OnReplayPaused.Invoke();
