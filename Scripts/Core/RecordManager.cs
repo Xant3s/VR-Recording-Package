@@ -9,6 +9,7 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
@@ -122,7 +123,9 @@ namespace VRRecorder.Core {
         
         public void SaveRecording() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var fileName = $"recording_{timestamp}.json";
+            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+            var fileName = $"{currentSceneName}_{timestamp}.json";
             SaveRecording(motionData, fileName);
             FileUtils.SaveToRecFile(motionData, fileName);
         }
