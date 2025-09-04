@@ -218,6 +218,7 @@ namespace VRRecorder.Core {
                 }
                 else {
                     IsPlaying = false;
+                    gestureReplay?.SetPlayState(false);
                     OnReplayFinished?.Invoke();
                     return;
                 }
@@ -274,6 +275,7 @@ namespace VRRecorder.Core {
             var jumpedToLastTimestampInClip = currentFrameIndex >= eitherTrajectory.Count - 1;
             if(jumpedToLastTimestampInClip && !IsLooping) {
                 IsPlaying = false;
+                gestureReplay?.SetPlayState(false);
                 OnReplayFinished?.Invoke();
             }
             
