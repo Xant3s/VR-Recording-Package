@@ -77,7 +77,9 @@ namespace VRRecorder {
         public void PopulateReplayClipDropdown() {
             replayClipDropdown.ClearOptions();
             replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
-            replayClipDropdown.AddOptions(ReplayManager.GetReplayClipNames());
+            var replayClipNames = ReplayManager.GetReplayClipNames();
+            replayClipNames.Reverse();
+            replayClipDropdown.AddOptions(replayClipNames);
         }
 
         public void UnselectRecording() {
