@@ -170,7 +170,7 @@ namespace VRRecorder.Core {
                 audioReplay?.Pause();
             }
             gestureReplay?.SetPlayState(IsPlaying);
-            commentaryReplay?.TogglePlayState();
+            if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
