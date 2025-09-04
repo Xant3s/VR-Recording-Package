@@ -307,7 +307,10 @@ namespace VRRecorder.Core {
 
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
-            if(InsertionIsActive) SetOriginalAsActiveTrack();
+            if(InsertionIsActive) {
+                SetOriginalAsActiveTrack();
+                return;
+            }
             var timestamps = GetAnnotationTimestamps();
             var anyTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, anyTrajectory.Count - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
