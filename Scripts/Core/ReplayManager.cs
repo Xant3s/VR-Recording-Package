@@ -112,6 +112,10 @@ namespace VRRecorder.Core {
             FileUtils.ClearAuxiliaryFiles();
         }
 
+        private void OnApplicationPause(bool pauseStatus) {
+            if(pauseStatus) FileUtils.ClearAuxiliaryFiles();
+        }
+
         public void LoadMotionDataFromRecFile(string filePath) {
             FileUtils.ClearAuxiliaryFiles();
             FileUtils.ExtractRecFile(filePath);
