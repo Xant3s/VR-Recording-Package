@@ -159,6 +159,7 @@ MonoBehaviour:
     m_Reference: {fileID: 0}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
+  microphoneGain: 1
   recordingFrequency: 44100
   allowAudioRecording: 0
 --- !u!1 &2496854560600958317
@@ -765,7 +766,6 @@ MonoBehaviour:
       m_Flags: 0
     m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
-  XRInteractionControllers: []
 --- !u!114 &5574974809625854406
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -858,6 +858,7 @@ MonoBehaviour:
     m_Reference: {fileID: 0}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
+  microphoneGain: 1
   recordingFrequency: 44100
   allowAudioRecording: 0
 --- !u!1 &5574974810051622891
@@ -935,6 +936,7 @@ MonoBehaviour:
       type: 3}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
+  microphoneGain: 3
   recordingFrequency: 44100
   allowAudioRecording: 0
 --- !u!1 &5574974810272753060

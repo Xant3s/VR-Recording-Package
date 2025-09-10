@@ -13,6 +13,7 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private InputActionProperty toggleAudioRecordingAction;
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
+        [SerializeField] private float microphoneGain = 1f;
         
         public Mic.Device micDevice;
 
@@ -133,7 +134,9 @@ namespace VRRecorder.AudioRecording {
             var fileName = $"audio_{timestamp}.wav";
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), fileName);
             try {
-                SaveWavFile(filePath, recordedSamples.ToArray(), currentFrequency, currentChannels);
+                var samples = recordedSamples.ToArray();
+                ApplyGain(samples, microphoneGain);
+                SaveWavFile(filePath, samples, currentFrequency, currentChannels);
             }
             catch(Exception e) {
                 Debug.LogError($"Failed to save WAV file: {e.Message}\n{e.StackTrace}");
@@ -184,6 +187,12 @@ namespace VRRecorder.AudioRecording {
 
             if(currentFrequency == 0 && frequency > 0) {
                 currentFrequency = frequency;
+            }
+        }
+
+        private void ApplyGain(float[] samples, float gain) {
+            for(var i = 0; i < samples.Length; i++) {
+                samples[i] = Mathf.Clamp(samples[i] * gain, -1f, 1f);
             }
         }
 
