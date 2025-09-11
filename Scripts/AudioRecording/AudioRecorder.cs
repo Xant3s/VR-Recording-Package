@@ -10,7 +10,6 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
     public class AudioRecorder : MonoBehaviour {
-        [SerializeField] private InputActionProperty toggleAudioRecordingAction;
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
@@ -56,12 +55,6 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
                 recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
             }
-            
-            toggleAudioRecordingAction.action.Enable();
-            toggleAudioRecordingAction.action.performed += _ => {
-                if(IsRecording) StopRecordingAndSave();
-                else if(allowAudioRecording) StartRecording();
-            };
         }
 
         public void StartRecording() {

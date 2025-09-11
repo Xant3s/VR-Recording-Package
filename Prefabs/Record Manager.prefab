@@ -1110,13 +1110,13 @@ MonoBehaviour:
       m_Flags: 0
     m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
-  recordWithAudioButton:
+  toggleAudioRecordingButton:
     m_UseReference: 1
     m_Action:
-      m_Name: Record With Audio Button
+      m_Name: Toggle Audio Recording Button
       m_Type: 0
       m_ExpectedControlType: 
-      m_Id: 5d985783-640f-4aed-b3bc-222421fe650d
+      m_Id: 821a2408-f98b-4325-a1aa-fb437ed39e96
       m_Processors: 
       m_Interactions: 
       m_SingletonActionBindings: []

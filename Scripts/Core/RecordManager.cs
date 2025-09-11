@@ -10,6 +10,7 @@ using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
@@ -25,7 +26,7 @@ namespace VRRecorder.Core {
         [SerializeField] private Image touchIndicatorImage;
         [SerializeField] private Sprite touchEnabledSprite;
         [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] private InputActionProperty recordWithAudioButton;
+        [SerializeField] private InputActionProperty toggleAudioRecordingButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
         
@@ -53,12 +54,16 @@ namespace VRRecorder.Core {
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
-            recordWithAudioButton.action.Enable();
-            recordWithAudioButton.action.performed += _ => {
+            toggleAudioRecordingButton.action.Enable();
+            toggleAudioRecordingButton.action.performed += _ => {
                 if(!IsRecording && !replayManager.ReplayModeEnabled) {
                     ToggleRecording();
                     audioRecorder.StartRecording();
+                    return;
                 }
+
+                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
+                else if(audioRecorder.allowAudioRecording) audioRecorder.StartRecording();
             };
             replayManager.OnEnableReplayMode.AddListener(() => {
                 allowRecording = false;
