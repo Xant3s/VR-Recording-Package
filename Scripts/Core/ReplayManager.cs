@@ -113,7 +113,10 @@ namespace VRRecorder.Core {
         }
 
         private void OnApplicationPause(bool pauseStatus) {
+            #if !UNITY_EDITOR
             if(pauseStatus) FileUtils.ClearAuxiliaryFiles();
+            else if(loadedFilePath != null) FileUtils.ExtractRecFile(loadedFilePath);
+            #endif
         }
 
         public void LoadMotionDataFromRecFile(string filePath) {
