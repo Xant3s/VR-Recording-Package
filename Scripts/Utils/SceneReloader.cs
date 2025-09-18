@@ -28,6 +28,7 @@ namespace VRRecorder.Utils {
             if(loadOp == null) yield break;
             yield return loadOp;
             yield return new WaitForEndOfFrame();   // Let the objects initialize in the new scene.
+            yield return new WaitForEndOfFrame();   // Give it another frame so all objects are for sure ready.
             
             callback?.Invoke();
         }

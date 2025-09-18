@@ -29,20 +29,26 @@ namespace VRRecorder.ObjectRecording {
                 objectRecorder?.recordTransforms.Add(uuid, transform);
             }
             
-            replayManager?.OnReplayStart.AddListener(() => {
-                if(rigidbody) rigidbody.isKinematic = true;
-            });
-            replayManager?.OnReplayFinished.AddListener(() => {
-                if(rigidbody) rigidbody.isKinematic = false;
-            });
+            replayManager?.OnReplayStart.AddListener(EnableKinematic);
+            replayManager?.OnReplayFinished.AddListener(DisableKinematic);
         }
         
         private void OnDestroy() {
+            replayManager?.OnReplayStart.RemoveListener(EnableKinematic);
+            replayManager?.OnReplayFinished.RemoveListener(DisableKinematic);
             usedUuids.Remove(uuid);
             
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Remove(uuid);
             }
+        }
+        
+        private void EnableKinematic() {
+            if(rigidbody) rigidbody.isKinematic = true;
+        }
+        
+        private void DisableKinematic() {
+            if(rigidbody) rigidbody.isKinematic = false;
         }
     }
 }

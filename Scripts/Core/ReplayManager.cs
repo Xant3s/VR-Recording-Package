@@ -163,7 +163,7 @@ namespace VRRecorder.Core {
             IsPlaying = !IsPlaying;
             if(IsPlaying) {
                 var targetNormalizedReplayTime = NormalizedReplayTime;
-                savegameManager?.LoadSave(motionData.savegameId, () => {
+                savegameManager.LoadSave(motionData.savegameId, () => {
                     currentFrameIndex = 0;
                     NormalizedReplayTime = 0;
                     ReplayTimeInSeconds = 0;
