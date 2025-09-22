@@ -62,8 +62,7 @@ namespace VRRecorder.Insertion {
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
+            currentFrameIndex = Mathf.FloorToInt(motionData.totalFrameCount * NormalizedStartTime);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -72,8 +71,7 @@ namespace VRRecorder.Insertion {
         public void TogglePlayState() {
             if(!replayManager.InsertionIsActive) return;
             IsPlaying = !IsPlaying;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
+            var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
             if(IsPlaying) {
                 OnReplayStart.Invoke();
@@ -105,7 +103,7 @@ namespace VRRecorder.Insertion {
         private void PlayNextFrame() {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             
-            if(currentFrameIndex >= eitherTrajectory.Count) {
+            if(currentFrameIndex >= motionData.totalFrameCount) {
                 if(IsLooping) {
                     JumpToTime(0);
                 }
@@ -137,7 +135,7 @@ namespace VRRecorder.Insertion {
             var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < eitherTrajectory.Count; i++) {
+            for(var i = 0; i < motionData.totalFrameCount; i++) {
                 var delta = Mathf.Abs(eitherTrajectory[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
