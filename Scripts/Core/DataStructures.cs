@@ -15,7 +15,10 @@ namespace VRRecorder.Core {
         public List<Commentary> insertions = new();
         public string savegameId;
         public float clipLengthInSeconds;
+        public float firstFrameTimestamp = -1;
+        public float lastFrameTimestamp;
         public int framesPerSecond;
+        public int totalFrameCount;
     }
     
     [Serializable]
