@@ -25,11 +25,11 @@ namespace VRRecorder.EventRecording {
             var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
             var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);  // -1 because frameIndex points to the next frame to replay.
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
 
             // apply actions/inverseActions until the target time is reached.
             for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
-                var correspondingTimestamp = eitherTrajectory[i].timestamp;
+                var correspondingTimestamp = allTimestamps[i];
                 var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - correspondingTimestamp) < 0.00001f);
                 if(eventKeyframe == null) continue;
                 

@@ -121,9 +121,8 @@ namespace VRRecorder.Insertion {
                 audioRecorder.allowAudioRecording = false;
             }
             motionData.framesPerSecond = framesPerSecond;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
             motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
-            var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+            var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             SetInteractionsAllowed(false);
         }
