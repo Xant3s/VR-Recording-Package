@@ -87,7 +87,7 @@ namespace VRRecorder.Commentary {
                 var fileName = CreateFileName();
                 
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                motionData.audioRecordings[0].timestamp = MotionDataUtils.GetEitherValidTrajectory(motionData)[0].timestamp;
+                motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
 
                 var newCommentary = new Core.Commentary {
                     timestamp = startTimeInReplayClip,
@@ -159,9 +159,8 @@ namespace VRRecorder.Commentary {
                 audioRecorder.allowAudioRecording = false;
             }
             motionData.framesPerSecond = framesPerSecond;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            motionData.clipLengthInSeconds = eitherTrajectory.Count / ((float)framesPerSecond);
-            var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+            motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
+            var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
         }
 

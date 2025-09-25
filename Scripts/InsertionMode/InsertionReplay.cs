@@ -62,8 +62,7 @@ namespace VRRecorder.Insertion {
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            currentFrameIndex = Mathf.FloorToInt(eitherTrajectory.Count * NormalizedStartTime);
+            currentFrameIndex = Mathf.FloorToInt(motionData.totalFrameCount * NormalizedStartTime);
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
@@ -72,8 +71,7 @@ namespace VRRecorder.Insertion {
         public void TogglePlayState() {
             if(!replayManager.InsertionIsActive) return;
             IsPlaying = !IsPlaying;
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-            var clipFinished = currentFrameIndex >= eitherTrajectory.Count;
+            var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
             if(IsPlaying) {
                 OnReplayStart.Invoke();
@@ -103,9 +101,9 @@ namespace VRRecorder.Insertion {
         }
 
         private void PlayNextFrame() {
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             
-            if(currentFrameIndex >= eitherTrajectory.Count) {
+            if(currentFrameIndex >= motionData.totalFrameCount) {
                 if(IsLooping) {
                     JumpToTime(0);
                 }
@@ -117,7 +115,7 @@ namespace VRRecorder.Insertion {
                 }
             }
 
-            var currentTimestamp = eitherTrajectory[currentFrameIndex].timestamp;
+            var currentTimestamp = allTimestamps[currentFrameIndex];
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
             objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
             eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
@@ -134,11 +132,11 @@ namespace VRRecorder.Insertion {
             // Get target frame index:
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
-            var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
+            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var targetTime = normalizedTargetTime * clipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < eitherTrajectory.Count; i++) {
-                var delta = Mathf.Abs(eitherTrajectory[i].timestamp - targetTime);
+            for(var i = 0; i < motionData.totalFrameCount; i++) {
+                var delta = Mathf.Abs(allTimestamps[i] - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
@@ -153,7 +151,7 @@ namespace VRRecorder.Insertion {
                 return;
             }
             
-            ReplayTimeInSeconds = eitherTrajectory[currentFrameIndex].timestamp;
+            ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
 
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);

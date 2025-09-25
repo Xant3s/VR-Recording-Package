@@ -1,10 +1,16 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public static class MotionDataUtils {
-        // Return the trajectory that has more keyframes. They should either have the same number of keyframes or one of them should have 0.
-        public static List<HandKeyframe> GetEitherValidTrajectory(MotionData motionData) {
+        public static List<float> GetAllGestureTimestamps(MotionData motionData) {
+            var eitherTrajectory = GetEitherValidTrajectory(motionData);
+            var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+            return availableTimestamps;
+        }
+
+        private static List<HandKeyframe> GetEitherValidTrajectory(MotionData motionData) {
             if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
                 return motionData.leftHandTrajectory;
             }

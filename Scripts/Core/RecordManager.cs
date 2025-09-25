@@ -108,8 +108,7 @@ namespace VRRecorder.Core {
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
             if(audioRecorder) {
-                var eitherTrajectory = MotionDataUtils.GetEitherValidTrajectory(motionData);
-                var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
+                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
@@ -120,6 +119,9 @@ namespace VRRecorder.Core {
 
         public void RecordFrame() {
             var timestamp = Time.time - startTime;
+            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
+            motionData.lastFrameTimestamp = timestamp;
+            motionData.totalFrameCount++;
             gestureRecorder?.RecordFrame(motionData, timestamp);
             objectRecorder?.RecordFrame(motionData, timestamp);
             eventRecorder?.CollectEvents(motionData, timestamp);
