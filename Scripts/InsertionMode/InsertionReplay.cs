@@ -10,6 +10,7 @@ using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
+    [RequireComponent(typeof(ObjectReplay))]
     public class InsertionReplay : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GestureReplay gestureReplay;
@@ -45,7 +46,7 @@ namespace VRRecorder.Insertion {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
-            objectReplay = FindObjectOfType<ObjectReplay>();
+            objectReplay = GetComponent<ObjectReplay>();
         }
         
         private void Update() {
@@ -57,6 +58,7 @@ namespace VRRecorder.Insertion {
             loadedFilePath = filePath;
             var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
+            objectReplay.Init(motionData);
         }
 
         public void SetMotionData(MotionData motionData) {
@@ -117,7 +119,7 @@ namespace VRRecorder.Insertion {
 
             var currentTimestamp = allTimestamps[currentFrameIndex];
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            objectReplay?.PlayNextFrame(currentTimestamp);
             eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
             audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
 
@@ -155,7 +157,7 @@ namespace VRRecorder.Insertion {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
 
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay.PlayKeyframe(motionData, currentFrameIndex);
+            objectReplay.PlayKeyframe(currentFrameIndex);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             

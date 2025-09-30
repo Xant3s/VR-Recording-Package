@@ -2013,6 +2013,7 @@ GameObject:
   - component: {fileID: 8223049972078857821}
   - component: {fileID: 8242144359819872130}
   - component: {fileID: 3089638813930510146}
+  - component: {fileID: 1541179914317181517}
   m_Layer: 0
   m_Name: Insertion Replay
   m_TagString: Untagged
@@ -2190,6 +2191,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   audioSource: {fileID: 8242144359819872130}
+--- !u!114 &1541179914317181517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3771279783946337377}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c31671eb38b54961954dc66b3cf34d27, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &4306285247440098747
 GameObject:
   m_ObjectHideFlags: 0
@@ -5138,6 +5151,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
+  objectReplay: {fileID: 4803979368855589135}
   audioReplay: {fileID: 510622197862249051}
   bookmarkReplay: {fileID: 5608984355508313932}
   commentaryUI: {fileID: 8511297153758408547}
