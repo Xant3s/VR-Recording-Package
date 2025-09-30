@@ -1,11 +1,12 @@
 ﻿using UnityEngine;
 using VRRecorder.Core;
+using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectReplay : MonoBehaviour {
         private ObjectRecorder objectRecorder;
         private MotionData motionData;
-        private int[] lastPlayedTrajectoryIndices;
+        private int[] lastPlayedKeyframeIndices;
 
 
         private void Awake() {
@@ -14,9 +15,9 @@ namespace VRRecorder.ObjectRecording {
 
         public void Init(MotionData motionData) {
             this.motionData = motionData;
-            lastPlayedTrajectoryIndices = new int[motionData.recordedObjectTrajectories.Count];
-            for(var i = 0; i < lastPlayedTrajectoryIndices.Length; i++) {
-                lastPlayedTrajectoryIndices[i] = -1;
+            lastPlayedKeyframeIndices = new int[motionData.recordedObjectTrajectories.Count];
+            for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
+                lastPlayedKeyframeIndices[i] = -1;
             }
         }
         
@@ -24,19 +25,30 @@ namespace VRRecorder.ObjectRecording {
             if(objectRecorder?.recordTransforms == null) return;
 
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                var trajectory = motionData.recordedObjectTrajectories[i];
-                var lastIndex = lastPlayedTrajectoryIndices[i];
-                if(lastIndex + 1 < trajectory.keyframes.Count &&
-                   trajectory.keyframes[lastIndex + 1].timestamp <= currentTimestamp) {
-                    lastPlayedTrajectoryIndices[i]++;
-                    var keyframe = trajectory.keyframes[lastPlayedTrajectoryIndices[i]];
-                    var transformFoundInScene =
-                        objectRecorder.recordTransforms.TryGetValue(trajectory.transformId, out var recordTransform);
-                    if(!transformFoundInScene) continue;
-                    recordTransform.position = keyframe.position;
-                    recordTransform.rotation = keyframe.rotation;
-                }
+                UpdateTrajectoryAtTime(i, currentTimestamp);
             }
+        }
+
+        private void UpdateTrajectoryAtTime(int trajectoryIndex, float currentTimestamp) {
+            var trajectory = motionData.recordedObjectTrajectories[trajectoryIndex];
+            var lastKeyframeIndex = lastPlayedKeyframeIndices[trajectoryIndex];
+            if(HasNextKeyframe(trajectory, lastKeyframeIndex, currentTimestamp)) {
+                lastPlayedKeyframeIndices[trajectoryIndex]++;
+                var keyframe = trajectory.keyframes[lastPlayedKeyframeIndices[trajectoryIndex]];
+                ApplyKeyframeToScene(trajectory, keyframe);
+            }
+        }
+
+        private static bool HasNextKeyframe(Trajectory trajectory, int lastIndex, float currentTimestamp) {
+            return lastIndex + 1 < trajectory.keyframes.Count &&
+                   trajectory.keyframes[lastIndex + 1].timestamp <= currentTimestamp;
+        }
+
+        private void ApplyKeyframeToScene(Trajectory trajectory, Keyframe keyframe) {
+            var transformFoundInScene = objectRecorder.recordTransforms.TryGetValue(trajectory.transformId, out var recordTransform);
+            if(!transformFoundInScene) return;
+            recordTransform.position = keyframe.position;
+            recordTransform.rotation = keyframe.rotation;
         }
 
         public void PlayKeyframe(int frameIndex) {
