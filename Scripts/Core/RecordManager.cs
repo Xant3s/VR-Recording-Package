@@ -112,6 +112,7 @@ namespace VRRecorder.Core {
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
+            ObjectRecorder.DeduplicateTrajectories(motionData);
             SaveRecording();
             
             replayUI?.PopulateReplayClipDropdown();

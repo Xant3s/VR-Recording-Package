@@ -20,6 +20,7 @@ namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
+        [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private CommentaryUI commentaryUI;
@@ -63,7 +64,6 @@ namespace VRRecorder.Core {
         public bool ReplayModeEnabled { get; private set; }
 
         private static ReplayManager instance;
-        private ObjectReplay objectReplay;
         private EventReplay eventReplay;
         private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
@@ -77,7 +77,6 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            objectReplay = FindObjectOfType<ObjectReplay>();
             eventReplay = FindObjectOfType<EventReplay>();
             commentaryReplay = FindObjectOfType<CommentaryReplay>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
@@ -141,6 +140,7 @@ namespace VRRecorder.Core {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
+            objectReplay?.Init(motionData);
             if(bookmarkReplay != null) {
                 bookmarkReplay.ClearBookmarks();
                 bookmarkReplay.CreateBookmarks(motionData);
@@ -231,7 +231,7 @@ namespace VRRecorder.Core {
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var currentTimestamp = allTimestamps[currentFrameIndex];
             gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            objectReplay?.PlayNextFrame(currentTimestamp);
             eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
             audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
             if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, currentTimestamp);
@@ -270,7 +270,7 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay.PlayKeyframe(motionData, currentFrameIndex);
+            objectReplay.PlayKeyframeAtTime(ReplayTimeInSeconds);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);

@@ -28,5 +28,19 @@ namespace VRRecorder.ObjectRecording {
                 });
             }
         }
+        
+        public static void DeduplicateTrajectories(MotionData motionData) {
+            foreach(var trajectory in motionData.recordedObjectTrajectories) {
+                var deduplicatedKeyframes = new List<Keyframe>();
+                Keyframe previousKeyframe = null;
+                foreach(var keyframe in trajectory.keyframes) {
+                    if(previousKeyframe == null || keyframe.position != previousKeyframe.position || keyframe.rotation != previousKeyframe.rotation) {
+                        deduplicatedKeyframes.Add(keyframe);
+                        previousKeyframe = keyframe;
+                    }
+                }
+                trajectory.keyframes = deduplicatedKeyframes;
+            }
+        }
     }
 }
