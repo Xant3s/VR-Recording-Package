@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
 using VRRecorder.Core;
 using Keyframe = VRRecorder.Core.Keyframe;
 
@@ -16,34 +17,26 @@ namespace VRRecorder.ObjectRecording {
         public void Init(MotionData motionData) {
             this.motionData = motionData;
             lastPlayedKeyframeIndices = new int[motionData.recordedObjectTrajectories.Count];
-            for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                lastPlayedKeyframeIndices[i] = -1;
-            }
+            Array.Fill(lastPlayedKeyframeIndices, -1);
         }
         
         public void PlayKeyframeAtTime(float targetTimestamp) {
             if(objectRecorder?.recordTransforms == null) return;
             
-            var trajectoryIndex = 0;
-            foreach(var trajectory in motionData.recordedObjectTrajectories) {
-                var keyframeIndex = BinarySearchTrajectory(trajectory, targetTimestamp, 0, trajectory.keyframes.Count - 1, -1);
-                var keyframe = trajectory.keyframes[keyframeIndex];
-                lastPlayedKeyframeIndices[trajectoryIndex] = keyframeIndex - 1;
-                ApplyKeyframeToScene(trajectory, keyframe);
-                
-                trajectoryIndex++;
+            for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
+                PlayKeyframeAtTimeForTrajectory(i, targetTimestamp);
             }
         }
-        
+
         public void PlayNextFrame(float currentTimestamp) {
             if(objectRecorder?.recordTransforms == null) return;
 
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                UpdateTrajectoryAtTime(i, currentTimestamp);
+                PlayNextFrameForTrajectory(i, currentTimestamp);
             }
         }
 
-        private void UpdateTrajectoryAtTime(int trajectoryIndex, float currentTimestamp) {
+        private void PlayNextFrameForTrajectory(int trajectoryIndex, float currentTimestamp) {
             var trajectory = motionData.recordedObjectTrajectories[trajectoryIndex];
             var lastKeyframeIndex = lastPlayedKeyframeIndices[trajectoryIndex];
             if(HasNextKeyframe(trajectory, lastKeyframeIndex, currentTimestamp)) {
@@ -63,6 +56,14 @@ namespace VRRecorder.ObjectRecording {
             if(!transformFoundInScene) return;
             recordTransform.position = keyframe.position;
             recordTransform.rotation = keyframe.rotation;
+        }
+        
+        private void PlayKeyframeAtTimeForTrajectory(int i, float targetTimestamp) {
+            var trajectory = motionData.recordedObjectTrajectories[i];
+            var keyframeIndex = BinarySearchTrajectory(trajectory, targetTimestamp, 0, trajectory.keyframes.Count - 1, -1);
+            var keyframe = trajectory.keyframes[keyframeIndex];
+            lastPlayedKeyframeIndices[i] = keyframeIndex - 1;
+            ApplyKeyframeToScene(trajectory, keyframe);
         }
 
         private int BinarySearchTrajectory(Trajectory trajectory, float targetTimestamp, int low, int high, int bestSoFar) {
