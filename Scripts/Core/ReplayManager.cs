@@ -270,7 +270,7 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
             gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay.PlayKeyframe(currentFrameIndex);
+            objectReplay.PlayKeyframeAtTime(ReplayTimeInSeconds);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);

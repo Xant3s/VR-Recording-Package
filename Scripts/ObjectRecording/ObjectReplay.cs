@@ -21,6 +21,20 @@ namespace VRRecorder.ObjectRecording {
             }
         }
         
+        public void PlayKeyframeAtTime(float targetTimestamp) {
+            if(objectRecorder?.recordTransforms == null) return;
+            
+            var trajectoryIndex = 0;
+            foreach(var trajectory in motionData.recordedObjectTrajectories) {
+                var keyframeIndex = BinarySearchTrajectory(trajectory, targetTimestamp, 0, trajectory.keyframes.Count - 1, -1);
+                var keyframe = trajectory.keyframes[keyframeIndex];
+                lastPlayedKeyframeIndices[trajectoryIndex] = keyframeIndex - 1;
+                ApplyKeyframeToScene(trajectory, keyframe);
+                
+                trajectoryIndex++;
+            }
+        }
+        
         public void PlayNextFrame(float currentTimestamp) {
             if(objectRecorder?.recordTransforms == null) return;
 
@@ -51,16 +65,19 @@ namespace VRRecorder.ObjectRecording {
             recordTransform.rotation = keyframe.rotation;
         }
 
-        public void PlayKeyframe(int frameIndex) {
-            if(objectRecorder?.recordTransforms == null) return;
+        private int BinarySearchTrajectory(Trajectory trajectory, float targetTimestamp, int low, int high, int bestSoFar) {
+            if(low > high) return bestSoFar;
             
-            foreach(var trajectory in motionData.recordedObjectTrajectories) {
-                var keyframe = trajectory.keyframes[frameIndex];
-                var transformFoundInScene = objectRecorder.recordTransforms.TryGetValue(trajectory.transformId, out var recordTransform);
-                if(!transformFoundInScene) continue;
-                recordTransform.position = keyframe.position;
-                recordTransform.rotation = keyframe.rotation;
+            var mid = (low + high) / 2;
+            var keyframe = trajectory.keyframes[mid];
+
+            if(keyframe.timestamp <= targetTimestamp) {
+                // Candidate found, search to the right for later ones.
+                return BinarySearchTrajectory(trajectory, targetTimestamp, mid + 1, high, mid);
             }
+
+            // Too far ahead, search to the left.
+            return BinarySearchTrajectory(trajectory, targetTimestamp, low, mid - 1, bestSoFar);
         }
     }
 }
