@@ -129,6 +129,9 @@ namespace VRRecorder.Insertion {
 
         private void RecordFrame() {
             var timestamp = Time.time - startTime;
+            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
+            motionData.lastFrameTimestamp = timestamp;
+            motionData.totalFrameCount++;
             gestureRecorder?.RecordFrame(motionData, timestamp);
             objectRecorder?.RecordFrame(motionData, timestamp);
             eventRecorder?.CollectEvents(motionData, timestamp);

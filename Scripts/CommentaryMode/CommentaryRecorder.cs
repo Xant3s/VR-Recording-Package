@@ -166,6 +166,9 @@ namespace VRRecorder.Commentary {
 
         private void RecordFrame() {
             var timestamp = Time.time - startTime;
+            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
+            motionData.lastFrameTimestamp = timestamp;
+            motionData.totalFrameCount++;
             gestureRecorder?.RecordFrame(motionData, timestamp);
         }
 
