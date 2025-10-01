@@ -11,7 +11,7 @@ namespace VRRecorder.ObjectRecording {
         private static HashSet<string> usedUuids = new();
         private ObjectRecorder objectRecorder;
         private ReplayManager replayManager;
-        private Rigidbody rigidbody;
+        private new Rigidbody rigidbody;
         
         
         private void Awake() {
