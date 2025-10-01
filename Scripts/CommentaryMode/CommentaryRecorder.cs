@@ -14,9 +14,7 @@ namespace VRRecorder.Commentary {
     public class CommentaryRecorder : MonoBehaviour {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private GameObject recordingIndicator;
-        [SerializeField] private Image touchIndicatorImage;
-        [SerializeField] private Sprite touchDisabledSprite;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private InputActionProperty recordButton;
 
         private ReplayManager replayManager;
@@ -144,8 +142,7 @@ namespace VRRecorder.Commentary {
         private void StartRecording() {
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
-            recordingIndicator?.SetActive(true);
-            touchIndicatorImage.sprite = touchDisabledSprite;
+            recordingIndicatorUI?.OnStartCommentaryRecording();
             audioRecorder.allowAudioRecording = true;
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
@@ -153,7 +150,7 @@ namespace VRRecorder.Commentary {
         }
 
         private void StopRecording() {
-            if(recordingIndicator) recordingIndicator.SetActive(false);
+            recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
                 audioRecorder.allowAudioRecording = false;

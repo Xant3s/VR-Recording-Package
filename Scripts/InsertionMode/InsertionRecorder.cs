@@ -1,8 +1,6 @@
 ﻿using System;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Core;
@@ -17,9 +15,7 @@ namespace VRRecorder.Insertion {
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private EventRecorder eventRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private GameObject recordingIndicator;
-        [SerializeField] private Image touchIndicatorImage;
-        [SerializeField] private Sprite touchEnabledSprite;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
@@ -104,8 +100,7 @@ namespace VRRecorder.Insertion {
         private void StartRecording() {
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
-            recordingIndicator?.SetActive(true);
-            touchIndicatorImage.sprite = touchEnabledSprite;
+            recordingIndicatorUI?.OnStartRecording();
             audioRecorder.allowAudioRecording = true;
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
@@ -115,7 +110,7 @@ namespace VRRecorder.Insertion {
         }
         
         private void StopRecording() {
-            if(recordingIndicator) recordingIndicator.SetActive(false);
+            recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
                 audioRecorder.allowAudioRecording = false;

@@ -50,9 +50,7 @@ MonoBehaviour:
   objectRecorder: {fileID: 5574974809286130870}
   eventRecorder: {fileID: 5574974809025514685}
   audioRecorder: {fileID: 972838031343279471}
-  recordingIndicator: {fileID: 3185104049677275789}
-  touchIndicatorImage: {fileID: 8674919261865877251}
-  touchEnabledSprite: {fileID: 21300000, guid: c5bbfe2c7b6817e49bc0236cb3709954, type: 3}
+  recordingIndicatorUI: {fileID: 2216270327969922627}
   recordButton:
     m_UseReference: 1
     m_Action:
@@ -145,18 +143,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  toggleAudioRecordingAction:
-    m_UseReference: 0
-    m_Action:
-      m_Name: Toggle Audio Recording
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 95b943de-e0c8-4be1-a91e-1ebbae8d2bd8
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 0}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 1
@@ -507,6 +493,7 @@ GameObject:
   - component: {fileID: 5574974809229013856}
   - component: {fileID: 5574974809229013857}
   - component: {fileID: 7250954478675166892}
+  - component: {fileID: 2216270327969922627}
   m_Layer: 30
   m_Name: Canvas
   m_TagString: Untagged
@@ -613,6 +600,24 @@ MonoBehaviour:
   carryCanvas: {fileID: 0}
   distance: 0.7
   speed: 10
+--- !u!114 &2216270327969922627
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974809229013859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c691c1ece615444dbd809af212eb3c66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  recordingIndicator: {fileID: 3185104049677275789}
+  audioRecordingRadialProgressBar: {fileID: 377349364088672581}
+  touchIndicatorImage: {fileID: 8674919261865877251}
+  touchEnabledSprite: {fileID: 21300000, guid: c5bbfe2c7b6817e49bc0236cb3709954, type: 3}
+  touchDisabledSprite: {fileID: 21300000, guid: 3e44019856c4067439f305ad07d4a680,
+    type: 3}
 --- !u!1 &5574974809266836280
 GameObject:
   m_ObjectHideFlags: 0
@@ -749,10 +754,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   gestureRecorder: {fileID: 5574974809625854406}
   audioRecorder: {fileID: 5574974809625854407}
-  recordingIndicator: {fileID: 3185104049677275789}
-  touchIndicatorImage: {fileID: 8674919261865877251}
-  touchDisabledSprite: {fileID: 21300000, guid: 3e44019856c4067439f305ad07d4a680,
-    type: 3}
+  recordingIndicatorUI: {fileID: 2216270327969922627}
   recordButton:
     m_UseReference: 1
     m_Action:
@@ -844,18 +846,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  toggleAudioRecordingAction:
-    m_UseReference: 0
-    m_Action:
-      m_Name: Toggle Audio Recording
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: f991ad13-8eeb-480a-9cb2-595c8f709e59
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 0}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 1
@@ -905,35 +895,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  toggleAudioRecordingAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Start Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 3f9e058a-a8da-4b19-89a8-01b41b42dae3
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings:
-      - m_Name: 
-        m_Id: 2c999951-92c3-4fae-9349-4f905722448e
-        m_Path: <Keyboard>/r
-        m_Interactions: 
-        m_Processors: 
-        m_Groups: 
-        m_Action: Start Button
-        m_Flags: 0
-      - m_Name: 
-        m_Id: 457be64e-5e87-4d0e-85fa-35e411e579ed
-        m_Path: <XRController>{RightHand}/{SecondaryButton}
-        m_Interactions: 
-        m_Processors: 
-        m_Groups: 
-        m_Action: Start Button
-        m_Flags: 0
-      m_Flags: 0
-    m_Reference: {fileID: 6055820232713458449, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 3
@@ -1093,10 +1054,7 @@ MonoBehaviour:
   gestureRecorder: {fileID: 5574974810272753058}
   objectRecorder: {fileID: 5574974809286130870}
   audioRecorder: {fileID: 5574974810051622889}
-  recordingIndicator: {fileID: 3185104049677275789}
-  audioRecordingRadialProgressBar: {fileID: 377349364088672581}
-  touchIndicatorImage: {fileID: 8674919261865877251}
-  touchEnabledSprite: {fileID: 21300000, guid: c5bbfe2c7b6817e49bc0236cb3709954, type: 3}
+  recordingIndicatorUI: {fileID: 2216270327969922627}
   recordButton:
     m_UseReference: 1
     m_Action:

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Newtonsoft.Json;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -10,8 +9,6 @@ using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
-using UnityEngine.Serialization;
-using UnityEngine.UI;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -21,10 +18,7 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private GameObject recordingIndicator;
-        [SerializeField] private GameObject audioRecordingRadialProgressBar;
-        [SerializeField] private Image touchIndicatorImage;
-        [SerializeField] private Sprite touchEnabledSprite;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private InputActionProperty recordButton;
         [SerializeField] private InputActionProperty toggleAudioRecordingButton;
         
@@ -67,12 +61,12 @@ namespace VRRecorder.Core {
             };
             replayManager.OnEnableReplayMode.AddListener(() => {
                 allowRecording = false;
-                audioRecordingRadialProgressBar.SetActive(false);
+                recordingIndicatorUI?.OnEnableReplayMode();
                 if(IsRecording) StopRecording();
             });
             replayManager.OnDisableReplayMode.AddListener(() => {
                 allowRecording = true;
-                audioRecordingRadialProgressBar.SetActive(true);
+                recordingIndicatorUI?.OnDisableReplayMode();
             });
         }
         
@@ -89,8 +83,7 @@ namespace VRRecorder.Core {
         }
 
         public void StartRecording() {
-            if(recordingIndicator) recordingIndicator.SetActive(true);
-            touchIndicatorImage.sprite = touchEnabledSprite;
+            recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
             if(objectRecorder) objectRecorder.StartRecording(motionData);
@@ -99,7 +92,7 @@ namespace VRRecorder.Core {
         }
 
         public void StopRecording() {
-            recordingIndicator?.SetActive(false);
+            recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
                 audioRecorder.allowAudioRecording = false;
