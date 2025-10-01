@@ -1,12 +1,10 @@
-﻿using System;
-using System.IO;
-using UnityEditor;
-using UnityEngine;
-using VRRecorder.Utils;
+﻿using UnityEngine;
+using VRRecorder.Core;
 
-namespace VRRecorder.Core {
+namespace VRRecorder.Tutorial {
     public class TutorialPlayer : MonoBehaviour {
-        [SerializeField] private DefaultAsset initialReplayClip;
+        public RecFileRef recFileRef;
+        
         private ReplayManager replayManager;
 
 
@@ -14,25 +12,21 @@ namespace VRRecorder.Core {
             replayManager = FindObjectOfType<ReplayManager>();
         }
 
-        private void Start() {
-            // TODO: "play on start" will cause issues when the scene is reset
-            var filePath = GetPath();
-            if(string.IsNullOrEmpty(filePath)) return;
+        private void Update() {
+            if(Input.GetKeyDown(KeyCode.R)) {
+                StartTutorialReplay();
+            }
+        }
 
-            replayManager.LoadMotionDataFromRecFile(filePath);
-            // TODO: for testing only
+        private void StartTutorialReplay() {
+            // TODO: tutorial clip is in StreamingAssets folder -> extract to temp folder
+            
+            replayManager.LoadMotionDataFromRecFile(recFileRef.FullPath);
             if(!replayManager.IsPlaying) replayManager.TogglePlayState();
             
             // TODO: replay mode while replay is playing
+            
             // TODO: cleanup extracted files if not extracting the the recordings folder
-        }
-
-        private string GetPath() {
-#if UNITY_EDITOR
-            return AssetDatabase.GetAssetPath(initialReplayClip);
-#else
-        return null;
-#endif
         }
     }
 }
