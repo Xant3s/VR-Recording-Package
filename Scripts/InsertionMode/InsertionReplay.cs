@@ -58,7 +58,6 @@ namespace VRRecorder.Insertion {
             loadedFilePath = filePath;
             var clip = File.ReadAllText(filePath);
             SetMotionData(JsonUtility.FromJson<MotionData>(clip));
-            objectReplay.Init(motionData);
         }
 
         public void SetMotionData(MotionData motionData) {
@@ -68,6 +67,7 @@ namespace VRRecorder.Insertion {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
+            objectReplay.Init(motionData);
         }
         
         public void TogglePlayState() {
