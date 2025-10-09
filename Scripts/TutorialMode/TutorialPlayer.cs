@@ -9,10 +9,20 @@ namespace VRRecorder.Tutorial {
         public RecFileRef recFileRef;
         
         private ReplayManager replayManager;
+        private string preTutorialSaveId;
+        private bool playingTutorial;
 
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
+        }
+
+        private void OnEnable() {
+            replayManager.OnReplayFinished.AddListener(OnTutorialFinished);
+        }
+
+        private void OnDisable() {
+            replayManager.OnReplayFinished.RemoveListener(OnTutorialFinished);
         }
 
         private void Update() {
@@ -26,7 +36,8 @@ namespace VRRecorder.Tutorial {
             
             // TODO: handle if already in replay mode or recording
 
-            savegameManager.CreateSavegame(() => {
+            playingTutorial = true;
+            preTutorialSaveId = savegameManager.CreateSavegame(() => {
                 LoadRecordingFile();
                 replayManager.StartTutorial();
             });
@@ -40,6 +51,12 @@ namespace VRRecorder.Tutorial {
             File.Copy(recFileRef.FullPath, tempRecFilePath, true);
             replayManager.LoadMotionDataFromRecFile(tempRecFilePath);
             File.Delete(tempRecFilePath);
+        }
+
+        private void OnTutorialFinished() {
+            if(!playingTutorial) return;
+            playingTutorial = false;
+            savegameManager.LoadSave(preTutorialSaveId);
         }
     }
 }

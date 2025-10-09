@@ -4,6 +4,7 @@ using System.Collections;
 using UnityEngine;
 
 namespace VRRecorder.Utils {
+    // For testing only. In production, use the femtoPro savegame feature.
     public class SceneReloader : SavegameManagerAdapter {
         public override string CreateSavegame(Action callback = null) {
             callback?.Invoke();
