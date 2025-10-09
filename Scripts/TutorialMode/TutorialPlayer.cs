@@ -1,5 +1,7 @@
-﻿using UnityEngine;
+﻿using System.IO;
+using UnityEngine;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Tutorial {
     public class TutorialPlayer : MonoBehaviour {
@@ -19,14 +21,25 @@ namespace VRRecorder.Tutorial {
         }
 
         private void StartTutorialReplay() {
-            // TODO: tutorial clip is in StreamingAssets folder -> extract to temp folder
+            if(recFileRef == null) return;
             
-            replayManager.LoadMotionDataFromRecFile(recFileRef.FullPath);
-            if(!replayManager.IsPlaying) replayManager.TogglePlayState();
+            LoadRecordingFile();
+
+            // if(!replayManager.IsPlaying) replayManager.TogglePlayState();
             
             // TODO: replay mode while replay is playing
             
             // TODO: cleanup extracted files if not extracting the the recordings folder
+        }
+
+        private void LoadRecordingFile() {
+            var recordingsPath = FileUtils.GetRecordingsPath();
+            FileUtils.EnsureDirectoryExists(recordingsPath);
+            var fileName = Path.GetFileName(recFileRef.FullPath);
+            var tempRecFilePath = Path.Combine(recordingsPath, fileName);
+            File.Copy(recFileRef.FullPath, tempRecFilePath, true);
+            replayManager.LoadMotionDataFromRecFile(tempRecFilePath);
+            File.Delete(tempRecFilePath);
         }
     }
 }

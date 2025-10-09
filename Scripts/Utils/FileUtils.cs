@@ -70,5 +70,11 @@ namespace VRRecorder.Utils {
                 File.Delete(file);
             }
         }
+
+        public static void EnsureDirectoryExists(string path) {
+            if(!Directory.Exists(path)) {
+                Directory.CreateDirectory(path);
+            }
+        }
     }
 }
