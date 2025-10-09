@@ -60,8 +60,17 @@ namespace VRRecorder.Core {
                 OnSelectionChanged?.Invoke();
             }
         }
-        
-        public bool ReplayModeEnabled { get; private set; }
+
+        public bool ReplayModeEnabled {
+            get => replayModeEnabled;
+            set {
+                replayModeEnabled = value;
+                if(value) OnEnableReplayMode?.Invoke();
+                else OnDisableReplayMode?.Invoke();
+                if(IsPlaying) TogglePlayState();
+                SetInteractionsAllowed(!value);
+            }
+        }
 
         private static ReplayManager instance;
         private EventReplay eventReplay;
@@ -74,6 +83,7 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
+        private bool replayModeEnabled;
 
 
         private void Awake() {
@@ -88,13 +98,7 @@ namespace VRRecorder.Core {
         
         private void Start() {
             toggleReplayModeButton.action.Enable();
-            toggleReplayModeButton.action.performed += _ => {
-                ReplayModeEnabled = !ReplayModeEnabled;
-                if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
-                else OnDisableReplayMode?.Invoke();
-                if(IsPlaying) TogglePlayState();
-                SetInteractionsAllowed(!ReplayModeEnabled);
-            };
+            toggleReplayModeButton.action.performed += _ => ReplayModeEnabled = !ReplayModeEnabled;
             
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
