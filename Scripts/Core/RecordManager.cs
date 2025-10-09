@@ -7,6 +7,7 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using VRRecorder.AudioRecording;
@@ -23,6 +24,9 @@ namespace VRRecorder.Core {
         [SerializeField] private InputActionProperty toggleAudioRecordingButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
+        [HideInInspector] public UnityEvent OnStartRecording;
+        [HideInInspector] public UnityEvent OnStopRecording;
+
         
         public bool IsRecording { get; private set; }
 
@@ -89,6 +93,7 @@ namespace VRRecorder.Core {
             if(objectRecorder) objectRecorder.StartRecording(motionData);
             if(audioRecorder) audioRecorder.allowAudioRecording = true;
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
+            OnStartRecording?.Invoke();
         }
 
         public void StopRecording() {
@@ -109,6 +114,7 @@ namespace VRRecorder.Core {
             SaveRecording();
             
             replayUI?.PopulateReplayClipDropdown();
+            OnStopRecording?.Invoke();
         }
 
         public void RecordFrame() {
