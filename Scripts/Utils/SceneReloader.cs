@@ -6,6 +6,7 @@ using UnityEngine;
 namespace VRRecorder.Utils {
     public class SceneReloader : SavegameManagerAdapter {
         public override string CreateSavegame(Action callback = null) {
+            callback?.Invoke();
             return "fakeSaveId";
         }
 
