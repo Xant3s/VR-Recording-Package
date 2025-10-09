@@ -5,6 +5,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Tutorial {
     public class TutorialPlayer : MonoBehaviour {
+        [SerializeField] private SavegameManagerAdapter savegameManager;
         public RecFileRef recFileRef;
         
         private ReplayManager replayManager;
@@ -24,10 +25,11 @@ namespace VRRecorder.Tutorial {
             if(recFileRef == null) return;
             
             // TODO: handle if already in replay mode or recording
-            
-            LoadRecordingFile();
 
-            replayManager.StartTutorial();
+            savegameManager.CreateSavegame(() => {
+                LoadRecordingFile();
+                replayManager.StartTutorial();
+            });
         }
 
         private void LoadRecordingFile() {
