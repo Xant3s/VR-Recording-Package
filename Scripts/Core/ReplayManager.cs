@@ -31,8 +31,8 @@ namespace VRRecorder.Core {
         [SerializeField] private InputActionProperty toggleReplayModeButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
-        [HideInInspector] public UnityEvent OnEnableReplayMode;
-        [HideInInspector] public UnityEvent OnDisableReplayMode;
+        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnEnableReplayMode;
+        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnDisableReplayMode;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -65,8 +65,8 @@ namespace VRRecorder.Core {
             get => replayModeEnabled;
             set {
                 replayModeEnabled = value;
-                if(value) OnEnableReplayMode?.Invoke();
-                else OnDisableReplayMode?.Invoke();
+                if(value) OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = true});
+                else OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = true});
                 if(IsPlaying) TogglePlayState();
                 SetInteractionsAllowed(!value);
             }
@@ -181,6 +181,21 @@ namespace VRRecorder.Core {
             }
             gestureReplay?.SetPlayState(IsPlaying);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
+        }
+
+        public void StartTutorial() {
+            replayModeEnabled = true;
+            OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
+            if(IsPlaying) TogglePlayState();
+            SetInteractionsAllowed(false);            
+            TogglePlayState();
+        }
+
+        public void StopTutorial() {
+            replayModeEnabled = false;
+            OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
+            if(IsPlaying) TogglePlayState();
+            SetInteractionsAllowed(true);            
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;

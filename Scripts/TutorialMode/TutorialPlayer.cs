@@ -27,12 +27,7 @@ namespace VRRecorder.Tutorial {
             
             LoadRecordingFile();
 
-            // TODO: hide replay UI
-            replayManager.ReplayModeEnabled = true;                
-            replayManager.TogglePlayState();
-            
-            
-            // TODO: cleanup extracted files if not extracting the the recordings folder
+            replayManager.StartTutorial();
         }
 
         private void LoadRecordingFile() {
