@@ -27,15 +27,13 @@ namespace VRRecorder.Tutorial {
 
         private void Update() {
             if(Input.GetKeyDown(KeyCode.R)) {
-                StartTutorialReplay();
+                StartTutorialReplay(recFileRef);
             }
         }
 
-        private void StartTutorialReplay() {
-            if(recFileRef == null) return;
+        private void StartTutorialReplay(RecFileRef recordingFile) {
+            if(recordingFile == null) return;
             
-            // TODO: handle if already in replay mode or recording
-
             playingTutorial = true;
             preTutorialSaveId = savegameManager.CreateSavegame(() => {
                 LoadRecordingFile();
