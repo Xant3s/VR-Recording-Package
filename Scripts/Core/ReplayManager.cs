@@ -183,7 +183,7 @@ namespace VRRecorder.Core {
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
 
-        public void StartTutorial() {
+        public void StartGuidanceRecording() {
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
@@ -191,7 +191,7 @@ namespace VRRecorder.Core {
             TogglePlayState();
         }
 
-        public void StopTutorial() {
+        public void StopGuidanceRecording() {
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
