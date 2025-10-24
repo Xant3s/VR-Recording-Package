@@ -1,7 +1,9 @@
-﻿using System.Collections.Generic;
+﻿using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using UnityEngine;
+using UnityEngine.Networking;
 using VRRecorder.Core;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
@@ -74,6 +76,24 @@ namespace VRRecorder.Utils {
         public static void EnsureDirectoryExists(string path) {
             if(!Directory.Exists(path)) {
                 Directory.CreateDirectory(path);
+            }
+        }
+        
+        public static IEnumerator CopyFileFromStreamingAssets(string relativePath, string targetDirectoryAbsolutePath) {
+            var sourcePath = Path.Combine(Application.streamingAssetsPath, relativePath);
+            var fileName = Path.GetFileName(sourcePath);
+            var destinationPath = Path.Combine(targetDirectoryAbsolutePath, fileName);
+
+            EnsureDirectoryExists(Path.GetDirectoryName(destinationPath));
+
+            var request = UnityWebRequest.Get(sourcePath);
+            yield return request.SendWebRequest();
+
+            if (request.result != UnityWebRequest.Result.Success) {
+                Debug.LogError($"Failed to read file: {request.error}");
+            }
+            else {
+                File.WriteAllBytes(destinationPath, request.downloadHandler.data);
             }
         }
     }
