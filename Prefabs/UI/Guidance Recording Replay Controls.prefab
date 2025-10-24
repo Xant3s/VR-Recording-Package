@@ -308,7 +308,7 @@ GameObject:
   - component: {fileID: 8758276894084328027}
   - component: {fileID: 3319828586376686959}
   m_Layer: 5
-  m_Name: Tutorial Replay Controls
+  m_Name: Guidance Recording Replay Controls
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
