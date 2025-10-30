@@ -38,14 +38,14 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnReplayFinished;
         [HideInInspector] public UnityEvent OnSelectionChanged;
         [HideInInspector] public UnityEvent OnJumpToTime;
-        
-        public bool IsPlaying { get; protected set; }
+
+        public PlaybackState State { get; private set; } = PlaybackState.Idle;
         public bool IsLooping { get; protected set; }
 
-        public bool InsertionIsActive { get; set; }
+        public bool InsertionIsActive { get; private set; }
 
-        public float NormalizedReplayTime { get; protected set; }
-        public float ReplayTimeInSeconds { get; protected set; } 
+        public float NormalizedReplayTime { get; private set; }
+        public float ReplayTimeInSeconds { get; private set; } 
         public float NormalizedStartTime {
             get => normalizedStartTime;
             set {
@@ -159,11 +159,13 @@ namespace VRRecorder.Core {
             }
         }
         
+        public bool IsPlaying => State == PlaybackState.Playing;
+        
         public void TogglePlayState() {
             if(InsertionIsActive) return;
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
-            IsPlaying = !IsPlaying;
+            State = State == PlaybackState.Playing ? PlaybackState.Paused : PlaybackState.Playing;
             if(IsPlaying) {
                 var targetNormalizedReplayTime = NormalizedReplayTime;
                 savegameManager.LoadSave(motionData.savegameId, () => {
@@ -240,7 +242,7 @@ namespace VRRecorder.Core {
                     JumpToTime(0);
                 }
                 else {
-                    IsPlaying = false;
+                    State = PlaybackState.Idle;
                     gestureReplay?.SetPlayState(false);
                     OnReplayFinished?.Invoke();
                     return;
@@ -298,7 +300,7 @@ namespace VRRecorder.Core {
 
             var jumpedToLastTimestampInClip = currentFrameIndex >= motionData.totalFrameCount - 1;
             if(jumpedToLastTimestampInClip && !IsLooping) {
-                IsPlaying = false;
+                State = PlaybackState.Idle;
                 gestureReplay?.SetPlayState(false);
                 OnReplayFinished?.Invoke();
             }
