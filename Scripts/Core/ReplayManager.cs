@@ -31,8 +31,8 @@ namespace VRRecorder.Core {
         [SerializeField] private InputActionProperty toggleReplayModeButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
-        [HideInInspector] public UnityEvent OnEnableReplayMode;
-        [HideInInspector] public UnityEvent OnDisableReplayMode;
+        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnEnableReplayMode;
+        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnDisableReplayMode;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -60,8 +60,17 @@ namespace VRRecorder.Core {
                 OnSelectionChanged?.Invoke();
             }
         }
-        
-        public bool ReplayModeEnabled { get; private set; }
+
+        public bool ReplayModeEnabled {
+            get => replayModeEnabled;
+            set {
+                replayModeEnabled = value;
+                if(value) OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = true});
+                else OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = true});
+                if(IsPlaying) TogglePlayState();
+                SetInteractionsAllowed(!value);
+            }
+        }
 
         private static ReplayManager instance;
         private EventReplay eventReplay;
@@ -74,6 +83,7 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
+        private bool replayModeEnabled;
 
 
         private void Awake() {
@@ -88,13 +98,7 @@ namespace VRRecorder.Core {
         
         private void Start() {
             toggleReplayModeButton.action.Enable();
-            toggleReplayModeButton.action.performed += _ => {
-                ReplayModeEnabled = !ReplayModeEnabled;
-                if(ReplayModeEnabled) OnEnableReplayMode?.Invoke();
-                else OnDisableReplayMode?.Invoke();
-                if(IsPlaying) TogglePlayState();
-                SetInteractionsAllowed(!ReplayModeEnabled);
-            };
+            toggleReplayModeButton.action.performed += _ => ReplayModeEnabled = !ReplayModeEnabled;
             
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
@@ -177,6 +181,21 @@ namespace VRRecorder.Core {
             }
             gestureReplay?.SetPlayState(IsPlaying);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
+        }
+
+        public void StartGuidanceReplay() {
+            replayModeEnabled = true;
+            OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
+            if(IsPlaying) TogglePlayState();
+            SetInteractionsAllowed(false);            
+            TogglePlayState();
+        }
+
+        public void StopGuidanceReplay() {
+            replayModeEnabled = false;
+            OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
+            if(IsPlaying) TogglePlayState();
+            SetInteractionsAllowed(true);            
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;

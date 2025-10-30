@@ -63,12 +63,12 @@ namespace VRRecorder.Core {
                 if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
                 else if(audioRecorder.allowAudioRecording) audioRecorder.StartRecording();
             };
-            replayManager.OnEnableReplayMode.AddListener(() => {
+            replayManager.OnEnableReplayMode.AddListener(_ => {
                 allowRecording = false;
                 recordingIndicatorUI?.OnEnableReplayMode();
                 if(IsRecording) StopRecording();
             });
-            replayManager.OnDisableReplayMode.AddListener(() => {
+            replayManager.OnDisableReplayMode.AddListener(_ => {
                 allowRecording = true;
                 recordingIndicatorUI?.OnDisableReplayMode();
             });

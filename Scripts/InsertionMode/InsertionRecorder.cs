@@ -44,8 +44,12 @@ namespace VRRecorder.Insertion {
             replayManager.OnReplayStart.AddListener(DisableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(EnableCommentaryMode);
             replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
-            replayManager.OnEnableReplayMode.AddListener(EnableCommentaryMode);
-            replayManager.OnDisableReplayMode.AddListener(DisableCommentaryMode);
+            replayManager.OnEnableReplayMode.AddListener(options => {
+                if(!options.isUsingReplayUI) EnableCommentaryMode();
+            });
+            replayManager.OnDisableReplayMode.AddListener(options => {
+                if(!options.isUsingReplayUI) DisableCommentaryMode();
+            });
 
             recordButton.action.Enable();
             recordButton.action.performed += _ => ToggleRecording();
