@@ -18,13 +18,13 @@ namespace VRRecorder.EventRecording {
         }
         
         public void CacheEvent(string id) {
-            if(recordingManager.IsRecording || insertionRecorder.IsRecording) {
+            if(recordingManager.State == RecordingState.Recording || insertionRecorder.State == RecordingState.Recording) {
                 cachedEvents.Add(new Event {eventID = id});
             }
         }
         
         public void CacheEvent(Event newEvent) {
-            if(recordingManager.IsRecording || insertionRecorder.IsRecording) {
+            if(recordingManager.State == RecordingState.Recording || insertionRecorder.State == RecordingState.Recording) {
                 cachedEvents.Add(newEvent);
             }
         }

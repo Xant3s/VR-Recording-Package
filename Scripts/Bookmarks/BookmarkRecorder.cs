@@ -13,7 +13,7 @@ namespace VRRecorder.Bookmarks {
         }
         
         public void AddBookmark() {
-            if(recordingManager.IsRecording) {
+            if(recordingManager.State == RecordingState.Recording) {
                 cachedTimestamps.Add(Time.time);
             }
         }

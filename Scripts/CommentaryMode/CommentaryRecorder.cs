@@ -28,10 +28,9 @@ namespace VRRecorder.Commentary {
         private const int framesPerSecond = 30;
         private float startTime;
         private float startTimeInReplayClip;
-        private bool allowRecording;
 
-        public bool IsRecording { get; private set; }
-        
+        public RecordingState State { get; private set; } = RecordingState.Blocked;
+
         
         private void Awake() {
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
@@ -55,30 +54,31 @@ namespace VRRecorder.Commentary {
         }
 
         private void Update() {
-            if(!IsRecording) return;
+            if(State != RecordingState.Recording) return;
             fixedFrameTime.Update();
         }
         
         private void EnableCommentaryMode() {
-            allowRecording = true;
+            State = RecordingState.Idle;
         }
 
         private void DisableCommentaryMode() {
-            allowRecording = false;
-            if(IsRecording) {
+            if(State == RecordingState.Recording) {
                 ToggleRecording();
             }
+            
+            State = RecordingState.Blocked;
         }
         
         public void ToggleRecording() {
-            if(!IsRecording && allowRecording) {
-                IsRecording = !IsRecording;
-                recordingIconSwitcher.SetIsRecording(IsRecording);
+            if(State == RecordingState.Idle) {
+                State = RecordingState.Recording;
+                recordingIconSwitcher.SetIsRecording(true);
                 StartRecording();
             }
-            else if(IsRecording) {
-                IsRecording = !IsRecording;
-                recordingIconSwitcher.SetIsRecording(IsRecording);
+            else if(State == RecordingState.Recording) {
+                State = RecordingState.Idle;
+                recordingIconSwitcher.SetIsRecording(false);
                 StopRecording();
                 originalAudioSource.mute = false;
                 var originalMotionData = replayManager.GetMotionData();
@@ -143,7 +143,7 @@ namespace VRRecorder.Commentary {
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
             recordingIndicatorUI?.OnStartCommentaryRecording();
-            audioRecorder.allowAudioRecording = true;
+            audioRecorder.SetIsBlocked(false);
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             audioRecorder.StartRecording();
@@ -152,8 +152,8 @@ namespace VRRecorder.Commentary {
         private void StopRecording() {
             recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
-                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.allowAudioRecording = false;
+                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.SetIsBlocked(true);
             }
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
