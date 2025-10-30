@@ -143,7 +143,7 @@ namespace VRRecorder.Commentary {
             startTime = Time.time;
             motionData = new MotionData(); // Reset the motion data.
             recordingIndicatorUI?.OnStartCommentaryRecording();
-            audioRecorder.allowAudioRecording = true;
+            audioRecorder.SetIsBlocked(false);
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             audioRecorder.StartRecording();
@@ -152,8 +152,8 @@ namespace VRRecorder.Commentary {
         private void StopRecording() {
             recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
-                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.allowAudioRecording = false;
+                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.SetIsBlocked(true);
             }
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);

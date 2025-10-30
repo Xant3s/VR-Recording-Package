@@ -60,8 +60,8 @@ namespace VRRecorder.Core {
                     return;
                 }
 
-                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
-                else if(audioRecorder.allowAudioRecording) audioRecorder.StartRecording();
+                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+                else if(audioRecorder.State == RecordingState.Idle) audioRecorder.StartRecording();
             };
             replayManager.OnEnableReplayMode.AddListener(_ => {
                 allowRecording = false;
@@ -91,7 +91,7 @@ namespace VRRecorder.Core {
             startTime = Time.time;
             motionData = new MotionData();
             if(objectRecorder) objectRecorder.StartRecording(motionData);
-            if(audioRecorder) audioRecorder.allowAudioRecording = true;
+            if(audioRecorder) audioRecorder.SetIsBlocked(false);
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             OnStartRecording?.Invoke();
         }
@@ -99,8 +99,8 @@ namespace VRRecorder.Core {
         public void StopRecording() {
             recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
-                if(audioRecorder.IsRecording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.allowAudioRecording = false;
+                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+                audioRecorder.SetIsBlocked(true);
             }
             
             motionData.framesPerSecond = framesPerSecond;
