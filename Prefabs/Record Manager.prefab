@@ -147,7 +147,6 @@ MonoBehaviour:
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 1
   recordingFrequency: 44100
-  allowAudioRecording: 0
 --- !u!1 &2496854560600958317
 GameObject:
   m_ObjectHideFlags: 0
@@ -850,7 +849,6 @@ MonoBehaviour:
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 1
   recordingFrequency: 44100
-  allowAudioRecording: 0
 --- !u!1 &5574974810051622891
 GameObject:
   m_ObjectHideFlags: 0
@@ -899,7 +897,6 @@ MonoBehaviour:
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 3
   recordingFrequency: 44100
-  allowAudioRecording: 0
 --- !u!1 &5574974810272753060
 GameObject:
   m_ObjectHideFlags: 0
@@ -1008,6 +1005,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5574974810479889737}
   - component: {fileID: 5574974810479889739}
+  - component: {fileID: 8380026964812149427}
   m_Layer: 0
   m_Name: Record Manager
   m_TagString: Untagged
@@ -1082,6 +1080,24 @@ MonoBehaviour:
     m_Reference: {fileID: 6055820232713458449, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
   framesPerSecond: 30
+--- !u!114 &8380026964812149427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78ff959282a740c8bac21af0943a4bad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  recorders:
+  - {fileID: 5574974810479889739}
+  - {fileID: 6950498386513672849}
+  - {fileID: 5574974809625854405}
+  recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+  recordStopSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
 --- !u!1 &5574974810567045680
 GameObject:
   m_ObjectHideFlags: 0

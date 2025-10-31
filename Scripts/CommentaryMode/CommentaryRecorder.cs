@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 using VRRecorder.AudioRecording;
@@ -11,7 +12,7 @@ using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
-    public class CommentaryRecorder : MonoBehaviour {
+    public class CommentaryRecorder : MonoBehaviour, CanRecord {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
@@ -29,6 +30,9 @@ namespace VRRecorder.Commentary {
         private float startTime;
         private float startTimeInReplayClip;
 
+        
+        public UnityEvent OnStartRecording { get; } = new();
+        public UnityEvent OnStopRecording { get; } = new();
         public RecordingState State { get; private set; } = RecordingState.Blocked;
 
         
@@ -147,6 +151,7 @@ namespace VRRecorder.Commentary {
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             audioRecorder.StartRecording();
+            OnStartRecording?.Invoke();
         }
 
         private void StopRecording() {
@@ -159,6 +164,7 @@ namespace VRRecorder.Commentary {
             motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
             var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
+            OnStopRecording?.Invoke();
         }
 
         private void RecordFrame() {

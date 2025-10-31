@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
@@ -10,7 +11,7 @@ using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
-    public class InsertionRecorder : MonoBehaviour {
+    public class InsertionRecorder : MonoBehaviour, CanRecord {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private EventRecorder eventRecorder;
@@ -28,6 +29,8 @@ namespace VRRecorder.Insertion {
         private float startTime;
         private float startTimeInReplayClip;
         
+        public UnityEvent OnStartRecording { get; } = new();
+        public UnityEvent OnStopRecording { get; } = new();
         public RecordingState State { get; private set; } = RecordingState.Blocked;
         
         
@@ -111,6 +114,7 @@ namespace VRRecorder.Insertion {
             audioRecorder.StartRecording();
             objectRecorder?.StartRecording(motionData);
             SetInteractionsAllowed(true);
+            OnStartRecording?.Invoke();
         }
         
         private void StopRecording() {
@@ -124,6 +128,7 @@ namespace VRRecorder.Insertion {
             var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             SetInteractionsAllowed(false);
+            OnStopRecording?.Invoke();
         }
 
         private void RecordFrame() {
