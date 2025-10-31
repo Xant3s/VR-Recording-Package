@@ -2,23 +2,28 @@
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
-    [RequireComponent(typeof(RecordManager))]
     public class RecordingSoundsEffects : MonoBehaviour {
-        public AudioClip recordStartSfx;
-        public AudioClip recordStopSfx;
-
-        private RecordManager recordManager;
+        [SerializeField] private MonoBehaviour[] recorders;
+        [SerializeField] private AudioClip recordStartSfx;
+        [SerializeField] private AudioClip recordStopSfx;
 
 
         private void Awake() {
-            recordManager = FindObjectOfType<RecordManager>();
-            recordManager.OnStartRecording.AddListener(PlayRecordStartSfx);
-            recordManager.OnStopRecording.AddListener(PlayRecordStopSfx);
+            foreach(var recorder in recorders) {
+                if(recorder is CanRecord canRecord) {
+                    canRecord.OnStartRecording.AddListener(PlayRecordStartSfx);
+                    canRecord.OnStopRecording.AddListener(PlayRecordStopSfx);
+                }
+            }
         }
 
         private void OnDestroy() {
-            recordManager.OnStartRecording.RemoveListener(PlayRecordStartSfx);
-            recordManager.OnStopRecording.RemoveListener(PlayRecordStopSfx);
+            foreach(var recorder in recorders) {
+                if(recorder is CanRecord canRecord) {
+                    canRecord.OnStartRecording.RemoveListener(PlayRecordStartSfx);
+                    canRecord.OnStopRecording.RemoveListener(PlayRecordStopSfx);
+                }
+            }
         }
 
         private void PlayRecordStartSfx() {

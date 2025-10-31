@@ -14,7 +14,7 @@ using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class RecordManager: MonoBehaviour {
+    public class RecordManager: MonoBehaviour, CanRecord {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
@@ -24,8 +24,10 @@ namespace VRRecorder.Core {
         [SerializeField] private InputActionProperty toggleAudioRecordingButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
-        [HideInInspector] public UnityEvent OnStartRecording;
-        [HideInInspector] public UnityEvent OnStopRecording;
+
+        public UnityEvent OnStartRecording { get; } = new();
+        public UnityEvent OnStopRecording { get; } = new();
+        public RecordingState State { get; private set; } = RecordingState.Idle;
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
@@ -34,9 +36,6 @@ namespace VRRecorder.Core {
         private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
         private float startTime;
-        
-        
-        public RecordingState State { get; private set; } = RecordingState.Idle;
         
 
         private void Awake() {
