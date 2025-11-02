@@ -619,6 +619,8 @@ MonoBehaviour:
   touchDisabledSprite: {fileID: 21300000, guid: 3e44019856c4067439f305ad07d4a680,
     type: 3}
   blockedRecordingText: {fileID: 1462433666317636716}
+  startFadeAfter: 5
+  fadeEffectDuration: 0.5
 --- !u!1 &5574974809266836280
 GameObject:
   m_ObjectHideFlags: 0
