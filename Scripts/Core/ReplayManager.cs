@@ -25,6 +25,7 @@ namespace VRRecorder.Core {
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private CommentaryUI commentaryUI;
         [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -100,7 +101,10 @@ namespace VRRecorder.Core {
         private void Start() {
             toggleReplayModeButton.action.Enable();
             toggleReplayModeButton.action.performed += _ => {
-                if(isReplayingGuidance) return;
+                if(isReplayingGuidance) {
+                    recordingIndicatorUI.OnBlockRecording();
+                    return;
+                }
                 ReplayModeEnabled = !ReplayModeEnabled;
             };
             
