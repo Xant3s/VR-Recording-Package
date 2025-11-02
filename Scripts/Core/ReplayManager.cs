@@ -25,6 +25,7 @@ namespace VRRecorder.Core {
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private CommentaryUI commentaryUI;
         [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -84,6 +85,7 @@ namespace VRRecorder.Core {
         private float clipLengthInSeconds;
         private int currentFrameIndex;
         private bool replayModeEnabled;
+        private bool isReplayingGuidance;
 
 
         private void Awake() {
@@ -98,7 +100,13 @@ namespace VRRecorder.Core {
         
         private void Start() {
             toggleReplayModeButton.action.Enable();
-            toggleReplayModeButton.action.performed += _ => ReplayModeEnabled = !ReplayModeEnabled;
+            toggleReplayModeButton.action.performed += _ => {
+                if(isReplayingGuidance) {
+                    recordingIndicatorUI.OnBlockRecording();
+                    return;
+                }
+                ReplayModeEnabled = !ReplayModeEnabled;
+            };
             
             if(initialReplayClip != null) {
                 motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
@@ -186,6 +194,7 @@ namespace VRRecorder.Core {
         }
 
         public void StartGuidanceReplay() {
+            isReplayingGuidance = true;
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
@@ -194,6 +203,7 @@ namespace VRRecorder.Core {
         }
 
         public void StopGuidanceReplay() {
+            isReplayingGuidance = false;
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();

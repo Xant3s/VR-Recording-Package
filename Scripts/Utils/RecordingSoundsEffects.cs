@@ -6,6 +6,7 @@ namespace VRRecorder.Utils {
         [SerializeField] private MonoBehaviour[] recorders;
         [SerializeField] private AudioClip recordStartSfx;
         [SerializeField] private AudioClip recordStopSfx;
+        [SerializeField] private AudioClip blockedSfx;
 
 
         private void Awake() {
@@ -13,6 +14,7 @@ namespace VRRecorder.Utils {
                 if(recorder is CanRecord canRecord) {
                     canRecord.OnStartRecording.AddListener(PlayRecordStartSfx);
                     canRecord.OnStopRecording.AddListener(PlayRecordStopSfx);
+                    canRecord.OnBlockedStartRecording.AddListener(PlayBlockedSfx);
                 }
             }
         }
@@ -22,6 +24,7 @@ namespace VRRecorder.Utils {
                 if(recorder is CanRecord canRecord) {
                     canRecord.OnStartRecording.RemoveListener(PlayRecordStartSfx);
                     canRecord.OnStopRecording.RemoveListener(PlayRecordStopSfx);
+                    canRecord.OnBlockedStartRecording.RemoveListener(PlayBlockedSfx);   
                 }
             }
         }
@@ -35,6 +38,12 @@ namespace VRRecorder.Utils {
         private void PlayRecordStopSfx() {
             if(recordStopSfx) {
                 AudioSource.PlayClipAtPoint(recordStopSfx, transform.position);
+            }
+        }
+        
+        private void PlayBlockedSfx() {
+            if(blockedSfx) {
+                AudioSource.PlayClipAtPoint(blockedSfx, transform.position);
             }
         }
     }
