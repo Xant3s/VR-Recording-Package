@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using TMPro;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace VRRecorder.Utils {
@@ -8,6 +9,7 @@ namespace VRRecorder.Utils {
         [SerializeField] private Image touchIndicatorImage;
         [SerializeField] private Sprite touchEnabledSprite;
         [SerializeField] private Sprite touchDisabledSprite;
+        [SerializeField] private TMP_Text blockedRecordingText;
 
 
         public void OnStartRecording() {
@@ -30,6 +32,10 @@ namespace VRRecorder.Utils {
 
         public void OnDisableReplayMode() {
             audioRecordingRadialProgressBar.SetActive(true);
+        }
+
+        public void OnBlockRecording() {
+            blockedRecordingText.gameObject.SetActive(true);
         }
     }
 }

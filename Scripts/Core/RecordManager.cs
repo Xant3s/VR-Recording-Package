@@ -52,6 +52,7 @@ namespace VRRecorder.Core {
             recordButton.action.Enable();
             recordButton.action.performed += _ => {
                 if(State == RecordingState.Blocked) {
+                    recordingIndicatorUI.OnBlockRecording();
                     OnBlockedStartRecording?.Invoke();
                     return;
                 }
@@ -61,6 +62,7 @@ namespace VRRecorder.Core {
             toggleAudioRecordingButton.action.performed += _ => {
                 if(State != RecordingState.Recording && !replayManager.ReplayModeEnabled) {
                     if(State == RecordingState.Blocked) {
+                        recordingIndicatorUI.OnBlockRecording();
                         OnBlockedStartRecording?.Invoke();
                         return;
                     }
@@ -90,6 +92,7 @@ namespace VRRecorder.Core {
         
         private void ToggleRecording() {
             if(State == RecordingState.Blocked) {
+                recordingIndicatorUI.OnBlockRecording();
                 OnBlockedStartRecording?.Invoke();
                 return;
             }
@@ -104,6 +107,7 @@ namespace VRRecorder.Core {
 
         public void StartRecording() {
             if(State == RecordingState.Blocked) {
+                recordingIndicatorUI.OnBlockRecording();
                 OnBlockedStartRecording?.Invoke();
                 return;
             }
