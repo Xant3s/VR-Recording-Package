@@ -39,7 +39,7 @@ namespace VRRecorder.Utils {
         }
 
         public void OnBlockRecording() {
-            blockedRecordingText.gameObject.SetActive(true);
+            blockedRecordingText.enabled = true;
             if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
 
             var color = blockedRecordingText.color;
@@ -65,7 +65,7 @@ namespace VRRecorder.Utils {
 
             color.a = 0f;
             blockedRecordingText.color = color;
-            blockedRecordingText.gameObject.SetActive(false);
+            blockedRecordingText.enabled = false;
         }
     }
 }
