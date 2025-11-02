@@ -31,6 +31,7 @@ namespace VRRecorder.Insertion {
         
         public UnityEvent OnStartRecording { get; } = new();
         public UnityEvent OnStopRecording { get; } = new();
+        public UnityEvent OnBlockedStartRecording { get; } = new();
         public RecordingState State { get; private set; } = RecordingState.Blocked;
         
         

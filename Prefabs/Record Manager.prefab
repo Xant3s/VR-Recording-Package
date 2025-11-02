@@ -1098,6 +1098,7 @@ MonoBehaviour:
   - {fileID: 5574974809625854405}
   recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
   recordStopSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+  blockedSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
 --- !u!1 &5574974810567045680
 GameObject:
   m_ObjectHideFlags: 0

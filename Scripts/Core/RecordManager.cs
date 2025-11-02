@@ -27,6 +27,7 @@ namespace VRRecorder.Core {
 
         public UnityEvent OnStartRecording { get; } = new();
         public UnityEvent OnStopRecording { get; } = new();
+        public UnityEvent OnBlockedStartRecording { get; } = new();
         public RecordingState State { get; private set; } = RecordingState.Idle;
 
         private ReplayManager replayManager;
@@ -50,13 +51,19 @@ namespace VRRecorder.Core {
         private void Start() {
             recordButton.action.Enable();
             recordButton.action.performed += _ => {
-                if(State == RecordingState.Blocked) return;
+                if(State == RecordingState.Blocked) {
+                    OnBlockedStartRecording?.Invoke();
+                    return;
+                }
                 ToggleRecording();
             };
             toggleAudioRecordingButton.action.Enable();
             toggleAudioRecordingButton.action.performed += _ => {
                 if(State != RecordingState.Recording && !replayManager.ReplayModeEnabled) {
-                    if(State == RecordingState.Blocked) return;
+                    if(State == RecordingState.Blocked) {
+                        OnBlockedStartRecording?.Invoke();
+                        return;
+                    }
                     ToggleRecording();
                     audioRecorder.StartRecording();
                     return;
@@ -82,7 +89,10 @@ namespace VRRecorder.Core {
         }
         
         private void ToggleRecording() {
-            if(State == RecordingState.Blocked) return;
+            if(State == RecordingState.Blocked) {
+                OnBlockedStartRecording?.Invoke();
+                return;
+            }
             State = State == RecordingState.Recording ? RecordingState.Idle : RecordingState.Recording;
             if(State == RecordingState.Recording) StartRecording();
             else StopRecording();
@@ -93,7 +103,10 @@ namespace VRRecorder.Core {
         }
 
         public void StartRecording() {
-            if(State == RecordingState.Blocked) return;
+            if(State == RecordingState.Blocked) {
+                OnBlockedStartRecording?.Invoke();
+                return;
+            }
             recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
