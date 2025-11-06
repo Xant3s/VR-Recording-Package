@@ -93,11 +93,7 @@ namespace VRRecorder.Core {
         }
 
         public void StartRecording() {
-            if(State == RecordingState.Blocked) {
-                recordingIndicatorUI.OnBlockRecording();
-                OnBlockedStartRecording?.Invoke();
-                return;
-            }
+            State = RecordingState.Recording;
             recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
@@ -113,7 +109,8 @@ namespace VRRecorder.Core {
         }
 
         public void StopRecording() {
-            if(State == RecordingState.Blocked) return;
+            State = RecordingState.Idle;
+
             recordingIndicatorUI?.OnStopRecording();
             if(audioRecorder) {
                 if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
