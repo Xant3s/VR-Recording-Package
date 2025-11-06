@@ -23,6 +23,7 @@ namespace VRRecorder.Core {
         
         [Range(1, 144)] public int framesPerSecond = 30;
 
+        public RecordingConfiguration recordingConfiguration = RecordingConfiguration.DefaultConfiguration;
         public UnityEvent OnStartRecording { get; } = new();
         public UnityEvent OnStopRecording { get; } = new();
         public UnityEvent OnBlockedStartRecording { get; } = new();
@@ -79,19 +80,12 @@ namespace VRRecorder.Core {
             OnBlockedStartRecording?.Invoke();
         }
 
-        public void TempStartRecordingWithAudio() {
-            StartRecording();
-            audioRecorder.StartRecording();
-        }
-        public void TempStopAudioRecording() {
-            audioRecorder.StopRecordingAndSave();
-        }
-
         public void TempStartAudioRecording() {
             audioRecorder.StartRecording();
         }
 
         public void TempToggleAudioRecording() {
+            recordingConfiguration.recordAudio = !recordingConfiguration.recordAudio;
             if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
             else audioRecorder.StartRecording();
         }
@@ -113,6 +107,8 @@ namespace VRRecorder.Core {
             if(audioRecorder) audioRecorder.SetIsBlocked(false);
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             OnStartRecording?.Invoke();
+            
+            if(recordingConfiguration.recordAudio) audioRecorder.StartRecording();
         }
 
         public void StopRecording() {
