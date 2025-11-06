@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using Core;
 using Newtonsoft.Json;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -8,7 +9,6 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
@@ -23,7 +23,14 @@ namespace VRRecorder.Core {
         
         [Range(1, 144)] public int framesPerSecond = 30;
 
-        public RecordingConfiguration recordingConfiguration = RecordingConfiguration.DefaultConfiguration;
+        public RecordingConfiguration RecordingConfiguration {
+            get => recordingConfiguration;
+            set {
+                recordingConfiguration = value;
+                // TODO: update active recorders
+            }
+        }
+
         public UnityEvent OnStartRecording { get; } = new();
         public UnityEvent OnStopRecording { get; } = new();
         public UnityEvent OnBlockedStartRecording { get; } = new();
@@ -35,8 +42,10 @@ namespace VRRecorder.Core {
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
+        private RecordingConfiguration recordingConfiguration = RecordingConfiguration.DefaultConfiguration;
+        private List<Recorder> activeRecorders = new();
         private float startTime;
-        
+
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
@@ -98,6 +107,9 @@ namespace VRRecorder.Core {
             OnStartRecording?.Invoke();
             
             if(recordingConfiguration.recordAudio) audioRecorder.StartRecording();
+            foreach(var recorder in activeRecorders) {
+                recorder.StartRecording(motionData);
+            }
         }
 
         public void StopRecording() {
@@ -115,6 +127,10 @@ namespace VRRecorder.Core {
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
+            foreach(var recorder in activeRecorders) {
+                recorder.StopRecording(motionData);
+            }
+            
             ObjectRecorder.DeduplicateTrajectories(motionData);
             SaveRecording();
             
@@ -127,10 +143,15 @@ namespace VRRecorder.Core {
             if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
             motionData.lastFrameTimestamp = timestamp;
             motionData.totalFrameCount++;
+            
             gestureRecorder?.RecordFrame(motionData, timestamp);
             objectRecorder?.RecordFrame(motionData, timestamp);
             eventRecorder?.CollectEvents(motionData, timestamp);
             bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
+            
+            foreach(var recorder in activeRecorders) {
+                recorder.RecordFrame(motionData, timestamp);
+            }
         }
         
         public void SaveRecording() {

@@ -31,7 +31,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     recordManager.StopRecording();
                     // Reset configuration after stopping recording.
-                    recordManager.recordingConfiguration.recordAudio = false;   
+                    recordManager.RecordingConfiguration.recordAudio = false;   
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
@@ -52,7 +52,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Idle:
                     Debug.Log($"State changing from {State} to {GlobalState.Recording} with audio");
                     State = GlobalState.Recording;
-                    recordManager.recordingConfiguration.recordAudio = true;
+                    recordManager.RecordingConfiguration.recordAudio = true;
                     recordManager.StartRecording();
                     break;
                 case GlobalState.Recording:
