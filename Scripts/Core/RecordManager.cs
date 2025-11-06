@@ -63,17 +63,6 @@ namespace VRRecorder.Core {
             if(State != RecordingState.Recording) return;
             fixedFrameTime.Update();
         }
-        
-        private void ToggleRecording() {
-            if(State == RecordingState.Blocked) {
-                recordingIndicatorUI.OnBlockRecording();
-                OnBlockedStartRecording?.Invoke();
-                return;
-            }
-            State = State == RecordingState.Recording ? RecordingState.Idle : RecordingState.Recording;
-            if(State == RecordingState.Recording) StartRecording();
-            else StopRecording();
-        }
 
         public void TempPlayBlockedRecording() {
             recordingIndicatorUI.OnBlockRecording();
