@@ -27,7 +27,7 @@ namespace VRRecorder.Core {
             get => recordingConfiguration;
             set {
                 recordingConfiguration = value;
-                // TODO: update active recorders
+                UpdateActiveReorders();
             }
         }
 
@@ -66,11 +66,18 @@ namespace VRRecorder.Core {
                 State = RecordingState.Idle;
                 recordingIndicatorUI?.OnDisableReplayMode();
             });
+            
+            UpdateActiveReorders();
         }
         
         private void Update() {
             if(State != RecordingState.Recording) return;
             fixedFrameTime.Update();
+        }
+        
+        private void UpdateActiveReorders() {
+            activeRecorders.Clear();
+            if(recordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
         public void TempPlayBlockedRecording() {
@@ -97,7 +104,6 @@ namespace VRRecorder.Core {
             recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
-            if(objectRecorder) objectRecorder.StartRecording(motionData);
             if(audioRecorder) audioRecorder.SetIsBlocked(false);
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             OnStartRecording?.Invoke();
@@ -128,7 +134,6 @@ namespace VRRecorder.Core {
                 recorder.StopRecording(motionData);
             }
             
-            ObjectRecorder.DeduplicateTrajectories(motionData);
             SaveRecording();
             
             replayUI?.PopulateReplayClipDropdown();
@@ -142,7 +147,6 @@ namespace VRRecorder.Core {
             motionData.totalFrameCount++;
             
             gestureRecorder?.RecordFrame(motionData, timestamp);
-            objectRecorder?.RecordFrame(motionData, timestamp);
             eventRecorder?.CollectEvents(motionData, timestamp);
             bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
             
