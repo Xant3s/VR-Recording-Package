@@ -11,4 +11,11 @@ namespace VRRecorder {
         Recording,
         Blocked
     }
+
+    public enum GlobalState {
+        Idle,
+        Recording,
+        Playing,
+        PlayingGuidanceRecording
+    }
 }

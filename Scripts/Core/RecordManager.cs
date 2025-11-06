@@ -20,8 +20,6 @@ namespace VRRecorder.Core {
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
-        [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] private InputActionProperty toggleAudioRecordingButton;
         
         [Range(1, 144)] public int framesPerSecond = 30;
 
@@ -49,31 +47,6 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
-            recordButton.action.Enable();
-            recordButton.action.performed += _ => {
-                if(State == RecordingState.Blocked) {
-                    recordingIndicatorUI.OnBlockRecording();
-                    OnBlockedStartRecording?.Invoke();
-                    return;
-                }
-                ToggleRecording();
-            };
-            toggleAudioRecordingButton.action.Enable();
-            toggleAudioRecordingButton.action.performed += _ => {
-                if(State != RecordingState.Recording && !replayManager.ReplayModeEnabled) {
-                    if(State == RecordingState.Blocked) {
-                        recordingIndicatorUI.OnBlockRecording();
-                        OnBlockedStartRecording?.Invoke();
-                        return;
-                    }
-                    ToggleRecording();
-                    audioRecorder.StartRecording();
-                    return;
-                }
-
-                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-                else if(audioRecorder.State == RecordingState.Idle) audioRecorder.StartRecording();
-            };
             replayManager.OnEnableReplayMode.AddListener(_ => {
                 if(State == RecordingState.Recording) StopRecording();
                 State = RecordingState.Blocked;
@@ -99,6 +72,28 @@ namespace VRRecorder.Core {
             State = State == RecordingState.Recording ? RecordingState.Idle : RecordingState.Recording;
             if(State == RecordingState.Recording) StartRecording();
             else StopRecording();
+        }
+
+        public void TempPlayBlockedRecording() {
+            recordingIndicatorUI.OnBlockRecording();
+            OnBlockedStartRecording?.Invoke();
+        }
+
+        public void TempStartRecordingWithAudio() {
+            StartRecording();
+            audioRecorder.StartRecording();
+        }
+        public void TempStopAudioRecording() {
+            audioRecorder.StopRecordingAndSave();
+        }
+
+        public void TempStartAudioRecording() {
+            audioRecorder.StartRecording();
+        }
+
+        public void TempToggleAudioRecording() {
+            if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+            else audioRecorder.StartRecording();
         }
         
         public void SetIsBlocked(bool isBlocked) {

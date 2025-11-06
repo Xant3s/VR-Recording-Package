@@ -1,0 +1,74 @@
+﻿using System;
+using UnityEngine;
+
+namespace VRRecorder.Core {
+    [DisallowMultipleComponent]
+    public class GlobalStateMachine : MonoBehaviour {
+        [SerializeField] private RecordManager recordManager;
+        
+        public static GlobalStateMachine Instance { get; private set; }
+        public GlobalState State { get; private set; } = GlobalState.Idle;
+
+
+        private void Awake() {
+            if(Instance && Instance != this) {
+                Destroy(this);
+                return;
+            }
+
+            Instance = this;
+        }
+
+        public void UserWantsToToggleRecording() {
+            switch(State) {
+                case GlobalState.Idle:
+                    Debug.Log($"State changing from {State} to {GlobalState.Recording}");
+                    State = GlobalState.Recording;
+                    recordManager.StartRecording();
+                    break;
+                case GlobalState.Recording:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    recordManager.StopRecording();
+                    break;
+                case GlobalState.Playing:
+                    Debug.Log($"Cannot change state from {State} - Not implemented");
+                    throw new NotImplementedException();
+                    break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"State {State} (unchanged): Playing blocked recording");
+                    recordManager.TempPlayBlockedRecording();
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public void UserWantsToToggleRecordingAudio() {
+            switch(State) {
+                case GlobalState.Idle:
+                    Debug.Log($"State changing from {State} to {GlobalState.Recording} with audio");
+                    State = GlobalState.Recording;
+                    recordManager.TempStartRecordingWithAudio();
+                    break;
+                case GlobalState.Recording:
+                    Debug.Log($"State {State} (unchanged): toggle audio recording");
+                    recordManager.TempToggleAudioRecording();
+                    break;
+                case GlobalState.Playing:
+                    Debug.Log($"State {State}: Cannot start audio recording while playing");
+                    throw new NotImplementedException();
+                    recordManager.TempStartAudioRecording();
+                    break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"State {State} (unchanged): Playing blocked recording with audio");
+                    recordManager.TempPlayBlockedRecording();
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+    }
+}
