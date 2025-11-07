@@ -52,7 +52,9 @@ namespace VRRecorder.Core {
                 case GlobalState.Idle:
                     Debug.Log($"State changing from {State} to {GlobalState.Recording} with audio");
                     State = GlobalState.Recording;
-                    recordManager.RecordingConfiguration.recordAudio = true;
+                    var config = recordManager.RecordingConfiguration;
+                    config.recordAudio = true;
+                    recordManager.SetRecordingConfiguration(config);
                     recordManager.StartRecording();
                     break;
                 case GlobalState.Recording:
