@@ -151,7 +151,7 @@ namespace VRRecorder.Commentary {
             audioRecorder.SetIsBlocked(false);
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
-            audioRecorder.StartRecording();
+            audioRecorder.StartRecording(motionData);
             OnStartRecording?.Invoke();
         }
 

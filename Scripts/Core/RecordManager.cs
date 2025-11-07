@@ -10,6 +10,7 @@ using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using UnityEngine.Video;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -77,6 +78,7 @@ namespace VRRecorder.Core {
         
         private void UpdateActiveReorders() {
             activeRecorders.Clear();
+            if(recordingConfiguration.recordAudio) activeRecorders.Add(audioRecorder);
             if(recordingConfiguration.recordBookmarks) activeRecorders.Add(bookmarkRecorder);
             if(recordingConfiguration.recordEvents) activeRecorders.Add(eventRecorder);
             if(recordingConfiguration.recordGestures) activeRecorders.Add(gestureRecorder);
@@ -89,13 +91,13 @@ namespace VRRecorder.Core {
         }
 
         public void TempStartAudioRecording() {
-            audioRecorder.StartRecording();
+            audioRecorder.StartRecording(motionData);
         }
 
         public void TempToggleAudioRecording() {
             recordingConfiguration.recordAudio = !recordingConfiguration.recordAudio;
             if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-            else audioRecorder.StartRecording();
+            else audioRecorder.StartRecording(motionData);
         }
         
         public void SetIsBlocked(bool isBlocked) {
@@ -107,11 +109,10 @@ namespace VRRecorder.Core {
             recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
-            if(audioRecorder) audioRecorder.SetIsBlocked(false);
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             OnStartRecording?.Invoke();
             
-            if(recordingConfiguration.recordAudio) audioRecorder.StartRecording();
+            audioRecorder?.SetIsBlocked(false);    // TODO: remove
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(motionData);
             }
@@ -119,22 +120,18 @@ namespace VRRecorder.Core {
 
         public void StopRecording() {
             State = RecordingState.Idle;
-
             recordingIndicatorUI?.OnStopRecording();
-            if(audioRecorder) {
-                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.SetIsBlocked(true);
-            }
-            
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
-            if(audioRecorder) {
-                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
-            }
-            
+
+            audioRecorder?.SetIsBlocked(true); // TODO: remove
             foreach(var recorder in activeRecorders) {
                 recorder.StopRecording(motionData);
+            }
+            
+            if(recordingConfiguration.recordAudio && audioRecorder) {
+                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
+                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
             SaveRecording();

@@ -3,13 +3,14 @@ using Adrenak.UniMic;
 using System.Collections.Generic;
 using System.IO;
 using System;
+using Core;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 
 namespace VRRecorder.AudioRecording {
-    public class AudioRecorder : MonoBehaviour {
+    public class AudioRecorder : Recorder {
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
@@ -59,7 +60,7 @@ namespace VRRecorder.AudioRecording {
             State = isBlocked ? RecordingState.Blocked : RecordingState.Idle;
         }
 
-        public void StartRecording() {
+        public override void StartRecording(MotionData motionData) {
             if(micDevice == null) {
                 Debug.LogError("Cannot start recording: No Mic.Device selected.");
                 return;
@@ -87,6 +88,10 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError($"Failed to start recording on {micDevice.Name}.");
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
+        }
+
+        public override void StopRecording(MotionData motionData) {
+            StopRecordingAndSave();
         }
         
         public void CollectAudioRecordings(MotionData motionData, List<float> availableTimestamps, float targetTimestamp) {

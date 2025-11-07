@@ -110,7 +110,7 @@ namespace VRRecorder.Insertion {
             audioRecorder.SetIsBlocked(false);
             originalAudioSource.mute = true;
             startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
-            audioRecorder.StartRecording();
+            audioRecorder.StartRecording(motionData);
             objectRecorder?.StartRecording(motionData);
             SetInteractionsAllowed(true);
             OnStartRecording?.Invoke();
