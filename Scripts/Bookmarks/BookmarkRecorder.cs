@@ -5,16 +5,18 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Bookmarks {
     public class BookmarkRecorder : Recorder {
+        private GlobalStateMachine globalStateMachine;
         private RecordManager recordingManager;
         private readonly List<float> cachedTimestamps = new();
         
         
         private void Awake() {
+            globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
         }
         
         public void AddBookmark() {
-            if(recordingManager.State == RecordingState.Recording) {
+            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks) {
                 cachedTimestamps.Add(Time.time);
             }
         }

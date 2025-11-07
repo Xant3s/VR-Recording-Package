@@ -8,24 +8,26 @@ using Event = VRRecorder.Core.Event;
 namespace VRRecorder.EventRecording {
     // cache events until then next recorded frame (depends on fps)
     public class EventRecorder : Recorder {
+        private GlobalStateMachine globalStateMachine;
         private RecordManager recordingManager;
         private InsertionRecorder insertionRecorder;
         private readonly List<Event> cachedEvents = new();
 
         
         private void Awake() {
+            globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
             insertionRecorder = FindObjectOfType<InsertionRecorder>();
         }
         
         public void CacheEvent(string id) {
-            if(recordingManager.State == RecordingState.Recording || insertionRecorder.State == RecordingState.Recording) {
+            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks || insertionRecorder.State == RecordingState.Recording) {
                 cachedEvents.Add(new Event {eventID = id});
             }
         }
         
         public void CacheEvent(Event newEvent) {
-            if(recordingManager.State == RecordingState.Recording || insertionRecorder.State == RecordingState.Recording) {
+            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks || insertionRecorder.State == RecordingState.Recording) {
                 cachedEvents.Add(newEvent);
             }
         }

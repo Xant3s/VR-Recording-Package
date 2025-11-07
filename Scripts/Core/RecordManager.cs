@@ -27,17 +27,18 @@ namespace VRRecorder.Core {
         public UnityEvent OnStartRecording { get; } = new();
         public UnityEvent OnStopRecording { get; } = new();
         public UnityEvent OnBlockedStartRecording { get; } = new();
-        public RecordingState State { get; private set; } = RecordingState.Idle;
 
-        private FixedFrameTime fixedFrameTime;
+        private GlobalStateMachine globalStateMachine;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
+        private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private readonly List<Recorder> activeRecorders = new();
         private float startTime;
 
 
         private void Awake() {
+            globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
@@ -49,7 +50,7 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if(State != RecordingState.Recording) return;
+            if(globalStateMachine.State != GlobalState.Recording) return;
             fixedFrameTime.Update();
         }
         
@@ -83,13 +84,8 @@ namespace VRRecorder.Core {
             if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
             else audioRecorder.StartRecording(motionData);
         }
-        
-        public void SetIsBlocked(bool isBlocked) {
-            State = isBlocked ? RecordingState.Blocked : RecordingState.Idle;
-        }
 
         public void StartRecording() {
-            State = RecordingState.Recording;
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
@@ -102,7 +98,6 @@ namespace VRRecorder.Core {
         }
 
         public void StopRecording() {
-            State = RecordingState.Idle;
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
 
