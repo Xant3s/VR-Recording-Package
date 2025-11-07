@@ -37,7 +37,11 @@ namespace VRRecorder.Core {
                     StopRecording();
                     break;
                 case GlobalState.PresentingReplayUI:
+                    Debug.Log($"State changing from {State} to {GlobalState.Recording} with insertion");
+                    State = GlobalState.Recording;
+                    recordManager.SetRecordingConfiguration(RecordingConfiguration.InsertionConfiguration);
                     throw new NotImplementedException();
+                    StartRecording();
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"Cannot change state from {State} - Not implemented");

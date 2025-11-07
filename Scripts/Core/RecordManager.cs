@@ -49,6 +49,7 @@ namespace VRRecorder.Core {
         }
         
         public void SetRecordingConfiguration(RecordingConfiguration newConfig) {
+            Debug.Log("SetRecordingConfiguration: " + JsonConvert.SerializeObject(newConfig, Formatting.Indented));
             RecordingConfiguration = newConfig;
             UpdateActiveReorders();
         }

@@ -18,15 +18,22 @@ namespace VRRecorder.Insertion {
         [SerializeField] private AudioRecorder audioRecorder;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private InputActionProperty recordButton;
+        
+        // TODO: custom
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         private ReplayManager replayManager;
+
+        // TODO: custom
         private RecordingIconSwitcher recordingIconSwitcher;
         private AudioSource originalAudioSource;
+
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private const int framesPerSecond = 30;
         private float startTime;
+        
+        // TODO: custom
         private float startTimeInReplayClip;
         
         public UnityEvent OnStartRecording { get; } = new();
