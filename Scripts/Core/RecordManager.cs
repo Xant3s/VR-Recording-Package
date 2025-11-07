@@ -29,7 +29,6 @@ namespace VRRecorder.Core {
         public UnityEvent OnBlockedStartRecording { get; } = new();
         public RecordingState State { get; private set; } = RecordingState.Idle;
 
-        private ReplayManager replayManager;
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
@@ -39,7 +38,6 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            replayManager = FindObjectOfType<ReplayManager>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
@@ -47,14 +45,6 @@ namespace VRRecorder.Core {
         }
         
         private void Start() {
-            replayManager.OnEnableReplayMode.AddListener(_ => {
-                if(State == RecordingState.Recording) StopRecording();
-                State = RecordingState.Blocked;
-            });
-            replayManager.OnDisableReplayMode.AddListener(_ => {
-                State = RecordingState.Idle;
-            });
-            
             UpdateActiveReorders();
         }
         

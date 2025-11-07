@@ -34,10 +34,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
-                    recordManager.StopRecording();
-                    recordManager.RecordingConfiguration.recordAudio = false;   // Reset configuration after stopping recording.
-                    replayUI.PopulateReplayClipDropdown();
-                    recordingIndicatorUI.OnStopRecording();
+                    StopRecording();
                     break;
                 case GlobalState.PresentingReplayUI:
                     throw new NotImplementedException();
@@ -56,7 +53,7 @@ namespace VRRecorder.Core {
                     throw new ArgumentOutOfRangeException();
             }
         }
-
+        
         public void UserWantsToToggleRecordingAudio() {
             switch(State) {
                 case GlobalState.Idle:
@@ -98,8 +95,9 @@ namespace VRRecorder.Core {
                     recordingIndicatorUI.OnEnableReplayMode();
                     break;
                 case GlobalState.Recording:
-                    Debug.Log($"Cannot change state from {State} - Not implemented");
-                    throw new NotImplementedException();
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
+                    State = GlobalState.PresentingReplayUI;
+                    StopRecording();
                     break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
@@ -118,6 +116,13 @@ namespace VRRecorder.Core {
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
             }
+        }
+        
+        private void StopRecording() {
+            recordManager.StopRecording();
+            recordManager.RecordingConfiguration.recordAudio = false;   // Reset configuration after stopping recording.
+            replayUI.PopulateReplayClipDropdown();
+            recordingIndicatorUI.OnStopRecording();
         }
     }
 }
