@@ -39,6 +39,9 @@ namespace VRRecorder.Core {
                     replayUI.PopulateReplayClipDropdown();
                     recordingIndicatorUI.OnStopRecording();
                     break;
+                case GlobalState.PresentingReplayUI:
+                    throw new NotImplementedException();
+                    break;
                 case GlobalState.Playing:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
                     throw new NotImplementedException();
@@ -68,6 +71,9 @@ namespace VRRecorder.Core {
                     Debug.Log($"State {State} (unchanged): toggle audio recording");
                     recordManager.TempToggleAudioRecording();
                     break;
+                case GlobalState.PresentingReplayUI:
+                    throw new NotImplementedException();
+                    break;
                 case GlobalState.Playing:
                     Debug.Log($"State {State}: Cannot start audio recording while playing");
                     throw new NotImplementedException();
@@ -84,21 +90,25 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void UserWantsToToggleReplay() {
+        public void UserWantsToToggleReplayUI() {
             switch(State) {
                 case GlobalState.Idle:
-                    Debug.Log($"State changing from {State} to {GlobalState.Playing}");
-                    State = GlobalState.Playing;
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
+                    State = GlobalState.PresentingReplayUI;
                     recordingIndicatorUI.OnEnableReplayMode();
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
                     throw new NotImplementedException();
                     break;
-                case GlobalState.Playing:
+                case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
                     recordingIndicatorUI.OnDisableReplayMode();
+                    break;
+                case GlobalState.Playing:
+                    throw new NotImplementedException();
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
