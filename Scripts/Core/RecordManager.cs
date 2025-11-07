@@ -99,10 +99,12 @@ namespace VRRecorder.Core {
             }
             
             // TODO: from insertion
-            originalAudioSource.mute = true;
-            recordingIconSwitcher.SetIsRecording(true);
-            startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
-            SetInteractionsAllowed(true);
+            if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
+                originalAudioSource.mute = true;
+                recordingIconSwitcher.SetIsRecording(true);
+                startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
+                SetInteractionsAllowed(true);
+            }
         }
 
         public void StopRecording() {
@@ -123,8 +125,7 @@ namespace VRRecorder.Core {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
-            bool isInsertion = true;    // TODO:
-            if(isInsertion) {
+            if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
                 var originalMotionData = replayManager.GetMotionData();
                 var fileName = CreateInsertionFileName();
                 

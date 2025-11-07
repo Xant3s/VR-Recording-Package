@@ -15,6 +15,8 @@ namespace VRRecorder {
     public enum GlobalState {
         Idle,
         Recording,
+        RecordingInsertion,
+        RecordingCommentary,
         PresentingReplayUI,
         Playing,
         PlayingGuidanceRecording
