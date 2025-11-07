@@ -8,6 +8,7 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -17,6 +18,13 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
+        
+        // TODO: from insertion recording
+        [SerializeField] private ActionBasedController[] XRInteractionControllers;
+        private RecordingIconSwitcher recordingIconSwitcher;
+        private AudioSource originalAudioSource;
+        private float startTimeInReplayClip;
+        private ReplayManager replayManager;
 
         public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
 
@@ -36,6 +44,11 @@ namespace VRRecorder.Core {
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
+            
+            // TODO: from insertion recording
+            recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
+            replayManager = FindObjectOfType<ReplayManager>();
+            originalAudioSource = replayManager.GetComponent<AudioSource>();
         }
         
         private void Start() {
@@ -84,6 +97,12 @@ namespace VRRecorder.Core {
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(motionData);
             }
+            
+            // TODO: from insertion
+            originalAudioSource.mute = true;
+            recordingIconSwitcher.SetIsRecording(true);
+            startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
+            SetInteractionsAllowed(true);
         }
 
         public void StopRecording() {
@@ -100,7 +119,33 @@ namespace VRRecorder.Core {
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
-            SaveRecording();
+            // TODO: from insertion
+            originalAudioSource.mute = false;
+            recordingIconSwitcher.SetIsRecording(false);
+            SetInteractionsAllowed(false);
+            bool isInsertion = true;    // TODO:
+            if(isInsertion) {
+                var originalMotionData = replayManager.GetMotionData();
+                var fileName = CreateInsertionFileName();
+                
+                // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
+                motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
+                
+                originalMotionData.insertions.Add(new VRRecorder.Core.Commentary {
+                    timestamp = startTimeInReplayClip,
+                    durationInSeconds = motionData.clipLengthInSeconds,
+                    fileName = fileName
+                });
+                
+                FileUtils.SaveRecording(motionData, fileName);
+                FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+                FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
+                replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+
+            }
+            else {
+                SaveRecording();
+            }
         }
 
         public void RecordFrame() {
@@ -126,6 +171,17 @@ namespace VRRecorder.Core {
             var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
             var fileName = $"{currentSceneName}_{timestamp}.json";
             return fileName;
+        }
+        
+        private string CreateInsertionFileName() {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            return $"insertion_{timestamp}.json";
+        }
+        
+        private void SetInteractionsAllowed(bool value) {
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = value;
+            }
         }
     }
 }
