@@ -19,7 +19,6 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         
         [Range(1, 144)] public int framesPerSecond = 30;
 
@@ -31,7 +30,6 @@ namespace VRRecorder.Core {
         public RecordingState State { get; private set; } = RecordingState.Idle;
 
         private ReplayManager replayManager;
-        private ReplayUI replayUI;
         private FixedFrameTime fixedFrameTime;
         private EventRecorder eventRecorder;
         private BookmarkRecorder bookmarkRecorder;
@@ -42,7 +40,6 @@ namespace VRRecorder.Core {
 
         private void Awake() {
             replayManager = FindObjectOfType<ReplayManager>();
-            replayUI = FindObjectOfType<ReplayUI>();
             eventRecorder = FindObjectOfType<EventRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
@@ -53,11 +50,9 @@ namespace VRRecorder.Core {
             replayManager.OnEnableReplayMode.AddListener(_ => {
                 if(State == RecordingState.Recording) StopRecording();
                 State = RecordingState.Blocked;
-                recordingIndicatorUI?.OnEnableReplayMode();
             });
             replayManager.OnDisableReplayMode.AddListener(_ => {
                 State = RecordingState.Idle;
-                recordingIndicatorUI?.OnDisableReplayMode();
             });
             
             UpdateActiveReorders();
@@ -83,7 +78,6 @@ namespace VRRecorder.Core {
         }
 
         public void TempPlayBlockedRecording() {
-            recordingIndicatorUI.OnBlockRecording();
             OnBlockedStartRecording?.Invoke();
         }
 
@@ -106,7 +100,6 @@ namespace VRRecorder.Core {
 
         public void StartRecording() {
             State = RecordingState.Recording;
-            recordingIndicatorUI?.OnStartRecording();
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
@@ -120,7 +113,6 @@ namespace VRRecorder.Core {
 
         public void StopRecording() {
             State = RecordingState.Idle;
-            recordingIndicatorUI?.OnStopRecording();
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
 
@@ -136,7 +128,6 @@ namespace VRRecorder.Core {
             
             SaveRecording();
             
-            replayUI?.PopulateReplayClipDropdown();
             OnStopRecording?.Invoke();
         }
 

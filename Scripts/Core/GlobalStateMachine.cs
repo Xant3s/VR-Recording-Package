@@ -1,10 +1,14 @@
 ﻿using System;
 using UnityEngine;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     [DisallowMultipleComponent]
     public class GlobalStateMachine : MonoBehaviour {
         [SerializeField] private RecordManager recordManager;
+        [SerializeField] private ReplayUI replayUI;
+        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
+
         
         public static GlobalStateMachine Instance { get; private set; }
         public GlobalState State { get; private set; } = GlobalState.Idle;
@@ -25,13 +29,15 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.Recording}");
                     State = GlobalState.Recording;
                     recordManager.StartRecording();
+                    recordingIndicatorUI.OnStartRecording();
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
                     recordManager.StopRecording();
-                    // Reset configuration after stopping recording.
-                    recordManager.RecordingConfiguration.recordAudio = false;   
+                    recordManager.RecordingConfiguration.recordAudio = false;   // Reset configuration after stopping recording.
+                    replayUI.PopulateReplayClipDropdown();
+                    recordingIndicatorUI.OnStopRecording();
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
@@ -40,6 +46,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording");
                     recordManager.TempPlayBlockedRecording();
+                    recordingIndicatorUI.OnBlockRecording();
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
@@ -69,6 +76,33 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording with audio");
                     recordManager.TempPlayBlockedRecording();
+                    recordingIndicatorUI.OnBlockRecording();
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public void UserWantsToToggleReplay() {
+            switch(State) {
+                case GlobalState.Idle:
+                    Debug.Log($"State changing from {State} to {GlobalState.Playing}");
+                    State = GlobalState.Playing;
+                    recordingIndicatorUI.OnEnableReplayMode();
+                    break;
+                case GlobalState.Recording:
+                    Debug.Log($"Cannot change state from {State} - Not implemented");
+                    throw new NotImplementedException();
+                    break;
+                case GlobalState.Playing:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    recordingIndicatorUI.OnDisableReplayMode();
+                    break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"Cannot change state from {State} - Not implemented");
+                    throw new NotImplementedException();
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
