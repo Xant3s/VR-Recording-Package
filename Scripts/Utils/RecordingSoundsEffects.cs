@@ -29,19 +29,19 @@ namespace VRRecorder.Utils {
             }
         }
 
-        private void PlayRecordStartSfx() {
+        public void PlayRecordStartSfx() {
             if(recordStartSfx) {
                 AudioSource.PlayClipAtPoint(recordStartSfx, transform.position);
             }
         }
 
-        private void PlayRecordStopSfx() {
+        public void PlayRecordStopSfx() {
             if(recordStopSfx) {
                 AudioSource.PlayClipAtPoint(recordStopSfx, transform.position);
             }
         }
         
-        private void PlayBlockedSfx() {
+        public void PlayBlockedSfx() {
             if(blockedSfx) {
                 AudioSource.PlayClipAtPoint(blockedSfx, transform.position);
             }

@@ -8,6 +8,7 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordManager recordManager;
         [SerializeField] private ReplayUI replayUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
+        [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
 
         
         public static GlobalStateMachine Instance { get; private set; }
@@ -28,8 +29,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Idle:
                     Debug.Log($"State changing from {State} to {GlobalState.Recording}");
                     State = GlobalState.Recording;
-                    recordManager.StartRecording();
-                    recordingIndicatorUI.OnStartRecording();
+                    StartRecording();
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
@@ -45,15 +45,15 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording");
-                    recordManager.TempPlayBlockedRecording();
                     recordingIndicatorUI.OnBlockRecording();
+                    recordingSoundsEffects.PlayBlockedSfx();
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
             }
         }
-        
+
         public void UserWantsToToggleRecordingAudio() {
             switch(State) {
                 case GlobalState.Idle:
@@ -78,8 +78,8 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording with audio");
-                    recordManager.TempPlayBlockedRecording();
                     recordingIndicatorUI.OnBlockRecording();
+                    recordingSoundsEffects.PlayBlockedSfx();
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
@@ -118,11 +118,18 @@ namespace VRRecorder.Core {
             }
         }
         
+        private void StartRecording() {
+            recordManager.StartRecording();
+            recordingIndicatorUI.OnStartRecording();
+            recordingSoundsEffects.PlayRecordStartSfx();
+        }
+        
         private void StopRecording() {
             recordManager.StopRecording();
             recordManager.RecordingConfiguration.recordAudio = false;   // Reset configuration after stopping recording.
             replayUI.PopulateReplayClipDropdown();
             recordingIndicatorUI.OnStopRecording();
+            recordingSoundsEffects.PlayRecordStopSfx();
         }
     }
 }

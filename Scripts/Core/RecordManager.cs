@@ -8,25 +8,18 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
-using UnityEngine.Events;
 using UnityEngine.SceneManagement;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class RecordManager: MonoBehaviour, CanRecord {
+    public class RecordManager: MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureRecorder gestureRecorder;
         [SerializeField] private ObjectRecorder objectRecorder;
         [SerializeField] private AudioRecorder audioRecorder;
-        
-        [Range(1, 144)] public int framesPerSecond = 30;
 
         public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
-
-        public UnityEvent OnStartRecording { get; } = new();
-        public UnityEvent OnStopRecording { get; } = new();
-        public UnityEvent OnBlockedStartRecording { get; } = new();
 
         private GlobalStateMachine globalStateMachine;
         private EventRecorder eventRecorder;
@@ -34,6 +27,7 @@ namespace VRRecorder.Core {
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private readonly List<Recorder> activeRecorders = new();
+        [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
 
 
@@ -68,10 +62,6 @@ namespace VRRecorder.Core {
             if(RecordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
-        public void TempPlayBlockedRecording() {
-            OnBlockedStartRecording?.Invoke();
-        }
-
         public void TempStartAudioRecording() {
             audioRecorder.StartRecording(motionData);
         }
@@ -89,7 +79,6 @@ namespace VRRecorder.Core {
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
-            OnStartRecording?.Invoke();
             
             audioRecorder?.SetIsBlocked(false);    // TODO: remove
             foreach(var recorder in activeRecorders) {
@@ -112,8 +101,6 @@ namespace VRRecorder.Core {
             }
             
             SaveRecording();
-            
-            OnStopRecording?.Invoke();
         }
 
         public void RecordFrame() {

@@ -1056,34 +1056,6 @@ MonoBehaviour:
   gestureRecorder: {fileID: 5574974810272753058}
   objectRecorder: {fileID: 5574974809286130870}
   audioRecorder: {fileID: 5574974810051622889}
-  recordingIndicatorUI: {fileID: 2216270327969922627}
-  recordButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Record Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 549eced9-222c-4ae5-b0ef-54ca82cbbe22
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  toggleAudioRecordingButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Toggle Audio Recording Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 821a2408-f98b-4325-a1aa-fb437ed39e96
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 6055820232713458449, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  framesPerSecond: 30
 --- !u!114 &8380026964812149427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1097,7 +1069,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   recorders:
-  - {fileID: 5574974810479889739}
   - {fileID: 6950498386513672849}
   - {fileID: 5574974809625854405}
   recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
