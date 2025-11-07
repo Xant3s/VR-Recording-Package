@@ -43,7 +43,7 @@ namespace VRRecorder.Core {
         private BookmarkRecorder bookmarkRecorder;
         private MotionData motionData = new();
         private RecordingConfiguration recordingConfiguration = RecordingConfiguration.DefaultConfiguration;
-        private List<Recorder> activeRecorders = new();
+        private readonly List<Recorder> activeRecorders = new();
         private float startTime;
 
 
@@ -77,6 +77,9 @@ namespace VRRecorder.Core {
         
         private void UpdateActiveReorders() {
             activeRecorders.Clear();
+            if(recordingConfiguration.recordBookmarks) activeRecorders.Add(bookmarkRecorder);
+            if(recordingConfiguration.recordEvents) activeRecorders.Add(eventRecorder);
+            if(recordingConfiguration.recordGestures) activeRecorders.Add(gestureRecorder);
             if(recordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
@@ -145,10 +148,6 @@ namespace VRRecorder.Core {
             if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
             motionData.lastFrameTimestamp = timestamp;
             motionData.totalFrameCount++;
-            
-            gestureRecorder?.RecordFrame(motionData, timestamp);
-            eventRecorder?.CollectEvents(motionData, timestamp);
-            bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
             
             foreach(var recorder in activeRecorders) {
                 recorder.RecordFrame(motionData, timestamp);

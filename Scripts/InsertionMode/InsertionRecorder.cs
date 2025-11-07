@@ -137,7 +137,7 @@ namespace VRRecorder.Insertion {
             motionData.totalFrameCount++;
             gestureRecorder?.RecordFrame(motionData, timestamp);
             objectRecorder?.RecordFrame(motionData, timestamp);
-            eventRecorder?.CollectEvents(motionData, timestamp);
+            eventRecorder?.RecordFrame(motionData, timestamp);
         }
 
         private string CreateFileName() {
