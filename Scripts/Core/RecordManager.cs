@@ -10,7 +10,6 @@ using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.SceneManagement;
-using UnityEngine.Video;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -151,16 +150,7 @@ namespace VRRecorder.Core {
                 recorder.RecordFrame(motionData, timestamp);
             }
         }
-        
-        public void SaveRecording() {
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
-            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
-            var fileName = $"{currentSceneName}_{timestamp}.json";
-            SaveRecording(motionData, fileName);
-            FileUtils.SaveToRecFile(motionData, fileName);
-        }
-        
+
         public static void SaveRecording(MotionData motionData, string fileName) {
             var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
                 Formatting = Formatting.Indented,
@@ -171,6 +161,20 @@ namespace VRRecorder.Core {
             Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
             var filePath = Path.Combine(folderPath, fileName);
             File.WriteAllText(filePath, json);
+        }
+        
+        private void SaveRecording() {
+            var fileName = GenerateFileName();
+            SaveRecording(motionData, fileName);
+            FileUtils.SaveToRecFile(motionData, fileName);
+        }
+        
+        private static string GenerateFileName() {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+            var fileName = $"{currentSceneName}_{timestamp}.json";
+            return fileName;
         }
     }
 }
