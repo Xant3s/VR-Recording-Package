@@ -68,7 +68,7 @@ namespace VRRecorder.Commentary {
             }
             
             originalMotionData.commentaries.Remove(commentaryData);
-            RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }

@@ -104,7 +104,7 @@ namespace VRRecorder.Insertion {
             }
             
             originalMotionData.insertions.Remove(insertionData);
-            RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
             Destroy(gameObject);
         }

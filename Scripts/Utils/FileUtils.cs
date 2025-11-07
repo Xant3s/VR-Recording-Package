@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
 using VRRecorder.Core;
@@ -24,6 +25,18 @@ namespace VRRecorder.Utils {
 #else
             return Path.Combine(Application.persistentDataPath, recordingFolderName);
 #endif
+        }
+        
+        public static void SaveRecording(MotionData motionData, string fileName) {
+            var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
+                Formatting = Formatting.Indented,
+                ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+                Converters = new List<JsonConverter>{ new Vector3JsonConverter(), new QuaternionJsonConverter() }
+            });
+            var folderPath = GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
+            var filePath = Path.Combine(folderPath, fileName);
+            File.WriteAllText(filePath, json);
         }
         
         public static void SaveToRecFile(MotionData motionData, string fileName) {

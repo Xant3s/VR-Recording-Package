@@ -113,8 +113,8 @@ namespace VRRecorder.Commentary {
 
         private void Save(MotionData originalMotionData, Core.Commentary newCommentary, string fileName) {
             originalMotionData.commentaries.Add(newCommentary);
-            RecordManager.SaveRecording(motionData, fileName);
-            RecordManager.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+            FileUtils.SaveRecording(motionData, fileName);
+            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
         }
