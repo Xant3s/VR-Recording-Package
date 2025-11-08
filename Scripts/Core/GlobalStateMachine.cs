@@ -36,6 +36,16 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     StopRecording();
                     break;
+                case GlobalState.RecordingInsertion:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    StopRecording();
+                    break;
+                case GlobalState.RecordingCommentary:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    StopRecording();
+                    break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion} with insertion");
                     State = GlobalState.RecordingInsertion;
@@ -71,6 +81,12 @@ namespace VRRecorder.Core {
                     Debug.Log($"State {State} (unchanged): toggle audio recording");
                     recordManager.TempToggleAudioRecording();
                     break;
+                case GlobalState.RecordingInsertion:
+                    throw new NotImplementedException();
+                    break;
+                case GlobalState.RecordingCommentary:
+                    throw new NotImplementedException();
+                    break;
                 case GlobalState.PresentingReplayUI:
                     throw new NotImplementedException();
                     break;
@@ -101,6 +117,12 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     State = GlobalState.PresentingReplayUI;
                     StopRecording();
+                    break;
+                case GlobalState.RecordingInsertion:
+                    throw new NotImplementedException();
+                    break;
+                case GlobalState.RecordingCommentary:
+                    throw new NotImplementedException();
                     break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
