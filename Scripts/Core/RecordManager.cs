@@ -100,6 +100,7 @@ namespace VRRecorder.Core {
             
             // TODO: from insertion
             if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
+                Debug.Log("record insertion");
                 originalAudioSource.mute = true;
                 recordingIconSwitcher.SetIsRecording(true);
                 startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
@@ -126,6 +127,7 @@ namespace VRRecorder.Core {
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
             if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
+                Debug.Log("stop insertion");
                 var originalMotionData = replayManager.GetMotionData();
                 var fileName = CreateInsertionFileName();
                 
