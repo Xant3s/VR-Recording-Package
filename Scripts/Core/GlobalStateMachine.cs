@@ -33,13 +33,13 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
-                    State = GlobalState.Idle;
                     StopRecording();
+                    State = GlobalState.Idle;
                     break;
                 case GlobalState.RecordingInsertion:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
-                    State = GlobalState.Idle;
                     StopRecording();
+                    State = GlobalState.Idle;
                     break;
                 case GlobalState.RecordingCommentary:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
