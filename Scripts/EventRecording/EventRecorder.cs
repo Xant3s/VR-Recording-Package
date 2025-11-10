@@ -10,24 +10,22 @@ namespace VRRecorder.EventRecording {
     public class EventRecorder : Recorder {
         private GlobalStateMachine globalStateMachine;
         private RecordManager recordingManager;
-        private InsertionRecorder insertionRecorder;
         private readonly List<Event> cachedEvents = new();
 
         
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
-            insertionRecorder = FindObjectOfType<InsertionRecorder>();
         }
         
         public void CacheEvent(string id) {
-            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks || insertionRecorder.State == RecordingState.Recording) {
+            if(RecordingIsActive()) {
                 cachedEvents.Add(new Event {eventID = id});
             }
         }
-        
+
         public void CacheEvent(Event newEvent) {
-            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks || insertionRecorder.State == RecordingState.Recording) {
+            if(RecordingIsActive()) {
                 cachedEvents.Add(newEvent);
             }
         }
@@ -42,5 +40,10 @@ namespace VRRecorder.EventRecording {
             motionData.eventKeyframes.Add(eventKeyframe);
             cachedEvents.Clear();
         }
+
+        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordEvents 
+                                            && globalStateMachine.State is GlobalState.Recording 
+                                                                        or GlobalState.RecordingInsertion 
+                                                                        or GlobalState.RecordingCommentary;
     }
 }

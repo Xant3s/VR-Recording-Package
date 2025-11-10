@@ -22,8 +22,12 @@ namespace VRRecorder.Commentary {
         private ReplayUI replayUI;
         private RecordingIconSwitcher recordingIconSwitcher;
         private AudioSource originalAudioSource;
+        
+        // TODO: custom
         private Button keepExistingButton;
         private Button deleteExistingButton;
+        
+        
         private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
         private const int framesPerSecond = 30;
@@ -46,8 +50,11 @@ namespace VRRecorder.Commentary {
             replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
             recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
+            
+            // TODO: custom
             keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
             deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
+            
             originalAudioSource = replayManager.GetComponent<AudioSource>();
             replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
             replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
@@ -92,12 +99,14 @@ namespace VRRecorder.Commentary {
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
 
+                // TODO: custom
                 var newCommentary = new Core.Commentary {
                     timestamp = startTimeInReplayClip,
                     durationInSeconds = motionData.clipLengthInSeconds,
                     fileName = fileName
                 };
 
+                // TODO: custom
                 var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
                 if(hasOverlap) {
                     if(replayManager.IsPlaying) replayManager.TogglePlayState();
@@ -119,6 +128,7 @@ namespace VRRecorder.Commentary {
             replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
         }
 
+        // TODO: custom
         private void KeepExistingCommentary(MotionData commentaryMotionData) {
             var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName);
             if(File.Exists(audioPath)) File.Delete(audioPath);
@@ -126,6 +136,7 @@ namespace VRRecorder.Commentary {
             keepExistingButton.onClick.RemoveAllListeners();
         }
 
+        // TODO: custom
         private void DeleteExistingCommentary(Core.Commentary newCommentary, string fileName, MotionData originalMotionData) {
             var overlappingCommentaries = GetOverlappingCommentaries(newCommentary, originalMotionData);
             foreach(var commentary in overlappingCommentaries) {
@@ -175,11 +186,13 @@ namespace VRRecorder.Commentary {
             motionData.totalFrameCount++;
             gestureRecorder?.RecordFrame(motionData, timestamp);
         }
-
+        
+        // TODO: custom
         private bool CheckForOverlap(Core.Commentary newCommentary, MotionData originalMotionData) {
             return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
         }
-
+        
+        // TODO: custom
         private List<string> GetOverlappingCommentaries(Core.Commentary newCommentary, MotionData originalMotionData) {
             var overlappingCommentaries = new List<string>();
             var newCommentaryStart = newCommentary.timestamp;

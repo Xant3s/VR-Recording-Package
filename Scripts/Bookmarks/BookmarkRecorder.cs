@@ -16,7 +16,7 @@ namespace VRRecorder.Bookmarks {
         }
         
         public void AddBookmark() {
-            if(globalStateMachine.State == GlobalState.Recording && recordingManager.RecordingConfiguration.recordBookmarks) {
+            if(RecordingIsActive()) {
                 cachedTimestamps.Add(Time.time);
             }
         }
@@ -30,5 +30,10 @@ namespace VRRecorder.Bookmarks {
             }
             cachedTimestamps.Clear();
         }
+        
+        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordBookmarks 
+                                            && globalStateMachine.State is GlobalState.Recording 
+                                                or GlobalState.RecordingInsertion 
+                                                or GlobalState.RecordingCommentary;
     }
 }
