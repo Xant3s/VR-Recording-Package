@@ -47,27 +47,27 @@ namespace VRRecorder.Commentary {
         }
 
         private void Start() {
-            replayManager = FindObjectOfType<ReplayManager>();
-            replayUI = FindObjectOfType<ReplayUI>();
-            recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
-            
-            // TODO: custom
-            keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
-            deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
-            
-            originalAudioSource = replayManager.GetComponent<AudioSource>();
-            replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
-            replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
-            replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
-            replayManager.OnDisableReplayMode.AddListener(_ => DisableCommentaryMode());
-
-            recordButton.action.Enable();
-            recordButton.action.performed += _ => ToggleRecording();
+            // replayManager = FindObjectOfType<ReplayManager>();
+            // replayUI = FindObjectOfType<ReplayUI>();
+            // recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
+            //
+            // // TODO: custom
+            // keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
+            // deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
+            //
+            // originalAudioSource = replayManager.GetComponent<AudioSource>();
+            // replayManager.OnReplayStart.AddListener(EnableCommentaryMode);
+            // replayManager.OnReplayPaused.AddListener(DisableCommentaryMode);
+            // replayManager.OnReplayFinished.AddListener(DisableCommentaryMode);
+            // replayManager.OnDisableReplayMode.AddListener(_ => DisableCommentaryMode());
+            //
+            // recordButton.action.Enable();
+            // recordButton.action.performed += _ => ToggleRecording();
         }
 
         private void Update() {
-            if(State != RecordingState.Recording) return;
-            fixedFrameTime.Update();
+            // if(State != RecordingState.Recording) return;
+            // fixedFrameTime.Update();
         }
         
         private void EnableCommentaryMode() {
@@ -83,41 +83,41 @@ namespace VRRecorder.Commentary {
         }
         
         public void ToggleRecording() {
-            if(State == RecordingState.Idle) {
-                State = RecordingState.Recording;
-                recordingIconSwitcher.SetIsRecording(true);
-                StartRecording();
-            }
-            else if(State == RecordingState.Recording) {
-                State = RecordingState.Idle;
-                recordingIconSwitcher.SetIsRecording(false);
-                StopRecording();
-                originalAudioSource.mute = false;
-                var originalMotionData = replayManager.GetMotionData();
-                var fileName = CreateFileName();
-                
-                // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
-
-                // TODO: custom
-                var newCommentary = new Core.Commentary {
-                    timestamp = startTimeInReplayClip,
-                    durationInSeconds = motionData.clipLengthInSeconds,
-                    fileName = fileName
-                };
-
-                // TODO: custom
-                var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
-                if(hasOverlap) {
-                    if(replayManager.IsPlaying) replayManager.TogglePlayState();
-                    replayUI.SetCommentaryOverlapDialogVisibility(true);
-                    keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
-                    deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
-                }
-                else {
-                    Save(originalMotionData, newCommentary, fileName);
-                }
-            }
+            // if(State == RecordingState.Idle) {
+            //     State = RecordingState.Recording;
+            //     recordingIconSwitcher.SetIsRecording(true);
+            //     StartRecording();
+            // }
+            // else if(State == RecordingState.Recording) {
+            //     State = RecordingState.Idle;
+            //     recordingIconSwitcher.SetIsRecording(false);
+            //     StopRecording();
+            //     originalAudioSource.mute = false;
+            //     var originalMotionData = replayManager.GetMotionData();
+            //     var fileName = CreateFileName();
+            //     
+            //     // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
+            //     motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
+            //
+            //     // TODO: custom
+            //     var newCommentary = new Core.Commentary {
+            //         timestamp = startTimeInReplayClip,
+            //         durationInSeconds = motionData.clipLengthInSeconds,
+            //         fileName = fileName
+            //     };
+            //
+            //     // TODO: custom
+            //     var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
+            //     if(hasOverlap) {
+            //         if(replayManager.IsPlaying) replayManager.TogglePlayState();
+            //         replayUI.SetCommentaryOverlapDialogVisibility(true);
+            //         keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
+            //         deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
+            //     }
+            //     else {
+            //         Save(originalMotionData, newCommentary, fileName);
+            //     }
+            // }
         }
 
         private void Save(MotionData originalMotionData, Core.Commentary newCommentary, string fileName) {
@@ -156,35 +156,35 @@ namespace VRRecorder.Commentary {
         }
 
         private void StartRecording() {
-            startTime = Time.time;
-            motionData = new MotionData(); // Reset the motion data.
-            recordingIndicatorUI?.OnStartCommentaryRecording();
-            audioRecorder.SetIsBlocked(false);
-            originalAudioSource.mute = true;
-            startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
-            audioRecorder.StartRecording(motionData);
-            OnStartRecording?.Invoke();
+            // startTime = Time.time;
+            // motionData = new MotionData(); // Reset the motion data.
+            // recordingIndicatorUI?.OnStartCommentaryRecording();
+            // audioRecorder.SetIsBlocked(false);
+            // originalAudioSource.mute = true;
+            // startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
+            // audioRecorder.StartRecording(motionData);
+            // OnStartRecording?.Invoke();
         }
 
         private void StopRecording() {
-            recordingIndicatorUI?.OnStopRecording();
-            if(audioRecorder) {
-                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.SetIsBlocked(true);
-            }
-            motionData.framesPerSecond = framesPerSecond;
-            motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
-            var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
-            OnStopRecording?.Invoke();
+            // recordingIndicatorUI?.OnStopRecording();
+            // if(audioRecorder) {
+            //     if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
+            //     audioRecorder.SetIsBlocked(true);
+            // }
+            // motionData.framesPerSecond = framesPerSecond;
+            // motionData.clipLengthInSeconds = motionData.totalFrameCount / ((float)framesPerSecond);
+            // var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
+            // audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
+            // OnStopRecording?.Invoke();
         }
 
         private void RecordFrame() {
-            var timestamp = Time.time - startTime;
-            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
-            motionData.lastFrameTimestamp = timestamp;
-            motionData.totalFrameCount++;
-            gestureRecorder?.RecordFrame(motionData, timestamp);
+            // var timestamp = Time.time - startTime;
+            // if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
+            // motionData.lastFrameTimestamp = timestamp;
+            // motionData.totalFrameCount++;
+            // gestureRecorder?.RecordFrame(motionData, timestamp);
         }
         
         // TODO: custom
