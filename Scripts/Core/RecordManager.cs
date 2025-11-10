@@ -7,6 +7,7 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
+using UnityEngine.Assertions;
 using UnityEngine.SceneManagement;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
@@ -117,7 +118,7 @@ namespace VRRecorder.Core {
             if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
                 Debug.Log("stop insertion");
                 var originalMotionData = replayManager.GetMotionData();
-                var fileName = CreateInsertionFileName();
+                var fileName = GenerateFileName();
                 
                 // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                 motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
@@ -155,18 +156,24 @@ namespace VRRecorder.Core {
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveToRecFile(motionData, fileName);
         }
-        
+
         private static string GenerateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
-            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
-            var fileName = $"{currentSceneName}_{timestamp}.json";
-            return fileName;
-        }
-        
-        private string CreateInsertionFileName() {
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            return $"insertion_{timestamp}.json";
+
+            switch(GlobalStateMachine.Instance.State) {
+                case GlobalState.Recording: {
+                    var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+                    var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+                    var fileName = $"{currentSceneName}_{timestamp}.json";
+                    return fileName;
+                }
+                case GlobalState.RecordingInsertion:
+                    return $"insertion_{timestamp}.json";
+                case GlobalState.RecordingCommentary:
+                    return $"commentary_{timestamp}.json";
+                default:
+                    throw new Exception("Cannot generate filename for current state: " + GlobalStateMachine.Instance.State);
+            }
         }
     }
 }
