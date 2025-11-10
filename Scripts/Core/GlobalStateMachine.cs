@@ -38,15 +38,15 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     break;
                 case GlobalState.RecordingInsertion:
-                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordInsertion();
-                    State = GlobalState.Idle;
+                    State = GlobalState.PresentingReplayUI;
                     break;
                 case GlobalState.RecordingCommentary:
-                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
-                    State = GlobalState.Idle;
+                    Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                     StopRecording();
+                    State = GlobalState.Playing;
                     break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion} with insertion");
