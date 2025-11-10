@@ -1,0 +1,29 @@
+﻿using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+
+namespace VRRecorder.Utils {
+    public class ReplayModeManager : MonoBehaviour {
+        [SerializeField] private ActionBasedController[] XRInteractionControllers;
+        [SerializeField] private RecordingIconSwitcher recordingIconSwitcher;
+        [SerializeField] private AudioSource originalAudioSource;
+
+
+        public void StartRecordInsertion() {
+            originalAudioSource.mute = true;
+            recordingIconSwitcher.SetIsRecording(true);
+            SetInteractionsAllowed(true);
+        }
+        
+        public void StopRecordInsertion() {
+            originalAudioSource.mute = false;
+            recordingIconSwitcher.SetIsRecording(false);
+            SetInteractionsAllowed(false);
+        }
+        
+        public void SetInteractionsAllowed(bool value) {
+            foreach(var controller in XRInteractionControllers) {
+                controller.enableInputActions = value;
+            }
+        }
+    }
+}

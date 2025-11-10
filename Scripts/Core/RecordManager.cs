@@ -8,7 +8,6 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
@@ -20,9 +19,6 @@ namespace VRRecorder.Core {
         [SerializeField] private AudioRecorder audioRecorder;
         
         // TODO: from insertion recording
-        [SerializeField] private ActionBasedController[] XRInteractionControllers;
-        private RecordingIconSwitcher recordingIconSwitcher;
-        private AudioSource originalAudioSource;
         private float startTimeInReplayClip;
         private ReplayManager replayManager;
 
@@ -46,9 +42,7 @@ namespace VRRecorder.Core {
             fixedFrameTime.SetCallback(RecordFrame);
             
             // TODO: from insertion recording
-            recordingIconSwitcher = FindObjectOfType<RecordingIconSwitcher>();
             replayManager = FindObjectOfType<ReplayManager>();
-            originalAudioSource = replayManager.GetComponent<AudioSource>();
         }
         
         private void Start() {
@@ -101,10 +95,7 @@ namespace VRRecorder.Core {
             // TODO: from insertion
             if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
                 Debug.Log("record insertion");
-                originalAudioSource.mute = true;
-                recordingIconSwitcher.SetIsRecording(true);
                 startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
-                SetInteractionsAllowed(true);
             }
         }
 
@@ -123,9 +114,6 @@ namespace VRRecorder.Core {
             }
             
             // TODO: from insertion
-            originalAudioSource.mute = false;
-            recordingIconSwitcher.SetIsRecording(false);
-            SetInteractionsAllowed(false);
             if(GlobalStateMachine.Instance.State == GlobalState.RecordingInsertion) {
                 Debug.Log("stop insertion");
                 var originalMotionData = replayManager.GetMotionData();
@@ -179,12 +167,6 @@ namespace VRRecorder.Core {
         private string CreateInsertionFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             return $"insertion_{timestamp}.json";
-        }
-        
-        private void SetInteractionsAllowed(bool value) {
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = value;
-            }
         }
     }
 }

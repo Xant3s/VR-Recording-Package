@@ -9,7 +9,8 @@ namespace VRRecorder.Core {
         [SerializeField] private ReplayUI replayUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
-
+        [SerializeField] private ReplayModeManager replayModeManager;
+        
         
         public static GlobalStateMachine Instance { get; private set; }
         public GlobalState State { get; private set; } = GlobalState.Idle;
@@ -39,6 +40,7 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingInsertion:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     StopRecording();
+                    replayModeManager.StopRecordInsertion();
                     State = GlobalState.Idle;
                     break;
                 case GlobalState.RecordingCommentary:
@@ -51,6 +53,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.RecordingInsertion;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.InsertionConfiguration);
                     StartRecording();
+                    replayModeManager.StartRecordInsertion();
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
