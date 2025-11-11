@@ -101,7 +101,7 @@ namespace VRRecorder.Core {
             }
             
             // TODO: from insertion/commentary recording
-            if(GlobalStateMachine.Instance.State is GlobalState.RecordingInsertion or GlobalState.PresentingReplayUI) {
+            if(GlobalStateMachine.Instance.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary) {
                 Debug.Log("record insertion or commentary");
                 startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             }
