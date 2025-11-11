@@ -28,7 +28,6 @@ namespace VRRecorder.Core {
         // TODO: from insertion/commentary recording
         private float startTimeInReplayClip;
         private ReplayManager replayManager;
-        private ReplayUI replayUI;
         private FileOverwriteDialog fileOverwriteDialog;
 
         public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
@@ -52,7 +51,6 @@ namespace VRRecorder.Core {
             
             // TODO: from insertion/commentary recording
             replayManager = FindObjectOfType<ReplayManager>();
-            replayUI = FindObjectOfType<ReplayUI>();
             fileOverwriteDialog = FindObjectOfType<FileOverwriteDialog>();
         }
         
@@ -184,7 +182,6 @@ namespace VRRecorder.Core {
                     var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
                     if(hasOverlap) {
                         if(replayManager.IsPlaying) replayManager.TogglePlayState();
-                        replayUI.SetCommentaryOverlapDialogVisibility(true);
                         fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
                     }
                     else {
@@ -205,8 +202,6 @@ namespace VRRecorder.Core {
             else {
                 FileUtils.RemoveCorrespondingAudioFiles(motionData);
             }
-            
-            replayUI.SetCommentaryOverlapDialogVisibility(false);
         }
 
         private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {

@@ -5545,6 +5545,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   dialog: {fileID: 2315612579665083380}
+  elementsToHideWhenDialogVisible:
+  - {fileID: 1215818050909828302}
+  - {fileID: 5339551954763900918}
   keepExistingButton: {fileID: 388965096425253415}
   deleteExistingButton: {fileID: 8876609472282988184}
 --- !u!1 &7794353421742979552

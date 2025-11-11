@@ -25,8 +25,6 @@ namespace VRRecorder {
         [SerializeField] private Sprite replayIcon;
         
         public Slider timeSlider;
-        public Button commentaryOverlapPromptKeepExistingButton;
-        public Button commentaryOverlapPromptDeleteExistingButton;
         
 
         private void Start() {
@@ -88,12 +86,6 @@ namespace VRRecorder {
 
         public void UnselectRecording() {
             replayClipDropdown.value = 0;
-        }
-        
-        public void SetCommentaryOverlapDialogVisibility(bool value) {
-            replayClipDropdown.transform.parent.gameObject.SetActive(!value);
-            replayControls.SetActive(!value);
-            commentaryOverlapPromptKeepExistingButton.transform.parent.gameObject.SetActive(value);
         }
 
         private void UpdateUIPlaying() {
