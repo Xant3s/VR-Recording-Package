@@ -137,7 +137,7 @@ namespace VRRecorder.Core {
         }
 
         private void SaveRecording() {
-            var fileName = GenerateFileName();
+            var fileName = FileUtils.GenerateFileName();
             
             switch(GlobalStateMachine.Instance.State) {
                 case GlobalState.Recording: {
@@ -179,7 +179,7 @@ namespace VRRecorder.Core {
                         fileName = fileName
                     };
                     
-                    var hasOverlap = CheckForOverlap(newCommentary, originalMotionData);
+                    var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
                     if(hasOverlap) {
                         if(replayManager.IsPlaying) replayManager.TogglePlayState();
                         replayUI.SetCommentaryOverlapDialogVisibility(true);
@@ -204,7 +204,8 @@ namespace VRRecorder.Core {
         }
 
         private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {
-            var overlappingCommentaries = GetOverlappingCommentaries(newCommentary, originalMotionData);
+            var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
+            
             foreach(var commentary in overlappingCommentaries) {
                 var commentaryPath = Path.Combine(FileUtils.GetRecordingsPath(), commentary);
                 var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));
@@ -221,48 +222,12 @@ namespace VRRecorder.Core {
             deleteExistingButton.onClick.RemoveAllListeners();
         }
         
-        private bool CheckForOverlap(Commentary newCommentary, MotionData originalMotionData) {
-            return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
-        }
-        
-        private List<string> GetOverlappingCommentaries(Commentary newCommentary, MotionData originalMotionData) {
-            var overlappingCommentaries = new List<string>();
-            var newCommentaryStart = newCommentary.timestamp;
-            var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
-            
-            foreach(var commentary in originalMotionData.commentaries) {
-                var existingCommentaryStart = commentary.timestamp;
-                var existingCommentaryEnd = existingCommentaryStart + commentary.durationInSeconds;
-
-                if(newCommentaryStart > existingCommentaryEnd || newCommentaryEnd < existingCommentaryStart)
-                    continue; // No overlap
-
-                overlappingCommentaries.Add(commentary.fileName);
-            }
-            return overlappingCommentaries;
-        }
-        
         private void SaveCommentary(MotionData originalMotionData, Commentary newCommentary, string fileName) {
             originalMotionData.commentaries.Add(newCommentary);
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
-        }
-
-        private static string GenerateFileName() {
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
-            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
-
-            var name = GlobalStateMachine.Instance.State switch {
-                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.json",
-                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.json",
-                GlobalState.RecordingCommentary => $"commentary_{timestamp}.json",
-                _                               => throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State)
-            };
-
-            return name;
         }
     }
 }

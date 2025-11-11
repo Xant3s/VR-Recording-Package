@@ -4,6 +4,27 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public static class MotionDataUtils {
+        public static bool CheckHasOverlap(Core.Commentary newCommentary, MotionData originalMotionData) {
+            return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
+        }
+        
+        public static List<string> GetOverlappingCommentaries(Core.Commentary newCommentary, MotionData originalMotionData) {
+            var overlappingCommentaries = new List<string>();
+            var newCommentaryStart = newCommentary.timestamp;
+            var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
+            
+            foreach(var commentary in originalMotionData.commentaries) {
+                var existingCommentaryStart = commentary.timestamp;
+                var existingCommentaryEnd = existingCommentaryStart + commentary.durationInSeconds;
+
+                if(newCommentaryStart > existingCommentaryEnd || newCommentaryEnd < existingCommentaryStart)
+                    continue; // No overlap
+
+                overlappingCommentaries.Add(commentary.fileName);
+            }
+            return overlappingCommentaries;
+        }
+
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {
             var eitherTrajectory = GetEitherValidTrajectory(motionData);
             var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();

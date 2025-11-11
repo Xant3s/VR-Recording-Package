@@ -1,10 +1,12 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 using VRRecorder.Core;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
@@ -108,6 +110,21 @@ namespace VRRecorder.Utils {
             else {
                 File.WriteAllBytes(destinationPath, request.downloadHandler.data);
             }
+        }
+
+        public static string GenerateFileName() {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+
+            var name = GlobalStateMachine.Instance.State switch {
+                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.json",
+                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.json",
+                GlobalState.RecordingCommentary => $"commentary_{timestamp}.json",
+                _                               => throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State)
+            };
+
+            return name;
         }
     }
 }
