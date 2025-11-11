@@ -108,6 +108,17 @@ namespace VRRecorder.Core {
                 startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             }
         }
+        
+        public void RecordFrame() {
+            var timestamp = Time.time - startTime;
+            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
+            motionData.lastFrameTimestamp = timestamp;
+            motionData.totalFrameCount++;
+            
+            foreach(var recorder in activeRecorders) {
+                recorder.RecordFrame(motionData, timestamp);
+            }
+        }
 
         public void StopRecording() {
             motionData.framesPerSecond = framesPerSecond;
@@ -122,17 +133,26 @@ namespace VRRecorder.Core {
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
             }
             
-            // TODO: from insertion/commentary recording
-            if(GlobalStateMachine.Instance.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary) {
-                Debug.Log("stop insertion or commentary");
-                var originalMotionData = replayManager.GetMotionData();
-                var fileName = GenerateFileName();
-                
-                // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
+            SaveRecording();
+        }
 
-                if(GlobalStateMachine.Instance.State is GlobalState.RecordingInsertion) {
+        private void SaveRecording() {
+            var fileName = GenerateFileName();
+            
+            switch(GlobalStateMachine.Instance.State) {
+                case GlobalState.Recording: {
+                    Debug.Log("save as a new recording");
+                    FileUtils.SaveRecording(motionData, fileName);
+                    FileUtils.SaveToRecFile(motionData, fileName);
+                    break;
+                }
+                case GlobalState.RecordingInsertion: {
                     Debug.Log("Save as insertion");
+                    var originalMotionData = replayManager.GetMotionData();
+                
+                    // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
+                    motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
+                    
                     originalMotionData.insertions.Add(new Commentary {
                         timestamp = startTimeInReplayClip,
                         durationInSeconds = motionData.clipLengthInSeconds,
@@ -143,9 +163,16 @@ namespace VRRecorder.Core {
                     FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
                     FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
                     replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    break;
                 }
-                else {
+                case GlobalState.RecordingCommentary: {
                     Debug.Log("save as commentary");
+                    var originalMotionData = replayManager.GetMotionData();
+                
+                    // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
+                    motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
+                    
+                    
                     var newCommentary = new Commentary {
                         timestamp = startTimeInReplayClip,
                         durationInSeconds = motionData.clipLengthInSeconds,
@@ -162,29 +189,11 @@ namespace VRRecorder.Core {
                     else {
                         SaveCommentary(originalMotionData, newCommentary, fileName);
                     }
+                    break;
                 }
+                default: 
+                    throw new Exception("Cannot save a recording in the current state: " + GlobalStateMachine.Instance.State);
             }
-            else {
-                Debug.Log("save as new recording");
-                SaveRecording();
-            }
-        }
-
-        public void RecordFrame() {
-            var timestamp = Time.time - startTime;
-            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
-            motionData.lastFrameTimestamp = timestamp;
-            motionData.totalFrameCount++;
-            
-            foreach(var recorder in activeRecorders) {
-                recorder.RecordFrame(motionData, timestamp);
-            }
-        }
-
-        private void SaveRecording() {
-            var fileName = GenerateFileName();
-            FileUtils.SaveRecording(motionData, fileName);
-            FileUtils.SaveToRecFile(motionData, fileName);
         }
         
         private void KeepExistingCommentary(MotionData commentaryMotionData) {
@@ -194,7 +203,7 @@ namespace VRRecorder.Core {
             keepExistingButton.onClick.RemoveAllListeners();
         }
 
-        private void DeleteExistingCommentary(Core.Commentary newCommentary, string fileName, MotionData originalMotionData) {
+        private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {
             var overlappingCommentaries = GetOverlappingCommentaries(newCommentary, originalMotionData);
             foreach(var commentary in overlappingCommentaries) {
                 var commentaryPath = Path.Combine(FileUtils.GetRecordingsPath(), commentary);
@@ -212,11 +221,11 @@ namespace VRRecorder.Core {
             deleteExistingButton.onClick.RemoveAllListeners();
         }
         
-        private bool CheckForOverlap(Core.Commentary newCommentary, MotionData originalMotionData) {
+        private bool CheckForOverlap(Commentary newCommentary, MotionData originalMotionData) {
             return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
         }
         
-        private List<string> GetOverlappingCommentaries(Core.Commentary newCommentary, MotionData originalMotionData) {
+        private List<string> GetOverlappingCommentaries(Commentary newCommentary, MotionData originalMotionData) {
             var overlappingCommentaries = new List<string>();
             var newCommentaryStart = newCommentary.timestamp;
             var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
@@ -233,14 +242,13 @@ namespace VRRecorder.Core {
             return overlappingCommentaries;
         }
         
-        private void SaveCommentary(MotionData originalMotionData, Core.Commentary newCommentary, string fileName) {
+        private void SaveCommentary(MotionData originalMotionData, Commentary newCommentary, string fileName) {
             originalMotionData.commentaries.Add(newCommentary);
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
             replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
         }
-
 
         private static string GenerateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
