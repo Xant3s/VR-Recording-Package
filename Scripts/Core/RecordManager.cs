@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Core;
-using Newtonsoft.Json;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
@@ -28,7 +27,7 @@ namespace VRRecorder.Core {
         // TODO: from insertion/commentary recording
         private float startTimeInReplayClip;
         private ReplayManager replayManager;
-        private FileOverwriteDialog fileOverwriteDialog;
+        private FileOverwriteDialog fileOverwriteDialog;    // TODO: perhaps remove ref to UI by raising event
 
         public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
 
@@ -64,7 +63,6 @@ namespace VRRecorder.Core {
         }
         
         public void SetRecordingConfiguration(RecordingConfiguration newConfig) {
-            Debug.Log("SetRecordingConfiguration: " + JsonConvert.SerializeObject(newConfig, Formatting.Indented));
             RecordingConfiguration = newConfig;
             UpdateActiveReorders();
         }
@@ -181,7 +179,6 @@ namespace VRRecorder.Core {
                     
                     var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
                     if(hasOverlap) {
-                        if(replayManager.IsPlaying) replayManager.TogglePlayState();
                         fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
                     }
                     else {
@@ -207,6 +204,7 @@ namespace VRRecorder.Core {
         private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {
             var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
             
+            // TODO: extract to utils
             foreach(var commentary in overlappingCommentaries) {
                 var commentaryPath = Path.Combine(FileUtils.GetRecordingsPath(), commentary);
                 var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));

@@ -194,6 +194,14 @@ namespace VRRecorder.Core {
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
 
+        public void PauseReplay() {
+            State = PlaybackState.Paused;
+            OnReplayPaused.Invoke();
+            audioReplay?.Pause();
+            gestureReplay?.SetPlayState(false);
+            if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
+        }
+        
         public void StartGuidanceReplay() {
             isReplayingGuidance = true;
             replayModeEnabled = true;

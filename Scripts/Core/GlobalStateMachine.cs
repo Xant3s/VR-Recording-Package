@@ -6,6 +6,7 @@ namespace VRRecorder.Core {
     [DisallowMultipleComponent]
     public class GlobalStateMachine : MonoBehaviour {
         [SerializeField] private RecordManager recordManager;
+        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private ReplayUI replayUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
@@ -44,10 +45,11 @@ namespace VRRecorder.Core {
                     State = GlobalState.PresentingReplayUI;
                     break;
                 case GlobalState.RecordingCommentary:
-                    Debug.Log($"State changing from {State} to {GlobalState.Playing}");
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordCommentary();
-                    State = GlobalState.Playing;
+                    State = GlobalState.PresentingReplayUI;
+                    replayManager.PauseReplay();
                     break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion}");
