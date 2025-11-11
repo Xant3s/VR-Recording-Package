@@ -19,6 +19,18 @@ namespace VRRecorder.Utils {
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
         }
+
+        public void StartRecordCommentary() {
+            originalAudioSource.mute = true;
+            recordingIconSwitcher.SetIsRecording(true);
+            SetInteractionsAllowed(false);
+        }
+        
+        public void StopRecordCommentary() {
+            originalAudioSource.mute = false;
+            recordingIconSwitcher.SetIsRecording(false);
+            SetInteractionsAllowed(false);
+        }
         
         public void SetInteractionsAllowed(bool value) {
             foreach(var controller in XRInteractionControllers) {

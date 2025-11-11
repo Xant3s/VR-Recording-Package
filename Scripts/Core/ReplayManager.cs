@@ -171,6 +171,7 @@ namespace VRRecorder.Core {
         
         public void TogglePlayState() {
             if(InsertionIsActive) return;
+            GlobalStateMachine.Instance.UserWantsToToggleReplay();
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
             State = State == PlaybackState.Playing ? PlaybackState.Paused : PlaybackState.Playing;

@@ -46,18 +46,22 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingCommentary:
                     Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                     StopRecording();
+                    replayModeManager.StopRecordCommentary();
                     State = GlobalState.Playing;
                     break;
                 case GlobalState.PresentingReplayUI:
-                    Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion} with insertion");
+                    Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion}");
                     State = GlobalState.RecordingInsertion;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.InsertionConfiguration);
                     StartRecording();
                     replayModeManager.StartRecordInsertion();
                     break;
                 case GlobalState.Playing:
-                    Debug.Log($"Cannot change state from {State} - Not implemented");
-                    throw new NotImplementedException();
+                    Debug.Log($"State changing from {State} to {GlobalState.RecordingCommentary}");
+                    State = GlobalState.RecordingCommentary;
+                    recordManager.SetRecordingConfiguration(RecordingConfiguration.CommentaryConfiguration);
+                    StartRecording();
+                    replayModeManager.StartRecordCommentary();
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording");
@@ -139,6 +143,22 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
                     throw new NotImplementedException();
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public void UserWantsToToggleReplay() {
+            switch(State) {
+                case GlobalState.PresentingReplayUI:
+                    Debug.Log($"State changing from {State} to {GlobalState.Playing}");
+                    State = GlobalState.Playing;
+                    break;
+                case GlobalState.Playing:
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
+                    State = GlobalState.PresentingReplayUI;
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
