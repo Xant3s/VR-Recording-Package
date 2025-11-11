@@ -126,6 +126,7 @@ namespace VRRecorder.Core {
                 recorder.StopRecording(motionData);
             }
             
+            // TODO: remove extra handling of audio recording?
             if(RecordingConfiguration.recordAudio && audioRecorder) {
                 var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
                 audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
@@ -137,7 +138,7 @@ namespace VRRecorder.Core {
         private void SaveRecording() {
             var fileName = FileUtils.GenerateFileName();
             
-            switch(GlobalStateMachine.Instance.State) {
+            switch(globalStateMachine.State) {
                 case GlobalState.Recording: {
                     Debug.Log("save as a new recording");
                     FileUtils.SaveRecording(motionData, fileName);
@@ -157,10 +158,7 @@ namespace VRRecorder.Core {
                         fileName = fileName
                     });
                     
-                    FileUtils.SaveRecording(motionData, fileName);
-                    FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-                    FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
-                    replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    SaveAnnotationAndOriginal(originalMotionData, fileName);
                     break;
                 }
                 case GlobalState.RecordingCommentary: {
@@ -169,7 +167,6 @@ namespace VRRecorder.Core {
                 
                     // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
                     motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
-                    
                     
                     var newCommentary = new Commentary {
                         timestamp = startTimeInReplayClip,
@@ -182,7 +179,8 @@ namespace VRRecorder.Core {
                         fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
                     }
                     else {
-                        SaveCommentary(originalMotionData, newCommentary, fileName);
+                        originalMotionData.commentaries.Add(newCommentary);
+                        SaveAnnotationAndOriginal(originalMotionData, fileName);
                     }
                     break;
                 }
@@ -216,15 +214,15 @@ namespace VRRecorder.Core {
                 if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
             }
 
-            SaveCommentary(originalMotionData, newCommentary, fileName);
+            originalMotionData.commentaries.Add(newCommentary);
+            SaveAnnotationAndOriginal(originalMotionData, fileName);
         }
         
-        private void SaveCommentary(MotionData originalMotionData, Commentary newCommentary, string fileName) {
-            originalMotionData.commentaries.Add(newCommentary);
+        private void SaveAnnotationAndOriginal(MotionData originalMotionData, string fileName) {
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+            replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());   // TODO: raise event that motion data should be reloaded.
         }
     }
 }
