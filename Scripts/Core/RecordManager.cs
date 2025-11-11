@@ -87,8 +87,10 @@ namespace VRRecorder.Core {
             newConfig.recordAudio = !RecordingConfiguration.recordAudio;
             SetRecordingConfiguration(newConfig);
 
-            if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-            else audioRecorder.StartRecording(motionData);
+            if(RecordingConfiguration.recordAudio)
+                audioRecorder.StartRecording(motionData);
+            else
+                audioRecorder.StopRecordingAndSave();
         }
 
         public void StartRecording() {
@@ -96,7 +98,6 @@ namespace VRRecorder.Core {
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             
-            audioRecorder?.SetIsBlocked(false);    // TODO: remove
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(motionData);
             }
@@ -115,7 +116,6 @@ namespace VRRecorder.Core {
             foreach(var recorder in activeRecorders) {
                 recorder.StopRecording(motionData);
             }
-            audioRecorder?.SetIsBlocked(true); // TODO: remove
             
             if(RecordingConfiguration.recordAudio && audioRecorder) {
                 var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
@@ -257,7 +257,7 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingCommentary:
                     return $"commentary_{timestamp}.json";
                 default:
-                    throw new Exception("Cannot generate filename for current state: " + GlobalStateMachine.Instance.State);
+                    throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State);
             }
         }
     }
