@@ -9,9 +9,8 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 using VRRecorder.AudioRecording;
+using VRRecorder.UI;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -30,8 +29,7 @@ namespace VRRecorder.Core {
         private float startTimeInReplayClip;
         private ReplayManager replayManager;
         private ReplayUI replayUI;
-        private Button keepExistingButton;
-        private Button deleteExistingButton;
+        private FileOverwriteDialog fileOverwriteDialog;
 
         public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
 
@@ -55,8 +53,7 @@ namespace VRRecorder.Core {
             // TODO: from insertion/commentary recording
             replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
-            keepExistingButton = replayUI.commentaryOverlapPromptKeepExistingButton;
-            deleteExistingButton = replayUI.commentaryOverlapPromptDeleteExistingButton;
+            fileOverwriteDialog = FindObjectOfType<FileOverwriteDialog>();
         }
         
         private void Start() {
@@ -188,8 +185,7 @@ namespace VRRecorder.Core {
                     if(hasOverlap) {
                         if(replayManager.IsPlaying) replayManager.TogglePlayState();
                         replayUI.SetCommentaryOverlapDialogVisibility(true);
-                        keepExistingButton.onClick.AddListener(() => HandleCommentaryOverwrite(OverwriteResolution.KeepExisting, originalMotionData, motionData, newCommentary, fileName));
-                        deleteExistingButton.onClick.AddListener(() => HandleCommentaryOverwrite(OverwriteResolution.OverwriteExisting, originalMotionData, motionData, newCommentary, fileName));
+                        fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
                     }
                     else {
                         SaveCommentary(originalMotionData, newCommentary, fileName);
@@ -211,8 +207,6 @@ namespace VRRecorder.Core {
             }
             
             replayUI.SetCommentaryOverlapDialogVisibility(false);
-            keepExistingButton.onClick.RemoveAllListeners();
-            deleteExistingButton.onClick.RemoveAllListeners();
         }
 
         private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {

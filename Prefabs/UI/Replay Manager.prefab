@@ -5156,6 +5156,7 @@ MonoBehaviour:
   bookmarkReplay: {fileID: 5608984355508313932}
   commentaryUI: {fileID: 8511297153758408547}
   insertionUI: {fileID: 8356842639980387817}
+  recordingIndicatorUI: {fileID: 0}
   initialReplayClip: {fileID: 0}
   speed: 1
   normalizedStartTime: 0
@@ -5359,6 +5360,7 @@ GameObject:
   - component: {fileID: 5347621528144730790}
   - component: {fileID: 1811899431642774154}
   - component: {fileID: 8306345090914914757}
+  - component: {fileID: 4908083022012889029}
   m_Layer: 30
   m_Name: Replay UI
   m_TagString: Untagged
@@ -5530,6 +5532,21 @@ MonoBehaviour:
     type: 3}
   stopRecordingSprite: {fileID: 21300000, guid: bdb3fe7e6c9a20241afa93d43ca2d234,
     type: 3}
+--- !u!114 &4908083022012889029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7178135926081254234}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7b22527f3297496bb20902d7401afcfa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  dialog: {fileID: 2315612579665083380}
+  keepExistingButton: {fileID: 388965096425253415}
+  deleteExistingButton: {fileID: 8876609472282988184}
 --- !u!1 &7794353421742979552
 GameObject:
   m_ObjectHideFlags: 0
