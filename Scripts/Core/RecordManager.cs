@@ -252,21 +252,17 @@ namespace VRRecorder.Core {
 
         private static string GenerateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
 
-            switch(GlobalStateMachine.Instance.State) {
-                case GlobalState.Recording: {
-                    var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
-                    var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
-                    var fileName = $"{currentSceneName}_{timestamp}.json";
-                    return fileName;
-                }
-                case GlobalState.RecordingInsertion:
-                    return $"insertion_{timestamp}.json";
-                case GlobalState.RecordingCommentary:
-                    return $"commentary_{timestamp}.json";
-                default:
-                    throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State);
-            }
+            var name = GlobalStateMachine.Instance.State switch {
+                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.json",
+                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.json",
+                GlobalState.RecordingCommentary => $"commentary_{timestamp}.json",
+                _                               => throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State)
+            };
+
+            return name;
         }
     }
 }
