@@ -15,6 +15,11 @@ using VRRecorder.AudioRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
+    public enum OverwriteResolution {
+        OverwriteExisting,
+        KeepExisting
+    }
+    
     public class RecordManager: MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureRecorder gestureRecorder;
@@ -183,8 +188,8 @@ namespace VRRecorder.Core {
                     if(hasOverlap) {
                         if(replayManager.IsPlaying) replayManager.TogglePlayState();
                         replayUI.SetCommentaryOverlapDialogVisibility(true);
-                        keepExistingButton.onClick.AddListener(() => KeepExistingCommentary(motionData));
-                        deleteExistingButton.onClick.AddListener(() => DeleteExistingCommentary(newCommentary, fileName, originalMotionData));
+                        keepExistingButton.onClick.AddListener(() => HandleCommentaryOverwrite(OverwriteResolution.KeepExisting, originalMotionData, motionData, newCommentary, fileName));
+                        deleteExistingButton.onClick.AddListener(() => HandleCommentaryOverwrite(OverwriteResolution.OverwriteExisting, originalMotionData, motionData, newCommentary, fileName));
                     }
                     else {
                         SaveCommentary(originalMotionData, newCommentary, fileName);
@@ -195,12 +200,19 @@ namespace VRRecorder.Core {
                     throw new Exception("Cannot save a recording in the current state: " + GlobalStateMachine.Instance.State);
             }
         }
-        
-        private void KeepExistingCommentary(MotionData commentaryMotionData) {
-            var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryMotionData.audioRecordings[0].fileName);
-            if(File.Exists(audioPath)) File.Delete(audioPath);
+
+        private void HandleCommentaryOverwrite(OverwriteResolution resolution, MotionData originalMotionData,
+            MotionData motionData, Commentary newCommentary, string fileName) {
+            if(resolution == OverwriteResolution.OverwriteExisting) {
+                DeleteExistingCommentary(newCommentary, fileName, originalMotionData);
+            }
+            else {
+                FileUtils.RemoveCorrespondingAudioFiles(motionData);
+            }
+            
             replayUI.SetCommentaryOverlapDialogVisibility(false);
             keepExistingButton.onClick.RemoveAllListeners();
+            deleteExistingButton.onClick.RemoveAllListeners();
         }
 
         private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {
@@ -218,8 +230,6 @@ namespace VRRecorder.Core {
             }
 
             SaveCommentary(originalMotionData, newCommentary, fileName);
-            replayUI.SetCommentaryOverlapDialogVisibility(false);
-            deleteExistingButton.onClick.RemoveAllListeners();
         }
         
         private void SaveCommentary(MotionData originalMotionData, Commentary newCommentary, string fileName) {

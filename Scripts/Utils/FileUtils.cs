@@ -126,5 +126,12 @@ namespace VRRecorder.Utils {
 
             return name;
         }
+
+        public static void RemoveCorrespondingAudioFiles(MotionData motionData) {
+            foreach(var audioRecording in motionData.audioRecordings) {
+                var audioPath = Path.Combine(GetRecordingsPath(), audioRecording.fileName);
+                if(File.Exists(audioPath)) File.Delete(audioPath);
+            }
+        }
     }
 }
