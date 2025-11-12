@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Events;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -15,6 +16,9 @@ namespace VRRecorder.Core {
         
         public static GlobalStateMachine Instance { get; private set; }
         public GlobalState State { get; private set; } = GlobalState.Idle;
+        
+        [HideInInspector] public UnityEvent OnStartRecording = new();
+        [HideInInspector] public UnityEvent OnStopRecording = new();
 
 
         private void Awake() {
@@ -31,10 +35,12 @@ namespace VRRecorder.Core {
                 case GlobalState.Idle:
                     Debug.Log($"State changing from {State} to {GlobalState.Recording}");
                     State = GlobalState.Recording;
+                    OnStartRecording?.Invoke();
                     StartRecording();
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    OnStopRecording?.Invoke();
                     StopRecording();
                     State = GlobalState.Idle;
                     break;
@@ -84,6 +90,7 @@ namespace VRRecorder.Core {
                     var config = recordManager.RecordingConfiguration;
                     config.recordAudio = true;
                     recordManager.SetRecordingConfiguration(config);
+                    OnStartRecording?.Invoke();
                     recordManager.StartRecording();
                     break;
                 case GlobalState.Recording:
