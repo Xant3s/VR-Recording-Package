@@ -116,7 +116,6 @@ namespace VRRecorder.Core {
                 case GlobalState.Playing:
                     Debug.Log($"State {State}: Cannot start audio recording while playing");
                     throw new NotImplementedException();
-                    recordManager.TempStartAudioRecording();
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State {State} (unchanged): Playing blocked recording with audio");

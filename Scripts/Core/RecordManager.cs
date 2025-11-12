@@ -84,19 +84,15 @@ namespace VRRecorder.Core {
             if(RecordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
-        public void TempStartAudioRecording() {
-            audioRecorder.StartRecording(motionData);
-        }
-
         public void TempToggleAudioRecording() {
             var newConfig = RecordingConfiguration;
             newConfig.recordAudio = !RecordingConfiguration.recordAudio;
             SetRecordingConfiguration(newConfig);
 
             if(RecordingConfiguration.recordAudio)
-                audioRecorder.StartRecording(motionData);
+                audioRecorder.StartRecording(motionData, motionData.lastFrameTimestamp);
             else
-                audioRecorder.StopRecordingAndSave();
+                audioRecorder.StopRecording(motionData);
         }
 
         public void StartRecording() {
@@ -134,12 +130,6 @@ namespace VRRecorder.Core {
                 recorder.StopRecording(motionData);
             }
             
-            // TODO: remove extra handling of audio recording?
-            if(RecordingConfiguration.recordAudio && audioRecorder) {
-                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
-            }
-            
             SaveRecording();
         }
 
@@ -156,9 +146,6 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingInsertion: {
                     Debug.Log("Save as insertion");
                     var originalMotionData = replayManager.GetMotionData();
-                
-                    // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                    motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
                     
                     originalMotionData.insertions.Add(new Commentary {
                         timestamp = startTimeInReplayClip,
@@ -172,9 +159,6 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingCommentary: {
                     Debug.Log("save as commentary");
                     var originalMotionData = replayManager.GetMotionData();
-                
-                    // Workaround to set the audio recording timestamp to the first keyframe's timestamp. Otherwise, it's 0.
-                    motionData.audioRecordings[0].timestamp = motionData.firstFrameTimestamp;
                     
                     var newCommentary = new Commentary {
                         timestamp = startTimeInReplayClip,
