@@ -176,6 +176,25 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     State = GlobalState.PresentingReplayUI;
                     break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"Cannot change state from {State} - Not implemented");
+                    throw new NotImplementedException();
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        public void UserWantsToToggleGuidanceReplay() {
+            switch(State) {
+                case GlobalState.Idle:
+                    Debug.Log($"State changing from {State} to {GlobalState.PlayingGuidanceRecording}");
+                    State = GlobalState.PlayingGuidanceRecording;
+                    break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();

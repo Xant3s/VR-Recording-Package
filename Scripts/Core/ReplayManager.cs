@@ -171,7 +171,7 @@ namespace VRRecorder.Core {
         
         public void TogglePlayState() {
             if(InsertionIsActive) return;
-            GlobalStateMachine.Instance.UserWantsToToggleReplay();
+            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording) GlobalStateMachine.Instance.UserWantsToToggleReplay();
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
             State = State == PlaybackState.Playing ? PlaybackState.Paused : PlaybackState.Playing;
@@ -203,6 +203,7 @@ namespace VRRecorder.Core {
         }
         
         public void StartGuidanceReplay() {
+            GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
             isReplayingGuidance = true;
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
@@ -216,7 +217,8 @@ namespace VRRecorder.Core {
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
-            SetInteractionsAllowed(true);            
+            SetInteractionsAllowed(true);     
+            GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
         }
         
         public bool HasInitialReplayClip() => initialReplayClip != null;
