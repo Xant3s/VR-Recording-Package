@@ -55,12 +55,14 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordInsertion();
+                    replayManager.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
                     State = GlobalState.PresentingReplayUI;
                     break;
                 case GlobalState.RecordingCommentary:
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordCommentary();
+                    replayManager.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
                     State = GlobalState.PresentingReplayUI;
                     replayManager.PauseReplay();
                     break;

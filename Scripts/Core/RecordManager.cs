@@ -206,7 +206,6 @@ namespace VRRecorder.Core {
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager?.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());   // TODO: raise event that motion data should be reloaded.
         }
     }
 }
