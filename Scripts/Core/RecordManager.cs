@@ -136,6 +136,8 @@ namespace VRRecorder.Core {
         private void SaveRecording() {
             var fileName = FileUtils.GenerateFileName();
             
+            // RecordingConfiguration.saveStrategy.Invoke(motionData);
+            
             switch(globalStateMachine.State) {
                 case GlobalState.Recording: {
                     Debug.Log("save as a new recording");
