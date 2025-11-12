@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -132,6 +133,15 @@ namespace VRRecorder.Utils {
                 var audioPath = Path.Combine(GetRecordingsPath(), audioRecording.fileName);
                 if(File.Exists(audioPath)) File.Delete(audioPath);
             }
+        }
+
+        public static void RemoveCommentary(MotionData originalMotionData, string commentary) {
+            var commentaryPath = Path.Combine(GetRecordingsPath(), commentary);
+            var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));
+            var commentaryData = originalMotionData.commentaries.First(c => c.fileName == commentary);
+            RemoveCorrespondingAudioFiles(commentaryMotionData);
+            originalMotionData.commentaries.Remove(commentaryData);
+            if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
         }
     }
 }

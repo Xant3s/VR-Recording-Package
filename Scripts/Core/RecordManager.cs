@@ -1,7 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -192,32 +190,24 @@ namespace VRRecorder.Core {
         private void HandleCommentaryOverwrite(OverwriteResolution resolution, MotionData originalMotionData,
             MotionData motionData, Commentary newCommentary, string fileName) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
-                DeleteExistingCommentary(newCommentary, fileName, originalMotionData);
+                OverwriteExistingCommentaries(newCommentary, fileName, originalMotionData);
             }
             else {
                 FileUtils.RemoveCorrespondingAudioFiles(motionData);
             }
         }
 
-        private void DeleteExistingCommentary(Commentary newCommentary, string fileName, MotionData originalMotionData) {
+        private void OverwriteExistingCommentaries(Commentary newCommentary, string fileName, MotionData originalMotionData) {
             var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
             
-            // TODO: extract to utils
             foreach(var commentary in overlappingCommentaries) {
-                var commentaryPath = Path.Combine(FileUtils.GetRecordingsPath(), commentary);
-                var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));
-                var commentaryData = originalMotionData.commentaries.First(c => c.fileName == commentary);
-                var audioFileName = commentaryMotionData.audioRecordings[0].fileName;
-                var audioPath = Path.Combine(FileUtils.GetRecordingsPath(), audioFileName);
-                originalMotionData.commentaries.Remove(commentaryData);
-                if(File.Exists(audioPath)) File.Delete(audioPath);
-                if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
+                FileUtils.RemoveCommentary(originalMotionData, commentary);
             }
 
             originalMotionData.commentaries.Add(newCommentary);
             SaveAnnotationAndOriginal(originalMotionData, fileName);
         }
-        
+
         private void SaveAnnotationAndOriginal(MotionData originalMotionData, string fileName) {
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
