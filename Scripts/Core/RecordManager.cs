@@ -16,33 +16,43 @@ namespace VRRecorder.Core {
         KeepExisting
     }
     
+    
+    [RequireComponent(typeof(AudioRecorder))]
+    [RequireComponent(typeof(BookmarkRecorder))]
+    [RequireComponent(typeof(EventRecorder))]
+    [RequireComponent(typeof(GestureRecorder))]
+    [RequireComponent(typeof(ObjectRecorder))]
     public class RecordManager: MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
-        [SerializeField] private GestureRecorder gestureRecorder;
-        [SerializeField] private ObjectRecorder objectRecorder;
-        [SerializeField] private AudioRecorder audioRecorder;
+
+        public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
+
+        private GlobalStateMachine globalStateMachine;
+        private AudioRecorder audioRecorder;
+        private BookmarkRecorder bookmarkRecorder;
+        private EventRecorder eventRecorder;
+        private GestureRecorder gestureRecorder;
+        private ObjectRecorder objectRecorder;
+        
+        private FixedFrameTime fixedFrameTime;
+        private MotionData motionData = new();
+        private readonly List<Recorder> activeRecorders = new();
+        [Range(1, 144)] private const int framesPerSecond = 30;
+        private float startTime;
         
         // TODO: from insertion/commentary recording
         private float startTimeInReplayClip;
         private ReplayManager replayManager;
         private FileOverwriteDialog fileOverwriteDialog;    // TODO: perhaps remove ref to UI by raising event
 
-        public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
-
-        private GlobalStateMachine globalStateMachine;
-        private EventRecorder eventRecorder;
-        private BookmarkRecorder bookmarkRecorder;
-        private FixedFrameTime fixedFrameTime;
-        private MotionData motionData = new();
-        private readonly List<Recorder> activeRecorders = new();
-        [Range(1, 144)] private const int framesPerSecond = 30;
-        private float startTime;
-
 
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
-            eventRecorder = FindObjectOfType<EventRecorder>();
+            audioRecorder = GetComponent<AudioRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
+            eventRecorder = FindObjectOfType<EventRecorder>();
+            gestureRecorder = GetComponent<GestureRecorder>();
+            objectRecorder = GetComponent<ObjectRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
             
