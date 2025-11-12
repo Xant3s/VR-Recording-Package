@@ -1,5 +1,6 @@
 ﻿using System;
 using UnityEngine;
+using UnityEngine.Assertions;
 using UnityEngine.Events;
 using VRRecorder.Utils;
 
@@ -12,22 +13,28 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
-        
-        
-        public static GlobalStateMachine Instance { get; private set; }
+
+
+        public static GlobalStateMachine Instance {
+            get {
+                if(!instance) instance = FindObjectOfType<GlobalStateMachine>();
+                Assert.IsNotNull(instance, "No GlobalStateMachine found in the scene.");
+                return instance;
+            }
+        }
+
         public GlobalState State { get; private set; } = GlobalState.Idle;
         
         [HideInInspector] public UnityEvent OnStartRecording = new();
         [HideInInspector] public UnityEvent OnStopRecording = new();
+        
+        private static GlobalStateMachine instance;
 
 
         private void Awake() {
             if(Instance && Instance != this) {
                 Destroy(this);
-                return;
             }
-
-            Instance = this;
         }
 
         public void UserWantsToToggleRecording() {
