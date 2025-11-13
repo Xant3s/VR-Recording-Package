@@ -104,7 +104,7 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State {State} (unchanged): toggle audio recording");
-                    recordManager.TempToggleAudioRecording();
+                    recordManager.ToggleAudioRecording();
                     break;
                 case GlobalState.RecordingInsertion:
                     throw new NotImplementedException();

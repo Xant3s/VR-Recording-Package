@@ -73,7 +73,7 @@ namespace VRRecorder.Core {
             if(RecordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
-        public void TempToggleAudioRecording() {
+        public void ToggleAudioRecording() {
             var newConfig = RecordingConfiguration;
             newConfig.recordAudio = !RecordingConfiguration.recordAudio;
             SetRecordingConfiguration(newConfig);
