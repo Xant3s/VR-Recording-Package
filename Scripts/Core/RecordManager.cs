@@ -36,11 +36,8 @@ namespace VRRecorder.Core {
         private readonly List<Recorder> activeRecorders = new();
         [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
+        private float relativeStartTimestamp;    // For annotations, this is the timestamp in the original clip.
         
-        // TODO: from insertion/commentary recording
-        private float startTimeInReplayClip;    // For annotations, this is the timestamp in the original clip.
-        private ReplayManager replayManager;
-
 
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
@@ -51,9 +48,6 @@ namespace VRRecorder.Core {
             objectRecorder = GetComponent<ObjectRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
-            
-            // TODO: from insertion/commentary recording
-            replayManager = FindObjectOfType<ReplayManager>();
         }
         
         private void Start() {
@@ -90,19 +84,14 @@ namespace VRRecorder.Core {
                 audioRecorder.StopRecording(motionData);
         }
 
-        public void StartRecording() {
+        public void StartRecording(float startTimestamp = 0) {
+            relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
             
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(motionData);
-            }
-            
-            // TODO: from insertion/commentary recording
-            if(GlobalStateMachine.Instance.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary) {
-                Debug.Log("record insertion or commentary");
-                startTimeInReplayClip = replayManager.ReplayTimeInSeconds;
             }
         }
         
@@ -125,7 +114,7 @@ namespace VRRecorder.Core {
                 recorder.StopRecording(motionData);
             }
             
-            RecordingConfiguration.saveStrategy(motionData, startTimeInReplayClip);
+            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp);
         }
     }
 }

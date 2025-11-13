@@ -70,14 +70,14 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion}");
                     State = GlobalState.RecordingInsertion;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.InsertionConfiguration);
-                    StartRecording();
+                    StartRecording(replayManager.ReplayTimeInSeconds);
                     replayModeManager.StartRecordInsertion();
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingCommentary}");
                     State = GlobalState.RecordingCommentary;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.CommentaryConfiguration);
-                    StartRecording();
+                    StartRecording(replayManager.ReplayTimeInSeconds);
                     replayModeManager.StartRecordCommentary();
                     break;
                 case GlobalState.PlayingGuidanceRecording:
@@ -202,8 +202,8 @@ namespace VRRecorder.Core {
             }
         }
         
-        private void StartRecording() {
-            recordManager.StartRecording();
+        private void StartRecording(float relativeStartTimestamp = 0) {
+            recordManager.StartRecording(relativeStartTimestamp);
             recordingIndicatorUI.OnStartRecording();
             recordingSoundsEffects.PlayRecordStartSfx();
         }
