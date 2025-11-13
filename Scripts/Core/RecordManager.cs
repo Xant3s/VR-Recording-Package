@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -7,8 +6,6 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
-using VRRecorder.UI;
-using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public enum OverwriteResolution {
@@ -41,9 +38,8 @@ namespace VRRecorder.Core {
         private float startTime;
         
         // TODO: from insertion/commentary recording
-        private float startTimeInReplayClip;
+        private float startTimeInReplayClip;    // For annotations, this is the timestamp in the original clip.
         private ReplayManager replayManager;
-        private FileOverwriteDialog fileOverwriteDialog;    // TODO: perhaps remove ref to UI by raising event
 
 
         private void Awake() {
@@ -58,7 +54,6 @@ namespace VRRecorder.Core {
             
             // TODO: from insertion/commentary recording
             replayManager = FindObjectOfType<ReplayManager>();
-            fileOverwriteDialog = FindObjectOfType<FileOverwriteDialog>();
         }
         
         private void Start() {
@@ -130,84 +125,7 @@ namespace VRRecorder.Core {
                 recorder.StopRecording(motionData);
             }
             
-            SaveRecording();
-        }
-
-        private void SaveRecording() {
-            var fileName = FileUtils.GenerateFileName();
-            
-            // RecordingConfiguration.saveStrategy.Invoke(motionData);
-            
-            switch(globalStateMachine.State) {
-                case GlobalState.Recording: {
-                    Debug.Log("save as a new recording");
-                    FileUtils.SaveRecording(motionData, fileName);
-                    FileUtils.SaveToRecFile(motionData, fileName);
-                    break;
-                }
-                case GlobalState.RecordingInsertion: {
-                    Debug.Log("Save as insertion");
-                    var originalMotionData = replayManager.GetMotionData();
-                    
-                    originalMotionData.insertions.Add(new Commentary {
-                        timestamp = startTimeInReplayClip,
-                        durationInSeconds = motionData.clipLengthInSeconds,
-                        fileName = fileName
-                    });
-                    
-                    SaveAnnotationAndOriginal(originalMotionData, fileName);
-                    break;
-                }
-                case GlobalState.RecordingCommentary: {
-                    Debug.Log("save as commentary");
-                    var originalMotionData = replayManager.GetMotionData();
-                    
-                    var newCommentary = new Commentary {
-                        timestamp = startTimeInReplayClip,
-                        durationInSeconds = motionData.clipLengthInSeconds,
-                        fileName = fileName
-                    };
-                    
-                    var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
-                    if(hasOverlap) {
-                        fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
-                    }
-                    else {
-                        originalMotionData.commentaries.Add(newCommentary);
-                        SaveAnnotationAndOriginal(originalMotionData, fileName);
-                    }
-                    break;
-                }
-                default: 
-                    throw new Exception("Cannot save a recording in the current state: " + GlobalStateMachine.Instance.State);
-            }
-        }
-
-        private void HandleCommentaryOverwrite(OverwriteResolution resolution, MotionData originalMotionData,
-            MotionData motionData, Commentary newCommentary, string fileName) {
-            if(resolution == OverwriteResolution.OverwriteExisting) {
-                OverwriteExistingCommentaries(newCommentary, fileName, originalMotionData);
-            }
-            else {
-                FileUtils.RemoveCorrespondingAudioFiles(motionData);
-            }
-        }
-
-        private void OverwriteExistingCommentaries(Commentary newCommentary, string fileName, MotionData originalMotionData) {
-            var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
-            
-            foreach(var commentary in overlappingCommentaries) {
-                FileUtils.RemoveCommentary(originalMotionData, commentary);
-            }
-
-            originalMotionData.commentaries.Add(newCommentary);
-            SaveAnnotationAndOriginal(originalMotionData, fileName);
-        }
-
-        private void SaveAnnotationAndOriginal(MotionData originalMotionData, string fileName) {
-            FileUtils.SaveRecording(motionData, fileName);
-            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-            FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
+            RecordingConfiguration.saveStrategy(motionData, startTimeInReplayClip);
         }
     }
 }
