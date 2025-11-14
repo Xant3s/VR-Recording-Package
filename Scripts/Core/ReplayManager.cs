@@ -200,17 +200,6 @@ namespace VRRecorder.Core {
         public string GetLoadedFilePath() => loadedFilePath;
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
-        
-        public static List<string> GetReplayClipNames() {
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            Directory.CreateDirectory(recordingsPath);
-            var replayClipNames = new List<string>();
-            foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(Path.GetExtension(file) != ".rec") continue;
-                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
-            }
-            return replayClipNames;
-        }
 
         public void DeleteSelection() {
             var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();

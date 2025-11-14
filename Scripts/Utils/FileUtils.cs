@@ -143,5 +143,18 @@ namespace VRRecorder.Utils {
             originalMotionData.commentaries.Remove(commentaryData);
             if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
         }
+
+        public static List<string> GetReplayClipNames() {
+            var recordingsPath = GetRecordingsPath();
+            EnsureDirectoryExists(recordingsPath);
+            var replayClipNames = new List<string>();
+            
+            foreach(var file in Directory.GetFiles(recordingsPath)) {
+                if(Path.GetExtension(file) != ".rec") continue;
+                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
+            }
+            
+            return replayClipNames;
+        }
     }
 }
