@@ -25,7 +25,6 @@ namespace VRRecorder.Core {
         [SerializeField] private CommentaryUI commentaryUI;
         [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
-        [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
@@ -132,7 +131,6 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = 0;
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
-            fixedFrameTime.speed = speed;
             objectReplay?.Init(motionData);
             if(bookmarkReplay != null) {
                 bookmarkReplay.ClearBookmarks();
