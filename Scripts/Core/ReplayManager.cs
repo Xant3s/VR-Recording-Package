@@ -65,7 +65,6 @@ namespace VRRecorder.Core {
                 if(value) OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = true});
                 else OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = true});
                 if(IsPlaying) TogglePlayState();
-                SetInteractionsAllowed(!value);
             }
         }
 

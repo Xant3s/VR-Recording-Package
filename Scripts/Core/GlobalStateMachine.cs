@@ -137,6 +137,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.PresentingReplayUI;
                     recordingIndicatorUI.OnEnableReplayMode();
                     replayManager.ReplayModeEnabled = true;
+                    replayModeManager.SetInteractionsAllowed(false);
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
@@ -154,6 +155,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     recordingIndicatorUI.OnDisableReplayMode();
                     replayManager.ReplayModeEnabled = false;
+                    replayModeManager.SetInteractionsAllowed(true);
                     break;
                 case GlobalState.Playing:
                     throw new NotImplementedException();
