@@ -37,5 +37,27 @@ namespace VRRecorder.Utils {
             }
             return motionData.rightHandTrajectory;
         }
+
+        public static List<float> GetAnnotationTimestamps(MotionData data) {
+            var timestamps = new List<float>();
+            
+            foreach(var commentary in data.commentaries) {
+                timestamps.Add(commentary.timestamp);
+            }
+            
+            foreach(var insertion in data.insertions) {
+                timestamps.Add(insertion.timestamp);
+            }
+
+            foreach(var bookmark in data.bookmarks) {
+                timestamps.Add(bookmark.timestamp);
+            }
+            
+            timestamps.Add(data.firstFrameTimestamp);
+            timestamps.Add(data.lastFrameTimestamp);
+
+            timestamps.Sort();
+            return timestamps;
+        }
     }
 }

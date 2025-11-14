@@ -335,7 +335,7 @@ namespace VRRecorder.Core {
                 SetOriginalAsActiveTrack();
                 return;
             }
-            var timestamps = GetAnnotationTimestamps();
+            var timestamps = MotionDataUtils.GetAnnotationTimestamps(motionData);
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, motionData.totalFrameCount - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
             var currentTimestamp = allTimestamps[clampedFrameIndex];
@@ -355,7 +355,7 @@ namespace VRRecorder.Core {
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
             if(InsertionIsActive) SetOriginalAsActiveTrack();
-            var timestamps = GetAnnotationTimestamps();
+            var timestamps = MotionDataUtils.GetAnnotationTimestamps(motionData);
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, motionData.totalFrameCount - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
             var currentTimestamp = allTimestamps[clampedFrameIndex];
@@ -372,28 +372,6 @@ namespace VRRecorder.Core {
             }
         }
 
-        private List<float> GetAnnotationTimestamps() {
-            var timestamps = new List<float>();
-            
-            foreach(var commentary in motionData.commentaries) {
-                timestamps.Add(commentary.timestamp);
-            }
-            
-            foreach(var insertion in motionData.insertions) {
-                timestamps.Add(insertion.timestamp);
-            }
-
-            foreach(var bookmark in motionData.bookmarks) {
-                timestamps.Add(bookmark.timestamp);
-            }
-            
-            timestamps.Add(motionData.firstFrameTimestamp);
-            timestamps.Add(motionData.lastFrameTimestamp);
-
-            timestamps.Sort();
-            return timestamps;
-        }
-        
         private bool TryToPlayInsertion(float timestamp) {
             if(insertionReplay == null) return false;
             const float epsilon = 0.0001f;
