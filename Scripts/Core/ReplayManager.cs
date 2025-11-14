@@ -7,7 +7,6 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
@@ -28,7 +27,6 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
-        [SerializeField] private InputActionProperty toggleReplayModeButton;
         [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnEnableReplayMode;
@@ -95,17 +93,6 @@ namespace VRRecorder.Core {
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener(JumpToTime);
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
-        }
-        
-        private void Start() {
-            toggleReplayModeButton.action.Enable();
-            toggleReplayModeButton.action.performed += _ => {
-                if(isReplayingGuidance) {
-                    recordingIndicatorUI.OnBlockRecording();
-                    return;
-                }
-                ReplayModeEnabled = !ReplayModeEnabled;
-            };
         }
         
         private void Update() {
