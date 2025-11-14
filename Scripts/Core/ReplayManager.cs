@@ -7,7 +7,6 @@ using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.AudioRecording;
 using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
@@ -26,7 +25,6 @@ namespace VRRecorder.Core {
         [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
-        [SerializeField] private ActionBasedController[] XRInteractionControllers;
 
         [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnEnableReplayMode;
         [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnDisableReplayMode;
@@ -186,7 +184,6 @@ namespace VRRecorder.Core {
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
-            SetInteractionsAllowed(false);            
             TogglePlayState();
         }
 
@@ -195,7 +192,6 @@ namespace VRRecorder.Core {
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
             if(IsPlaying) TogglePlayState();
-            SetInteractionsAllowed(true);     
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
         }
         
@@ -406,12 +402,6 @@ namespace VRRecorder.Core {
 
             if(!playingCommentary) {
                 commentaryReplay.Unload();
-            }
-        }
-        
-        private void SetInteractionsAllowed(bool value) {
-            foreach(var controller in XRInteractionControllers) {
-                controller.enableInputActions = value;
             }
         }
     }

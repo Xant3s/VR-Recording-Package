@@ -106,7 +106,7 @@ namespace VRRecorder.Core {
                     Debug.Log($"State {State} (unchanged): toggle audio recording");
                     recordManager.ToggleAudioRecording();
                     break;
-                case GlobalState.RecordingInsertion:
+                case GlobalState.RecordingInsertion:    // TODO: remove unsupported transitions
                     throw new NotImplementedException();
                     break;
                 case GlobalState.RecordingCommentary:
@@ -144,7 +144,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.PresentingReplayUI;
                     StopRecording();
                     break;
-                case GlobalState.RecordingInsertion:
+                case GlobalState.RecordingInsertion:    // TODO: remove unsupported transitions
                     throw new NotImplementedException();
                     break;
                 case GlobalState.RecordingCommentary:
@@ -195,10 +195,12 @@ namespace VRRecorder.Core {
                 case GlobalState.Idle:
                     Debug.Log($"State changing from {State} to {GlobalState.PlayingGuidanceRecording}");
                     State = GlobalState.PlayingGuidanceRecording;
+                    replayModeManager.SetInteractionsAllowed(false);
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
+                    replayModeManager.SetInteractionsAllowed(true);
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
