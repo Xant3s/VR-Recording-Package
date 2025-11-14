@@ -26,7 +26,6 @@ namespace VRRecorder.Core {
         [SerializeField] private CommentaryUI commentaryUI;
         [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
-        [SerializeField] private TextAsset initialReplayClip;
         [SerializeField] private float speed = 1;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
         [SerializeField] private InputActionProperty toggleReplayModeButton;
@@ -107,11 +106,6 @@ namespace VRRecorder.Core {
                 }
                 ReplayModeEnabled = !ReplayModeEnabled;
             };
-            
-            if(initialReplayClip != null) {
-                motionData = JsonUtility.FromJson<MotionData>(initialReplayClip.text);
-                SetMotionData(motionData);
-            }
         }
         
         private void Update() {
@@ -220,8 +214,6 @@ namespace VRRecorder.Core {
             SetInteractionsAllowed(true);     
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
         }
-        
-        public bool HasInitialReplayClip() => initialReplayClip != null;
         
         public MotionData GetMotionData() => motionData;
         

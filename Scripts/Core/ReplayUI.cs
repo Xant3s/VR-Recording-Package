@@ -62,10 +62,6 @@ namespace VRRecorder {
                 timeSlider.value = 0;
             });
             
-            var hasInitialReplayClip = replayManager.HasInitialReplayClip();
-            noClipInfoBox.SetActive(!hasInitialReplayClip);
-            replayControls.SetActive(hasInitialReplayClip);
-            
             replayManager.OnSelectionChanged.AddListener(() => {
                 var insertion = replayManager.Selection?.GetComponent<Insertion.Insertion>();
                 timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
