@@ -77,7 +77,6 @@ namespace VRRecorder.Core {
         private float clipLengthInSeconds;
         private int currentFrameIndex;
         private bool replayModeEnabled;
-        private bool isReplayingGuidance;
 
 
         private void Awake() {
@@ -173,14 +172,12 @@ namespace VRRecorder.Core {
 
         public void StartGuidanceReplay() {
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
-            isReplayingGuidance = true;
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
             Play();
         }
 
         public void StopGuidanceReplay() {
-            isReplayingGuidance = false;
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
