@@ -5146,12 +5146,6 @@ MonoBehaviour:
   insertionUI: {fileID: 8356842639980387817}
   recordingIndicatorUI: {fileID: 0}
   normalizedStartTime: 0
-  OnEnableReplayMode:
-    m_PersistentCalls:
-      m_Calls: []
-  OnDisableReplayMode:
-    m_PersistentCalls:
-      m_Calls: []
   OnReplayStart:
     m_PersistentCalls:
       m_Calls: []
@@ -5454,6 +5448,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
+  bookmarkReplay: {fileID: 5608984355508313932}
+  commentaryUI: {fileID: 8511297153758408547}
+  insertionUI: {fileID: 8356842639980387817}
   insertionReplay: {fileID: 8692122216477392322}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}

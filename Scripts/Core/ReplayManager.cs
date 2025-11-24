@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
@@ -20,9 +19,7 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private BookmarkReplay bookmarkReplay;
-        [SerializeField] private CommentaryUI commentaryUI;
-        [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private InsertionUI insertionUI;   // TODO: remove
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
@@ -115,18 +112,7 @@ namespace VRRecorder.Core {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             objectReplay?.Init(motionData);
-            if(bookmarkReplay != null) {
-                bookmarkReplay.ClearBookmarks();
-                bookmarkReplay.CreateBookmarks(motionData);
-            }
-            if(commentaryUI != null) {
-                commentaryUI.ClearAnnotations();
-                commentaryUI.CreateAnnotations(motionData);
-            }
-            if(insertionUI != null) {
-                insertionUI.ClearAnnotations();
-                insertionUI.CreateAnnotations(motionData);
-            }
+            replayUI.PopulateTimeline(motionData);
         }
         
         public bool IsPlaying => State == PlaybackState.Playing;

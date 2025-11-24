@@ -2,6 +2,8 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using VRRecorder.Bookmarks;
+using VRRecorder.Commentary;
 using VRRecorder.Core;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
@@ -9,6 +11,9 @@ using VRRecorder.Utils;
 namespace VRRecorder {
     public class ReplayUI: MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private BookmarkReplay bookmarkReplay;
+        [SerializeField] private CommentaryUI commentaryUI;
+        [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private InsertionReplay insertionReplay;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
@@ -72,6 +77,15 @@ namespace VRRecorder {
             var replayClipNames = FileUtils.GetReplayClipNames();
             replayClipNames.Reverse();
             replayClipDropdown.AddOptions(replayClipNames);
+        }
+
+        public void PopulateTimeline(MotionData data) {
+            bookmarkReplay.ClearBookmarks();
+            bookmarkReplay.CreateBookmarks(data);
+            commentaryUI.ClearAnnotations();
+            commentaryUI.CreateAnnotations(data);
+            insertionUI.ClearAnnotations();
+            insertionUI.CreateAnnotations(data);
         }
 
         public void UnselectRecording() {
