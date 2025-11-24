@@ -13,7 +13,12 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private AudioSource audioSource;
 
 
-        public void Pause() {
+        public override void StartReplay(MotionData motionData) {
+            Resume();
+            TryStartPlayingAudio(motionData, motionData.firstFrameTimestamp);
+        }
+
+        public override void Pause() {
             audioSource.Pause();
         }
         

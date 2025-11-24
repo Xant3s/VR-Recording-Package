@@ -67,7 +67,7 @@ namespace VRRecorder.Insertion {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             fixedFrameTime.speed = speed;
-            objectReplay.Init(motionData);
+            objectReplay.StartReplay(motionData);
         }
         
         public void TogglePlayState() {

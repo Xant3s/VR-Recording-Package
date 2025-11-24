@@ -74,6 +74,7 @@ namespace VRRecorder.Core {
             timeSlider?.onValueChanged.AddListener(JumpToTime);
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
 
+            // TODO: use configuration
             activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay });
         }
         
@@ -101,7 +102,6 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = 0;
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
-            objectReplay?.Init(motionData);
         }
         
         public bool IsPlaying => State == PlaybackState.Playing;
@@ -122,11 +122,10 @@ namespace VRRecorder.Core {
                 ReplayTimeInSeconds = 0;
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
-                audioReplay?.Resume();
                 if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
 
                 foreach(var player in activePlayers) {
-                    player.StartReplay();
+                    player.StartReplay(motionData);
                 }
             });
         }
@@ -136,9 +135,11 @@ namespace VRRecorder.Core {
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
-            audioReplay?.Pause();
-            gestureReplay?.SetPlayState(false);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
+            
+            foreach(var player in activePlayers) {
+                player.Pause();
+            }
         }
         
         public MotionData GetMotionData() => motionData;

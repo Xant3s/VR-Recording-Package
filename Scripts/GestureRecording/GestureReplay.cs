@@ -27,8 +27,12 @@ namespace VRRecorder.GestureRecording {
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
         }
 
-        public override void StartReplay() {
+        public override void StartReplay(MotionData motionData) {
             SetPlayState(true);
+        }
+
+        public override void Pause() {
+            SetPlayState(false);
         }
 
         public void SetPlayState(bool isPlaying) {

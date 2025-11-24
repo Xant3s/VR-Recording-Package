@@ -13,8 +13,8 @@ namespace VRRecorder.ObjectRecording {
         private void Awake() {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
         }
-
-        public void Init(MotionData motionData) {
+        
+        public override void StartReplay(MotionData motionData) {
             this.motionData = motionData;
             lastPlayedKeyframeIndices = new int[motionData.recordedObjectTrajectories.Count];
             Array.Fill(lastPlayedKeyframeIndices, -1);
