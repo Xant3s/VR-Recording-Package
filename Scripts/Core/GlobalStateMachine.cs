@@ -42,52 +42,63 @@ namespace VRRecorder.Core {
 
         public void UserWantsToToggleRecording() {
             switch(State) {
-                case GlobalState.Idle:
+                case GlobalState.Idle: {
                     Debug.Log($"State changing from {State} to {GlobalState.Recording}");
                     State = GlobalState.Recording;
                     OnStartRecording?.Invoke();
                     StartRecording();
                     break;
-                case GlobalState.Recording:
+                }
+                case GlobalState.Recording: {
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     OnStopRecording?.Invoke();
                     StopRecording();
                     State = GlobalState.Idle;
                     break;
-                case GlobalState.RecordingInsertion:
+                }
+                case GlobalState.RecordingInsertion: {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordInsertion();
-                    replayManager.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    var data = FileUtils.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    replayManager.SetMotionData(data);
+                    replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     break;
-                case GlobalState.RecordingCommentary:
+                }
+                case GlobalState.RecordingCommentary: {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordCommentary();
-                    replayManager.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    var data = FileUtils.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
+                    replayManager.SetMotionData(data);
+                    replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
                     break;
-                case GlobalState.PresentingReplayUI:
+                }
+                case GlobalState.PresentingReplayUI: {
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion}");
                     State = GlobalState.RecordingInsertion;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.InsertionConfiguration);
                     StartRecording(replayManager.ReplayTimeInSeconds);
                     replayModeManager.StartRecordInsertion();
                     break;
-                case GlobalState.Playing:
+                }
+                case GlobalState.Playing: {
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingCommentary}");
                     State = GlobalState.RecordingCommentary;
                     recordManager.SetRecordingConfiguration(RecordingConfiguration.CommentaryConfiguration);
                     StartRecording(replayManager.ReplayTimeInSeconds);
                     replayModeManager.StartRecordCommentary();
                     break;
-                case GlobalState.PlayingGuidanceRecording:
+                }
+                case GlobalState.PlayingGuidanceRecording: {
                     Debug.Log($"State {State} (unchanged): Playing blocked recording");
                     recordingIndicatorUI.OnBlockRecording();
                     recordingSoundsEffects.PlayBlockedSfx();
                     break;
+                }
                 default:
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
@@ -170,9 +181,10 @@ namespace VRRecorder.Core {
                     Debug.Log($"Cannot change from current state {State}, blocked.");
                     recordingIndicatorUI.OnBlockRecording();
                     break;
-                default:
+                default: {
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
+                }
             }
         }
 

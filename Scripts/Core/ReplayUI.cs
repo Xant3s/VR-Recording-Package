@@ -56,7 +56,9 @@ namespace VRRecorder {
                 replayControls.SetActive(true);
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
-                replayManager.LoadMotionDataFromRecFile($"{recordingsFolderPath}/{clipName}.rec");
+                var data = FileUtils.LoadMotionDataFromRecFile($"{recordingsFolderPath}/{clipName}.rec");
+                replayManager.SetMotionData(data);
+                PopulateTimeline(data);
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });

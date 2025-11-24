@@ -73,6 +73,18 @@ namespace VRRecorder.Utils {
             }
         }
         
+        public static MotionData LoadMotionDataFromRecFile(string filePath) {
+            ClearAuxiliaryFiles();
+            ExtractRecFile(filePath);
+            return LoadMotionDataFromFile(filePath);
+        }
+
+        public static MotionData LoadMotionDataFromFile(string filePath) {
+            if(filePath.EndsWith(".rec")) filePath = filePath.Substring(0, filePath.Length - ".rec".Length) + ".json";
+            var clip = File.ReadAllText(filePath);
+            return JsonConvert.DeserializeObject<MotionData>(clip);
+        }
+        
         public static void ExtractRecFile(string filePath) {
             if(filePath.EndsWith(".json")) filePath = filePath.Substring(0, filePath.Length - ".json".Length) + ".rec";
             var directory = Path.GetDirectoryName(filePath);

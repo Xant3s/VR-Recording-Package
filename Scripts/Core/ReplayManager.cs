@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using Newtonsoft.Json;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using UnityEngine;
@@ -90,19 +89,6 @@ namespace VRRecorder.Core {
             #endif
         }
 
-        public void LoadMotionDataFromRecFile(string filePath) {
-            FileUtils.ClearAuxiliaryFiles();
-            FileUtils.ExtractRecFile(filePath);
-            LoadMotionDataFromFile(filePath);
-        }
-
-        public void LoadMotionDataFromFile(string filePath) {
-            if(filePath.EndsWith(".rec")) filePath = filePath.Substring(0, filePath.Length - ".rec".Length) + ".json";
-            loadedFilePath = filePath;
-            var clip = File.ReadAllText(filePath);
-            SetMotionData(JsonConvert.DeserializeObject<MotionData>(clip));
-        }
-
         public void SetMotionData(MotionData motionData) {
             this.motionData = motionData;
             clipLengthInSeconds = motionData.clipLengthInSeconds;
@@ -112,7 +98,6 @@ namespace VRRecorder.Core {
             fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             objectReplay?.Init(motionData);
-            replayUI.PopulateTimeline(motionData);
         }
         
         public bool IsPlaying => State == PlaybackState.Playing;
