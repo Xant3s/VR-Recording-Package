@@ -315,44 +315,45 @@ namespace VRRecorder.Core {
 
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
+            
             if(InsertionIsActive) {
                 SetOriginalAsActiveTrack();
                 return;
             }
-            var timestamps = MotionDataUtils.GetAnnotationTimestamps(motionData);
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, motionData.totalFrameCount - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
-            var currentTimestamp = allTimestamps[clampedFrameIndex];
             
-            foreach(var timestamp in timestamps) {
-                if(timestamp > currentTimestamp) {
-                    var targetIsInsertion = TryToPlayInsertion(timestamp);
-                    if(!targetIsInsertion) {
-                        var normalizedTargetTime = timestamp / clipLengthInSeconds;
-                        JumpToTime(normalizedTargetTime);
-                    }
-                    return;
-                }
+            var currentTimestamp = GetCurrentTimestamp();
+            
+            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, true, out var targetTime)) {
+                JumpToAnnotation(targetTime);
             }
         }
 
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
-            if(InsertionIsActive) SetOriginalAsActiveTrack();
-            var timestamps = MotionDataUtils.GetAnnotationTimestamps(motionData);
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex -1, 0, motionData.totalFrameCount - 1); // Frame index points to the next frame to replay, so we need to subtract 1 to get the current frame.
-            var currentTimestamp = allTimestamps[clampedFrameIndex];
             
-            for (var i = timestamps.Count - 1; i >= 0; i--) {
-                if (timestamps[i] < currentTimestamp) {
-                    var targetIsInsertion = TryToPlayInsertion(timestamps[i]);
-                    if (!targetIsInsertion) {
-                        var normalizedTargetTime = timestamps[i] / clipLengthInSeconds;
-                        JumpToTime(normalizedTargetTime);
-                    }
-                    return;
-                }
+            if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
+            
+            
+            var currentTimestamp = GetCurrentTimestamp();
+            
+            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
+                JumpToAnnotation(targetTime);
+            }
+        }
+        private float GetCurrentTimestamp() {
+            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
+            
+            // Frame index points to the next frame to replay, so we subtract 1
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
+            return allTimestamps[clampedFrameIndex];
+        }
+        
+        private void JumpToAnnotation(float targetTimestamp) {
+            var targetIsInsertion = TryToPlayInsertion(targetTimestamp);
+
+            if(!targetIsInsertion) {
+                var normalizedTargetTime = targetTimestamp / clipLengthInSeconds;
+                JumpToTime(normalizedTargetTime);
             }
         }
 
