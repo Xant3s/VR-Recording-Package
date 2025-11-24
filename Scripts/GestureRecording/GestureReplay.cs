@@ -30,6 +30,10 @@ namespace VRRecorder.GestureRecording {
         public override void StartReplay(MotionData motionData) {
             SetPlayState(true);
         }
+        
+        public override void StopReplay() {
+            SetPlayState(false);
+        }
 
         public override void Pause() {
             SetPlayState(false);
@@ -40,7 +44,7 @@ namespace VRRecorder.GestureRecording {
             rightHandReplayTarget.gameObject.SetActive(isPlaying);
         }
 
-        public void PlayKeyframe(MotionData motionData, int frameIndex) {
+        public override void PlayNextKeyframe(MotionData motionData, int frameIndex) {
             if(leftHandReplayTarget) {
                 leftHandReplayTarget.position = motionData.leftHandTrajectory[frameIndex].position;
                 leftHandReplayTarget.rotation = motionData.leftHandTrajectory[frameIndex].rotation;

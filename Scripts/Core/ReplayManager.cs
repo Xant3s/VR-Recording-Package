@@ -172,8 +172,12 @@ namespace VRRecorder.Core {
                 }
                 else {
                     State = PlaybackState.Idle;
-                    gestureReplay?.SetPlayState(false);
                     OnReplayFinished?.Invoke();
+                    
+                    foreach(var player in activePlayers) {
+                        player.StopReplay();
+                    }
+                    
                     GlobalStateMachine.Instance.FinishedPlaying();
                     return;
                 }
@@ -181,11 +185,13 @@ namespace VRRecorder.Core {
 
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var currentTimestamp = allTimestamps[currentFrameIndex];
-            gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay?.PlayNextFrame(currentTimestamp);
-            eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
-            audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
+            audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);     // TODO:
             if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, currentTimestamp);
+            
+            foreach(var player in activePlayers) {
+                player.PlayNextKeyframe(motionData, currentFrameIndex);
+                player.PlayNextKeyframeAtTimestamp(motionData, currentTimestamp);
+            }
 
             ReplayTimeInSeconds = currentTimestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
@@ -220,8 +226,8 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
-            gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay.PlayKeyframeAtTime(ReplayTimeInSeconds);
+            gestureReplay.PlayNextKeyframe(motionData, currentFrameIndex);
+            objectReplay.JumpToKeyframeAtTime(ReplayTimeInSeconds);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             LoadProperCommentaryAndJumpToTime(targetTime);
@@ -231,8 +237,11 @@ namespace VRRecorder.Core {
             var jumpedToLastTimestampInClip = currentFrameIndex >= motionData.totalFrameCount - 1;
             if(jumpedToLastTimestampInClip && !IsLooping) {
                 State = PlaybackState.Idle;
-                gestureReplay?.SetPlayState(false);
                 OnReplayFinished?.Invoke();
+                
+                foreach(var player in activePlayers) {
+                    player.StopReplay();
+                }
             }
             
             currentFrameIndex++;

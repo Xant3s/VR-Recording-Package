@@ -118,9 +118,9 @@ namespace VRRecorder.Insertion {
             }
 
             var currentTimestamp = allTimestamps[currentFrameIndex];
-            gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay?.PlayNextFrame(currentTimestamp);
-            eventReplay?.PlayKeyframeAtTimestamp(motionData, currentTimestamp);
+            gestureReplay?.PlayNextKeyframe(motionData, currentFrameIndex);
+            objectReplay?.PlayNextKeyframeAtTimestamp(motionData, currentTimestamp);
+            eventReplay?.PlayNextKeyframeAtTimestamp(motionData, currentTimestamp);
             audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);
 
             ReplayTimeInSeconds = currentTimestamp;
@@ -156,8 +156,8 @@ namespace VRRecorder.Insertion {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
 
-            gestureReplay.PlayKeyframe(motionData, currentFrameIndex);
-            objectReplay.PlayKeyframeAtTime(ReplayTimeInSeconds);
+            gestureReplay.PlayNextKeyframe(motionData, currentFrameIndex);
+            objectReplay.JumpToKeyframeAtTime(ReplayTimeInSeconds);
             eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             

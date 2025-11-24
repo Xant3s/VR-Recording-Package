@@ -97,7 +97,7 @@ namespace VRRecorder.Commentary {
                 }
             }
 
-            gestureReplay?.PlayKeyframe(motionData, currentFrameIndex);
+            gestureReplay?.PlayNextKeyframe(motionData, currentFrameIndex);
 
             if(audioReplay) {
                 var audioStartedThisFrame = audioReplay.TryStartPlayingAudio(motionData, allTimestamps[currentFrameIndex], IsPlaying);
