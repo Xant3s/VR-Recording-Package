@@ -1,10 +1,10 @@
 ﻿using System;
-using UnityEngine;
+using Core;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.EventRecording {
-    public class EventReplay : MonoBehaviour {
+    public class EventReplay : Player {
         private EventRegistry eventRegistry;
 
 

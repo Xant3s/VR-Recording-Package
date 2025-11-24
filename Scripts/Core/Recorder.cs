@@ -7,4 +7,9 @@ namespace Core {
         public virtual void RecordFrame(MotionData motionData, float timestamp) {}
         public virtual void StopRecording(MotionData motionData) {}
     }
+
+    public abstract class Player : MonoBehaviour {
+        public virtual void StartReplay() {}
+        
+    }
 }

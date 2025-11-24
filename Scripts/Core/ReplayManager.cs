@@ -1,7 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using VRRecorder.Bookmarks;
+using Core;
 using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
@@ -51,6 +52,7 @@ namespace VRRecorder.Core {
         }
 
         private static ReplayManager instance;
+        private readonly List<Player> activePlayers = new();
         private EventReplay eventReplay;
         private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
@@ -71,6 +73,8 @@ namespace VRRecorder.Core {
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener(JumpToTime);
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
+
+            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay });
         }
         
         private void Update() {
@@ -119,10 +123,12 @@ namespace VRRecorder.Core {
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
                 audioReplay?.Resume();
+                if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
+
+                foreach(var player in activePlayers) {
+                    player.StartReplay();
+                }
             });
-            
-            gestureReplay?.SetPlayState(true);
-            if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
 
         public void Pause() {

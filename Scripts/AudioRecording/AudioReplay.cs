@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.IO;
+using Core;
 using UnityEngine;
 using UnityEngine.Networking;
 using VRRecorder.Core;
@@ -8,7 +9,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
-    public class AudioReplay : MonoBehaviour {
+    public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
 
 

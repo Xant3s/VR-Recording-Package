@@ -1,10 +1,10 @@
 ﻿using System;
-using UnityEngine;
+using Core;
 using VRRecorder.Core;
 using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
-    public class ObjectReplay : MonoBehaviour {
+    public class ObjectReplay : Player {
         private ObjectRecorder objectRecorder;
         private MotionData motionData;
         private int[] lastPlayedKeyframeIndices;

@@ -1,9 +1,9 @@
-﻿using System;
+﻿using Core;
 using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.GestureRecording {
-    public class GestureReplay : MonoBehaviour {
+    public class GestureReplay : Player {
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Vector3 leftRotationOffset;
@@ -25,6 +25,10 @@ namespace VRRecorder.GestureRecording {
             rightHandReplayTarget.gameObject.SetActive(false);
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
+        }
+
+        public override void StartReplay() {
+            SetPlayState(true);
         }
 
         public void SetPlayState(bool isPlaying) {
