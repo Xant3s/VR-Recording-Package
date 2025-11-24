@@ -135,6 +135,10 @@ namespace VRRecorder.Core {
             if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.Playing)
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Playing;
+            
+            var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
+            if(clipFinished) JumpToTime(0);
+            
             var targetNormalizedReplayTime = NormalizedReplayTime;
             
             savegameManager.LoadSave(motionData.savegameId, () => {
@@ -192,6 +196,7 @@ namespace VRRecorder.Core {
                     State = PlaybackState.Idle;
                     gestureReplay?.SetPlayState(false);
                     OnReplayFinished?.Invoke();
+                    GlobalStateMachine.Instance.FinishedPlaying();
                     return;
                 }
             }

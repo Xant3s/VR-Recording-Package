@@ -186,6 +186,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Playing:
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     State = GlobalState.PresentingReplayUI;
+                    replayManager.Pause();
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
@@ -208,6 +209,18 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
                     replayModeManager.SetInteractionsAllowed(true);
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        internal void FinishedPlaying() {
+            switch(State) {
+                case GlobalState.Playing:
+                    Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
+                    State = GlobalState.PresentingReplayUI;
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
