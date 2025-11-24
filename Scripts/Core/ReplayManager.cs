@@ -62,7 +62,6 @@ namespace VRRecorder.Core {
                 replayModeEnabled = value;
                 if(value) OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = true});
                 else OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = true});
-                if(IsPlaying) TogglePlayState();
             }
         }
 
@@ -144,54 +143,46 @@ namespace VRRecorder.Core {
         }
         
         public bool IsPlaying => State == PlaybackState.Playing;
-        
-        public void TogglePlayState() {
-            if(InsertionIsActive) return;
+
+        public void Play() {
             if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording) GlobalStateMachine.Instance.UserWantsToToggleReplay();
-            var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
-            if(clipFinished) JumpToTime(0);
-            State = State == PlaybackState.Playing ? PlaybackState.Paused : PlaybackState.Playing;
-            if(IsPlaying) {
-                var targetNormalizedReplayTime = NormalizedReplayTime;
-                savegameManager.LoadSave(motionData.savegameId, () => {
-                    currentFrameIndex = 0;
-                    NormalizedReplayTime = 0;
-                    ReplayTimeInSeconds = 0;
-                    JumpToTime(targetNormalizedReplayTime);
-                    OnReplayStart.Invoke();
-                    audioReplay?.Resume();
-                });
-            }
-            else {
-                OnReplayPaused.Invoke();
-                audioReplay?.Pause();
-            }
-            gestureReplay?.SetPlayState(IsPlaying);
+            State = PlaybackState.Playing;
+            var targetNormalizedReplayTime = NormalizedReplayTime;
+            
+            savegameManager.LoadSave(motionData.savegameId, () => {
+                currentFrameIndex = 0;
+                NormalizedReplayTime = 0;
+                ReplayTimeInSeconds = 0;
+                JumpToTime(targetNormalizedReplayTime);
+                OnReplayStart.Invoke();
+                audioReplay?.Resume();
+            });
+            
+            gestureReplay?.SetPlayState(true);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
 
-        public void PauseReplay() {
+        public void Pause() {
+            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording) GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
             audioReplay?.Pause();
             gestureReplay?.SetPlayState(false);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
         }
-        
+
         public void StartGuidanceReplay() {
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
             isReplayingGuidance = true;
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
-            if(IsPlaying) TogglePlayState();
-            TogglePlayState();
+            Play();
         }
 
         public void StopGuidanceReplay() {
             isReplayingGuidance = false;
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
-            if(IsPlaying) TogglePlayState();
             GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
         }
         
@@ -295,7 +286,7 @@ namespace VRRecorder.Core {
             var shouldStartPlaying = IsPlaying != insertionReplay.IsPlaying;
             if(insertionReplay.IsPlaying) insertionReplay.TogglePlayState();
             InsertionIsActive = false;
-            if(shouldStartPlaying) TogglePlayState();
+            if(shouldStartPlaying) Play();
             Selection = null;
             audioReplay.Unmute();
             insertionReplay.Mute();
@@ -304,7 +295,7 @@ namespace VRRecorder.Core {
         public void SetInsertionAsActiveTrack(float timestamp) {
             if(InsertionIsActive) return;
             var shouldStartPlaying = insertionReplay.IsPlaying != IsPlaying;
-            if(IsPlaying) TogglePlayState();
+            if(IsPlaying) Pause();
             var normalizedTargetTime = timestamp / clipLengthInSeconds;
             JumpToTime(normalizedTargetTime);
             InsertionIsActive = true;

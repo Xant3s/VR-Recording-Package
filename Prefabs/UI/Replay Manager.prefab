@@ -1147,18 +1147,6 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls:
-      - m_Target: {fileID: 7178135925831321893}
-        m_TargetAssemblyTypeName: VRRecorder.SimpleRecording.SimpleReplay, vrrecorder.runtime
-        m_MethodName: TogglePlayState
-        m_Mode: 1
-        m_Arguments:
-          m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
-          m_IntArgument: 0
-          m_FloatArgument: 0
-          m_StringArgument: 
-          m_BoolArgument: 0
-        m_CallState: 2
       - m_Target: {fileID: 8692122216477392322}
         m_TargetAssemblyTypeName: VRRecorder.Intersection.IntersectionReplay, vrrecorder.runtime
         m_MethodName: TogglePlayState
@@ -5157,23 +5145,7 @@ MonoBehaviour:
   commentaryUI: {fileID: 8511297153758408547}
   insertionUI: {fileID: 8356842639980387817}
   recordingIndicatorUI: {fileID: 0}
-  initialReplayClip: {fileID: 0}
-  speed: 1
   normalizedStartTime: 0
-  toggleReplayModeButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Toggle Replay Mode Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 352878c8-cf7b-4a79-a99c-fb4f2dd8dc85
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -5137036899438659215, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  XRInteractionControllers: []
   OnEnableReplayMode:
     m_PersistentCalls:
       m_Calls: []
@@ -5497,8 +5469,6 @@ MonoBehaviour:
   pauseIcon: {fileID: 21300000, guid: 8303dd28c8c5be44a871042424eadb31, type: 3}
   replayIcon: {fileID: 21300000, guid: 0f5dbeaed9d43bd4a91939f8573df76f, type: 3}
   timeSlider: {fileID: 8141182292219831269}
-  commentaryOverlapPromptKeepExistingButton: {fileID: 388965096425253415}
-  commentaryOverlapPromptDeleteExistingButton: {fileID: 8876609472282988184}
 --- !u!114 &1811899431642774154
 MonoBehaviour:
   m_ObjectHideFlags: 0

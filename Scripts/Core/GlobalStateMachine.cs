@@ -64,7 +64,7 @@ namespace VRRecorder.Core {
                     replayModeManager.StopRecordCommentary();
                     replayManager.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
                     State = GlobalState.PresentingReplayUI;
-                    replayManager.PauseReplay();
+                    replayManager.Pause();
                     break;
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.RecordingInsertion}");
@@ -154,6 +154,7 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
                     recordingIndicatorUI.OnDisableReplayMode();
+                    replayManager.Pause();
                     replayManager.ReplayModeEnabled = false;
                     replayModeManager.SetInteractionsAllowed(true);
                     break;
