@@ -132,7 +132,8 @@ namespace VRRecorder.Core {
         public bool IsPlaying => State == PlaybackState.Playing;
 
         public void Play() {
-            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording) GlobalStateMachine.Instance.UserWantsToToggleReplay();
+            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.Playing)
+                GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Playing;
             var targetNormalizedReplayTime = NormalizedReplayTime;
             
@@ -150,7 +151,8 @@ namespace VRRecorder.Core {
         }
 
         public void Pause() {
-            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording) GlobalStateMachine.Instance.UserWantsToToggleReplay();
+            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.PresentingReplayUI)
+                GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
             audioReplay?.Pause();

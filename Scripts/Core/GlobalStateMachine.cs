@@ -181,6 +181,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PresentingReplayUI:
                     Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                     State = GlobalState.Playing;
+                    replayManager.Play();
                     break;
                 case GlobalState.Playing:
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
