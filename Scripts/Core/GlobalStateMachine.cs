@@ -197,6 +197,7 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PlayingGuidanceRecording}");
                     State = GlobalState.PlayingGuidanceRecording;
                     replayModeManager.SetInteractionsAllowed(false);
+                    replayManager.Play();
                     break;
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");

@@ -171,16 +171,13 @@ namespace VRRecorder.Core {
         }
 
         public void StartGuidanceReplay() {
-            GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
             replayModeEnabled = true;
             OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
-            Play();
         }
 
         public void StopGuidanceReplay() {
             replayModeEnabled = false;
             OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
-            GlobalStateMachine.Instance.UserWantsToToggleGuidanceReplay();
         }
         
         public MotionData GetMotionData() => motionData;
