@@ -60,6 +60,12 @@ MonoBehaviour:
   OnStopRecording:
     m_PersistentCalls:
       m_Calls: []
+  OnEnableReplayMode:
+    m_PersistentCalls:
+      m_Calls: []
+  OnDisableReplayMode:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!114 &287065000770398962
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -124,6 +130,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   XRInteractionControllers: []
+  replayUiPanel: {fileID: 4820807223629421624}
   recordingIconSwitcher: {fileID: 9040473336352043548}
   originalAudioSource: {fileID: 180691943794726792}
 --- !u!1001 &1022359172729824217
@@ -369,6 +376,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f9c930fc1ebc4c2b9ee588d86f717ec1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!1 &4820807223629421624 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5536846854538264545, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
 --- !u!114 &4901806671176677759 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5347621528144730790, guid: 2840213a9f1655847b4a80c8637a1b16,

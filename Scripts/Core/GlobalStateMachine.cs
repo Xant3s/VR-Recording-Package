@@ -27,6 +27,9 @@ namespace VRRecorder.Core {
         
         [HideInInspector] public UnityEvent OnStartRecording = new();
         [HideInInspector] public UnityEvent OnStopRecording = new();
+        [HideInInspector] public UnityEvent OnEnableReplayMode = new();
+        [HideInInspector] public UnityEvent OnDisableReplayMode = new();
+
         
         private static GlobalStateMachine instance;
 
@@ -136,7 +139,8 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     State = GlobalState.PresentingReplayUI;
                     recordingIndicatorUI.OnEnableReplayMode();
-                    replayManager.ReplayModeEnabled = true;
+                    OnEnableReplayMode?.Invoke();
+                    replayModeManager.SetReplayUiPanelVisible(true);
                     replayModeManager.SetInteractionsAllowed(false);
                     break;
                 case GlobalState.Recording:
@@ -154,8 +158,8 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.Idle}");
                     State = GlobalState.Idle;
                     recordingIndicatorUI.OnDisableReplayMode();
-                    replayManager.Pause();
-                    replayManager.ReplayModeEnabled = false;
+                    OnDisableReplayMode?.Invoke();
+                    replayModeManager.SetReplayUiPanelVisible(false);
                     replayModeManager.SetInteractionsAllowed(true);
                     break;
                 case GlobalState.Playing:

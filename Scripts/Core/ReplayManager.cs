@@ -26,8 +26,6 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
-        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnEnableReplayMode;
-        [HideInInspector] public UnityEvent<ReplayModeEventOptions> OnDisableReplayMode;
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
@@ -56,15 +54,6 @@ namespace VRRecorder.Core {
             }
         }
 
-        public bool ReplayModeEnabled {
-            get => replayModeEnabled;
-            set {
-                replayModeEnabled = value;
-                if(value) OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = true});
-                else OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = true});
-            }
-        }
-
         private static ReplayManager instance;
         private EventReplay eventReplay;
         private CommentaryReplay commentaryReplay;
@@ -76,7 +65,6 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
-        private bool replayModeEnabled;
 
 
         private void Awake() {
@@ -168,16 +156,6 @@ namespace VRRecorder.Core {
             audioReplay?.Pause();
             gestureReplay?.SetPlayState(false);
             if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
-        }
-
-        public void StartGuidanceReplay() {
-            replayModeEnabled = true;
-            OnEnableReplayMode?.Invoke(new ReplayModeEventOptions {isUsingReplayUI = false});
-        }
-
-        public void StopGuidanceReplay() {
-            replayModeEnabled = false;
-            OnDisableReplayMode?.Invoke(new ReplayModeEventOptions{isUsingReplayUI = false});
         }
         
         public MotionData GetMotionData() => motionData;
