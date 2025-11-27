@@ -14,9 +14,9 @@ namespace VRRecorder.ObjectRecording {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
         }
         
-        public override void StartReplay(MotionData motionData) {
-            this.motionData = motionData;
-            lastPlayedKeyframeIndices = new int[motionData.recordedObjectTrajectories.Count];
+        public override void StartReplay(MotionData data) {
+            motionData = data;
+            lastPlayedKeyframeIndices = new int[data.recordedObjectTrajectories.Count];
             Array.Fill(lastPlayedKeyframeIndices, -1);
         }
         

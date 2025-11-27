@@ -101,7 +101,6 @@ namespace VRRecorder.Core {
         public void Play() {
             if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.Playing)
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
-            State = PlaybackState.Playing;
             
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
@@ -119,6 +118,8 @@ namespace VRRecorder.Core {
                 foreach(var player in activePlayers) {
                     player.StartReplay(motionData);
                 }
+                
+                State = PlaybackState.Playing;
             });
         }
 
