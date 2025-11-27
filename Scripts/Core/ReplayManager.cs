@@ -226,10 +226,13 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
-            gestureReplay.PlayNextKeyframe(motionData, currentFrameIndex);
-            objectReplay.JumpToKeyframeAtTime(ReplayTimeInSeconds);
-            eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
-            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
+            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);  // TODO: unify
+            
+            foreach(var player in activePlayers) {
+                player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
+                player.JumpToKeyframeAtTimestamp(motionData, allTimestamps[currentFrameIndex]);
+            }
+            
             LoadProperCommentaryAndJumpToTime(targetTime);
             
             OnJumpToTime?.Invoke();

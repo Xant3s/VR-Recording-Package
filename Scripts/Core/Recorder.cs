@@ -7,6 +7,7 @@ namespace Core {
         public virtual void RecordFrame(MotionData motionData, float timestamp) {}
         public virtual void StopRecording(MotionData motionData) {}
     }
+    
 
     public abstract class Player : MonoBehaviour {
         public virtual void StartReplay(MotionData motionData) {}
@@ -16,6 +17,10 @@ namespace Core {
         public virtual void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) { }
 
         public virtual void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) { }
+        
+        public virtual void JumpToKeyframeAtTimestamp(MotionData motionData, float targetTimestamp) {}
+        
+        public virtual void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {}
         
         public virtual void StopReplay() {}
     }

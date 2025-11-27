@@ -21,7 +21,7 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public void JumpToFrameIndex(MotionData motionData, int currentFrameIndex, int frameIndexBeforeJumping) {
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int currentFrameIndex, int frameIndexBeforeJumping) {
             var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
             var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);  // -1 because frameIndex points to the next frame to replay.

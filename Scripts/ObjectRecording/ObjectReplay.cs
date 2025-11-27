@@ -20,7 +20,7 @@ namespace VRRecorder.ObjectRecording {
             Array.Fill(lastPlayedKeyframeIndices, -1);
         }
         
-        public void JumpToKeyframeAtTime(float targetTimestamp) {
+        public override void JumpToKeyframeAtTimestamp(MotionData _, float targetTimestamp) {
             if(objectRecorder?.recordTransforms == null) return;
             
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {

@@ -61,5 +61,9 @@ namespace VRRecorder.GestureRecording {
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
         }
+
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+            PlayNextKeyframe(motionData, targetFrameIndex);
+        }
     }
 }

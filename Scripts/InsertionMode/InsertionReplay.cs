@@ -157,8 +157,8 @@ namespace VRRecorder.Insertion {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
 
             gestureReplay.PlayNextKeyframe(motionData, currentFrameIndex);
-            objectReplay.JumpToKeyframeAtTime(ReplayTimeInSeconds);
-            eventReplay.JumpToFrameIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
+            objectReplay.JumpToKeyframeAtTimestamp(motionData, ReplayTimeInSeconds);
+            eventReplay.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             PlayNextFrame();
