@@ -96,6 +96,7 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
         
+        // TODO: make sure only one audio source is active
         private void UpdateActivePlayers() {
             activePlayers.Clear();
             if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
