@@ -55,7 +55,7 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if(globalStateMachine.State != GlobalState.Recording) return;
+            if(!globalStateMachine.IsRecording) return;
             fixedFrameTime.Update();
         }
         

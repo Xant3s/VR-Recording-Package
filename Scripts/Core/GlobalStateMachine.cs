@@ -39,6 +39,10 @@ namespace VRRecorder.Core {
                 Destroy(this);
             }
         }
+        
+        public bool IsRecording => State is GlobalState.Recording 
+                                         or GlobalState.RecordingInsertion  
+                                         or GlobalState.RecordingCommentary;
 
         public void UserWantsToToggleRecording() {
             switch(State) {
