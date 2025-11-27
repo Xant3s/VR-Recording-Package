@@ -94,6 +94,10 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = 0;
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
+
+            foreach(var player in activePlayers) {
+                player.Init(data);
+            }
         }
         
         public bool IsPlaying => State == PlaybackState.Playing;

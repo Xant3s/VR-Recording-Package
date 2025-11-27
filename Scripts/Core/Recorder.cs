@@ -10,6 +10,8 @@ namespace Core {
     
 
     public abstract class Player : MonoBehaviour {
+        public virtual void Init(MotionData data) {}
+        
         public virtual void StartReplay(MotionData motionData) {}
 
         public virtual void Pause() {}
