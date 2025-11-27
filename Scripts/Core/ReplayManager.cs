@@ -26,7 +26,6 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
         [HideInInspector] public UnityEvent OnReplayFinished;
-        [HideInInspector] public UnityEvent OnSelectionChanged;
         [HideInInspector] public UnityEvent OnJumpToTime;
 
         public PlaybackState State { get; private set; } = PlaybackState.Idle;
@@ -43,13 +42,6 @@ namespace VRRecorder.Core {
                 ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
             }
         }
-        public GameObject Selection {
-            get => selection;
-            set {
-                selection = value;
-                OnSelectionChanged?.Invoke();
-            }
-        }
 
         private static ReplayManager instance;
         private readonly List<Player> activePlayers = new();
@@ -59,7 +51,6 @@ namespace VRRecorder.Core {
         private ReplayUI replayUI;
         private MotionData motionData;
         private FixedFrameTime fixedFrameTime;
-        private GameObject selection;
         private string loadedFilePath;
         private float clipLengthInSeconds;
         private int currentFrameIndex;
@@ -94,13 +85,14 @@ namespace VRRecorder.Core {
             #endif
         }
 
-        public void SetMotionData(MotionData motionData) {
-            this.motionData = motionData;
-            clipLengthInSeconds = motionData.clipLengthInSeconds;
+        public void SetMotionData(MotionData data, string filePath) {
+            motionData = data;
+            loadedFilePath = filePath;
+            clipLengthInSeconds = data.clipLengthInSeconds;
             currentFrameIndex = 0;
             ReplayTimeInSeconds = 0;
             NormalizedReplayTime = 0;
-            fixedFrameTime = new FixedFrameTime(motionData.framesPerSecond);
+            fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
         }
         
@@ -147,23 +139,6 @@ namespace VRRecorder.Core {
         public string GetLoadedFilePath() => loadedFilePath;
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
-
-        public void DeleteSelection() {
-            var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
-            var insertion = Selection?.GetComponent<Insertion.Insertion>();
-            Selection = null;
-            if(commentary) commentary.Delete();
-            if(insertion) insertion.Delete();
-            if(!commentary && !insertion) {
-                // no selection, delete current recording
-                replayUI.UnselectRecording();
-                var filePath = loadedFilePath.Replace(".json", ".rec");
-                if(File.Exists(filePath)) File.Delete(filePath);
-                motionData = null;
-                loadedFilePath = null;
-                replayUI.PopulateReplayClipDropdown();
-            }
-        }
 
         private void PlayNextFrame() {
             if(currentFrameIndex >= motionData.totalFrameCount) {
@@ -256,7 +231,7 @@ namespace VRRecorder.Core {
             if(insertionReplay.IsPlaying) insertionReplay.TogglePlayState();
             InsertionIsActive = false;
             if(shouldStartPlaying) Play();
-            Selection = null;
+            replayUI.Selection = null;
             audioReplay.Unmute();
             insertionReplay.Mute();
         }

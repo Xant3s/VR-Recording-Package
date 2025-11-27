@@ -28,7 +28,7 @@ namespace VRRecorder.Bookmarks {
                 var normalizedTargetTime = bookmark.timestamp / motionData.clipLengthInSeconds;
                 var bookmarkObject = Instantiate(bookmarkPrefab, transform);
                 bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
-                    replayManager.Selection = null;
+                    replayUI.Selection = null;
                     replayManager.SetOriginalAsActiveTrack();
                     replayManager.JumpToTime(normalizedTargetTime);
                     replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);

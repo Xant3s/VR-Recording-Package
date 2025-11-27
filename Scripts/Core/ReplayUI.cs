@@ -1,6 +1,8 @@
 ﻿using System;
+using System.IO;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 using VRRecorder.Bookmarks;
 using VRRecorder.Commentary;
@@ -29,7 +31,21 @@ namespace VRRecorder {
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
         
+        [HideInInspector] public UnityEvent OnSelectionChanged;
         public Slider timeSlider;
+        
+        public GameObject Selection {
+            get => selection;
+            set {
+                selection = value;
+                var insertion = selection?.GetComponent<Insertion.Insertion>();
+                timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
+                OnSelectionChanged?.Invoke();
+            }
+        }
+        
+        private GameObject selection;
+        
         
 
         private void Start() {
@@ -56,16 +72,12 @@ namespace VRRecorder {
                 replayControls.SetActive(true);
                 var recordingsFolderPath = FileUtils.GetRecordingsPath();
                 var clipName = replayClipDropdown.options[index].text;
-                var data = FileUtils.LoadMotionDataFromRecFile($"{recordingsFolderPath}/{clipName}.rec");
-                replayManager.SetMotionData(data);
+                var filePath = $"{recordingsFolderPath}/{clipName}.rec";
+                var data = FileUtils.LoadMotionDataFromRecFile(filePath);
+                replayManager.SetMotionData(data, filePath);
                 PopulateTimeline(data);
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
-            });
-            
-            replayManager.OnSelectionChanged.AddListener(() => {
-                var insertion = replayManager.Selection?.GetComponent<Insertion.Insertion>();
-                timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
             });
         }
 
@@ -92,6 +104,22 @@ namespace VRRecorder {
 
         public void UnselectRecording() {
             replayClipDropdown.value = 0;
+        }
+        
+        public void DeleteSelection() {
+            var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
+            var insertion = Selection?.GetComponent<Insertion.Insertion>();
+            Selection = null;
+            if(commentary) commentary.Delete();
+            if(insertion) insertion.Delete();
+            if(!commentary && !insertion) {
+                // no selection, delete current recording
+                UnselectRecording();
+                var filePath = replayManager.GetLoadedFilePath().Replace(".json", ".rec");
+                if(File.Exists(filePath)) File.Delete(filePath);
+                replayManager.SetMotionData(null, null);
+                PopulateReplayClipDropdown();
+            }
         }
 
         private void UpdateUIPlaying() {

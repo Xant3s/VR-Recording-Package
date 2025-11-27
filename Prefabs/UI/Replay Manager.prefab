@@ -4141,8 +4141,8 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 1
         m_CallState: 2
-      - m_Target: {fileID: 7178135925831321893}
-        m_TargetAssemblyTypeName: VRRecorder.Core.ReplayManager, vrrecorder.runtime
+      - m_Target: {fileID: 5347621528144730790}
+        m_TargetAssemblyTypeName: VRRecorder.ReplayUI, vrrecorder.runtime
         m_MethodName: DeleteSelection
         m_Mode: 1
         m_Arguments:
@@ -5141,8 +5141,6 @@ MonoBehaviour:
   gestureReplay: {fileID: 3449662440836325940}
   objectReplay: {fileID: 4803979368855589135}
   audioReplay: {fileID: 510622197862249051}
-  bookmarkReplay: {fileID: 5608984355508313932}
-  commentaryUI: {fileID: 8511297153758408547}
   insertionUI: {fileID: 8356842639980387817}
   recordingIndicatorUI: {fileID: 0}
   normalizedStartTime: 0
@@ -5153,9 +5151,6 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   OnReplayFinished:
-    m_PersistentCalls:
-      m_Calls: []
-  OnSelectionChanged:
     m_PersistentCalls:
       m_Calls: []
   OnJumpToTime:
@@ -5465,6 +5460,9 @@ MonoBehaviour:
   playIcon: {fileID: 21300000, guid: 91c8118ae51f6e54d8b82f8dd19a7036, type: 3}
   pauseIcon: {fileID: 21300000, guid: 8303dd28c8c5be44a871042424eadb31, type: 3}
   replayIcon: {fileID: 21300000, guid: 0f5dbeaed9d43bd4a91939f8573df76f, type: 3}
+  OnSelectionChanged:
+    m_PersistentCalls:
+      m_Calls: []
   timeSlider: {fileID: 8141182292219831269}
 --- !u!114 &1811899431642774154
 MonoBehaviour:

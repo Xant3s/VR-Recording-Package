@@ -11,6 +11,7 @@ namespace VRRecorder.Commentary {
         [SerializeField] private Color selectedColor;
         
         private ReplayManager replayManager;
+        private ReplayUI replayUI;
         private MotionData commentaryMotionData;
         private MotionData originalMotionData;
         private Core.Commentary commentaryData;
@@ -25,10 +26,10 @@ namespace VRRecorder.Commentary {
         }
 
         private void Start() {
+            replayUI = FindObjectOfType<ReplayUI>();
             image.color = regularColor;
-            replayManager.OnSelectionChanged.AddListener(DisableSelectionEffect);
+            replayUI.OnSelectionChanged.AddListener(DisableSelectionEffect);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
-            var replayUI = FindObjectOfType<ReplayUI>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
                 replayManager.SetOriginalAsActiveTrack();
                 replayManager.JumpToTime(normalizedTimestamp);
@@ -49,7 +50,7 @@ namespace VRRecorder.Commentary {
         }
 
         public void Select() {
-            replayManager.Selection = gameObject;
+            replayUI.Selection = gameObject;
             image.color = selectedColor;
         }
 
@@ -69,12 +70,12 @@ namespace VRRecorder.Commentary {
             
             originalMotionData.commentaries.Remove(commentaryData);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
+            replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }
         
         private void DisableSelectionEffect() {
-            if(replayManager.Selection != gameObject) image.color = regularColor;
+            if(replayUI.Selection != gameObject) image.color = regularColor;
         }
     }
 }

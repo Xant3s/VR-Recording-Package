@@ -14,6 +14,7 @@ namespace VRRecorder.Insertion {
         public float Timestamp { get; private set; }
 
         private ReplayManager replayManager;
+        private ReplayUI replayUI;
         private InsertionReplay insertionReplay;
         private InsertionUI insertionUI;
         private MotionData insertionMotionData;
@@ -29,10 +30,10 @@ namespace VRRecorder.Insertion {
             image.color = regularColor;
             replayManager = FindObjectOfType<ReplayManager>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
-            var replayUI = FindObjectOfType<ReplayUI>();
+            replayUI = FindObjectOfType<ReplayUI>();
             collapseAnimator = GetComponentInChildren<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
-                if(replayManager.Selection != gameObject) {
+                if(replayUI.Selection != gameObject) {
                     Select();
                     insertionReplay.SetMotionData(insertionMotionData);
                 }
@@ -41,7 +42,7 @@ namespace VRRecorder.Insertion {
             });
             var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
-                if(replayManager.Selection != gameObject) {
+                if(replayUI.Selection != gameObject) {
                     Select();
                     insertionReplay.SetMotionData(insertionMotionData);
                 }
@@ -51,11 +52,11 @@ namespace VRRecorder.Insertion {
                 transform.SetAsLastSibling();
                 transform.GetLastChild().localScale = Vector3.one;
             });
-            replayManager.OnSelectionChanged.AddListener(HandleSelectionChanged);
+            replayUI.OnSelectionChanged.AddListener(HandleSelectionChanged);
         }
 
         private void Update() {
-            if(replayManager.Selection == gameObject) {
+            if(replayUI.Selection == gameObject) {
                 timeSlider.SetValueWithoutNotify(insertionReplay.NormalizedReplayTime);
             }
             else {
@@ -64,7 +65,7 @@ namespace VRRecorder.Insertion {
         }
         
         public void OnPointerEnter(PointerEventData eventData) {
-           if(replayManager.Selection == gameObject) return;
+           if(replayUI.Selection == gameObject) return;
             transform.SetAsLastSibling();
             const float increasePercent = 1.5f;
             transform.GetLastChild().localScale = Vector3.one * increasePercent;
@@ -86,7 +87,7 @@ namespace VRRecorder.Insertion {
         }
         
         public void Select() {
-            replayManager.Selection = gameObject;
+            replayUI.Selection = gameObject;
         }
 
         public void Delete() {
@@ -105,12 +106,12 @@ namespace VRRecorder.Insertion {
             
             originalMotionData.insertions.Remove(insertionData);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
-            replayManager.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
+            replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
             Destroy(gameObject);
         }
         
         private void HandleSelectionChanged() {
-            var isSelected = replayManager.Selection == gameObject;
+            var isSelected = replayUI.Selection == gameObject;
             if(isSelected) {
                 Expand();
                 image.color = selectedColor;
@@ -124,8 +125,8 @@ namespace VRRecorder.Insertion {
         }
 
         private void Collapse() {
-            timeSlider.transform.GetLastChild().gameObject.SetActive(replayManager.Selection == gameObject);
-            if(collapseAnimator.IsExpanded && replayManager.Selection != gameObject) {
+            timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
+            if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
                 insertionUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() => 
                     insertionUI.CreateDiagonalLines(transform, insertionData, originalMotionData, collapseAnimator.collapsedWidth));

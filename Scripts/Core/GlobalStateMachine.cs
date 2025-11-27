@@ -60,8 +60,9 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordInsertion();
-                    var data = FileUtils.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
-                    replayManager.SetMotionData(data);
+                    var loadedFilePath = replayManager.GetLoadedFilePath();
+                    var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
+                    replayManager.SetMotionData(data, loadedFilePath);
                     replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     break;
@@ -70,8 +71,9 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     StopRecording();
                     replayModeManager.StopRecordCommentary();
-                    var data = FileUtils.LoadMotionDataFromFile(replayManager.GetLoadedFilePath());
-                    replayManager.SetMotionData(data);
+                    var loadedFilePath = replayManager.GetLoadedFilePath();
+                    var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
+                    replayManager.SetMotionData(data, loadedFilePath);
                     replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
