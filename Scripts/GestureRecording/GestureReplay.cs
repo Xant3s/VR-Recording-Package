@@ -73,14 +73,19 @@ namespace VRRecorder.GestureRecording {
 
     public class AnnotationGestureReplay : GestureReplay {
         private MotionData annotationMotionData;
+        private Core.Commentary loadedCommentary;
 
         
         public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
             var commentaryToPlay = motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - currentTimestamp) < 0.0001f);
             if(commentaryToPlay == null) return;
-            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
-            annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
-            SetPlayState(true);
+            if(loadedCommentary != commentaryToPlay) {
+                loadedCommentary = commentaryToPlay;
+                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
+                annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
+                SetPlayState(true);
+            }
+            // TODO: handle stop playing
             
             base.PlayNextKeyframeAtTimestamp(annotationMotionData, currentTimestamp);
         }
