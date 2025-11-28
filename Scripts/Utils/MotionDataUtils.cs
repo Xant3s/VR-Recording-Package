@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using VRRecorder.Core;
 
@@ -23,6 +24,28 @@ namespace VRRecorder.Utils {
                 overlappingCommentaries.Add(commentary.fileName);
             }
             return overlappingCommentaries;
+        }
+        
+        public static Core.Commentary TryGetCommentaryThatStartsAtTimestamp(MotionData motionData, float timestamp) {
+            if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
+                return null;
+            
+            return motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < 0.0001f);
+        }
+        
+        public static bool TimestampWithinAnyCommentary(MotionData motionData, float timestamp) {
+            if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
+                return false;
+
+            foreach(var commentary in motionData.commentaries) {
+                var start = commentary.timestamp;
+                var end = start + commentary.durationInSeconds;
+                if(timestamp >= start && timestamp <= end) {
+                    return true;
+                }
+            }
+            
+            return false;
         }
 
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {

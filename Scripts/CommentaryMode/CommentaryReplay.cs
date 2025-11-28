@@ -34,8 +34,8 @@ namespace VRRecorder.Commentary {
 
         
         private void Update() {
-            if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
-            fixedFrameTime.Update();
+            // if(!IsPlaying || TrajectoriesNullOrEmpty()) return;
+            // fixedFrameTime.Update();
         }
 
         public void LoadMotionDataFromFile(string filePath) {

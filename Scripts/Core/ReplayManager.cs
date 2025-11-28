@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
 
             // TODO: use configuration
-            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay });
+            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay, annotationGestureReplay });
         }
         
         private void Update() {
