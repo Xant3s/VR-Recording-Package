@@ -6303,6 +6303,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   audioSource: {fileID: 8410686995140385257}
+  originalAudioReplay: {fileID: 510622197862249051}
 --- !u!1 &8955427969741900150
 GameObject:
   m_ObjectHideFlags: 0

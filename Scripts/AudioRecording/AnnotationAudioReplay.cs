@@ -1,9 +1,11 @@
 using System.IO;
+using UnityEngine;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
     public class AnnotationAudioReplay : AudioReplay {
+        [SerializeField] private AudioReplay originalAudioReplay;
         private MotionData annotationMotionData;
         private Core.Commentary loadedCommentary;
 
@@ -12,6 +14,7 @@ namespace VRRecorder.AudioRecording {
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp);
             if(!hasCommentary) {
                 ClearAudioSource();
+                originalAudioReplay.Unmute();
                 return;
             }
             
@@ -20,9 +23,12 @@ namespace VRRecorder.AudioRecording {
                 loadedCommentary = commentaryToPlay;
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
                 annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
+                originalAudioReplay.Mute();
             }
             
             base.PlayNextKeyframeAtTimestamp(annotationMotionData, currentTimestamp);
         }
+        
+        // TODO: jump to time
     }
 }
