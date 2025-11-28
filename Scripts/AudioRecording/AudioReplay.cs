@@ -34,22 +34,18 @@ namespace VRRecorder.AudioRecording {
             audioSource.mute = false;       
         }
 
+        public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
+            TryStartPlayingAudio(motionData, currentTimestamp);
+        }
+
         public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
-            // clear audio playback
-            audioSource.Stop();
-            audioSource.clip = null;
+            ClearAudioSource();
+            var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
             
-            // check if target timestamp is within the range of audio recordings
-            foreach(var audioRecording in motionData.audioRecordings) {
-                var startTime = audioRecording.timestamp;
-                var endTime = audioRecording.timestamp + audioRecording.durationInSeconds;
-                if(timestamp >= startTime && timestamp <= endTime) {
-                    // Jump to the correct time in the audio clip
-                    var audioClipStartTime = timestamp - startTime;
-                    var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-                    StartCoroutine(LoadAudioClip(filePath, isPlaying, audioClipStartTime));
-                    return;
-                }
+            if(audioRecording != null) {
+                var audioClipStartTime = timestamp - audioRecording.timestamp;
+                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
+                StartCoroutine(LoadAudioClip(filePath, isPlaying, audioClipStartTime));
             }
         }
 
@@ -76,6 +72,23 @@ namespace VRRecorder.AudioRecording {
                     Debug.LogError("Error loading audio clip: " + www.error);
                 }
             }
+        }
+        
+        private Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {
+            foreach(var audioRecording in motionData.audioRecordings) {
+                var startTime = audioRecording.timestamp;
+                var endTime = audioRecording.timestamp + audioRecording.durationInSeconds;
+                if(timestamp >= startTime && timestamp <= endTime) {
+                    return audioRecording;
+                }
+            }
+            
+            return null;
+        }
+
+        private void ClearAudioSource() {
+            audioSource.Stop();
+            audioSource.clip = null;
         }
     }
 }

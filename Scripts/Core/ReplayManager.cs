@@ -190,7 +190,7 @@ namespace VRRecorder.Core {
 
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var currentTimestamp = allTimestamps[currentFrameIndex];
-            audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying);     // TODO:
+            // audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying)
             // if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, currentTimestamp);
             
             foreach(var player in activePlayers) {
