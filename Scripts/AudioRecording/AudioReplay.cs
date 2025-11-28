@@ -86,7 +86,7 @@ namespace VRRecorder.AudioRecording {
             return null;
         }
 
-        private void ClearAudioSource() {
+        protected void ClearAudioSource() {
             audioSource.Stop();
             audioSource.clip = null;
         }

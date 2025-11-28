@@ -17,10 +17,10 @@ namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
-        [SerializeField] private GestureReplay annotationGestureReplay;
+        [SerializeField] private AnnotationGestureReplay annotationGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private AudioReplay annotationAudioReplay;
+        [SerializeField] private AnnotationAudioReplay annotationAudioReplay;
         [SerializeField] private InsertionUI insertionUI;   // TODO: remove
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
 
             // TODO: use configuration
-            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay, annotationGestureReplay });
+            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay, annotationGestureReplay, annotationAudioReplay });
         }
         
         private void Update() {
@@ -232,13 +232,14 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);  // TODO: unify
+            if(annotationAudioReplay) annotationAudioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
                 player.JumpToKeyframeAtTimestamp(motionData, allTimestamps[currentFrameIndex]);
             }
             
-            LoadProperCommentaryAndJumpToTime(targetTime);
+            // LoadProperCommentaryAndJumpToTime(targetTime);
             
             OnJumpToTime?.Invoke();
 
