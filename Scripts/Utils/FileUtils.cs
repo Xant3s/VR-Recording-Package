@@ -45,7 +45,7 @@ namespace VRRecorder.Utils {
         public static void SaveToRecFile(MotionData motionData, string fileName) {
             var motionDataPath = Path.Combine(GetRecordingsPath(), fileName);
             var recDataPath = motionDataPath.AsRecPath();
-            var filePaths = new List<string> { motionDataPath };
+            var filePaths = new List<string> { motionDataPath.AsJsonPath() };
             foreach(var audioRecording in motionData.audioRecordings) {
                 filePaths.Add(Path.Combine(GetRecordingsPath(), audioRecording.fileName));
             }
