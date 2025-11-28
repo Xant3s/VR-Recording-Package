@@ -44,7 +44,7 @@ namespace VRRecorder.Utils {
         
         public static void SaveToRecFile(MotionData motionData, string fileName) {
             var motionDataPath = Path.Combine(GetRecordingsPath(), fileName);
-            var recDataPath = motionDataPath.Substring(0, motionDataPath.Length - ".json".Length) + ".rec";
+            var recDataPath = motionDataPath.AsRecPath();
             var filePaths = new List<string> { motionDataPath };
             foreach(var audioRecording in motionData.audioRecordings) {
                 filePaths.Add(Path.Combine(GetRecordingsPath(), audioRecording.fileName));
@@ -167,6 +167,14 @@ namespace VRRecorder.Utils {
             }
             
             return replayClipNames;
+        }
+
+        public static string AsJsonPath(this string path) {
+            return $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}.json";
+        }
+        
+        public static string AsRecPath(this string path) {
+            return $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}.rec";
         }
     }
 }
