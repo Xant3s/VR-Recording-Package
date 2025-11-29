@@ -38,7 +38,7 @@ namespace VRRecorder.AudioRecording {
             TryStartPlayingAudio(motionData, currentTimestamp);
         }
 
-        public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
+        public virtual void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             ClearAudioSource();
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
             
@@ -57,7 +57,7 @@ namespace VRRecorder.AudioRecording {
             return true;
         }
 
-        private IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
+        protected IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
             var url = "file:///" + filePath;
             using (var www = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV)) {
                 yield return www.SendWebRequest();
