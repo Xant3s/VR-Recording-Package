@@ -3,7 +3,7 @@ using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.GestureRecording {
-    public class AnnotationGestureReplay : GestureReplay {
+    public class CommentaryGestureReplay : GestureReplay {
         private MotionData annotationMotionData;
         private Core.Commentary loadedCommentary;
 

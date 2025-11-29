@@ -16,10 +16,10 @@ namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
-        [SerializeField] private AnnotationGestureReplay annotationGestureReplay;
+        [SerializeField] private CommentaryGestureReplay commentaryGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private AnnotationAudioReplay annotationAudioReplay;
+        [SerializeField] private CommentaryAudioReplay commentaryAudioReplay;
         [SerializeField] private InsertionUI insertionUI;   // TODO: remove
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -67,7 +67,7 @@ namespace VRRecorder.Core {
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
 
             // TODO: use configuration
-            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay, annotationGestureReplay, annotationAudioReplay });
+            activePlayers.AddRange(new Player[] { audioReplay, objectReplay, eventReplay, gestureReplay, commentaryGestureReplay, commentaryAudioReplay });
         }
         
         private void Update() {
@@ -100,8 +100,8 @@ namespace VRRecorder.Core {
             if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
             if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
             if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
-            if(ReplayConfiguration.replayAnnotationAudio) activePlayers.Add(annotationAudioReplay);
-            if(ReplayConfiguration.replayAnnotationGestures) activePlayers.Add(annotationGestureReplay);
+            if(ReplayConfiguration.replayAnnotationAudio) activePlayers.Add(commentaryAudioReplay);
+            if(ReplayConfiguration.replayAnnotationGestures) activePlayers.Add(commentaryGestureReplay);
 
             if(ReplayConfiguration.replayAnnotationGestures) audioReplay.Mute();
             else audioReplay.Unmute();
@@ -225,7 +225,7 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);  // TODO: unify
-            if(annotationAudioReplay) annotationAudioReplay.JumpToTime(targetTime, motionData, IsPlaying);
+            if(commentaryAudioReplay) commentaryAudioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);

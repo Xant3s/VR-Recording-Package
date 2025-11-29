@@ -4,7 +4,7 @@ using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
-    public class AnnotationAudioReplay : AudioReplay {
+    public class CommentaryAudioReplay : AudioReplay {
         [SerializeField] private AudioReplay originalAudioReplay;
         private MotionData annotationMotionData;
         private Core.Commentary loadedCommentary;

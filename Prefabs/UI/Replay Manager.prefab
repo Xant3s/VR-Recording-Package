@@ -5139,10 +5139,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
-  annotationGestureReplay: {fileID: 3749794144463538239}
+  commentaryGestureReplay: {fileID: 3749794144463538239}
   objectReplay: {fileID: 4803979368855589135}
   audioReplay: {fileID: 510622197862249051}
-  annotationAudioReplay: {fileID: 6975581852128349502}
+  commentaryAudioReplay: {fileID: 6975581852128349502}
   insertionUI: {fileID: 8356842639980387817}
   recordingIndicatorUI: {fileID: 0}
   normalizedStartTime: 0
