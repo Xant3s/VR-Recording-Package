@@ -7,7 +7,6 @@ using VRRecorder.EventRecording;
 using UnityEngine;
 using UnityEngine.Events;
 using VRRecorder.AudioRecording;
-using VRRecorder.Commentary;
 using VRRecorder.GestureRecording;
 using VRRecorder.Insertion;
 using VRRecorder.ObjectRecording;
@@ -50,7 +49,6 @@ namespace VRRecorder.Core {
         private static ReplayManager instance;
         private readonly List<Player> activePlayers = new();
         private EventReplay eventReplay;
-        private CommentaryReplay commentaryReplay;
         private InsertionReplay insertionReplay;
         private ReplayUI replayUI;
         private MotionData motionData;
@@ -62,7 +60,6 @@ namespace VRRecorder.Core {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
-            commentaryReplay = FindObjectOfType<CommentaryReplay>();
             insertionReplay = FindObjectOfType<InsertionReplay>();
             replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
@@ -142,7 +139,6 @@ namespace VRRecorder.Core {
                 ReplayTimeInSeconds = 0;
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
-                // if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
 
                 foreach(var player in activePlayers) {
                     player.StartReplay(motionData);
@@ -157,7 +153,6 @@ namespace VRRecorder.Core {
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
-            // if(commentaryReplay.IsPlaying) commentaryReplay?.TogglePlayState();
             
             foreach(var player in activePlayers) {
                 player.Pause();
@@ -190,8 +185,6 @@ namespace VRRecorder.Core {
 
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var currentTimestamp = allTimestamps[currentFrameIndex];
-            // audioReplay?.TryStartPlayingAudio(motionData, currentTimestamp, IsPlaying)
-            // if(IsPlaying) commentaryReplay?.TryStartPlayingCommentary(motionData, currentTimestamp);
             
             foreach(var player in activePlayers) {
                 player.PlayNextKeyframe(motionData, currentFrameIndex);
@@ -238,8 +231,6 @@ namespace VRRecorder.Core {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
                 player.JumpToKeyframeAtTimestamp(motionData, allTimestamps[currentFrameIndex]);
             }
-            
-            // LoadProperCommentaryAndJumpToTime(targetTime);
             
             OnJumpToTime?.Invoke();
 
@@ -337,28 +328,6 @@ namespace VRRecorder.Core {
             correspondingAnnotation.Select();
             correspondingAnnotation.transform.SetAsLastSibling();
             return true;
-        }
-
-        private void LoadProperCommentaryAndJumpToTime(float targetTime) {
-            if(!commentaryReplay) return;
-            var playingCommentary = false;
-            foreach(var commentary in motionData.commentaries) {
-                var startTime = commentary.timestamp;
-                var endTime = commentary.timestamp + commentary.durationInSeconds;
-                if(targetTime >= startTime && targetTime <= endTime) {
-                    playingCommentary = true;
-                    var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName);
-                    commentaryReplay.LoadMotionDataFromFile(filePath);
-                    var commentaryNormalizedTargetTime = (targetTime - startTime) / commentary.durationInSeconds;
-                    commentaryReplay.SetPlayState(IsPlaying);
-                    commentaryReplay.JumpToTime(commentaryNormalizedTargetTime);
-                    break;
-                }
-            }
-
-            if(!playingCommentary) {
-                commentaryReplay.Unload();
-            }
         }
     }
 }

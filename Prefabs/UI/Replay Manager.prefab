@@ -6103,10 +6103,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7974824382089500356}
-  - component: {fileID: 2623921659621888325}
-  - component: {fileID: 7220300075710297438}
   - component: {fileID: 8410686995140385257}
-  - component: {fileID: 6906414553660364561}
   - component: {fileID: 3749794144463538239}
   - component: {fileID: 6975581852128349502}
   m_Layer: 0
@@ -6133,38 +6130,6 @@ Transform:
   m_Father: {fileID: 7178135926058749025}
   m_RootOrder: 2
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &2623921659621888325
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8865043638336564814}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 04c2abdb4b3849ee80840a761f71b626, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gestureReplay: {fileID: 7220300075710297438}
-  audioReplay: {fileID: 6906414553660364561}
-  originalAudioSource: {fileID: 914745423183524945}
-  normalizedStartTime: 0
---- !u!114 &7220300075710297438
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8865043638336564814}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9c930fc1ebc4c2b9ee588d86f717ec1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  leftHandReplayTarget: {fileID: 1645400527943400795}
-  rightHandReplayTarget: {fileID: 544246607291422177}
-  leftRotationOffset: {x: 0, y: 0, z: 90}
-  rightRotationOffset: {x: 0, y: 0, z: -90}
 --- !u!82 &8410686995140385257
 AudioSource:
   m_ObjectHideFlags: 0
@@ -6261,19 +6226,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!114 &6906414553660364561
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8865043638336564814}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e03412ceaf284919a7f56a5e2874d6af, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  audioSource: {fileID: 8410686995140385257}
 --- !u!114 &3749794144463538239
 MonoBehaviour:
   m_ObjectHideFlags: 0
