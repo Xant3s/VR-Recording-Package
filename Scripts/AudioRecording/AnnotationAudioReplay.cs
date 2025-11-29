@@ -15,6 +15,7 @@ namespace VRRecorder.AudioRecording {
             if(!hasCommentary) {
                 ClearAudioSource();
                 originalAudioReplay.Unmute();
+                loadedCommentary = null;
                 return;
             }
             
@@ -30,18 +31,24 @@ namespace VRRecorder.AudioRecording {
             }
         }
         
-        // TODO: jump to time
         public override void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
-            Debug.Log("jumping to time");
+            ClearAudioSource();
+            loadedCommentary = null;
+            
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp);
-            if(hasCommentary) {
-                originalAudioReplay.Mute();
-            }
-            else {
+            if(!hasCommentary) {
                 originalAudioReplay.Unmute();
+                return;
             }
-
-            base.JumpToTime(timestamp, motionData, isPlaying);
+            
+            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, timestamp);
+            var commentaryFileName = commentaryToPlay.fileName;
+            var commentaryData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentaryFileName));
+            
+            var audioRecording = commentaryData.audioRecordings[0];
+            var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
+            var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
+            StartCoroutine(LoadAudioClip(audioFilePath, isPlaying, audioClipStartTime));
         }
     }
 }

@@ -34,18 +34,22 @@ namespace VRRecorder.Utils {
         }
         
         public static bool TimestampWithinAnyCommentary(MotionData motionData, float timestamp) {
+            return TryGetCommentaryForTimestamp(motionData, timestamp) != null;
+        }
+
+        public static Core.Commentary TryGetCommentaryForTimestamp(MotionData motionData, float timestamp) {
             if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
-                return false;
+                return null;
 
             foreach(var commentary in motionData.commentaries) {
                 var start = commentary.timestamp;
                 var end = start + commentary.durationInSeconds;
                 if(timestamp >= start && timestamp <= end) {
-                    return true;
+                    return commentary;
                 }
             }
             
-            return false;
+            return null;
         }
 
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {

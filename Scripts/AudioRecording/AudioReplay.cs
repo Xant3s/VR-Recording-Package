@@ -74,7 +74,7 @@ namespace VRRecorder.AudioRecording {
             }
         }
         
-        private Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {
+        protected Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {
             foreach(var audioRecording in motionData.audioRecordings) {
                 var startTime = audioRecording.timestamp;
                 var endTime = audioRecording.timestamp + audioRecording.durationInSeconds;
