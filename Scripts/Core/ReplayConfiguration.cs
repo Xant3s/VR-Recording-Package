@@ -5,8 +5,7 @@
         public bool replayAudio = true;
         public bool replayEvents = true;
         public bool replayBookmarks = true;
-        public bool replayCommentaryGestures = false;
-        public bool replayCommentaryAudio = false;
+        public bool replayCommentary = true;
         public bool replayInsertionGestures = false;
 
 
@@ -18,8 +17,7 @@
             replayAudio = false,
             replayEvents = true,
             replayBookmarks = true,
-            replayCommentaryGestures = true,
-            replayCommentaryAudio = true,
+            replayCommentary = true,
             replayInsertionGestures = false
         };
 
@@ -29,8 +27,7 @@
             replayAudio = true,
             replayEvents = true,
             replayBookmarks = true,
-            replayCommentaryGestures = false,
-            replayCommentaryAudio = false,
+            replayCommentary = false,
             replayInsertionGestures = true
         };
     }

@@ -10,11 +10,10 @@ namespace VRRecorder.AudioRecording {
         private MotionData annotationMotionData;
         private Core.Commentary loadedCommentary;
 
-        
         public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp);
             if(!hasCommentary) {
-                ClearAudioSource();
+                StopReplay();
                 originalAudioReplay.Unmute();
                 loadedCommentary = null;
                 return;
@@ -33,7 +32,7 @@ namespace VRRecorder.AudioRecording {
         }
         
         public override void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
-            ClearAudioSource();
+            StopReplay();
             loadedCommentary = null;
             
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp);

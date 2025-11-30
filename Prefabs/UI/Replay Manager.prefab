@@ -5139,10 +5139,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
-  commentaryGestureReplay: {fileID: 3749794144463538239}
+  insertionGestureReplay: {fileID: 8223049972078857821}
   objectReplay: {fileID: 4803979368855589135}
   audioReplay: {fileID: 510622197862249051}
-  commentaryAudioReplay: {fileID: 6975581852128349502}
+  commentaryReplay: {fileID: 9098687078479781}
   insertionUI: {fileID: 8356842639980387817}
   recordingIndicatorUI: {fileID: 0}
   normalizedStartTime: 0
@@ -6106,6 +6106,9 @@ GameObject:
   - component: {fileID: 8410686995140385257}
   - component: {fileID: 3749794144463538239}
   - component: {fileID: 6975581852128349502}
+  - component: {fileID: 9098687078479781}
+  - component: {fileID: 6333421162908429637}
+  - component: {fileID: 2429315379370030622}
   m_Layer: 0
   m_Name: Commentary Replay
   m_TagString: Untagged
@@ -6256,6 +6259,50 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   audioSource: {fileID: 8410686995140385257}
   originalAudioReplay: {fileID: 510622197862249051}
+--- !u!114 &9098687078479781
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8865043638336564814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb24ece87de24508ae4c6e5a6f28a6b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  originalAudioReplay: {fileID: 510622197862249051}
+  audioReplay: {fileID: 6333421162908429637}
+  gestureReplay: {fileID: 2429315379370030622}
+--- !u!114 &6333421162908429637
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8865043638336564814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e03412ceaf284919a7f56a5e2874d6af, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  audioSource: {fileID: 8410686995140385257}
+--- !u!114 &2429315379370030622
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8865043638336564814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c930fc1ebc4c2b9ee588d86f717ec1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  leftHandReplayTarget: {fileID: 1645400527943400795}
+  rightHandReplayTarget: {fileID: 544246607291422177}
+  leftRotationOffset: {x: 0, y: 0, z: 90}
+  rightRotationOffset: {x: 0, y: 0, z: -90}
 --- !u!1 &8955427969741900150
 GameObject:
   m_ObjectHideFlags: 0

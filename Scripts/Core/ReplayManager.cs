@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CommentaryMode;
 using Core;
 using VRRecorder.EventRecording;
 using UnityEngine;
@@ -17,10 +18,9 @@ namespace VRRecorder.Core {
         [SerializeField] private SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private GestureReplay insertionGestureReplay;
-        [SerializeField] private CommentaryGestureReplay commentaryGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
-        [SerializeField] private CommentaryAudioReplay commentaryAudioReplay;
+        [SerializeField] private CommentaryReplay commentaryReplay;
         [SerializeField] private InsertionUI insertionUI;   // TODO: remove
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
@@ -97,8 +97,7 @@ namespace VRRecorder.Core {
             if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
             if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
             if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
-            if(ReplayConfiguration.replayCommentaryAudio) activePlayers.Add(commentaryAudioReplay);
-            if(ReplayConfiguration.replayCommentaryGestures) activePlayers.Add(commentaryGestureReplay);
+            if(ReplayConfiguration.replayCommentary) activePlayers.Add(commentaryReplay);
             if(ReplayConfiguration.replayInsertionGestures) activePlayers.Add(insertionGestureReplay);
         }
 
@@ -220,7 +219,6 @@ namespace VRRecorder.Core {
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
             if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);  // TODO: unify
-            if(commentaryAudioReplay) commentaryAudioReplay.JumpToTime(targetTime, motionData, IsPlaying);
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);

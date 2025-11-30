@@ -33,13 +33,18 @@ namespace VRRecorder.AudioRecording {
         public void Unmute() {
             audioSource.mute = false;       
         }
+        
+        public override void StopReplay() {
+            audioSource.Stop();
+            audioSource.clip = null;
+        }
 
         public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
             TryStartPlayingAudio(motionData, currentTimestamp);
         }
 
         public virtual void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
-            ClearAudioSource();
+            StopReplay();
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
             
             if(audioRecording != null) {
@@ -57,7 +62,7 @@ namespace VRRecorder.AudioRecording {
             return true;
         }
 
-        protected IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
+        protected internal IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
             var url = "file:///" + filePath;
             using (var www = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV)) {
                 yield return www.SendWebRequest();
@@ -84,11 +89,6 @@ namespace VRRecorder.AudioRecording {
             }
             
             return null;
-        }
-
-        protected void ClearAudioSource() {
-            audioSource.Stop();
-            audioSource.clip = null;
         }
     }
 }

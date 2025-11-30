@@ -62,6 +62,11 @@ namespace VRRecorder.Utils {
             return null;
         }
 
+        public static int GetIndexForTimestamp(MotionData motionData, float timestamp) {
+            var eitherTrajectory = GetEitherValidTrajectory(motionData);
+            return eitherTrajectory.FindIndex(keyframe => Math.Abs(keyframe.timestamp - timestamp) < epsilon);
+        }
+
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {
             var eitherTrajectory = GetEitherValidTrajectory(motionData);
             var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
