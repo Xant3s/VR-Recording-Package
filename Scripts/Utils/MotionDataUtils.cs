@@ -5,6 +5,9 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public static class MotionDataUtils {
+        private const float epsilon = 0.0001f;
+
+        
         public static bool CheckHasOverlap(Core.Commentary newCommentary, MotionData originalMotionData) {
             return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
         }
@@ -25,12 +28,19 @@ namespace VRRecorder.Utils {
             }
             return overlappingCommentaries;
         }
-        
+
         public static Core.Commentary TryGetCommentaryThatStartsAtTimestamp(MotionData motionData, float timestamp) {
             if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
                 return null;
             
-            return motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < 0.0001f);
+            return motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < epsilon);
+        }
+        
+        public static Core.Commentary TryGetInsertionThatStartsAtTimestamp(MotionData motionData, float timestamp) {
+            if(motionData?.insertions == null || motionData.insertions.Count == 0) 
+                return null;
+            
+            return motionData.insertions.Find(insertion => Math.Abs(insertion.timestamp - timestamp) < epsilon);
         }
         
         public static bool TimestampWithinAnyCommentary(MotionData motionData, float timestamp) {

@@ -151,11 +151,13 @@ namespace VRRecorder {
         public void JumpToNextAnnotation() {
             replayManager.JumpToNextAnnotation();
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            // TODO: update insertion selection
         }
         
         public void JumpToPreviousAnnotation() {
             replayManager.JumpToPreviousAnnotation();
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            // TODO: update insertion selection
         }
     }
 }

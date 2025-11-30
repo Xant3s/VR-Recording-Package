@@ -318,13 +318,24 @@ namespace VRRecorder.Core {
             if(insertionReplay == null) return false;
             const float epsilon = 0.0001f;
 
-            var insertionData = motionData.insertions.FirstOrDefault(insertionData => Math.Abs(insertionData.timestamp - timestamp) < epsilon);
-            if(insertionData == null) return false;
+            var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
+            if(insertion == null) return false;
+
+            var shouldStartPlaying = IsPlaying;
+            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
+            // insertionReplay.LoadMotionDataFromFile(insertionFilePath);
+            // insertionReplay.JumpToTime(0);
+            // SetInsertionAsActiveTrack(timestamp);
+            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
+            SetMotionData(insertionData, insertionFilePath);
+            if(shouldStartPlaying) Play();
             
+            // TODO: how to return to original clip?
+            
+            // TODO: make sure global state is correct
+            
+            // TODO: extract UI
             var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - timestamp) < epsilon);
-            insertionReplay.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName));
-            insertionReplay.JumpToTime(0);
-            SetInsertionAsActiveTrack(timestamp);
             correspondingAnnotation.Select();
             correspondingAnnotation.transform.SetAsLastSibling();
             return true;
