@@ -27,6 +27,7 @@ namespace CommentaryMode {
             
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp);
             if(!hasCommentary && loadedCommentary != null) {
+                Debug.Log("no commentary 1");
                 audioReplay.StopReplay();
                 gestureReplay.StopReplay();
                 loadedCommentary = null;
@@ -36,6 +37,7 @@ namespace CommentaryMode {
             
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryThatStartsAtTimestamp(motionData, currentTimestamp);
             if(commentaryToPlay != null && loadedCommentary != commentaryToPlay) {
+                Debug.Log("load commentary");
                 loadedCommentary = commentaryToPlay;
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
                 annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
@@ -49,7 +51,7 @@ namespace CommentaryMode {
             }
             
             if(loadedCommentary != null) {
-                // Debug.Log("play commentary");
+                Debug.Log("play commentary");
                 var commentaryStartIndex = MotionDataUtils.GetIndexForTimestamp(motionData, loadedCommentary.timestamp);
                 var frameIndexInCommentary = currentFrameIndex - commentaryStartIndex;
                 var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
@@ -61,17 +63,18 @@ namespace CommentaryMode {
         public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var targetTimestamp = allTimestamps[targetFrameIndex];
-            PlayNextKeyframe(motionData, targetFrameIndex);
-            JumpToTime(targetTimestamp, motionData, true);
+            JumpToTime(targetTimestamp, motionData, true, targetFrameIndex);
         }
         
-        private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
+        private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, int targetIndex) {
             StopReplay();
             loadedCommentary = null;
+            Debug.Log("jump to tim");
             
             // TODO: remove redundant code
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp);
             if(!hasCommentary) {
+                Debug.Log("no commentary");
                 originalAudioReplay.Unmute();
                 return;
             }
@@ -79,6 +82,14 @@ namespace CommentaryMode {
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, timestamp);
             var commentaryFileName = commentaryToPlay.fileName;
             var commentaryData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentaryFileName));
+            
+            loadedCommentary = commentaryToPlay;
+            gestureReplay.StartReplay(commentaryData);
+            var commentaryStartIndex = MotionDataUtils.GetIndexForTimestamp(motionData, loadedCommentary.timestamp);
+            var frameIndexInCommentary = targetIndex - commentaryStartIndex;
+            var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
+            if(indexOutOfBounds) return;
+            gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
             
             var audioRecording = commentaryData.audioRecordings[0];
             var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
