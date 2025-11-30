@@ -16,7 +16,7 @@ namespace VRRecorder.GestureRecording {
             var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp);
             if(!hasCommentary) {
                 loadedCommentary = null;
-                SetPlayState(false);
+                SetReplayHandsVisible(false);
                 return;
             }
             
@@ -25,7 +25,7 @@ namespace VRRecorder.GestureRecording {
                 loadedCommentary = commentaryToPlay;
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
                 annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
-                SetPlayState(true);
+                SetReplayHandsVisible(true);
             }
             
             base.PlayNextKeyframeAtTimestamp(annotationMotionData, currentTimestamp);

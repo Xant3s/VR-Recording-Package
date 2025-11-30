@@ -28,18 +28,18 @@ namespace VRRecorder.GestureRecording {
         }
 
         public override void StartReplay(MotionData motionData) {
-            SetPlayState(true);
+            SetReplayHandsVisible(true);
         }
         
         public override void StopReplay() {
-            SetPlayState(false);
+            SetReplayHandsVisible(false);
         }
 
         public override void Pause() {
-            SetPlayState(false);
+            SetReplayHandsVisible(false);
         }
 
-        public void SetPlayState(bool isPlaying) {
+        public void SetReplayHandsVisible(bool isPlaying) {
             leftHandReplayTarget.gameObject.SetActive(isPlaying);
             rightHandReplayTarget.gameObject.SetActive(isPlaying);
         }

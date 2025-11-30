@@ -83,7 +83,7 @@ namespace VRRecorder.Insertion {
                 OnReplayPaused.Invoke();
                 audioReplay?.Pause();
             }
-            gestureReplay?.SetPlayState(IsPlaying);
+            gestureReplay?.SetReplayHandsVisible(IsPlaying);
         }
         
         public MotionData GetMotionData() => motionData;
@@ -112,7 +112,7 @@ namespace VRRecorder.Insertion {
                 else {
                     IsPlaying = false;
                     OnReplayFinished?.Invoke();
-                    gestureReplay?.SetPlayState(IsPlaying);
+                    gestureReplay?.SetReplayHandsVisible(IsPlaying);
                     return;
                 }
             }
