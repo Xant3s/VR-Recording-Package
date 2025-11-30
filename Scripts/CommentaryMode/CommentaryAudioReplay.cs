@@ -5,6 +5,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
     public class CommentaryAudioReplay : AudioReplay {
+        // TODO: commentary audio player should not change original audio. Perhaps add dedicated commentary player that only takes care of switching the configuration?
         [SerializeField] private AudioReplay originalAudioReplay;
         private MotionData annotationMotionData;
         private Core.Commentary loadedCommentary;
