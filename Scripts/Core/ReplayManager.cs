@@ -110,7 +110,7 @@ namespace VRRecorder.Core {
         public void SetMotionData(MotionData data, string filePath) {
             motionData = data;
             loadedFilePath = filePath;
-            clipLengthInSeconds = data.clipLengthInSeconds;
+            clipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
             currentFrameIndex = 0;
             ReplayTimeInSeconds = 0;
             NormalizedReplayTime = 0;
