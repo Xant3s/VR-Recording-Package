@@ -22,44 +22,23 @@ namespace CommentaryMode {
         }
 
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            var currentTimestamp = allTimestamps[currentFrameIndex];
-            
-            var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp);
-            if(!hasCommentary && loadedCommentary != null) {
-                Debug.Log("no commentary 1");
-                audioReplay.StopReplay();
-                gestureReplay.StopReplay();
-                loadedCommentary = null;
-                originalAudioReplay.Unmute();
+            var currentTimestamp = MotionDataUtils.GetAllGestureTimestamps(motionData)[currentFrameIndex];
+
+            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp)) {
+                if(loadedCommentary != null) ResetPlayState();
                 return;
             }
             
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryThatStartsAtTimestamp(motionData, currentTimestamp);
             if(commentaryToPlay != null && loadedCommentary != commentaryToPlay) {
-                Debug.Log("load commentary");
-                loadedCommentary = commentaryToPlay;
-                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), commentaryToPlay.fileName);
-                annotationMotionData = FileUtils.LoadMotionDataFromFile(filePath);
-                gestureReplay.StartReplay(annotationMotionData);
-                
-                originalAudioReplay.Mute();
-                var audioRecording = annotationMotionData.audioRecordings[0];
-                var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-                originalAudioReplay.Mute();
-                StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, true));
+                LoadAndStartCommentary(commentaryToPlay, 0, true, currentFrameIndex);
             }
             
             if(loadedCommentary != null) {
-                Debug.Log("play commentary");
-                var commentaryStartIndex = MotionDataUtils.GetIndexForTimestamp(motionData, loadedCommentary.timestamp);
-                var frameIndexInCommentary = currentFrameIndex - commentaryStartIndex;
-                var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
-                if(indexOutOfBounds) return;
-                gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
+                PlayGestureFrame(motionData, currentFrameIndex);
             }
         }
-        
+
         public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var targetTimestamp = allTimestamps[targetFrameIndex];
@@ -67,34 +46,43 @@ namespace CommentaryMode {
         }
         
         private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, int targetIndex) {
-            StopReplay();
-            loadedCommentary = null;
-            Debug.Log("jump to tim");
-            
-            // TODO: remove redundant code
-            var hasCommentary = MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp);
-            if(!hasCommentary) {
-                Debug.Log("no commentary");
-                originalAudioReplay.Unmute();
+            ResetPlayState();
+
+            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp)) 
                 return;
-            }
             
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, timestamp);
-            var commentaryFileName = commentaryToPlay.fileName;
-            var commentaryData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentaryFileName));
-            
-            loadedCommentary = commentaryToPlay;
-            gestureReplay.StartReplay(commentaryData);
+            var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
+            LoadAndStartCommentary(commentaryToPlay, audioClipStartTime, isPlaying, targetIndex);
+        }
+        
+        private void LoadAndStartCommentary(Commentary commentary, float audioStartTime, bool isPlaying, int frameIndex) {
+            loadedCommentary = commentary;
+            annotationMotionData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName));
+            gestureReplay.StartReplay(annotationMotionData);
+            PlayGestureFrame(annotationMotionData, frameIndex);
+            originalAudioReplay.Mute();
+            StartToPlayAudio(annotationMotionData, audioStartTime, isPlaying);
+        }
+
+        private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {
+            var audioRecording = commentaryData.audioRecordings[0];
+            var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
+            StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, isPlaying, audioClipStartTime));
+        }
+
+        private void PlayGestureFrame(MotionData motionData, int currentFrameIndex) {
             var commentaryStartIndex = MotionDataUtils.GetIndexForTimestamp(motionData, loadedCommentary.timestamp);
-            var frameIndexInCommentary = targetIndex - commentaryStartIndex;
+            var frameIndexInCommentary = currentFrameIndex - commentaryStartIndex;
             var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
             if(indexOutOfBounds) return;
             gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
-            
-            var audioRecording = commentaryData.audioRecordings[0];
-            var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
-            var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-            StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, isPlaying, audioClipStartTime));
+        }
+        
+        private void ResetPlayState() {
+            StopReplay();
+            loadedCommentary = null;
+            originalAudioReplay.Unmute();
         }
     }
 }
