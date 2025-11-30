@@ -38,9 +38,10 @@ namespace VRRecorder.AudioRecording {
             audioSource.Stop();
             audioSource.clip = null;
         }
-
-        public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
-            TryStartPlayingAudio(motionData, currentTimestamp);
+        
+        public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
+            TryStartPlayingAudio(motionData, timestamp);
         }
 
         public virtual void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {

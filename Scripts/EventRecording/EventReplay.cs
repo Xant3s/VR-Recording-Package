@@ -12,8 +12,9 @@ namespace VRRecorder.EventRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
         }
 
-        public override void PlayNextKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
-            var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - currentTimestamp) < 0.00001f);
+        public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
+            var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - timestamp) < 0.00001f);
             if(eventKeyframe == null) return;
             
             foreach(var e in eventKeyframe.events) {

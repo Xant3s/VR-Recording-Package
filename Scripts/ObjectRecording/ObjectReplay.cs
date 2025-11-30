@@ -1,6 +1,7 @@
 ﻿using System;
 using Core;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
@@ -19,20 +20,24 @@ namespace VRRecorder.ObjectRecording {
             lastPlayedKeyframeIndices = new int[data.recordedObjectTrajectories.Count];
             Array.Fill(lastPlayedKeyframeIndices, -1);
         }
-        
-        public override void JumpToKeyframeAtTimestamp(MotionData _, float targetTimestamp) {
+
+        public override void PlayNextKeyframe(MotionData _, int currentFrameIndex) {
             if(objectRecorder?.recordTransforms == null) return;
+
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
             
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                PlayKeyframeAtTimeForTrajectory(i, targetTimestamp);
+                PlayNextFrameForTrajectory(i, timestamp);
             }
         }
 
-        public override void PlayNextKeyframeAtTimestamp(MotionData _, float currentTimestamp) {
+        public override void JumpToKeyframeAtIndex(MotionData _, int targetFrameIndex, int frameIndexBeforeJumping) {
             if(objectRecorder?.recordTransforms == null) return;
 
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
+            
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                PlayNextFrameForTrajectory(i, currentTimestamp);
+                PlayKeyframeAtTimeForTrajectory(i, timestamp);
             }
         }
 

@@ -176,16 +176,12 @@ namespace VRRecorder.Core {
                     return;
                 }
             }
-
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            var currentTimestamp = allTimestamps[currentFrameIndex];
             
             foreach(var player in activePlayers) {
                 player.PlayNextKeyframe(motionData, currentFrameIndex);
-                player.PlayNextKeyframeAtTimestamp(motionData, currentTimestamp);
             }
 
-            ReplayTimeInSeconds = currentTimestamp;
+            ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             currentFrameIndex++;
         }
@@ -222,7 +218,6 @@ namespace VRRecorder.Core {
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
-                player.JumpToKeyframeAtTimestamp(motionData, allTimestamps[currentFrameIndex]);
             }
             
             OnJumpToTime?.Invoke();
