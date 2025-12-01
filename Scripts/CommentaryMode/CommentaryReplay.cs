@@ -8,8 +8,6 @@ using VRRecorder.Utils;
 
 namespace CommentaryMode {
     public class CommentaryReplay : Player {
-        // TODO: use replay config instead of directly manipulating the original audio
-        [SerializeField] private AudioReplay originalAudioReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private GestureReplay gestureReplay;
         private MotionData annotationMotionData;
@@ -25,7 +23,7 @@ namespace CommentaryMode {
             var currentTimestamp = MotionDataUtils.GetAllGestureTimestamps(motionData)[currentFrameIndex];
 
             if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp)) {
-                if(loadedCommentary != null) ResetPlayState();
+                ResetPlayState(motionData, currentTimestamp);
                 return;
             }
             
@@ -46,10 +44,10 @@ namespace CommentaryMode {
         }
         
         private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, int targetIndex) {
-            ResetPlayState();
-
-            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp)) 
+            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp)) {
+                ResetPlayState(motionData, timestamp);
                 return;
+            }
             
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, timestamp);
             var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
@@ -61,7 +59,6 @@ namespace CommentaryMode {
             annotationMotionData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName));
             gestureReplay.StartReplay(annotationMotionData);
             PlayGestureFrame(annotationMotionData, frameIndex);
-            originalAudioReplay.Mute();
             StartToPlayAudio(annotationMotionData, audioStartTime, isPlaying);
         }
 
@@ -79,10 +76,10 @@ namespace CommentaryMode {
             gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
         }
         
-        private void ResetPlayState() {
+        private void ResetPlayState(MotionData data, float timestamp) {
             StopReplay();
             loadedCommentary = null;
-            originalAudioReplay.Unmute();
+            audioReplay.JumpToTime(timestamp, data, true);  // Restore original audio data.
         }
     }
 }
