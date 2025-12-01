@@ -1,7 +1,10 @@
 ﻿using System;
+using System.IO;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
+using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -10,6 +13,7 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordManager recordManager;
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private ReplayUI replayUI;
+        [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
@@ -232,6 +236,39 @@ namespace VRRecorder.Core {
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
             }
+        }
+
+        public void UserWantsToPlayInsertion(Commentary insertion) {
+            switch(State) {
+                case GlobalState.Playing:
+                    Debug.Log($"State changing from {State} to {GlobalState.PlayingInsertion}");
+                    PlayInsertion(insertion, true);
+                    break;
+                case GlobalState.PresentingReplayUI:
+                    Debug.Log($"State changing from {State} to {GlobalState.PlayingInsertion}");
+                    PlayInsertion(insertion, false);
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
+        private void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
+            // TODO: save original data, restore when finished playing
+            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
+            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
+            replayManager.SetMotionData(insertionData, insertionFilePath);
+            if(shouldStartPlaying) 
+                replayManager.Play();
+            SelectInsertionInUI(insertion);
+        }
+
+        private void SelectInsertionInUI(Commentary insertion) {
+            const float epsilon = 0.001f;
+            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
+            correspondingAnnotation.Select();
+            correspondingAnnotation.transform.SetAsLastSibling();
         }
 
         internal void FinishedPlaying() {

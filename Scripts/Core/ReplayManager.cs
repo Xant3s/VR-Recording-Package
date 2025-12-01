@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using CommentaryMode;
 using Core;
 using VRRecorder.EventRecording;
@@ -21,7 +18,6 @@ namespace VRRecorder.Core {
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private CommentaryReplay commentaryReplay;
-        [SerializeField] private InsertionUI insertionUI;   // TODO: remove
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
@@ -308,25 +304,11 @@ namespace VRRecorder.Core {
 
             var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
             if(insertion == null) return false;
-
-            var shouldStartPlaying = IsPlaying;
-            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
+            
+            GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
             // insertionReplay.LoadMotionDataFromFile(insertionFilePath);
             // insertionReplay.JumpToTime(0);
             // SetInsertionAsActiveTrack(timestamp);
-            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
-            SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            SetMotionData(insertionData, insertionFilePath);
-            if(shouldStartPlaying) Play();
-            
-            // TODO: how to return to original clip?
-            
-            // TODO: make sure global state is correct
-            
-            // TODO: extract UI
-            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - timestamp) < epsilon);
-            correspondingAnnotation.Select();
-            correspondingAnnotation.transform.SetAsLastSibling();
             return true;
         }
     }

@@ -19,6 +19,7 @@ namespace VRRecorder {
         RecordingCommentary,
         PresentingReplayUI,
         Playing,
-        PlayingGuidanceRecording
+        PlayingGuidanceRecording,
+        PlayingInsertion
     }
 }
