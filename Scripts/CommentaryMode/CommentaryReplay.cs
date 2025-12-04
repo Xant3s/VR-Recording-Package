@@ -22,7 +22,7 @@ namespace CommentaryMode {
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
             var currentTimestamp = MotionDataUtils.GetAllGestureTimestamps(motionData)[currentFrameIndex];
 
-            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp)) {
+            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp) && loadedCommentary != null) {
                 ResetPlayState(motionData, currentTimestamp);
                 return;
             }
@@ -44,7 +44,7 @@ namespace CommentaryMode {
         }
         
         private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, int targetIndex) {
-            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp)) {
+            if(!MotionDataUtils.TimestampWithinAnyCommentary(motionData, timestamp) && loadedCommentary != null) {
                 ResetPlayState(motionData, timestamp);
                 return;
             }
