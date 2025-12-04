@@ -50,8 +50,10 @@ namespace CommentaryMode {
             }
             
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, timestamp);
-            var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
-            LoadAndStartCommentary(commentaryToPlay, audioClipStartTime, isPlaying, targetIndex);
+            if(commentaryToPlay != null) {
+                var audioClipStartTime = timestamp - commentaryToPlay.timestamp;
+                LoadAndStartCommentary(commentaryToPlay, audioClipStartTime, isPlaying, targetIndex);
+            }
         }
         
         private void LoadAndStartCommentary(Commentary commentary, float audioStartTime, bool isPlaying, int frameIndex) {
