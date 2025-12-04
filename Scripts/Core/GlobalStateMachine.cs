@@ -260,6 +260,7 @@ namespace VRRecorder.Core {
             var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, insertionFilePath);
+            replayUI.updateTimeSlider = false;
             if(shouldStartPlaying) 
                 replayManager.Play();
             SelectInsertionInUI(insertion);

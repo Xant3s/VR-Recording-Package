@@ -33,6 +33,7 @@ namespace VRRecorder {
         
         [HideInInspector] public UnityEvent OnSelectionChanged;
         public Slider timeSlider;
+        public bool updateTimeSlider = true;
         
         public GameObject Selection {
             get => selection;
@@ -142,7 +143,9 @@ namespace VRRecorder {
 
         private void Update() {
             if(replayManager.IsPlaying) {
-                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                if(updateTimeSlider) {
+                    timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                }
                 var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
             }
