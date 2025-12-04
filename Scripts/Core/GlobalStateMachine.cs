@@ -256,11 +256,12 @@ namespace VRRecorder.Core {
 
         private void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
             // TODO: save original data, restore when finished playing
+            replayUI.UpdateTimeSlider();
+            replayUI.updateTimeSlider = false;
             var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
             var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, insertionFilePath);
-            replayUI.updateTimeSlider = false;
             if(shouldStartPlaying) 
                 replayManager.Play();
             SelectInsertionInUI(insertion);

@@ -274,7 +274,6 @@ namespace VRRecorder.Core {
             
             if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
             
-            
             var currentTimestamp = GetCurrentTimestamp();
             
             if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
@@ -290,12 +289,9 @@ namespace VRRecorder.Core {
         }
         
         private void JumpToAnnotation(float targetTimestamp) {
-            var targetIsInsertion = TryToPlayInsertion(targetTimestamp);
-
-            if(!targetIsInsertion) {
-                var normalizedTargetTime = targetTimestamp / clipLengthInSeconds;
-                JumpToTime(normalizedTargetTime);
-            }
+            var normalizedTargetTime = targetTimestamp / clipLengthInSeconds;
+            JumpToTime(normalizedTargetTime);
+            TryToPlayInsertion(targetTimestamp);
         }
 
         private bool TryToPlayInsertion(float timestamp) {

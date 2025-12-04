@@ -33,7 +33,7 @@ namespace VRRecorder {
         
         [HideInInspector] public UnityEvent OnSelectionChanged;
         public Slider timeSlider;
-        public bool updateTimeSlider = true;
+        public bool updateTimeSlider = true;    // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
         
         public GameObject Selection {
             get => selection;
@@ -123,6 +123,10 @@ namespace VRRecorder {
             }
         }
 
+        public void UpdateTimeSlider() {
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+        }
+
         private void UpdateUIPlaying() {
             replayClipDropdown.enabled = false;
             selectRecordingText.text = "Playing:";
@@ -144,7 +148,7 @@ namespace VRRecorder {
         private void Update() {
             if(replayManager.IsPlaying) {
                 if(updateTimeSlider) {
-                    timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                    UpdateTimeSlider();
                 }
                 var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
                 timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
@@ -153,13 +157,17 @@ namespace VRRecorder {
 
         public void JumpToNextAnnotation() {
             replayManager.JumpToNextAnnotation();
-            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            if(updateTimeSlider) {
+                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            }
             // TODO: update insertion selection
         }
         
         public void JumpToPreviousAnnotation() {
             replayManager.JumpToPreviousAnnotation();
-            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            if(updateTimeSlider) {
+                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            }
             // TODO: update insertion selection
         }
     }

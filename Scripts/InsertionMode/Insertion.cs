@@ -57,7 +57,6 @@ namespace VRRecorder.Insertion {
 
         private void Update() {
             if(replayUI.Selection == gameObject) {
-                Debug.Log("update");
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }
             else {
