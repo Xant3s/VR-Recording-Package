@@ -254,8 +254,33 @@ namespace VRRecorder.Core {
             }
         }
 
+        public void UserWantsToStopPlayingInsertion() {
+            switch(State) {
+                case GlobalState.PlayingInsertion:
+                    replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
+                    replayManager.RestoreOriginalMotionData();
+                    replayUI.Selection = null;
+                    replayUI.updateTimeSlider = true;
+                    // TODO: restore timeline handle
+                    // TODO: jump to next should not open the same insertion again
+                    if(replayManager.IsPlaying) {
+                        Debug.Log($"State changing from {State} to {GlobalState.Playing}");
+                        State = GlobalState.Playing;
+                        replayManager.Play();
+                    }
+                    else {
+                        Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
+                        State = GlobalState.PresentingReplayUI;
+                    }
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
         private void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
-            // TODO: save original data, restore when finished playing
+            State = GlobalState.PlayingInsertion;
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
             var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);

@@ -49,8 +49,11 @@ namespace VRRecorder.Core {
         private InsertionReplay insertionReplay;
         private ReplayUI replayUI;
         private MotionData motionData;
+        private MotionData originalMotionData;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
+        private string originalLoadedFilePath;
+        private float originalNormalizedReplay;  // before playing insertion // TODO: improve
         private float clipLengthInSeconds;
         private int currentFrameIndex;
 
@@ -152,6 +155,11 @@ namespace VRRecorder.Core {
         public MotionData GetMotionData() => motionData;
         
         public string GetLoadedFilePath() => loadedFilePath;
+
+        internal void RestoreOriginalMotionData() {
+            SetMotionData(originalMotionData, originalLoadedFilePath);
+            JumpToTime(originalNormalizedReplay);
+        }
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
@@ -257,8 +265,13 @@ namespace VRRecorder.Core {
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
             
-            if(InsertionIsActive) {
-                SetOriginalAsActiveTrack();
+            // if(InsertionIsActive) {
+            //     SetOriginalAsActiveTrack();
+            //     return;
+            // }
+            
+            if(GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
+                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                 return;
             }
             
@@ -272,7 +285,11 @@ namespace VRRecorder.Core {
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
             
-            if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
+            // if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
+            if(GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
+                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+                return;
+            }
             
             var currentTimestamp = GetCurrentTimestamp();
             
@@ -299,8 +316,16 @@ namespace VRRecorder.Core {
             const float epsilon = 0.0001f;
 
             var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
-            if(insertion == null) return false;
-            
+            // if(insertion == null && GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
+            //     GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+            //     return false;
+            // }
+            if(insertion == null) 
+                return false;
+
+            originalLoadedFilePath = loadedFilePath;
+            originalMotionData = motionData;
+            originalNormalizedReplay = NormalizedReplayTime;
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
             // insertionReplay.LoadMotionDataFromFile(insertionFilePath);
             // insertionReplay.JumpToTime(0);
