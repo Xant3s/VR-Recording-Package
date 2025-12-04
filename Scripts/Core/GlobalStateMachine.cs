@@ -258,6 +258,7 @@ namespace VRRecorder.Core {
             // TODO: save original data, restore when finished playing
             var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
             var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
+            replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, insertionFilePath);
             if(shouldStartPlaying) 
                 replayManager.Play();
