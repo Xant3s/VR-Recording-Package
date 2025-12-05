@@ -63,7 +63,11 @@ namespace VRRecorder.Core {
             insertionReplay = FindObjectOfType<InsertionReplay>();
             replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
-            timeSlider?.onValueChanged.AddListener(JumpToTime);
+            timeSlider?.onValueChanged.AddListener((val) => {
+                if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
+                    return;
+                JumpToTime(val);
+            });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
 
             UpdateActivePlayers();
@@ -250,14 +254,8 @@ namespace VRRecorder.Core {
         }
 
         public void SetOriginalAsActiveTrack() {
-            if(!InsertionIsActive) return;
-            var shouldStartPlaying = IsPlaying != insertionReplay.IsPlaying;
-            if(insertionReplay.IsPlaying) insertionReplay.TogglePlayState();
-            InsertionIsActive = false;
-            if(shouldStartPlaying) Play();
-            replayUI.Selection = null;
-            audioReplay.Unmute();
-            insertionReplay.Mute();
+            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
+                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
         }
         
         public void SetInsertionAsActiveTrack(float timestamp) {

@@ -274,6 +274,7 @@ namespace VRRecorder.Core {
                     replayManager.RestoreOriginalMotionData();
                     replayUI.Selection = null;
                     replayUI.updateTimeSlider = true;
+                    replayUI.UpdateTimeSlider();
                     if(replayManager.IsPlaying) {
                         Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                         State = GlobalState.Playing;
