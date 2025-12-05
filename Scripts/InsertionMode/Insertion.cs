@@ -15,7 +15,6 @@ namespace VRRecorder.Insertion {
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
-        private InsertionReplay insertionReplay;
         private InsertionUI insertionUI;
         private MotionData insertionMotionData;
         private MotionData originalMotionData;
@@ -29,22 +28,17 @@ namespace VRRecorder.Insertion {
             image = GetComponentInChildren<Image>();
             image.color = regularColor;
             replayManager = FindObjectOfType<ReplayManager>();
-            insertionReplay = FindObjectOfType<InsertionReplay>();
             replayUI = FindObjectOfType<ReplayUI>();
             collapseAnimator = GetComponentInChildren<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
                 if(replayUI.Selection != gameObject) {
                     Select();
-                    insertionReplay.SetMotionData(insertionMotionData);
                 }
-                
-                insertionReplay.JumpToTime(newValue); 
             });
             var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
                 if(replayUI.Selection != gameObject) {
                     Select();
-                    insertionReplay.SetMotionData(insertionMotionData);
                 }
                 
                 // TODO: should notify state machine instead of replay manager directly
@@ -119,7 +113,6 @@ namespace VRRecorder.Insertion {
             else {
                 Collapse();
                 image.color = regularColor;
-                if(insertionReplay.GetMotionData() != null) insertionReplay.JumpToTime(0);
                 timeSlider.SetValueWithoutNotify(0);
             }
         }

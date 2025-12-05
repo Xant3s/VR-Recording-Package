@@ -6,7 +6,6 @@ using UnityEngine;
 using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.GestureRecording;
-using VRRecorder.Insertion;
 using VRRecorder.ObjectRecording;
 using VRRecorder.Utils;
 
@@ -31,8 +30,6 @@ namespace VRRecorder.Core {
         public PlaybackState State { get; private set; } = PlaybackState.Idle;
         public bool IsLooping { get; protected set; }
 
-        public bool InsertionIsActive { get; private set; }
-
         public float NormalizedReplayTime { get; private set; }
         public float ReplayTimeInSeconds { get; private set; } 
         public float NormalizedStartTime {
@@ -46,8 +43,6 @@ namespace VRRecorder.Core {
         private static ReplayManager instance;
         private readonly List<Player> activePlayers = new();
         private EventReplay eventReplay;
-        private InsertionReplay insertionReplay;
-        private ReplayUI replayUI;
         private MotionData motionData;
         private MotionData originalMotionData;
         private FixedFrameTime fixedFrameTime;
@@ -60,8 +55,6 @@ namespace VRRecorder.Core {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
-            insertionReplay = FindObjectOfType<InsertionReplay>();
-            replayUI = FindObjectOfType<ReplayUI>();
             var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
             timeSlider?.onValueChanged.AddListener((val) => {
                 if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
@@ -257,26 +250,9 @@ namespace VRRecorder.Core {
             if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
         }
-        
-        public void SetInsertionAsActiveTrack(float timestamp) {
-            if(InsertionIsActive) return;
-            var shouldStartPlaying = insertionReplay.IsPlaying != IsPlaying;
-            if(IsPlaying) Pause();
-            var normalizedTargetTime = timestamp / clipLengthInSeconds;
-            JumpToTime(normalizedTargetTime);
-            InsertionIsActive = true;
-            if(shouldStartPlaying) insertionReplay.TogglePlayState();
-            audioReplay.Mute();
-            insertionReplay.Unmute();
-        }
 
         public void JumpToNextAnnotation() {
             if(motionData == null) return;
-            
-            // if(InsertionIsActive) {
-            //     SetOriginalAsActiveTrack();
-            //     return;
-            // }
             
             if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
@@ -293,7 +269,6 @@ namespace VRRecorder.Core {
         public void JumpToPreviousAnnotation() {
             if(motionData == null) return;
             
-            // if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
             if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                 return;
@@ -319,26 +294,14 @@ namespace VRRecorder.Core {
             TryToPlayInsertion(targetTimestamp);
         }
 
-        private bool TryToPlayInsertion(float timestamp) {
-            if(insertionReplay == null) return false;
-            const float epsilon = 0.0001f;
-
+        private void TryToPlayInsertion(float timestamp) {
             var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
-            // if(insertion == null && GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
-            //     GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-            //     return false;
-            // }
-            if(insertion == null) 
-                return false;
+            if(insertion == null) return;
 
             originalLoadedFilePath = loadedFilePath;
             originalMotionData = motionData;
             originalNormalizedReplay = NormalizedReplayTime;
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
-            // insertionReplay.LoadMotionDataFromFile(insertionFilePath);
-            // insertionReplay.JumpToTime(0);
-            // SetInsertionAsActiveTrack(timestamp);
-            return true;
         }
     }
 }

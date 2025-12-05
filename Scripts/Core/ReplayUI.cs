@@ -16,7 +16,6 @@ namespace VRRecorder {
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private CommentaryUI commentaryUI;
         [SerializeField] private InsertionUI insertionUI;
-        [SerializeField] private InsertionReplay insertionReplay;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -54,10 +53,6 @@ namespace VRRecorder {
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
             replayManager.OnJumpToTime.AddListener(UpdatePlayIcon);
-            insertionReplay?.OnReplayStart.AddListener(UpdateUIPlaying);
-            insertionReplay?.OnReplayPaused.AddListener(UpdateUIPaused);
-            insertionReplay?.OnReplayFinished.AddListener(UpdateUIFinished);
-            insertionReplay?.OnJumpToTime.AddListener(UpdatePlayIcon);
             
             UpdatePlayIcon();
             timeText.text = "00:00:000";
