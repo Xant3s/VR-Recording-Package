@@ -47,8 +47,8 @@ namespace VRRecorder.Insertion {
                     insertionReplay.SetMotionData(insertionMotionData);
                 }
                 
-                replayManager.SetInsertionAsActiveTrack(Timestamp);
-                replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+                // TODO: should notify state machine instead of replay manager directly
+                replayManager.JumpToAnnotation(Timestamp);
                 transform.SetAsLastSibling();
                 transform.GetLastChild().localScale = Vector3.one;
             });

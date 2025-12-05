@@ -315,7 +315,7 @@ namespace VRRecorder.Core {
             return allTimestamps[clampedFrameIndex];
         }
         
-        private void JumpToAnnotation(float targetTimestamp) {
+        internal void JumpToAnnotation(float targetTimestamp) {
             var normalizedTargetTime = targetTimestamp / clipLengthInSeconds;
             JumpToTime(normalizedTargetTime);
             TryToPlayInsertion(targetTimestamp);
