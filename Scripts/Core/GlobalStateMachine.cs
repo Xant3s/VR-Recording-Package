@@ -47,6 +47,10 @@ namespace VRRecorder.Core {
         public bool IsRecording => State is GlobalState.Recording 
                                          or GlobalState.RecordingInsertion  
                                          or GlobalState.RecordingCommentary;
+        
+        public bool IsPlaying => State is GlobalState.Playing 
+                                       or GlobalState.PlayingInsertion
+                                       or GlobalState.PlayingGuidanceRecording;
 
         public void UserWantsToToggleRecording() {
             switch(State) {
@@ -275,7 +279,7 @@ namespace VRRecorder.Core {
                     replayUI.Selection = null;
                     replayUI.updateTimeSlider = true;
                     replayUI.UpdateTimeSlider();
-                    if(replayManager.IsPlaying) {
+                    if(State is GlobalState.PlayingInsertion) {
                         Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                         State = GlobalState.Playing;
                         replayManager.Play();

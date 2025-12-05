@@ -26,7 +26,6 @@ namespace VRRecorder.Core {
 
         public ReplayConfiguration ReplayConfiguration { get; private set; } = ReplayConfiguration.DefaultConfiguration();
 
-        public PlaybackState State { get; private set; } = PlaybackState.Idle;
         public bool IsLooping { get; protected set; }
 
         public float NormalizedReplayTime { get; private set; }
@@ -67,8 +66,8 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if(!IsPlaying) return;
-            fixedFrameTime.Update();
+            if(GlobalStateMachine.Instance.IsPlaying) 
+                fixedFrameTime.Update();
         }
 
         private void OnDestroy() {
@@ -111,8 +110,6 @@ namespace VRRecorder.Core {
                 player.Init(data);
             }
         }
-        
-        public bool IsPlaying => State == PlaybackState.Playing;
 
         public void Play() {
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
@@ -130,13 +127,10 @@ namespace VRRecorder.Core {
                 foreach(var player in activePlayers) {
                     player.StartReplay(motionData);
                 }
-                
-                State = PlaybackState.Playing;
             });
         }
 
         public void Pause() {
-            State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
             
             foreach(var player in activePlayers) {
@@ -161,7 +155,6 @@ namespace VRRecorder.Core {
                     JumpToTime(0);
                 }
                 else {
-                    State = PlaybackState.Idle;
                     OnReplayFinished?.Invoke();
                     
                     foreach(var player in activePlayers) {
@@ -210,7 +203,7 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
-            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, IsPlaying);  // TODO: unify
+            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);  // TODO: unify
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
@@ -220,7 +213,6 @@ namespace VRRecorder.Core {
 
             var jumpedToLastTimestampInClip = currentFrameIndex >= motionData.totalFrameCount - 1;
             if(jumpedToLastTimestampInClip && !IsLooping) {
-                State = PlaybackState.Idle;
                 OnReplayFinished?.Invoke();
                 
                 foreach(var player in activePlayers) {

@@ -78,7 +78,7 @@ namespace VRRecorder {
         }
 
         private void UpdatePlayIcon() {
-            playButtonImage.sprite = replayManager.IsPlaying ? pauseIcon : playIcon;
+            playButtonImage.sprite = GlobalStateMachine.Instance.IsPlaying ? pauseIcon : playIcon;
         }
 
         public void PopulateReplayClipDropdown() {
@@ -141,7 +141,7 @@ namespace VRRecorder {
         }
 
         private void Update() {
-            if(replayManager.IsPlaying) {
+            if(GlobalStateMachine.Instance.IsPlaying) {
                 if(updateTimeSlider) {
                     UpdateTimeSlider();
                 }
