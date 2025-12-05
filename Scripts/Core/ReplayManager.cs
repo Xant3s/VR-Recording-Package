@@ -118,8 +118,13 @@ namespace VRRecorder.Core {
         public bool IsPlaying => State == PlaybackState.Playing;
 
         public void Play() {
-            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.Playing)
+            // TODO: should become unnecessary as this should only ever be called from the state machine.
+            if(GlobalStateMachine.Instance.State is not GlobalState.Playing
+                                                and not GlobalState.PlayingGuidanceRecording
+                                                and not GlobalState.PlayingInsertion
+                                                and not GlobalState.PausedInsertion) {
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
+            }
             
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
@@ -142,8 +147,13 @@ namespace VRRecorder.Core {
         }
 
         public void Pause() {
-            if(GlobalStateMachine.Instance.State != GlobalState.PlayingGuidanceRecording && GlobalStateMachine.Instance.State != GlobalState.PresentingReplayUI)
+            // TODO: should become unnecessary as this should only ever be called from the state machine.
+            if(GlobalStateMachine.Instance.State is not GlobalState.PlayingGuidanceRecording
+                                                and not GlobalState.PresentingReplayUI
+                                                and not GlobalState.PausedInsertion
+                                                and not GlobalState.PlayingInsertion) {
                 GlobalStateMachine.Instance.UserWantsToToggleReplay();
+            }
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
             
@@ -270,7 +280,7 @@ namespace VRRecorder.Core {
             //     return;
             // }
             
-            if(GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
+            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                 return;
             }
@@ -286,7 +296,7 @@ namespace VRRecorder.Core {
             if(motionData == null) return;
             
             // if(InsertionIsActive) SetOriginalAsActiveTrack();   // TODO: should return?
-            if(GlobalStateMachine.Instance.State == GlobalState.PlayingInsertion) {
+            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                 return;
             }

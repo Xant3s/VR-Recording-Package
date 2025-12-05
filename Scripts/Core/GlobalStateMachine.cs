@@ -213,6 +213,16 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceRecording:
                     Debug.Log($"Cannot change state from {State} - Not implemented");
                     throw new NotImplementedException();
+                case GlobalState.PlayingInsertion:
+                    Debug.Log($"State changing from {State} to {GlobalState.PausedInsertion}");
+                    State = GlobalState.PausedInsertion;
+                    replayManager.Pause();
+                    break;
+                case GlobalState.PausedInsertion:
+                    Debug.Log($"State changing from {State} to {GlobalState.PlayingInsertion}");
+                    State = GlobalState.PlayingInsertion;
+                    replayManager.Play();
+                    break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
@@ -242,10 +252,12 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Playing:
                     Debug.Log($"State changing from {State} to {GlobalState.PlayingInsertion}");
+                    State = GlobalState.PlayingInsertion;
                     PlayInsertion(insertion, true);
                     break;
                 case GlobalState.PresentingReplayUI:
-                    Debug.Log($"State changing from {State} to {GlobalState.PlayingInsertion}");
+                    Debug.Log($"State changing from {State} to {GlobalState.PausedInsertion}");
+                    State = GlobalState.PausedInsertion;
                     PlayInsertion(insertion, false);
                     break;
                 default:
@@ -256,13 +268,12 @@ namespace VRRecorder.Core {
 
         public void UserWantsToStopPlayingInsertion() {
             switch(State) {
-                case GlobalState.PlayingInsertion:
+                case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
+                    Debug.Log($"Current state {State}, leaving insertion.");
                     replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
                     replayManager.RestoreOriginalMotionData();
                     replayUI.Selection = null;
                     replayUI.updateTimeSlider = true;
-                    // TODO: restore timeline handle
-                    // TODO: jump to next should not open the same insertion again
                     if(replayManager.IsPlaying) {
                         Debug.Log($"State changing from {State} to {GlobalState.Playing}");
                         State = GlobalState.Playing;
@@ -280,16 +291,16 @@ namespace VRRecorder.Core {
         }
 
         private void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
-            State = GlobalState.PlayingInsertion;
+            replayManager.Pause();
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
+            SelectInsertionInUI(insertion);
             var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
             var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, insertionFilePath);
             if(shouldStartPlaying) 
                 replayManager.Play();
-            SelectInsertionInUI(insertion);
         }
 
         private void SelectInsertionInUI(Commentary insertion) {
@@ -304,6 +315,10 @@ namespace VRRecorder.Core {
                 case GlobalState.Playing:
                     Debug.Log($"State changing from {State} to {GlobalState.PresentingReplayUI}");
                     State = GlobalState.PresentingReplayUI;
+                    break;
+                case GlobalState.PlayingInsertion:
+                    Debug.Log($"State changing from {State} to {GlobalState.PausedInsertion}");
+                    State = GlobalState.PausedInsertion;
                     break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
