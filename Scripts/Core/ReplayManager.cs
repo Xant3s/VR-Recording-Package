@@ -18,7 +18,6 @@ namespace VRRecorder.Core {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private CommentaryReplay commentaryReplay;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
-        [SerializeField][Range(0, 1)] private float normalizedStartTime;
 
         [HideInInspector] public UnityEvent OnReplayStart;
         [HideInInspector] public UnityEvent OnReplayPaused;
@@ -48,6 +47,7 @@ namespace VRRecorder.Core {
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private string originalLoadedFilePath;
+        private float normalizedStartTime;
         private float originalNormalizedReplay;  // before playing insertion // TODO: improve
         private float clipLengthInSeconds;
         private int currentFrameIndex;
@@ -115,14 +115,6 @@ namespace VRRecorder.Core {
         public bool IsPlaying => State == PlaybackState.Playing;
 
         public void Play() {
-            // TODO: should become unnecessary as this should only ever be called from the state machine.
-            if(GlobalStateMachine.Instance.State is not GlobalState.Playing
-                                                and not GlobalState.PlayingGuidanceRecording
-                                                and not GlobalState.PlayingInsertion
-                                                and not GlobalState.PausedInsertion) {
-                GlobalStateMachine.Instance.UserWantsToToggleReplay();
-            }
-            
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
             
@@ -144,13 +136,6 @@ namespace VRRecorder.Core {
         }
 
         public void Pause() {
-            // TODO: should become unnecessary as this should only ever be called from the state machine.
-            if(GlobalStateMachine.Instance.State is not GlobalState.PlayingGuidanceRecording
-                                                and not GlobalState.PresentingReplayUI
-                                                and not GlobalState.PausedInsertion
-                                                and not GlobalState.PlayingInsertion) {
-                GlobalStateMachine.Instance.UserWantsToToggleReplay();
-            }
             State = PlaybackState.Paused;
             OnReplayPaused.Invoke();
             
