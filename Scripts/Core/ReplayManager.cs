@@ -73,24 +73,12 @@ namespace VRRecorder.Core {
             ReplayConfiguration = newConfig;
             UpdateActivePlayers();
         }
-        
-        private void UpdateActivePlayers() {
-            activePlayers.Clear();
-            if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
-            if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
-            if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
-            if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
-            if(ReplayConfiguration.replayCommentary) activePlayers.Add(commentaryReplay);
-            if(ReplayConfiguration.replayInsertionGestures) activePlayers.Add(insertionGestureReplay);
-        }
 
         public void SetMotionData(MotionData data, string filePath) {
             motionData = data;
             loadedFilePath = filePath;
             clipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
-            currentFrameIndex = 0;
-            ReplayTimeInSeconds = 0;
-            NormalizedReplayTime = 0;
+            ResetReplayTime();
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
 
@@ -99,6 +87,7 @@ namespace VRRecorder.Core {
             }
         }
 
+
         public void Play() {
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
@@ -106,9 +95,7 @@ namespace VRRecorder.Core {
             var targetNormalizedReplayTime = NormalizedReplayTime;
             
             savegameManager.LoadSave(motionData.savegameId, () => {
-                currentFrameIndex = 0;
-                NormalizedReplayTime = 0;
-                ReplayTimeInSeconds = 0;
+                ResetReplayTime();
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
 
@@ -191,11 +178,10 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
             
-            if(audioReplay) audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);  // TODO: unify
-            
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             }
+            audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
             
             OnJumpToTime?.Invoke();
 
@@ -212,7 +198,7 @@ namespace VRRecorder.Core {
         }
 
         public void SetOriginalAsActiveTrack() {
-            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
+            if(GlobalStateMachine.Instance.IsInsertionLoaded)
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
         }
 
@@ -254,6 +240,22 @@ namespace VRRecorder.Core {
                 normalizedReplayTime = NormalizedReplayTime
             };
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
+        }
+        
+        private void UpdateActivePlayers() {
+            activePlayers.Clear();
+            if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
+            if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
+            if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
+            if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
+            if(ReplayConfiguration.replayCommentary) activePlayers.Add(commentaryReplay);
+            if(ReplayConfiguration.replayInsertionGestures) activePlayers.Add(insertionGestureReplay);
+        }
+        
+        private void ResetReplayTime() {
+            currentFrameIndex = 0;
+            ReplayTimeInSeconds = 0;
+            NormalizedReplayTime = 0;
         }
     }
 
