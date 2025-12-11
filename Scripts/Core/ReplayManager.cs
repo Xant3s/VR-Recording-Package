@@ -257,12 +257,11 @@ namespace VRRecorder.Core {
                 JumpToAnnotation(targetTime);
             }
         }
+        
         private float GetCurrentTimestamp() {
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-            
             // Frame index points to the next frame to replay, so we subtract 1
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
-            return allTimestamps[clampedFrameIndex];
+            return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);            
         }
         
         internal void JumpToAnnotation(float targetTimestamp) {
