@@ -38,7 +38,6 @@ namespace VRRecorder.Core {
             }
         }
 
-        private static ReplayManager instance;
         private readonly List<Player> activePlayers = new();
         private EventReplay eventReplay;
         private MotionData motionData;
