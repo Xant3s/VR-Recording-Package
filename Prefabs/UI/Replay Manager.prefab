@@ -4926,9 +4926,9 @@ MonoBehaviour:
   insertionGestureReplay: {fileID: 2429315379370030622}
   objectReplay: {fileID: 4803979368855589135}
   audioReplay: {fileID: 510622197862249051}
+  eventReplay: {fileID: 6556389055835372131}
   commentaryReplay: {fileID: 9098687078479781}
   recordingIndicatorUI: {fileID: 0}
-  normalizedStartTime: 0
   OnReplayStart:
     m_PersistentCalls:
       m_Calls: []

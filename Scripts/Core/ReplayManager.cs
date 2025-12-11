@@ -16,6 +16,7 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureReplay insertionGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private AudioReplay audioReplay;
+        [SerializeField] private EventReplay eventReplay;
         [SerializeField] private CommentaryReplay commentaryReplay;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
 
@@ -39,7 +40,6 @@ namespace VRRecorder.Core {
         }
 
         private readonly List<Player> activePlayers = new();
-        private EventReplay eventReplay;
         private MotionData motionData;
         private LastLoadedData lastLoadedData;
         private FixedFrameTime fixedFrameTime;
@@ -49,8 +49,7 @@ namespace VRRecorder.Core {
         private int currentFrameIndex;
 
 
-        private void Awake() {
-            eventReplay = FindObjectOfType<EventReplay>();
+        private void Start() {
             UpdateActivePlayers();
         }
         
