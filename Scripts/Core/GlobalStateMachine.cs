@@ -343,6 +343,10 @@ namespace VRRecorder.Core {
                     Debug.Log($"State changing from {State} to {GlobalState.PausedInsertion}");
                     State = GlobalState.PausedInsertion;
                     break;
+                case GlobalState.PlayingGuidanceRecording:
+                    Debug.Log($"State changing from {State} to {GlobalState.Idle}");
+                    State = GlobalState.Idle;
+                    break;
                 default:
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
