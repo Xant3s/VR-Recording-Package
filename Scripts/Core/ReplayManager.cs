@@ -31,21 +31,22 @@ namespace VRRecorder.Core {
 
         public float NormalizedReplayTime { get; private set; }
         public float ReplayTimeInSeconds { get; private set; } 
+        
         public float NormalizedStartTime {
             get => normalizedStartTime;
             set {
                 normalizedStartTime = value;
-                ReplayTimeInSeconds = normalizedStartTime * clipLengthInSeconds;
+                ReplayTimeInSeconds = normalizedStartTime * ClipLengthInSeconds;
             }
         }
 
+        public float ClipLengthInSeconds { get; private set; }
+        
         private readonly List<Player> activePlayers = new();
         private MotionData motionData;
-        private LastLoadedData lastLoadedData;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private float normalizedStartTime;
-        private float clipLengthInSeconds;
         private int currentFrameIndex;
 
 
@@ -77,7 +78,7 @@ namespace VRRecorder.Core {
         public void SetMotionData(MotionData data, string filePath) {
             motionData = data;
             loadedFilePath = filePath;
-            clipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
+            ClipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
             ResetReplayTime();
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
@@ -116,11 +117,6 @@ namespace VRRecorder.Core {
         public MotionData GetMotionData() => motionData;
         
         public string GetLoadedFilePath() => loadedFilePath;
-
-        internal void RestoreOriginalMotionData() {
-            SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
-            JumpToTime(lastLoadedData.normalizedReplayTime);
-        }
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
@@ -146,7 +142,7 @@ namespace VRRecorder.Core {
             }
 
             ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
-            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
+            NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             currentFrameIndex++;
         }
 
@@ -157,7 +153,7 @@ namespace VRRecorder.Core {
             // Get target frame index:
             // A faster method would be to estimate which keyframe is closest to the target time,
             // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
-            var targetTime = normalizedTargetTime * clipLengthInSeconds;
+            var targetTime = normalizedTargetTime * ClipLengthInSeconds;
             var minDelta = float.MaxValue;
             for(var i = 0; i < motionData.totalFrameCount; i++) {
                 var delta = Mathf.Abs(allTimestamps[i] - targetTime);
@@ -176,7 +172,7 @@ namespace VRRecorder.Core {
             }
             
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
-            NormalizedReplayTime = ReplayTimeInSeconds / clipLengthInSeconds;
+            NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
@@ -196,50 +192,11 @@ namespace VRRecorder.Core {
             
             currentFrameIndex++;
         }
-
-        public void SetOriginalAsActiveTrack() {
-            if(GlobalStateMachine.Instance.IsInsertionLoaded)
-                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-        }
-
-        public void JumpToNextAnnotation() {
-            var currentTimestamp = GetCurrentTimestamp();
-            
-            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, true, out var targetTime)) {
-                JumpToAnnotation(targetTime);
-            }
-        }
-
-        public void JumpToPreviousAnnotation() {
-            var currentTimestamp = GetCurrentTimestamp();
-            
-            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
-                JumpToAnnotation(targetTime);
-            }
-        }
         
         public float GetCurrentTimestamp() {
             // Frame index points to the next frame to replay, so we subtract 1
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
             return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);            
-        }
-        
-        internal void JumpToAnnotation(float targetTimestamp) {
-            var normalizedTargetTime = targetTimestamp / clipLengthInSeconds;
-            JumpToTime(normalizedTargetTime);
-            TryToPlayInsertion(targetTimestamp);
-        }
-
-        private void TryToPlayInsertion(float timestamp) {
-            var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
-            if(insertion == null) return;
-
-            lastLoadedData = new LastLoadedData {
-                motionData = motionData,
-                filePath = loadedFilePath,
-                normalizedReplayTime = NormalizedReplayTime
-            };
-            GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
         }
         
         private void UpdateActivePlayers() {
@@ -257,12 +214,5 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = 0;
             NormalizedReplayTime = 0;
         }
-    }
-
-
-    internal struct LastLoadedData {
-        public MotionData motionData;
-        public string filePath;
-        public float normalizedReplayTime;
     }
 }

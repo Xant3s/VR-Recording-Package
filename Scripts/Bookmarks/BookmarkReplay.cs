@@ -29,7 +29,8 @@ namespace VRRecorder.Bookmarks {
                 var bookmarkObject = Instantiate(bookmarkPrefab, transform);
                 bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
                     replayUI.Selection = null;
-                    replayManager.SetOriginalAsActiveTrack();
+                    if(GlobalStateMachine.Instance.IsInsertionLoaded)
+                        GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                     replayManager.JumpToTime(normalizedTargetTime);
                     replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 });

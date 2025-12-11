@@ -41,8 +41,7 @@ namespace VRRecorder.Insertion {
                     Select();
                 }
                 
-                // TODO: should notify state machine instead of replay manager directly
-                replayManager.JumpToAnnotation(Timestamp);
+                GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertionData);
                 transform.SetAsLastSibling();
                 transform.GetLastChild().localScale = Vector3.one;
             });

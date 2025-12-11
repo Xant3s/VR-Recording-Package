@@ -36,6 +36,7 @@ namespace VRRecorder.Core {
 
         
         private static GlobalStateMachine instance;
+        private static AnnotationHelper annotaionHelper;
 
 
         private void Awake() {
@@ -43,7 +44,11 @@ namespace VRRecorder.Core {
                 Destroy(this);
             }
         }
-        
+
+        private void Start() {
+            annotaionHelper = new AnnotationHelper(replayManager);
+        }
+
         public bool IsRecording => State is GlobalState.Recording 
                                          or GlobalState.RecordingInsertion  
                                          or GlobalState.RecordingCommentary;
@@ -256,21 +261,21 @@ namespace VRRecorder.Core {
         }
 
         public void JumpToNextAnnotation() {
-            if(Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
+            if(Instance.IsInsertionLoaded) {
                 Instance.UserWantsToStopPlayingInsertion();
                 return;
             }
             
-            replayManager.JumpToNextAnnotation();
+            annotaionHelper.JumpToNextAnnotation();
         }
         
         public void JumpToPreviousAnnotation() {
-            if(Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
+            if(Instance.IsInsertionLoaded) {
                 Instance.UserWantsToStopPlayingInsertion();
                 return;
             }
-            
-            replayManager.JumpToPreviousAnnotation();
+
+            annotaionHelper.JumpToPreviousAnnotation();
         }
 
         public void UserWantsToPlayInsertion(Commentary insertion) {
@@ -296,7 +301,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
                     Debug.Log($"Current state {State}, leaving insertion.");
                     replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-                    replayManager.RestoreOriginalMotionData();
+                    annotaionHelper.RestoreOriginalMotionData();
                     replayUI.Selection = null;
                     replayUI.updateTimeSlider = true;
                     replayUI.UpdateTimeSlider();

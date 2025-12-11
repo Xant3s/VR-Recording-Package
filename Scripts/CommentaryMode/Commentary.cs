@@ -31,7 +31,8 @@ namespace VRRecorder.Commentary {
             replayUI.OnSelectionChanged.AddListener(DisableSelectionEffect);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(() => {
-                replayManager.SetOriginalAsActiveTrack();
+                if(GlobalStateMachine.Instance.IsInsertionLoaded)
+                    GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
                 replayManager.JumpToTime(normalizedTimestamp);
                 Select();
                 replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
