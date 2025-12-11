@@ -42,12 +42,10 @@ namespace VRRecorder.Core {
         private readonly List<Player> activePlayers = new();
         private EventReplay eventReplay;
         private MotionData motionData;
-        private MotionData originalMotionData;
+        private LastLoadedData lastLoadedData;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
-        private string originalLoadedFilePath;
         private float normalizedStartTime;
-        private float originalNormalizedReplay;  // before playing insertion // TODO: improve
         private float clipLengthInSeconds;
         private int currentFrameIndex;
 
@@ -143,8 +141,8 @@ namespace VRRecorder.Core {
         public string GetLoadedFilePath() => loadedFilePath;
 
         internal void RestoreOriginalMotionData() {
-            SetMotionData(originalMotionData, originalLoadedFilePath);
-            JumpToTime(originalNormalizedReplay);
+            SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
+            JumpToTime(lastLoadedData.normalizedReplayTime);
         }
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
@@ -274,10 +272,19 @@ namespace VRRecorder.Core {
             var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
             if(insertion == null) return;
 
-            originalLoadedFilePath = loadedFilePath;
-            originalMotionData = motionData;
-            originalNormalizedReplay = NormalizedReplayTime;
+            lastLoadedData = new LastLoadedData {
+                motionData = motionData,
+                filePath = loadedFilePath,
+                normalizedReplayTime = NormalizedReplayTime
+            };
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
         }
+    }
+
+
+    internal struct LastLoadedData {
+        public MotionData motionData;
+        public string filePath;
+        public float normalizedReplayTime;
     }
 }
