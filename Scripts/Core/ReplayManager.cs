@@ -227,13 +227,6 @@ namespace VRRecorder.Core {
         }
 
         public void JumpToNextAnnotation() {
-            if(motionData == null) return;
-            
-            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
-                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-                return;
-            }
-            
             var currentTimestamp = GetCurrentTimestamp();
             
             if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, true, out var targetTime)) {
@@ -242,13 +235,6 @@ namespace VRRecorder.Core {
         }
 
         public void JumpToPreviousAnnotation() {
-            if(motionData == null) return;
-            
-            if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
-                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-                return;
-            }
-            
             var currentTimestamp = GetCurrentTimestamp();
             
             if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
@@ -256,7 +242,7 @@ namespace VRRecorder.Core {
             }
         }
         
-        private float GetCurrentTimestamp() {
+        public float GetCurrentTimestamp() {
             // Frame index points to the next frame to replay, so we subtract 1
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
             return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);            

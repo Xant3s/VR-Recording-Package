@@ -252,6 +252,24 @@ namespace VRRecorder.Core {
             }
         }
 
+        public void JumpToNextAnnotation() {
+            if(Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
+                Instance.UserWantsToStopPlayingInsertion();
+                return;
+            }
+            
+            replayManager.JumpToNextAnnotation();
+        }
+        
+        public void JumpToPreviousAnnotation() {
+            if(Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion) {
+                Instance.UserWantsToStopPlayingInsertion();
+                return;
+            }
+            
+            replayManager.JumpToPreviousAnnotation();
+        }
+
         public void UserWantsToPlayInsertion(Commentary insertion) {
             switch(State) {
                 case GlobalState.Playing:
