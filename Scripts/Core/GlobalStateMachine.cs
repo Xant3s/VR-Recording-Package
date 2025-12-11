@@ -51,6 +51,9 @@ namespace VRRecorder.Core {
         public bool IsPlaying => State is GlobalState.Playing 
                                        or GlobalState.PlayingInsertion
                                        or GlobalState.PlayingGuidanceRecording;
+        
+        public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
+                                               or GlobalState.PausedInsertion;
 
         public void UserWantsToToggleRecording() {
             switch(State) {

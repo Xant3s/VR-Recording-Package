@@ -75,6 +75,15 @@ namespace VRRecorder {
                 timeText.text = "00:00:000";
                 timeSlider.value = 0;
             });
+            
+            timeSlider.onValueChanged.AddListener(val => {
+                if(!GlobalStateMachine.Instance.IsInsertionLoaded)
+                    replayManager.JumpToTime(val);
+            });
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
+                if(GlobalStateMachine.Instance.IsInsertionLoaded)
+                    GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+            });
         }
 
         private void UpdatePlayIcon() {

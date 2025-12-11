@@ -52,14 +52,6 @@ namespace VRRecorder.Core {
 
         private void Awake() {
             eventReplay = FindObjectOfType<EventReplay>();
-            var timeSlider = FindObjectOfType<ReplayUI>()?.timeSlider;
-            timeSlider?.onValueChanged.AddListener((val) => {
-                if(GlobalStateMachine.Instance.State is GlobalState.PlayingInsertion or GlobalState.PausedInsertion)
-                    return;
-                JumpToTime(val);
-            });
-            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(SetOriginalAsActiveTrack);
-
             UpdateActivePlayers();
         }
         
