@@ -9,6 +9,11 @@ namespace VRRecorder.Utils {
         [SerializeField] private AudioSource originalAudioSource;
 
 
+        public void SetReplayModeEnabled(bool value) {
+            SetReplayUiPanelVisible(value);
+            SetInteractionsAllowed(!value);
+        }
+        
         public void StartRecordInsertion() {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
