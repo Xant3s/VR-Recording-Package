@@ -30,15 +30,7 @@ namespace VRRecorder.Core {
         public bool IsLooping { get; protected set; }
 
         public float NormalizedReplayTime { get; private set; }
-        public float ReplayTimeInSeconds { get; private set; } 
-        
-        public float NormalizedStartTime {
-            get => normalizedStartTime;
-            set {
-                normalizedStartTime = value;
-                ReplayTimeInSeconds = normalizedStartTime * ClipLengthInSeconds;
-            }
-        }
+        public float ReplayTimeInSeconds { get; private set; }
 
         public float ClipLengthInSeconds { get; private set; }
         
