@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using CommentaryMode;
 using Core;
@@ -129,6 +130,12 @@ namespace VRRecorder.Core {
                 }
             }
             
+            var tempCopyOfActivePlayers = new List<Player>(activePlayers);
+            foreach(var player in tempCopyOfActivePlayers) {
+                // Players may change the replay manager's configuration in this step.
+                player.EvaluateNextKeyframe(motionData, currentFrameIndex);
+            }
+            
             foreach(var player in activePlayers) {
                 player.PlayNextKeyframe(motionData, currentFrameIndex);
             }
@@ -166,12 +173,20 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             
+            var tempCopyOfActivePlayers = new List<Player>(activePlayers);
+            foreach(var player in tempCopyOfActivePlayers) {
+                // Players may change the replay manager's configuration in this step.
+                player.EvaluateKeyframeAtIndex(motionData, currentFrameIndex);
+            }
+            
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             }
-            // TODO: only necessary if not playing commentary
+            
             // TODO: unify
-            audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
+            if(ReplayConfiguration.replayAudio) {
+                audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
+            }
             
             OnJumpToTime?.Invoke();
 
@@ -192,7 +207,7 @@ namespace VRRecorder.Core {
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
             return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);            
         }
-        
+
         private void UpdateActivePlayers() {
             activePlayers.Clear();
             if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);

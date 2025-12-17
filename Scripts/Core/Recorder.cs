@@ -15,9 +15,13 @@ namespace Core {
         public virtual void StartReplay(MotionData motionData) {}
 
         public virtual void Pause() {}
+        
+        public virtual void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {}
 
         public virtual void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) { }
 
+        public virtual void EvaluateKeyframeAtIndex(MotionData motionData, int frameIndex) {}
+        
         public virtual void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {}
         
         public virtual void StopReplay() {}

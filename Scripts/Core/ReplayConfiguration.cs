@@ -12,13 +12,7 @@
         public static ReplayConfiguration DefaultConfiguration() => new();
 
         public static ReplayConfiguration CommentaryConfiguration() => new() {
-            replayObjects = true,
-            replayGestures = true,
-            replayAudio = false,
-            replayEvents = true,
-            replayBookmarks = true,
-            replayCommentary = true,
-            replayInsertionGestures = false
+            replayAudio = false // CommentaryReplay handles audio playback.
         };
 
         public static ReplayConfiguration InsertionConfiguration() => new() {

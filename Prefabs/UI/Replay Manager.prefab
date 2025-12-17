@@ -5924,6 +5924,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb24ece87de24508ae4c6e5a6f28a6b7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  replayManager: {fileID: 7178135925831321893}
   audioReplay: {fileID: 510622197862249051}
   gestureReplay: {fileID: 2429315379370030622}
 --- !u!114 &2429315379370030622
