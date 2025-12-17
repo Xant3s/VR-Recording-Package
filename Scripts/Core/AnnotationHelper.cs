@@ -1,4 +1,6 @@
-﻿using VRRecorder.Utils;
+﻿using System.IO;
+using UnityEngine;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     internal struct LastLoadedData {
@@ -15,6 +17,15 @@ namespace VRRecorder.Core {
 
         public AnnotationHelper(ReplayManager replayManager) {
             this.replayManager = replayManager;
+        }
+
+        public void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
+            SaveLastLoadedData(replayManager.GetMotionData());
+            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
+            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
+            replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
+            replayManager.SetMotionData(insertionData, insertionFilePath);
+            if(shouldStartPlaying) replayManager.Play();
         }
         
         public void JumpToNextAnnotation() {
@@ -35,6 +46,15 @@ namespace VRRecorder.Core {
             }
         }
         
+        public void SaveLastLoadedData(MotionData motionData) {
+            var loadedFilePath = replayManager.GetLoadedFilePath();
+            lastLoadedData = new LastLoadedData {
+                motionData = motionData,
+                filePath = loadedFilePath,
+                normalizedReplayTime = replayManager.NormalizedReplayTime
+            };
+        }
+        
         internal void RestoreOriginalMotionData() {
             replayManager.SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
@@ -48,15 +68,9 @@ namespace VRRecorder.Core {
 
         private void TryToPlayInsertion(float timestamp) {
             var motionData = replayManager.GetMotionData();
-            var loadedFilePath = replayManager.GetLoadedFilePath();
             var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
             if(insertion == null) return;
 
-            lastLoadedData = new LastLoadedData {
-                motionData = motionData,
-                filePath = loadedFilePath,
-                normalizedReplayTime = replayManager.NormalizedReplayTime
-            };
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
         }
     }

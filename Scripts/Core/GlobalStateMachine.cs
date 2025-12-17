@@ -288,12 +288,7 @@ namespace VRRecorder.Core {
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
             SelectInsertionInUI(insertion);
-            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
-            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
-            replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            replayManager.SetMotionData(insertionData, insertionFilePath);
-            if(shouldStartPlaying) 
-                replayManager.Play();
+            annotationHelper.PlayInsertion(insertion, shouldStartPlaying);
         }
 
         private void SelectInsertionInUI(Commentary insertion) {
