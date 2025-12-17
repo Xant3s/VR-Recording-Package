@@ -85,20 +85,12 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingInsertion: {
                     StopRecording();
                     replayModeManager.StopRecordInsertion();
-                    var loadedFilePath = replayManager.GetLoadedFilePath();
-                    var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
-                    replayManager.SetMotionData(data, loadedFilePath);
-                    replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     break;
                 }
                 case GlobalState.RecordingCommentary: {
                     StopRecording();
                     replayModeManager.StopRecordCommentary();
-                    var loadedFilePath = replayManager.GetLoadedFilePath();
-                    var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
-                    replayManager.SetMotionData(data, loadedFilePath);
-                    replayUI.PopulateTimeline(data);
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
                     break;
@@ -270,6 +262,13 @@ namespace VRRecorder.Core {
                     Debug.LogError($"Invalid state: {State}");
                     throw new ArgumentOutOfRangeException();
             }
+        }
+
+        public void ReloadAfterAnnotationChange() {
+            var loadedFilePath = replayManager.GetLoadedFilePath();
+            var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
+            replayManager.SetMotionData(data, loadedFilePath);
+            replayUI.PopulateTimeline(data);
         }
         
         private void EnableReplayMode() {

@@ -37,7 +37,6 @@ namespace VRRecorder.Core {
         };
 
         private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip) {
-            Debug.Log("save as a new recording");
             var fileName = FileUtils.GenerateFileName();
             FileUtils.SaveRecording(motionData, fileName);
             FileUtils.SaveToRecFile(motionData, fileName);
@@ -47,7 +46,6 @@ namespace VRRecorder.Core {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileName = FileUtils.GenerateFileName();
             
-            Debug.Log("Save as insertion");
             var originalMotionData = replayManager.GetMotionData();
             originalMotionData.insertions.Add(new Commentary {
                 timestamp = startTimeInReplayClip,
@@ -56,6 +54,7 @@ namespace VRRecorder.Core {
             });
                     
             SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
+            GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
         }
 
         private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip) {
@@ -63,7 +62,6 @@ namespace VRRecorder.Core {
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
             var fileName = FileUtils.GenerateFileName();
 
-            Debug.Log("save as commentary");
             var originalMotionData = replayManager.GetMotionData();
             var newCommentary = new Commentary {
                 timestamp = startTimeInReplayClip,
@@ -78,6 +76,7 @@ namespace VRRecorder.Core {
             else {
                 originalMotionData.commentaries.Add(newCommentary);
                 SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
+                GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
             }
         }
         
@@ -85,6 +84,7 @@ namespace VRRecorder.Core {
             MotionData motionData, Commentary newCommentary, string fileName) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 OverwriteExistingCommentaries(newCommentary, fileName, motionData, originalMotionData);
+                GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
             }
             else {
                 FileUtils.RemoveCorrespondingAudioFiles(motionData);
