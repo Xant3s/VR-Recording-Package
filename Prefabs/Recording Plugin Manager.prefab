@@ -143,9 +143,14 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 287065000770398961}
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Target
@@ -154,7 +159,7 @@ PrefabInstance:
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
-      value: ToggleRecording
+      value: UserWantsToToggleRecording
       objectReference: {fileID: 0}
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
@@ -164,7 +169,7 @@ PrefabInstance:
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: VRRecorder.Commentary.CommentaryRecorder, vrrecorder.runtime
+      value: VRRecorder.Core.GlobalStateMachine, vrrecorder.runtime
       objectReference: {fileID: 0}
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
