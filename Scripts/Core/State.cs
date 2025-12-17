@@ -17,7 +17,7 @@ namespace VRRecorder {
         Recording,
         RecordingInsertion,
         RecordingCommentary,
-        PresentingReplayUI,
+        PresentingReplayUI, // alias paused
         Playing,
         PlayingGuidanceClip,
         PausedGuidanceClip,

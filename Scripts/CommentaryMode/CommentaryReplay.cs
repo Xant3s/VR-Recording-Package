@@ -40,7 +40,8 @@ namespace CommentaryMode {
         public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
             var targetTimestamp = allTimestamps[targetFrameIndex];
-            JumpToTime(targetTimestamp, motionData, true, targetFrameIndex);
+            var isPlaying = GlobalStateMachine.Instance.IsPlaying;
+            JumpToTime(targetTimestamp, motionData, isPlaying, targetFrameIndex);
         }
         
         private void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, int targetIndex) {

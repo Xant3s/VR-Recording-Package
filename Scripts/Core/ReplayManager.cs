@@ -169,6 +169,8 @@ namespace VRRecorder.Core {
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             }
+            // TODO: only necessary if not playing commentary
+            // TODO: unify
             audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
             
             OnJumpToTime?.Invoke();
