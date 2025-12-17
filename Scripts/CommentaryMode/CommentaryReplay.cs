@@ -39,6 +39,7 @@ namespace CommentaryMode {
             
             if(newCommentaryFound) {
                 LoadCommentary(commentaryToPlay);
+                gestureReplay.StartReplay(annotationMotionData);
                 StartToPlayAudio(annotationMotionData, 0, true);
             }
         }
