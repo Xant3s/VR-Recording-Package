@@ -20,6 +20,11 @@ namespace CommentaryMode {
             gestureReplay.StopReplay();
         }
 
+        public override void Pause() {
+            audioReplay.Pause();
+            gestureReplay.Pause();
+        }
+
         public override void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {
             var currentTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
             var isNextFrameEndOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp) && loadedCommentary != null;
