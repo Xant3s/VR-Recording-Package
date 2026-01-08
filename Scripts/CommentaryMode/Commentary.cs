@@ -35,7 +35,7 @@ namespace VRRecorder.Commentary {
         }
 
         public void Delete() {
-            FileUtils.RemoveCommentary(originalMotionData, commentaryData.fileName);
+            FileUtils.RemoveAnnotation(originalMotionData, commentaryData.fileName);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);

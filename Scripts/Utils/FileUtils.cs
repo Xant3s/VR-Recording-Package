@@ -147,12 +147,14 @@ namespace VRRecorder.Utils {
             }
         }
 
-        public static void RemoveCommentary(MotionData originalMotionData, string commentary) {
-            var commentaryPath = Path.Combine(GetRecordingsPath(), commentary);
+        public static void RemoveAnnotation(MotionData originalMotionData, string annotation, bool isCommentary = true) {
+            var annotations = isCommentary? originalMotionData.commentaries : originalMotionData.insertions;
+            
+            var commentaryPath = Path.Combine(GetRecordingsPath(), annotation);
             var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));
-            var commentaryData = originalMotionData.commentaries.First(c => c.fileName == commentary);
+            var commentaryData = annotations.First(c => c.fileName == annotation);
             RemoveCorrespondingAudioFiles(commentaryMotionData);
-            originalMotionData.commentaries.Remove(commentaryData);
+            annotations.Remove(commentaryData);
             if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
         }
 

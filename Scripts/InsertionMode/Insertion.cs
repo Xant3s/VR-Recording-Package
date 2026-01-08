@@ -1,5 +1,4 @@
-﻿using System.IO;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -16,7 +15,6 @@ namespace VRRecorder.Insertion {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
         private InsertionUI insertionUI;
-        private MotionData insertionMotionData;
         private MotionData originalMotionData;
         private Core.Commentary insertionData;
         private CollapseAnimator collapseAnimator;
@@ -36,15 +34,7 @@ namespace VRRecorder.Insertion {
                 }
             });
             var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
-            pointerUpHandler?.onPointerUp.AddListener(() => {
-                if(replayUI.Selection != gameObject) {
-                    Select();
-                }
-                
-                GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertionData);
-                transform.SetAsLastSibling();
-                transform.GetLastChild().localScale = Vector3.one;
-            });
+            pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
             replayUI.OnSelectionChanged.AddListener(HandleSelectionChanged);
         }
 
@@ -73,10 +63,6 @@ namespace VRRecorder.Insertion {
             this.originalMotionData = originalMotionData;
             this.insertionUI = insertionUI;
             Timestamp = insertionData.timestamp;
-            
-            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), insertionData.fileName);
-            var clip = File.ReadAllText(filePath);
-            insertionMotionData = JsonUtility.FromJson<MotionData>(clip);
         }
         
         public void Select() {
@@ -84,23 +70,21 @@ namespace VRRecorder.Insertion {
         }
 
         public void Delete() {
-            var recordingsPath = FileUtils.GetRecordingsPath();
-            foreach(var audioRecording in insertionMotionData.audioRecordings) {
-                var audioRecordingFilePath = Path.Combine(recordingsPath, audioRecording.fileName);
-                if(File.Exists(audioRecordingFilePath)) {
-                    File.Delete(audioRecordingFilePath);
-                }
-            }
-            
-            var insertionFilePath = Path.Combine(recordingsPath, insertionData.fileName);
-            if(File.Exists(insertionFilePath)) {
-                File.Delete(insertionFilePath);
-            }
-            
-            originalMotionData.insertions.Remove(insertionData);
+            FileUtils.RemoveAnnotation(originalMotionData, insertionData.fileName, false);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
             replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
+            GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             Destroy(gameObject);
+        }
+        
+        private void OnSelectAnnotation() {
+            if(replayUI.Selection != gameObject) {
+                Select();
+            }
+                
+            GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertionData);
+            transform.SetAsLastSibling();
+            transform.GetLastChild().localScale = Vector3.one;
         }
         
         private void HandleSelectionChanged() {

@@ -95,7 +95,7 @@ namespace VRRecorder.Core {
             var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
             
             foreach(var commentary in overlappingCommentaries) {
-                FileUtils.RemoveCommentary(originalMotionData, commentary);
+                FileUtils.RemoveAnnotation(originalMotionData, commentary);
             }
 
             originalMotionData.commentaries.Add(newCommentary);
