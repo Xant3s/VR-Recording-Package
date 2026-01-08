@@ -244,11 +244,7 @@ namespace VRRecorder.Core {
         public void UserWantsToStopPlayingInsertion() {
             switch(State) {
                 case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
-                    replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-                    annotationHelper.RestoreOriginalMotionData();
-                    replayUI.Selection = null;
-                    replayUI.updateTimeSlider = true;
-                    replayUI.UpdateTimeSlider();
+                    StopPlayingInsertion();
                     if(State is GlobalState.PlayingInsertion) {
                         State = GlobalState.Playing;
                         replayManager.Play();
@@ -266,6 +262,11 @@ namespace VRRecorder.Core {
         public void UserChangedLoadedClip() {
             switch(State) {
                 case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
+                    SetReplayUIStateBasedOnMotionData();
+                    break;
+                case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
+                    StopPlayingInsertion();
+                    replayManager.SetMotionData(null, null);
                     SetReplayUIStateBasedOnMotionData();
                     break;
                 default:
@@ -306,6 +307,14 @@ namespace VRRecorder.Core {
             replayUI.updateTimeSlider = false;
             SelectInsertionInUI(insertion);
             annotationHelper.PlayInsertion(insertion, shouldStartPlaying);
+        }
+        
+        private void StopPlayingInsertion() {
+            replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
+            annotationHelper.RestoreOriginalMotionData();
+            replayUI.updateTimeSlider = true;
+            replayUI.UpdateTimeSlider();
+            replayUI.Selection = null;
         }
 
         private void SelectInsertionInUI(Commentary insertion) {

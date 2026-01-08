@@ -113,10 +113,6 @@ namespace VRRecorder {
             insertionUI.ClearAnnotations();
             insertionUI.CreateAnnotations(data);
         }
-
-        public void UnselectRecording() {
-            replayClipDropdown.value = 0;
-        }
         
         public void DeleteSelection() {
             var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
@@ -136,6 +132,10 @@ namespace VRRecorder {
 
         public void UpdateTimeSlider() {
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+        }
+        
+        private void UnselectRecording() {
+            replayClipDropdown.value = 0;
         }
 
         private void UpdateUIPlaying() {
