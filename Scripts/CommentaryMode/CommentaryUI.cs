@@ -43,7 +43,8 @@ namespace VRRecorder.Commentary {
         
         public void ClearAnnotations() {
             foreach(var commentary in commentaries) {
-                Destroy(commentary.gameObject);
+                if(commentary)
+                    Destroy(commentary.gameObject);
             }
             foreach(var verticalBar in verticalBars) {
                 Destroy(verticalBar);
