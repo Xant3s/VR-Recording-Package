@@ -470,9 +470,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   savegameManager: {fileID: 0}
-  gestureRecorder: {fileID: 0}
-  objectRecorder: {fileID: 0}
-  audioRecorder: {fileID: 0}
 --- !u!114 &8380026964812149427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -836,7 +833,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Not allowed while playing guidance.
+  m_text: Not allowed at this time.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

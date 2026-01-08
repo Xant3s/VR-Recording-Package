@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Assertions;
@@ -109,7 +108,7 @@ namespace VRRecorder.Core {
                     replayModeManager.StartRecordCommentary();
                     break;
                 }
-                case GlobalState.PlayingGuidanceClip: {
+                case GlobalState.PlayingGuidanceClip or GlobalState.PresentingReplayUIWithoutClip: {
                     Debug.Log($"State {State} (unchanged): Playing blocked recording");
                     recordingIndicatorUI.OnBlockRecording();
                     recordingSoundsEffects.PlayBlockedSfx();
@@ -146,10 +145,10 @@ namespace VRRecorder.Core {
         public void UserWantsToToggleReplayUI() {
             switch(State) {
                 case GlobalState.Idle:
-                    State = GlobalState.PresentingReplayUI;
+                    SetReplayUIStateBasedOnMotionData();
                     EnableReplayMode();
                     break;
-                case GlobalState.PresentingReplayUI:
+                case GlobalState.PresentingReplayUI or GlobalState.PresentingReplayUIWithoutClip:
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
@@ -264,6 +263,17 @@ namespace VRRecorder.Core {
             }
         }
 
+        public void UserChangedLoadedClip() {
+            switch(State) {
+                case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
+                    SetReplayUIStateBasedOnMotionData();
+                    break;
+                default:
+                    Debug.LogError($"Invalid state: {State}");
+                    throw new ArgumentOutOfRangeException();
+            }
+        }
+
         public void ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
@@ -275,6 +285,13 @@ namespace VRRecorder.Core {
             recordingIndicatorUI.OnEnableReplayMode();
             OnEnableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(true);
+        }
+        
+        private void SetReplayUIStateBasedOnMotionData() {
+            if(replayManager.GetMotionData() != null)
+                State = GlobalState.PresentingReplayUI;
+            else
+                State = GlobalState.PresentingReplayUIWithoutClip;
         }
         
         private void DisableReplayMode() {

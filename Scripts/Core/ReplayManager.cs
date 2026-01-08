@@ -73,6 +73,12 @@ namespace VRRecorder.Core {
             loadedFilePath = filePath;
             ClipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
             ResetReplayTime();
+
+            if(data == null) {
+                fixedFrameTime = null;
+                return;
+            }
+            
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
 

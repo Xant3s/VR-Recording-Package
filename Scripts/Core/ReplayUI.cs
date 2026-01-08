@@ -58,23 +58,7 @@ namespace VRRecorder {
             timeText.text = "00:00:000";
             
             PopulateReplayClipDropdown();
-            replayClipDropdown.onValueChanged.AddListener(index => {
-                if(index == 0) {
-                    noClipInfoBox.SetActive(true);
-                    replayControls.SetActive(false);
-                    return;
-                } 
-                noClipInfoBox.SetActive(false);
-                replayControls.SetActive(true);
-                var recordingsFolderPath = FileUtils.GetRecordingsPath();
-                var clipName = replayClipDropdown.options[index].text;
-                var filePath = $"{recordingsFolderPath}/{clipName}.rec";
-                var data = FileUtils.LoadMotionDataFromRecFile(filePath);
-                replayManager.SetMotionData(data, filePath);
-                PopulateTimeline(data);
-                timeText.text = "00:00:000";
-                timeSlider.value = 0;
-            });
+            replayClipDropdown.onValueChanged.AddListener(ChangeReplayClip);
             
             timeSlider.onValueChanged.AddListener(val => {
                 if(!GlobalStateMachine.Instance.IsInsertionLoaded)
@@ -84,6 +68,29 @@ namespace VRRecorder {
                 if(GlobalStateMachine.Instance.IsInsertionLoaded)
                     GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             });
+        }
+
+        private void ChangeReplayClip(int index) {
+            if(index == 0) {
+                noClipInfoBox.SetActive(true);
+                replayControls.SetActive(false);
+                replayManager.SetMotionData(null, null);
+                GlobalStateMachine.Instance.UserChangedLoadedClip();
+                return;
+            } 
+            
+            noClipInfoBox.SetActive(false);
+            replayControls.SetActive(true);
+            timeText.text = "00:00:000";
+            timeSlider.value = 0;
+            
+            var recordingsFolderPath = FileUtils.GetRecordingsPath();
+            var clipName = replayClipDropdown.options[index].text;
+            var filePath = $"{recordingsFolderPath}/{clipName}.rec";
+            var data = FileUtils.LoadMotionDataFromRecFile(filePath);
+            replayManager.SetMotionData(data, filePath);
+            PopulateTimeline(data);
+            GlobalStateMachine.Instance.UserChangedLoadedClip();
         }
 
         private void UpdatePlayIcon() {
