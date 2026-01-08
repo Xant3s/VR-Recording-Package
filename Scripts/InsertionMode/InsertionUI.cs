@@ -6,51 +6,62 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Insertion {
     public class InsertionUI : MonoBehaviour {
-        [SerializeField] private ReplayManager replayManager;
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private GameObject label;
-        [SerializeField] private Slider originalTimeSlider;
+        [SerializeField] private Slider timeSlider;
         
         public readonly List<Insertion> insertions = new();
         private readonly List<GameObject> diagonalBars = new();
-        private RectTransform originalTimeSliderRectTransform;
         private float annotationHeight;
-        private float originalTimeSliderHeight;
+        private float timeSliderHeight;
         private float minX;
         private float maxX;
         
         
         private void Awake() {
-            originalTimeSliderRectTransform = originalTimeSlider.GetComponent<RectTransform>();
-            originalTimeSliderHeight = originalTimeSliderRectTransform.anchoredPosition.y + originalTimeSliderRectTransform.rect.height / 4;
-            minX = originalTimeSliderRectTransform.anchoredPosition.x - originalTimeSliderRectTransform.rect.width / 2;
-            maxX = originalTimeSliderRectTransform.anchoredPosition.x + originalTimeSliderRectTransform.rect.width / 2;
+            var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
+            timeSliderHeight = timeSliderRectTransform.anchoredPosition.y + timeSliderRectTransform.rect.height / 4;
+            
+            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
+            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+            
             var annotationRectTransform = annotationPrefab.GetComponent<RectTransform>();
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;
         }
         
         public void CreateAnnotations(MotionData motionData) {
             foreach(var insertionData in motionData.insertions) {
+                var annotationObject = Instantiate(annotationPrefab, transform);
+                
                 var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
                 var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
-                var annotationObject = Instantiate(annotationPrefab, transform);
-                var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
-                var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
-                var rectTransform = annotationObject.GetComponent<RectTransform>();
-                var width = maxXPos - minXPos;
-                rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
-                rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
+               
+                var width = SetAnnotationPosition(normalizedStartTime, normalizedEndTime, annotationObject);
+
                 var collapseAnimator = annotationObject.GetComponentInChildren<CollapseAnimator>();
                 collapseAnimator.Init();
                 collapseAnimator.expandedWidth = width;
                 collapseAnimator.CollapseInstantly();
+                
                 var insertion = annotationObject.GetComponent<Insertion>();
                 insertion.Init(insertionData, motionData, this);
                 insertions.Add(insertion);
+                
                 CreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
             }
+            
             label.SetActive(motionData.insertions.Count > 0);
+        }
+
+        private float SetAnnotationPosition(float normalizedStartTime, float normalizedEndTime, GameObject annotationObject) {
+            var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
+            var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
+            var rectTransform = annotationObject.GetComponent<RectTransform>();
+            var width = maxXPos - minXPos;
+            rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
+            rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
+            return width;
         }
 
         public void TryClearDiagonalLines(Transform annotationTransform) {
@@ -66,7 +77,7 @@ namespace VRRecorder.Insertion {
             
             var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
             var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
-            var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), originalTimeSliderHeight);
+            var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), timeSliderHeight);
 
             if(!Mathf.Approximately(collapsedWidth, -1)) {
                 annotationEndPosition.x = annotationStartPosition.x + collapsedWidth;

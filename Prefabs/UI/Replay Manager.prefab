@@ -1197,7 +1197,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0b26281f48194541bd1126aa2a4c641c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  replayManager: {fileID: 7178135925831321893}
   annotationPrefab: {fileID: 8775259476955021569, guid: 5a3e32a3ca792ad4aa1f3078636f3aae,
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,
@@ -1969,13 +1968,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 761a3625801b40e3a39a4887fcb32084, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  replayManager: {fileID: 7178135925831321893}
   annotationPrefab: {fileID: 6220872637668290313, guid: 09d30c16e28c9484197ceabbc997ca9e,
     type: 3}
   verticalBarPrefab: {fileID: 1225389016521755296, guid: d489dc542e02cd945bf3ed0b47eec4a2,
     type: 3}
   label: {fileID: 486092866103035547}
-  originalTimeSlider: {fileID: 8141182292219831269}
+  timeSlider: {fileID: 8141182292219831269}
 --- !u!1 &4306285247440098747
 GameObject:
   m_ObjectHideFlags: 0
