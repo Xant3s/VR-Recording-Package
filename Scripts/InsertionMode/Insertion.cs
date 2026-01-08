@@ -19,7 +19,6 @@ namespace VRRecorder.Insertion {
         private Core.Commentary insertionData;
         private CollapseAnimator collapseAnimator;
         private Image image;
-        private string originalMotionDataFilePath;
 
 
         private void Awake() {
@@ -70,11 +69,11 @@ namespace VRRecorder.Insertion {
         }
 
         public void Delete() {
+            replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
+            GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             FileUtils.RemoveAnnotation(originalMotionData, insertionData.fileName, false);
             FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath().AsJsonPath());
             FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
-            replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
-            GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             Destroy(gameObject);
         }
         
