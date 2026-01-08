@@ -109,8 +109,9 @@ namespace VRRecorder.Insertion {
         }
         
         public void ClearAnnotations() {
-            foreach(var commentary in insertions) {
-                Destroy(commentary.gameObject);
+            foreach(var insertion in insertions) {
+                if(insertion)
+                    Destroy(insertion.gameObject);
             }
             foreach(var verticalBar in diagonalBars) {
                 Destroy(verticalBar);

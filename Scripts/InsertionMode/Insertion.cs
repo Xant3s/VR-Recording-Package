@@ -71,7 +71,8 @@ namespace VRRecorder.Insertion {
 
         public void Delete() {
             FileUtils.RemoveAnnotation(originalMotionData, insertionData.fileName, false);
-            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath());
+            FileUtils.SaveRecording(originalMotionData, replayManager.GetLoadedFilePath().AsJsonPath());
+            FileUtils.SaveToRecFile(originalMotionData, replayManager.GetLoadedFilePath());
             replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             Destroy(gameObject);
