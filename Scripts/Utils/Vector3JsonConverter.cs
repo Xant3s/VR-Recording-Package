@@ -4,8 +4,7 @@ using Vector3 = UnityEngine.Vector3;
 
 namespace VRRecorder.Utils {
     public class Vector3JsonConverter : JsonConverter<Vector3> {
-        public override void WriteJson(JsonWriter writer, Vector3 v,
-            JsonSerializer serializer) {
+        public override void WriteJson(JsonWriter writer, Vector3 v, JsonSerializer serializer) {
             writer.WriteStartObject();
             writer.WritePropertyName("x");
             writer.WriteValue(v.x);
@@ -16,12 +15,11 @@ namespace VRRecorder.Utils {
             writer.WriteEndObject();
         }
 
-        public override Vector3 ReadJson(
-            JsonReader reader, Type objectType, Vector3 existingValue,
-            bool hasExistingValue, JsonSerializer serializer) {
-            float x = 0,
-                  y = 0,
-                  z = 0;
+        public override Vector3 ReadJson(JsonReader reader, Type objectType, Vector3 existingValue, bool hasExistingValue, JsonSerializer serializer) {
+            float x = 0;
+            float y = 0;
+            float z = 0;
+            
             while(reader.Read()) {
                 if(reader.TokenType == JsonToken.PropertyName) {
                     var prop = (string)reader.Value;

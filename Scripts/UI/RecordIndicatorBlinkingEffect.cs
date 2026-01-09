@@ -2,7 +2,7 @@
 using UnityEngine.UI;
 
 namespace VRRecorder.Core {
-    public class RecordIndicatorBlinking :MonoBehaviour {
+    public class RecordIndicatorBlinkingEffect : MonoBehaviour {
         [SerializeField] private Image image;
         
         

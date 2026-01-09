@@ -1,9 +1,9 @@
-﻿using System;
+﻿using Core;
 using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.GestureRecording {
-    public class GestureReplay : MonoBehaviour {
+    public class GestureReplay : Player {
         [SerializeField] private Transform leftHandReplayTarget;
         [SerializeField] private Transform rightHandReplayTarget;
         [SerializeField] private Vector3 leftRotationOffset;
@@ -27,12 +27,24 @@ namespace VRRecorder.GestureRecording {
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
         }
 
-        public void SetPlayState(bool isPlaying) {
+        public override void StartReplay(MotionData motionData) {
+            SetReplayHandsVisible(true);
+        }
+        
+        public override void StopReplay() {
+            SetReplayHandsVisible(false);
+        }
+
+        public override void Pause() {
+            SetReplayHandsVisible(false);
+        }
+
+        public void SetReplayHandsVisible(bool isPlaying) {
             leftHandReplayTarget.gameObject.SetActive(isPlaying);
             rightHandReplayTarget.gameObject.SetActive(isPlaying);
         }
 
-        public void PlayKeyframe(MotionData motionData, int frameIndex) {
+        public override void PlayNextKeyframe(MotionData motionData, int frameIndex) {
             if(leftHandReplayTarget) {
                 leftHandReplayTarget.position = motionData.leftHandTrajectory[frameIndex].position;
                 leftHandReplayTarget.rotation = motionData.leftHandTrajectory[frameIndex].rotation;
@@ -48,6 +60,10 @@ namespace VRRecorder.GestureRecording {
                 rightHandReplayAnimator.SetFloat(triggerParam, motionData.rightHandTrajectory[frameIndex].animationName == "pinch" ? 1 : 0);
                 rightHandReplayAnimator.SetFloat(gripParam, motionData.rightHandTrajectory[frameIndex].animationName == "fist" ? 1 : 0);
             }
+        }
+
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+            PlayNextKeyframe(motionData, targetFrameIndex);
         }
     }
 }

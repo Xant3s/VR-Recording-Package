@@ -4,8 +4,7 @@ using UnityEngine;
 
 namespace VRRecorder.Utils {
     public class QuaternionJsonConverter : JsonConverter<Quaternion> {
-        public override void WriteJson(JsonWriter writer, Quaternion value,
-            JsonSerializer serializer) {
+        public override void WriteJson(JsonWriter writer, Quaternion value, JsonSerializer serializer) {
             writer.WriteStartObject();
             writer.WritePropertyName("x");
             writer.WriteValue(value.x);
@@ -18,27 +17,22 @@ namespace VRRecorder.Utils {
             writer.WriteEndObject();
         }
 
-        public override Quaternion ReadJson(
-            JsonReader reader,
-            Type objectType,
-            Quaternion existingValue,
-            bool hasExistingValue,
-            JsonSerializer serializer) {
-            float x = 0f,
-                  y = 0f,
-                  z = 0f,
-                  w = 1f;
+        public override Quaternion ReadJson(JsonReader reader, Type objectType, Quaternion existingValue, bool hasExistingValue, JsonSerializer serializer) {
+            var x = 0f;
+            var y = 0f;
+            var z = 0f;
+            var w = 1f;
 
             // Read the object
             while(reader.Read()) {
                 if(reader.TokenType == JsonToken.PropertyName) {
-                    string propName = (string)reader.Value;
+                    var propName = (string)reader.Value;
                     if(!reader.Read()) break;
 
-                    double d = reader.Value is double
-                        ? (double)reader.Value
+                    var d = reader.Value is double value
+                        ? value
                         : 0.0;
-                    float f = (float)d;
+                    var f = (float)d;
 
                     switch(propName) {
                         case "x": x = f; break;

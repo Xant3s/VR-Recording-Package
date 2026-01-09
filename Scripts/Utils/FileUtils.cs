@@ -1,9 +1,13 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
+using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
+using UnityEngine.SceneManagement;
 using VRRecorder.Core;
 using CompressionLevel = System.IO.Compression.CompressionLevel;
 
@@ -26,10 +30,22 @@ namespace VRRecorder.Utils {
 #endif
         }
         
+        public static void SaveRecording(MotionData motionData, string fileName) {
+            var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
+                Formatting = Formatting.Indented,
+                ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
+                Converters = new List<JsonConverter>{ new Vector3JsonConverter(), new QuaternionJsonConverter() }
+            });
+            var folderPath = GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
+            var filePath = Path.Combine(folderPath, fileName);
+            File.WriteAllText(filePath, json);
+        }
+        
         public static void SaveToRecFile(MotionData motionData, string fileName) {
             var motionDataPath = Path.Combine(GetRecordingsPath(), fileName);
-            var recDataPath = motionDataPath.Substring(0, motionDataPath.Length - ".json".Length) + ".rec";
-            var filePaths = new List<string> { motionDataPath };
+            var recDataPath = motionDataPath.AsRecPath();
+            var filePaths = new List<string> { motionDataPath.AsJsonPath() };
             foreach(var audioRecording in motionData.audioRecordings) {
                 filePaths.Add(Path.Combine(GetRecordingsPath(), audioRecording.fileName));
             }
@@ -57,8 +73,20 @@ namespace VRRecorder.Utils {
             }
         }
         
+        public static MotionData LoadMotionDataFromRecFile(string filePath) {
+            ClearAuxiliaryFiles();
+            ExtractRecFile(filePath);
+            return LoadMotionDataFromFile(filePath);
+        }
+
+        public static MotionData LoadMotionDataFromFile(string filePath) {
+            if(filePath.EndsWith(".rec")) filePath = filePath.AsJsonPath();
+            var clip = File.ReadAllText(filePath);
+            return JsonConvert.DeserializeObject<MotionData>(clip);
+        }
+        
         public static void ExtractRecFile(string filePath) {
-            if(filePath.EndsWith(".json")) filePath = filePath.Substring(0, filePath.Length - ".json".Length) + ".rec";
+            if(filePath.EndsWith(".json")) filePath = filePath.AsRecPath();
             var directory = Path.GetDirectoryName(filePath);
             ZipFile.ExtractToDirectory(filePath, directory);
         }
@@ -95,6 +123,60 @@ namespace VRRecorder.Utils {
             else {
                 File.WriteAllBytes(destinationPath, request.downloadHandler.data);
             }
+        }
+
+        public static string GenerateFileName() {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
+            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+
+            var name = GlobalStateMachine.Instance.State switch {
+                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.json",
+                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.json",
+                GlobalState.RecordingCommentary => $"commentary_{timestamp}.json",
+                _                               => throw new Exception("Cannot generate a filename for the current state: " + GlobalStateMachine.Instance.State)
+            };
+
+            return name;
+        }
+
+        public static void RemoveCorrespondingAudioFiles(MotionData motionData) {
+            foreach(var audioRecording in motionData.audioRecordings) {
+                var audioPath = Path.Combine(GetRecordingsPath(), audioRecording.fileName);
+                if(File.Exists(audioPath)) File.Delete(audioPath);
+            }
+        }
+
+        public static void RemoveAnnotation(MotionData originalMotionData, string annotation, bool isCommentary = true) {
+            var annotations = isCommentary? originalMotionData.commentaries : originalMotionData.insertions;
+            
+            var commentaryPath = Path.Combine(GetRecordingsPath(), annotation);
+            var commentaryMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(commentaryPath));
+            var commentaryData = annotations.First(c => c.fileName == annotation);
+            RemoveCorrespondingAudioFiles(commentaryMotionData);
+            annotations.Remove(commentaryData);
+            if(File.Exists(commentaryPath)) File.Delete(commentaryPath);
+        }
+
+        public static List<string> GetReplayClipNames() {
+            var recordingsPath = GetRecordingsPath();
+            EnsureDirectoryExists(recordingsPath);
+            var replayClipNames = new List<string>();
+            
+            foreach(var file in Directory.GetFiles(recordingsPath)) {
+                if(Path.GetExtension(file) != ".rec") continue;
+                replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
+            }
+            
+            return replayClipNames;
+        }
+
+        public static string AsJsonPath(this string path) {
+            return $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}.json";
+        }
+        
+        public static string AsRecPath(this string path) {
+            return $"{Path.GetDirectoryName(path)}/{Path.GetFileNameWithoutExtension(path)}.rec";
         }
     }
 }

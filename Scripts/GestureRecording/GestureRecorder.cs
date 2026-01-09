@@ -1,9 +1,10 @@
-﻿using UnityEngine;
+﻿using Core;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;
 
 namespace VRRecorder.GestureRecording {
-    public class GestureRecorder : MonoBehaviour {
+    public class GestureRecorder : Recorder {
         [SerializeField] private Transform leftHand;
         [SerializeField] private Transform rightHand;
         [SerializeField] private InputActionProperty leftPinchAction;
@@ -19,7 +20,7 @@ namespace VRRecorder.GestureRecording {
             rightFistAction.action.Enable();
         }
 
-        public void RecordFrame(MotionData motionData, float timestamp) {
+        public override void RecordFrame(MotionData motionData, float timestamp) {
             if(leftHand) {
                 motionData.leftHandTrajectory.Add(new HandKeyframe {
                     timestamp = timestamp,

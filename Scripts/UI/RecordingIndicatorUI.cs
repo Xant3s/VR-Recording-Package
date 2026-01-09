@@ -16,6 +16,7 @@ namespace VRRecorder.Utils {
         
         private Coroutine fadeCoroutine;
 
+        
         public void OnStartRecording() {
             recordingIndicator.SetActive(true);
             touchIndicatorImage.sprite = touchEnabledSprite;

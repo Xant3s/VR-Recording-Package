@@ -3,13 +3,13 @@ using Adrenak.UniMic;
 using System.Collections.Generic;
 using System.IO;
 using System;
-using UnityEngine.InputSystem;
+using Core;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 
 namespace VRRecorder.AudioRecording {
-    public class AudioRecorder : MonoBehaviour {
+    public class AudioRecorder : Recorder {
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
@@ -19,15 +19,13 @@ namespace VRRecorder.AudioRecording {
         [Tooltip("Sampling frequency to record at. Check device capabilities.")]
         public int recordingFrequency = 44100;
 
-        public RecordingState State { get; private set; } = RecordingState.Idle;
-
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
         
-        private readonly List<Core.AudioRecording> audioRecordings = new();
         private List<float> recordedSamples;
         private int currentFrequency;
         private int currentChannels;
-        private float startTime;
+        private float localStartTime;
+        private float startingTimestamp;
 
         
         private void Start() {
@@ -55,28 +53,23 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public void SetIsBlocked(bool isBlocked) {
-            State = isBlocked ? RecordingState.Blocked : RecordingState.Idle;
+        public void StartRecording(MotionData motionData, float startingTimestamp) {
+            this.startingTimestamp = startingTimestamp;
+            StartRecording(motionData);
         }
-
-        public void StartRecording() {
+        
+        public override void StartRecording(MotionData motionData) {
             if(micDevice == null) {
                 Debug.LogError("Cannot start recording: No Mic.Device selected.");
-                return;
-            }
-
-            if(State == RecordingState.Recording) {
-                Debug.LogWarning("Already recording.");
                 return;
             }
 
             recordedSamples = new List<float>();
             micDevice.OnFrameCollected += HandleFrameData;
             micDevice.StartRecording(recordingFrequency, frameDurationMS);
-            startTime = Time.time;
+            localStartTime = Time.time;
 
             if(micDevice.IsRecording) {
-                State = RecordingState.Recording;
                 if(microphoneIndicator) microphoneIndicator.SetActive(true);
                 if(mutedIndicator) mutedIndicator.SetActive(false);
                 // Initialize frequency and channels - might get updated in HandleFrameData
@@ -88,28 +81,10 @@ namespace VRRecorder.AudioRecording {
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
         }
-        
-        public void CollectAudioRecordings(MotionData motionData, List<float> availableTimestamps, float targetTimestamp) {
-            foreach(var audioRecording in audioRecordings) {
-                var newAudioRecording = new Core.AudioRecording {
-                    timestamp = GetClosestTimestamp(availableTimestamps, audioRecording.timestamp - targetTimestamp),
-                    durationInSeconds = audioRecording.durationInSeconds,
-                    fileName = audioRecording.fileName
-                };
-                motionData.audioRecordings.Add(newAudioRecording);
-            }
-            audioRecordings.Clear();
-        }
 
-        public void StopRecordingAndSave() {
-            if(State != RecordingState.Recording) {
-                Debug.LogWarning("Not recording, cannot stop.");
-                return;
-            }
-
+        public override void StopRecording(MotionData motionData) {
             if(micDevice == null) {
                 Debug.LogError("MicDevice became null during recording?");
-                State = RecordingState.Idle;
                 return;
             }
             
@@ -118,7 +93,6 @@ namespace VRRecorder.AudioRecording {
 
             micDevice.StopRecording();
             micDevice.OnFrameCollected -= HandleFrameData;
-            State = RecordingState.Idle;
 
             if(recordedSamples == null || recordedSamples.Count == 0) {
                 Debug.LogWarning("No samples recorded.");
@@ -136,38 +110,23 @@ namespace VRRecorder.AudioRecording {
             catch(Exception e) {
                 Debug.LogError($"Failed to save WAV file: {e.Message}\n{e.StackTrace}");
             }
+
+            if(startingTimestamp == 0) {
+                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
+                startingTimestamp = availableTimestamps[0];
+            }
             
-            audioRecordings.Add(new Core.AudioRecording {
-                timestamp = startTime,
-                durationInSeconds = Time.time - startTime,
+            motionData.audioRecordings.Add(new Core.AudioRecording {
+                timestamp = startingTimestamp,
+                durationInSeconds = Time.time - localStartTime,
                 fileName = fileName,
             });
 
             recordedSamples = null;
-        }
-
-        public List<Core.AudioRecording> GetAudioRecordings() {
-            return audioRecordings;
-        }
-        
-        public void ClearAudioRecordings() {
-            audioRecordings.Clear();
-        }
-        
-        private float GetClosestTimestamp(List<float> availableTimestamps,
-            float targetTimestamp) {
-            var closestTimestamp = 0f;
-            foreach(var timestamp in availableTimestamps) {
-                if(Mathf.Abs(timestamp - targetTimestamp) < Mathf.Abs(closestTimestamp - targetTimestamp)) {
-                    closestTimestamp = timestamp;
-                }
-            }
-            return closestTimestamp;
+            startingTimestamp = 0f;
         }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {
-            if(State != RecordingState.Recording) return;
-
             if(recordedSamples != null) {
                 recordedSamples.AddRange(samples);
             }
@@ -250,7 +209,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void OnDestroy() {
-            if(State == RecordingState.Recording && micDevice != null) {
+            if(micDevice != null) {
                 Debug.LogWarning("Recorder destroyed while recording. Stopping recording.");
                 micDevice.StopRecording();
                 micDevice.OnFrameCollected -= HandleFrameData;

@@ -1,177 +1,120 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using Newtonsoft.Json;
+﻿using System.Collections.Generic;
+using Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
 using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
-using UnityEngine.Events;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using VRRecorder.AudioRecording;
-using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class RecordManager: MonoBehaviour, CanRecord {
+    public enum OverwriteResolution {
+        OverwriteExisting,
+        KeepExisting
+    }
+    
+    
+    [RequireComponent(typeof(AudioRecorder))]
+    [RequireComponent(typeof(BookmarkRecorder))]
+    [RequireComponent(typeof(EventRecorder))]
+    [RequireComponent(typeof(GestureRecorder))]
+    [RequireComponent(typeof(ObjectRecorder))]
+    public class RecordManager: MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
-        [SerializeField] private GestureRecorder gestureRecorder;
-        [SerializeField] private ObjectRecorder objectRecorder;
-        [SerializeField] private AudioRecorder audioRecorder;
-        [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
-        [SerializeField] private InputActionProperty recordButton;
-        [SerializeField] private InputActionProperty toggleAudioRecordingButton;
-        
-        [Range(1, 144)] public int framesPerSecond = 30;
 
-        public UnityEvent OnStartRecording { get; } = new();
-        public UnityEvent OnStopRecording { get; } = new();
-        public UnityEvent OnBlockedStartRecording { get; } = new();
-        public RecordingState State { get; private set; } = RecordingState.Idle;
+        public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
 
-        private ReplayManager replayManager;
-        private ReplayUI replayUI;
-        private FixedFrameTime fixedFrameTime;
-        private EventRecorder eventRecorder;
+        private GlobalStateMachine globalStateMachine;
+        private AudioRecorder audioRecorder;
         private BookmarkRecorder bookmarkRecorder;
+        private EventRecorder eventRecorder;
+        private GestureRecorder gestureRecorder;
+        private ObjectRecorder objectRecorder;
+        
+        private FixedFrameTime fixedFrameTime;
         private MotionData motionData = new();
+        private readonly List<Recorder> activeRecorders = new();
+        [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
+        private float relativeStartTimestamp;    // For annotations, this is the timestamp in the original clip.
         
 
         private void Awake() {
-            replayManager = FindObjectOfType<ReplayManager>();
-            replayUI = FindObjectOfType<ReplayUI>();
-            eventRecorder = FindObjectOfType<EventRecorder>();
+            globalStateMachine = FindObjectOfType<GlobalStateMachine>();
+            audioRecorder = GetComponent<AudioRecorder>();
             bookmarkRecorder = FindObjectOfType<BookmarkRecorder>();
+            eventRecorder = FindObjectOfType<EventRecorder>();
+            gestureRecorder = GetComponent<GestureRecorder>();
+            objectRecorder = GetComponent<ObjectRecorder>();
             fixedFrameTime = new FixedFrameTime(framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
         
         private void Start() {
-            recordButton.action.Enable();
-            recordButton.action.performed += _ => {
-                if(State == RecordingState.Blocked) {
-                    recordingIndicatorUI.OnBlockRecording();
-                    OnBlockedStartRecording?.Invoke();
-                    return;
-                }
-                ToggleRecording();
-            };
-            toggleAudioRecordingButton.action.Enable();
-            toggleAudioRecordingButton.action.performed += _ => {
-                if(State != RecordingState.Recording && !replayManager.ReplayModeEnabled) {
-                    if(State == RecordingState.Blocked) {
-                        recordingIndicatorUI.OnBlockRecording();
-                        OnBlockedStartRecording?.Invoke();
-                        return;
-                    }
-                    ToggleRecording();
-                    audioRecorder.StartRecording();
-                    return;
-                }
-
-                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-                else if(audioRecorder.State == RecordingState.Idle) audioRecorder.StartRecording();
-            };
-            replayManager.OnEnableReplayMode.AddListener(_ => {
-                if(State == RecordingState.Recording) StopRecording();
-                State = RecordingState.Blocked;
-                recordingIndicatorUI?.OnEnableReplayMode();
-            });
-            replayManager.OnDisableReplayMode.AddListener(_ => {
-                State = RecordingState.Idle;
-                recordingIndicatorUI?.OnDisableReplayMode();
-            });
+            UpdateActiveReorders();
         }
         
         private void Update() {
-            if(State != RecordingState.Recording) return;
+            if(!globalStateMachine.IsRecording) return;
             fixedFrameTime.Update();
         }
         
-        private void ToggleRecording() {
-            if(State == RecordingState.Blocked) {
-                recordingIndicatorUI.OnBlockRecording();
-                OnBlockedStartRecording?.Invoke();
-                return;
-            }
-            State = State == RecordingState.Recording ? RecordingState.Idle : RecordingState.Recording;
-            if(State == RecordingState.Recording) StartRecording();
-            else StopRecording();
+        public void SetRecordingConfiguration(RecordingConfiguration newConfig) {
+            RecordingConfiguration = newConfig;
+            UpdateActiveReorders();
         }
         
-        public void SetIsBlocked(bool isBlocked) {
-            State = isBlocked ? RecordingState.Blocked : RecordingState.Idle;
+        private void UpdateActiveReorders() {
+            activeRecorders.Clear();
+            if(RecordingConfiguration.recordAudio) activeRecorders.Add(audioRecorder);
+            if(RecordingConfiguration.recordBookmarks) activeRecorders.Add(bookmarkRecorder);
+            if(RecordingConfiguration.recordEvents) activeRecorders.Add(eventRecorder);
+            if(RecordingConfiguration.recordGestures) activeRecorders.Add(gestureRecorder);
+            if(RecordingConfiguration.recordObjects) activeRecorders.Add(objectRecorder);
         }
 
-        public void StartRecording() {
-            if(State == RecordingState.Blocked) {
-                recordingIndicatorUI.OnBlockRecording();
-                OnBlockedStartRecording?.Invoke();
-                return;
-            }
-            recordingIndicatorUI?.OnStartRecording();
+        public void ToggleAudioRecording() {
+            var newConfig = RecordingConfiguration;
+            newConfig.recordAudio = !RecordingConfiguration.recordAudio;
+            SetRecordingConfiguration(newConfig);
+
+            if(RecordingConfiguration.recordAudio)
+                audioRecorder.StartRecording(motionData, motionData.lastFrameTimestamp);
+            else
+                audioRecorder.StopRecording(motionData);
+        }
+
+        public void StartRecording(float startTimestamp = 0) {
+            relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
             motionData = new MotionData();
-            if(objectRecorder) objectRecorder.StartRecording(motionData);
-            if(audioRecorder) audioRecorder.SetIsBlocked(false);
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
-            OnStartRecording?.Invoke();
-        }
-
-        public void StopRecording() {
-            if(State == RecordingState.Blocked) return;
-            recordingIndicatorUI?.OnStopRecording();
-            if(audioRecorder) {
-                if(audioRecorder.State == RecordingState.Recording) audioRecorder.StopRecordingAndSave();
-                audioRecorder.SetIsBlocked(true);
+            
+            foreach(var recorder in activeRecorders) {
+                recorder.StartRecording(motionData);
             }
-            
-            motionData.framesPerSecond = framesPerSecond;
-            motionData.clipLengthInSeconds = Time.time - startTime;
-            if(audioRecorder) {
-                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-                audioRecorder.CollectAudioRecordings(motionData, availableTimestamps, startTime);
-            }
-            
-            ObjectRecorder.DeduplicateTrajectories(motionData);
-            SaveRecording();
-            
-            replayUI?.PopulateReplayClipDropdown();
-            OnStopRecording?.Invoke();
         }
-
+        
         public void RecordFrame() {
             var timestamp = Time.time - startTime;
             if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
             motionData.lastFrameTimestamp = timestamp;
             motionData.totalFrameCount++;
-            gestureRecorder?.RecordFrame(motionData, timestamp);
-            objectRecorder?.RecordFrame(motionData, timestamp);
-            eventRecorder?.CollectEvents(motionData, timestamp);
-            bookmarkRecorder?.CollectBookmarks(motionData, timestamp);
+            
+            foreach(var recorder in activeRecorders) {
+                recorder.RecordFrame(motionData, timestamp);
+            }
         }
-        
-        public void SaveRecording() {
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-            var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
-            var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
-            var fileName = $"{currentSceneName}_{timestamp}.json";
-            SaveRecording(motionData, fileName);
-            FileUtils.SaveToRecFile(motionData, fileName);
-        }
-        
-        public static void SaveRecording(MotionData motionData, string fileName) {
-            var json = JsonConvert.SerializeObject(motionData, new JsonSerializerSettings {
-                Formatting = Formatting.Indented,
-                ReferenceLoopHandling = ReferenceLoopHandling.Ignore,
-                Converters = new List<JsonConverter>{ new Vector3JsonConverter(), new QuaternionJsonConverter() }
-            });
-            var folderPath = FileUtils.GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);  // Ensure the directory exists (CreateDirectory does nothing if it already exists)
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllText(filePath, json);
+
+        public void StopRecording() {
+            motionData.framesPerSecond = framesPerSecond;
+            motionData.clipLengthInSeconds = Time.time - startTime;
+
+            foreach(var recorder in activeRecorders) {
+                recorder.StopRecording(motionData);
+            }
+            
+            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp);
         }
     }
 }

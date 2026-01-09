@@ -41,6 +41,7 @@ namespace VRRecorder.Utils {
 
         public void Toggle(Action callback = null) {
             if(runningCoroutine != null) StopCoroutine(runningCoroutine);
+            if(!isActiveAndEnabled) return;
             var targetWidth = IsExpanded ? collapsedWidth : expandedWidth;
             runningCoroutine = StartCoroutine(AnimateWidth(targetWidth, callback));
         }

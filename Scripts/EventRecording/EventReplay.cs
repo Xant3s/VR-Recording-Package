@@ -1,10 +1,10 @@
 ﻿using System;
-using UnityEngine;
+using Core;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.EventRecording {
-    public class EventReplay : MonoBehaviour {
+    public class EventReplay : Player {
         private EventRegistry eventRegistry;
 
 
@@ -12,8 +12,9 @@ namespace VRRecorder.EventRecording {
             eventRegistry = FindObjectOfType<EventRegistry>();
         }
 
-        public void PlayKeyframeAtTimestamp(MotionData motionData, float currentTimestamp) {
-            var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - currentTimestamp) < 0.00001f);
+        public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
+            var eventKeyframe = motionData.eventKeyframes.Find(x => Math.Abs(x.timestamp - timestamp) < 0.00001f);
             if(eventKeyframe == null) return;
             
             foreach(var e in eventKeyframe.events) {
@@ -21,7 +22,7 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public void JumpToFrameIndex(MotionData motionData, int currentFrameIndex, int frameIndexBeforeJumping) {
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int currentFrameIndex, int frameIndexBeforeJumping) {
             var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
             var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);  // -1 because frameIndex points to the next frame to replay.

@@ -1,152 +1,5 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &668565506042941336
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1213865984815294780}
-  - component: {fileID: 6950498386513672849}
-  - component: {fileID: 1090674481570009537}
-  - component: {fileID: 972838031343279471}
-  m_Layer: 0
-  m_Name: Insertion Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1213865984815294780
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 668565506042941336}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 6
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6950498386513672849
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 668565506042941336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c5fe14f9f594ee14a9ea4115f59337c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gestureRecorder: {fileID: 1090674481570009537}
-  objectRecorder: {fileID: 5574974809286130870}
-  eventRecorder: {fileID: 5574974809025514685}
-  audioRecorder: {fileID: 972838031343279471}
-  recordingIndicatorUI: {fileID: 2216270327969922627}
-  recordButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Record Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: c13d8b98-4fa2-473f-8fc2-59285b1c8b0d
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  XRInteractionControllers: []
---- !u!114 &1090674481570009537
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 668565506042941336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df002d6f11ed42df912b46031d6f795f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  leftHand: {fileID: 0}
-  rightHand: {fileID: 0}
-  leftPinchAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Left Pinch
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: d9426fd8-0d02-4fa4-a8ec-9e998bd45977
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 5329781958553639121, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  rightPinchAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Right Pinch
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 8b9ecaa8-db27-4d90-8725-f4b3795aab38
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -9045691795009557290, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  leftFistAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Left Fist
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 9b9894c5-8719-477e-b006-685f0a632176
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -958360714609598132, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  rightFistAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Right Fist
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: a2b402ac-caa6-4463-ab63-422bebb85fee
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
---- !u!114 &972838031343279471
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 668565506042941336}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  microphoneIndicator: {fileID: 8470212917317519804}
-  mutedIndicator: {fileID: 2929925761258252141}
-  microphoneGain: 1
-  recordingFrequency: 44100
 --- !u!1 &2496854560600958317
 GameObject:
   m_ObjectHideFlags: 0
@@ -390,63 +243,6 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!1 &5574974809025514624
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974809025514687}
-  - component: {fileID: 5574974809025514686}
-  - component: {fileID: 5574974809025514685}
-  m_Layer: 0
-  m_Name: Event Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974809025514687
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809025514624}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 2
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974809025514686
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809025514624}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a095f496f5a84b198c8d86c63b76cad3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!114 &5574974809025514685
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809025514624}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4e68f62550ae48d1b5e7873da0e81f71, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1 &5574974809204911023
 GameObject:
   m_ObjectHideFlags: 0
@@ -477,7 +273,7 @@ Transform:
   m_Children:
   - {fileID: 5574974809229013858}
   m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 7
+  m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5574974809229013859
 GameObject:
@@ -621,7 +417,7 @@ MonoBehaviour:
   blockedRecordingText: {fileID: 1462433666317636716}
   startFadeAfter: 5
   fadeEffectDuration: 0.5
---- !u!1 &5574974809266836280
+--- !u!1 &5574974810479889740
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -629,317 +425,73 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5574974809266836279}
-  - component: {fileID: 5574974809266836278}
+  - component: {fileID: 5574974810479889737}
+  - component: {fileID: 5574974810479889739}
+  - component: {fileID: 8380026964812149427}
+  - component: {fileID: 101387886008157853}
+  - component: {fileID: 6603258247821216546}
+  - component: {fileID: 963770019194353265}
+  - component: {fileID: 5758501983960184115}
+  - component: {fileID: 7737979064380273979}
+  - component: {fileID: 951475852378301669}
   m_Layer: 0
-  m_Name: Bookmark Recorder
+  m_Name: Record Manager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5574974809266836279
+--- !u!4 &5574974810479889737
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809266836280}
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 4
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974809266836278
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809266836280}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6932fb3a8bc94389a4b78a694a817e09, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!1 &5574974809286130872
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974809286130871}
-  - component: {fileID: 5574974809286130870}
-  m_Layer: 0
-  m_Name: Object Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974809286130871
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809286130872}
+  m_GameObject: {fileID: 5574974810479889740}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -0.13808356, y: 1.3107945, z: 0.4273335}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 1
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974809286130870
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809286130872}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45700b8ac3394209816c8a5a9bd14cc5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
---- !u!1 &5574974809625854409
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974809625854408}
-  - component: {fileID: 5574974809625854405}
-  - component: {fileID: 5574974809625854406}
-  - component: {fileID: 5574974809625854407}
-  m_Layer: 0
-  m_Name: Commentary Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974809625854408
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809625854409}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 5
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974809625854405
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809625854409}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f2ffbc31efe04157b80b861f5e95f75f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  gestureRecorder: {fileID: 5574974809625854406}
-  audioRecorder: {fileID: 5574974809625854407}
-  recordingIndicatorUI: {fileID: 2216270327969922627}
-  recordButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Record Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: c8dd2a4a-c7b7-40be-9357-b40c108584e3
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
---- !u!114 &5574974809625854406
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809625854409}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: df002d6f11ed42df912b46031d6f795f, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  leftHand: {fileID: 0}
-  rightHand: {fileID: 0}
-  leftPinchAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Left Pinch
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 902d484f-f1d0-443b-bd16-b8fd903135dc
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 5329781958553639121, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  rightPinchAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Right Pinch
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 0ba1006e-1efd-4107-b4e8-bec01bf02fce
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -9045691795009557290, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  leftFistAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Left Fist
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 17888d07-879f-44c2-b30c-0d9284890e8f
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -958360714609598132, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  rightFistAction:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Right Fist
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 95dbe830-2b42-4673-af30-13bdb1f5e9f0
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
---- !u!114 &5574974809625854407
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974809625854409}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  microphoneIndicator: {fileID: 8470212917317519804}
-  mutedIndicator: {fileID: 2929925761258252141}
-  microphoneGain: 1
-  recordingFrequency: 44100
---- !u!1 &5574974810051622891
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974810051622890}
-  - component: {fileID: 5574974810051622889}
-  m_Layer: 0
-  m_Name: Audio Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974810051622890
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974810051622891}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
-  m_RootOrder: 3
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974810051622889
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974810051622891}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  microphoneIndicator: {fileID: 8470212917317519804}
-  mutedIndicator: {fileID: 2929925761258252141}
-  microphoneGain: 3
-  recordingFrequency: 44100
---- !u!1 &5574974810272753060
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974810272753059}
-  - component: {fileID: 5574974810272753058}
-  m_Layer: 0
-  m_Name: Gesture Recorder
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974810272753059
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974810272753060}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5574974810479889737}
+  m_Children:
+  - {fileID: 5574974809204911022}
+  m_Father: {fileID: 0}
   m_RootOrder: 0
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974810272753058
+--- !u!114 &5574974810479889739
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974810272753060}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6b7d718f764d8eb30c8c425760752e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  savegameManager: {fileID: 0}
+--- !u!114 &8380026964812149427
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78ff959282a740c8bac21af0943a4bad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+  recordStopSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+  blockedSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+--- !u!114 &101387886008157853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: df002d6f11ed42df912b46031d6f795f, type: 3}
@@ -999,48 +551,7 @@ MonoBehaviour:
       m_Flags: 0
     m_Reference: {fileID: -5982160494995229846, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
       type: 3}
---- !u!1 &5574974810479889740
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 5574974810479889737}
-  - component: {fileID: 5574974810479889739}
-  - component: {fileID: 8380026964812149427}
-  m_Layer: 0
-  m_Name: Record Manager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &5574974810479889737
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5574974810479889740}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.13808356, y: 1.3107945, z: 0.4273335}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 5574974810272753059}
-  - {fileID: 5574974809286130871}
-  - {fileID: 5574974809025514687}
-  - {fileID: 5574974810051622890}
-  - {fileID: 5574974809266836279}
-  - {fileID: 5574974809625854408}
-  - {fileID: 1213865984815294780}
-  - {fileID: 5574974809204911022}
-  m_Father: {fileID: 0}
-  m_RootOrder: 0
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &5574974810479889739
+--- !u!114 &6603258247821216546
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1049,42 +560,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 5574974810479889740}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2f6b7d718f764d8eb30c8c425760752e, type: 3}
+  m_Script: {fileID: 11500000, guid: 45700b8ac3394209816c8a5a9bd14cc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  savegameManager: {fileID: 0}
-  gestureRecorder: {fileID: 5574974810272753058}
-  objectRecorder: {fileID: 5574974809286130870}
-  audioRecorder: {fileID: 5574974810051622889}
-  recordingIndicatorUI: {fileID: 2216270327969922627}
-  recordButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Record Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 549eced9-222c-4ae5-b0ef-54ca82cbbe22
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  toggleAudioRecordingButton:
-    m_UseReference: 1
-    m_Action:
-      m_Name: Toggle Audio Recording Button
-      m_Type: 0
-      m_ExpectedControlType: 
-      m_Id: 821a2408-f98b-4325-a1aa-fb437ed39e96
-      m_Processors: 
-      m_Interactions: 
-      m_SingletonActionBindings: []
-      m_Flags: 0
-    m_Reference: {fileID: 6055820232713458449, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
-      type: 3}
-  framesPerSecond: 30
---- !u!114 &8380026964812149427
+--- !u!114 &963770019194353265
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1093,16 +572,49 @@ MonoBehaviour:
   m_GameObject: {fileID: 5574974810479889740}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 78ff959282a740c8bac21af0943a4bad, type: 3}
+  m_Script: {fileID: 11500000, guid: a095f496f5a84b198c8d86c63b76cad3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  recorders:
-  - {fileID: 5574974810479889739}
-  - {fileID: 6950498386513672849}
-  - {fileID: 5574974809625854405}
-  recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
-  recordStopSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
-  blockedSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
+--- !u!114 &5758501983960184115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e68f62550ae48d1b5e7873da0e81f71, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &7737979064380273979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 724dbba786d9419cad61fa0c820d48ef, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  microphoneIndicator: {fileID: 8470212917317519804}
+  mutedIndicator: {fileID: 2929925761258252141}
+  microphoneGain: 3
+  recordingFrequency: 44100
+--- !u!114 &951475852378301669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974810479889740}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6932fb3a8bc94389a4b78a694a817e09, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &5574974810567045680
 GameObject:
   m_ObjectHideFlags: 0
@@ -1321,7 +833,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Not allowed while playing guidance.
+  m_text: Not allowed at this time.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}

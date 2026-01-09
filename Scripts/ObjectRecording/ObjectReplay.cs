@@ -1,10 +1,11 @@
 ﻿using System;
-using UnityEngine;
+using Core;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 using Keyframe = VRRecorder.Core.Keyframe;
 
 namespace VRRecorder.ObjectRecording {
-    public class ObjectReplay : MonoBehaviour {
+    public class ObjectReplay : Player {
         private ObjectRecorder objectRecorder;
         private MotionData motionData;
         private int[] lastPlayedKeyframeIndices;
@@ -13,26 +14,30 @@ namespace VRRecorder.ObjectRecording {
         private void Awake() {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
         }
-
-        public void Init(MotionData motionData) {
-            this.motionData = motionData;
-            lastPlayedKeyframeIndices = new int[motionData.recordedObjectTrajectories.Count];
+        
+        public override void Init(MotionData data) {
+            motionData = data;
+            lastPlayedKeyframeIndices = new int[data.recordedObjectTrajectories.Count];
             Array.Fill(lastPlayedKeyframeIndices, -1);
         }
-        
-        public void PlayKeyframeAtTime(float targetTimestamp) {
+
+        public override void PlayNextKeyframe(MotionData _, int currentFrameIndex) {
             if(objectRecorder?.recordTransforms == null) return;
+
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
             
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                PlayKeyframeAtTimeForTrajectory(i, targetTimestamp);
+                PlayNextFrameForTrajectory(i, timestamp);
             }
         }
 
-        public void PlayNextFrame(float currentTimestamp) {
+        public override void JumpToKeyframeAtIndex(MotionData _, int targetFrameIndex, int frameIndexBeforeJumping) {
             if(objectRecorder?.recordTransforms == null) return;
 
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
+            
             for(var i = 0; i < motionData.recordedObjectTrajectories.Count; i++) {
-                PlayNextFrameForTrajectory(i, currentTimestamp);
+                PlayKeyframeAtTimeForTrajectory(i, timestamp);
             }
         }
 
