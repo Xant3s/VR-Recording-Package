@@ -184,12 +184,13 @@ namespace VRRecorder.Core {
                     replayModeManager.SetInteractionsAllowed(false);
                     replayManager.Play();
                     break;
-                case GlobalState.PlayingGuidanceClip:
+                case GlobalState.PlayingGuidanceClip or GlobalState.PausedGuidanceClip:
                     State = GlobalState.Idle;
                     replayModeManager.SetInteractionsAllowed(true);
                     break;
                 default:
-                    throw new InvalidOperationException($"Invalid state: {State}");            }
+                    throw new InvalidOperationException($"Invalid state: {State}");
+            }
         }
         
         public void UserWantsToPlayInsertion(Annotation insertion) {
@@ -245,7 +246,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.PausedInsertion;
                     break;
                 case GlobalState.PlayingGuidanceClip:
-                    State = GlobalState.Idle;
+                    UserWantsToToggleGuidanceReplay();
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
