@@ -9,6 +9,7 @@ namespace VRRecorder.Utils {
         private Image image;
         private bool isPressed;
 
+        
         private void Awake() {
             image = GetComponent<Image>();
             GetComponent<Button>().onClick.AddListener(ToggleState);

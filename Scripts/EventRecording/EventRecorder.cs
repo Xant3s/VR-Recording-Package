@@ -1,8 +1,6 @@
 ﻿using System.Collections.Generic;
 using Core;
-using UnityEngine;
 using VRRecorder.Core;
-using VRRecorder.Insertion;
 using Event = VRRecorder.Core.Event;
 
 namespace VRRecorder.EventRecording {

@@ -1,5 +1,4 @@
 ﻿using System;
-using UnityEngine;
 using VRRecorder.UI;
 using VRRecorder.Utils;
 using Object = UnityEngine.Object;

@@ -8,11 +8,11 @@ namespace VRRecorder.Utils {
         private const float epsilon = 0.0001f;
 
         
-        public static bool CheckHasOverlap(Core.Annotation newCommentary, MotionData originalMotionData) {
+        public static bool CheckHasOverlap(Annotation newCommentary, MotionData originalMotionData) {
             return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
         }
         
-        public static List<string> GetOverlappingCommentaries(Core.Annotation newCommentary, MotionData originalMotionData) {
+        public static List<string> GetOverlappingCommentaries(Annotation newCommentary, MotionData originalMotionData) {
             var overlappingCommentaries = new List<string>();
             var newCommentaryStart = newCommentary.timestamp;
             var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
@@ -29,14 +29,14 @@ namespace VRRecorder.Utils {
             return overlappingCommentaries;
         }
 
-        public static Core.Annotation TryGetCommentaryThatStartsAtTimestamp(MotionData motionData, float timestamp) {
+        public static Annotation TryGetCommentaryThatStartsAtTimestamp(MotionData motionData, float timestamp) {
             if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
                 return null;
             
             return motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < epsilon);
         }
         
-        public static Core.Annotation TryGetInsertionThatStartsAtTimestamp(MotionData motionData, float timestamp) {
+        public static Annotation TryGetInsertionThatStartsAtTimestamp(MotionData motionData, float timestamp) {
             if(motionData?.insertions == null || motionData.insertions.Count == 0) 
                 return null;
             
@@ -47,7 +47,7 @@ namespace VRRecorder.Utils {
             return TryGetCommentaryForTimestamp(motionData, timestamp) != null;
         }
 
-        public static Core.Annotation TryGetCommentaryForTimestamp(MotionData motionData, float timestamp) {
+        public static Annotation TryGetCommentaryForTimestamp(MotionData motionData, float timestamp) {
             if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
                 return null;
 

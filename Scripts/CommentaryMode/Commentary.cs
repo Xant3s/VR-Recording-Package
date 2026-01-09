@@ -12,7 +12,7 @@ namespace VRRecorder.Commentary {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
         private MotionData originalMotionData;
-        private Core.Annotation commentaryData;
+        private Annotation commentaryData;
         private Action deleteAnnotationFunction;
         private Image image;
         private float normalizedTimestamp;
@@ -28,7 +28,7 @@ namespace VRRecorder.Commentary {
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
         }
 
-        public void Init(Core.Annotation commentaryData, MotionData originalMotionData) {
+        public void Init(Annotation commentaryData, MotionData originalMotionData) {
             this.commentaryData = commentaryData;
             this.originalMotionData = originalMotionData;
             normalizedTimestamp = commentaryData.timestamp / originalMotionData.clipLengthInSeconds;
