@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
@@ -53,7 +52,7 @@ namespace VRRecorder.Core {
 
         private void Start() {
             annotationHelper = AnnotationHelper.Instance;
-            annotationHelper.Init(replayManager, replayUI);
+            annotationHelper.Init(replayManager, replayUI, insertionUI);
         }
 
         public bool IsRecording => State is GlobalState.Recording 
@@ -197,11 +196,11 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Playing:
                     State = GlobalState.PlayingInsertion;
-                    PlayInsertion(insertion, true);
+                    AnnotationHelper.Instance.PlayInsertion(insertion, true);
                     break;
                 case GlobalState.PresentingReplayUI:
                     State = GlobalState.PausedInsertion;
-                    PlayInsertion(insertion, false);
+                    AnnotationHelper.Instance.PlayInsertion(insertion, false);
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
@@ -212,7 +211,7 @@ namespace VRRecorder.Core {
             if(!IsInsertionLoaded)
                 throw new InvalidOperationException($"Invalid state: {State}");
 
-            StopPlayingInsertion();
+            AnnotationHelper.Instance.StopPlayingInsertion();
             if(State is GlobalState.PlayingInsertion) {
                 State = GlobalState.Playing;
                 replayManager.Play();
@@ -228,7 +227,7 @@ namespace VRRecorder.Core {
                     SetReplayUIStateBasedOnMotionData();
                     break;
                 case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
-                    StopPlayingInsertion();
+                    AnnotationHelper.Instance.StopPlayingInsertion();
                     replayManager.SetMotionData(null, null);
                     SetReplayUIStateBasedOnMotionData();
                     break;
@@ -253,12 +252,6 @@ namespace VRRecorder.Core {
             }
         }
         
-        private void EnableReplayMode() {
-            recordingIndicatorUI.OnEnableReplayMode();
-            OnEnableReplayMode?.Invoke();
-            replayModeManager.SetReplayModeEnabled(true);
-        }
-        
         private void SetReplayUIStateBasedOnMotionData() {
             if(replayManager.GetMotionData() != null)
                 State = GlobalState.PresentingReplayUI;
@@ -266,33 +259,16 @@ namespace VRRecorder.Core {
                 State = GlobalState.PresentingReplayUIWithoutClip;
         }
         
+        private void EnableReplayMode() {
+            recordingIndicatorUI.OnEnableReplayMode();
+            OnEnableReplayMode?.Invoke();
+            replayModeManager.SetReplayModeEnabled(true);
+        }
+        
         private void DisableReplayMode() {
             recordingIndicatorUI.OnDisableReplayMode();
             OnDisableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(false);
-        }
-
-        private void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
-            replayManager.Pause();
-            replayUI.UpdateTimeSlider();
-            replayUI.updateTimeSlider = false;
-            SelectInsertionInUI(insertion);
-            annotationHelper.PlayInsertion(insertion, shouldStartPlaying);
-        }
-        
-        private void StopPlayingInsertion() {
-            replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-            annotationHelper.RestoreOriginalMotionData();
-            replayUI.updateTimeSlider = true;
-            replayUI.UpdateTimeSlider();
-            replayUI.Selection = null;
-        }
-
-        private void SelectInsertionInUI(Commentary insertion) {
-            const float epsilon = 0.001f;
-            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
-            correspondingAnnotation.Select();
-            correspondingAnnotation.transform.SetAsLastSibling();
         }
 
         private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0, bool fireEvent = true) {

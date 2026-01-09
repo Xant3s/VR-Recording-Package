@@ -1,4 +1,7 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
+using System.Linq;
+using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -12,6 +15,7 @@ namespace VRRecorder.Core {
     public class AnnotationHelper {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
+        private InsertionUI insertionUI;
         private LastLoadedData lastLoadedData;
         private static AnnotationHelper instance;
 
@@ -25,12 +29,18 @@ namespace VRRecorder.Core {
             }
         }
         
-        public void Init(ReplayManager manager, ReplayUI ui) {
+        public void Init(ReplayManager manager, ReplayUI ui, InsertionUI insertionUI) {
             replayManager = manager;
             replayUI = ui;
+            this.insertionUI = insertionUI;
         }
 
         public void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
+            replayManager.Pause();
+            replayUI.UpdateTimeSlider();
+            replayUI.updateTimeSlider = false;
+            SelectInsertionInUI(insertion);
+            
             SaveLastLoadedData(replayManager.GetMotionData());
             var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
             var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
@@ -90,6 +100,21 @@ namespace VRRecorder.Core {
         internal void RestoreOriginalMotionData() {
             replayManager.SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
+        }
+        
+        internal void StopPlayingInsertion() {
+            replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
+            RestoreOriginalMotionData();
+            replayUI.updateTimeSlider = true;
+            replayUI.UpdateTimeSlider();
+            replayUI.Selection = null;
+        }
+
+        private void SelectInsertionInUI(Commentary insertion) {
+            const float epsilon = 0.001f;
+            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
+            correspondingAnnotation.Select();
+            correspondingAnnotation.transform.SetAsLastSibling();
         }
 
         private void JumpToAnnotation(float targetTimestamp) {
