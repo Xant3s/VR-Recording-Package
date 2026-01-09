@@ -167,7 +167,7 @@ namespace VRRecorder {
         }
 
         public void JumpToNextAnnotation() {
-            GlobalStateMachine.Instance.JumpToNextAnnotation();
+            AnnotationHelper.Instance.JumpToNextAnnotation();
             if(updateTimeSlider) {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }
@@ -175,7 +175,7 @@ namespace VRRecorder {
         }
         
         public void JumpToPreviousAnnotation() {
-            GlobalStateMachine.Instance.JumpToPreviousAnnotation();
+            AnnotationHelper.Instance.JumpToPreviousAnnotation();
             if(updateTimeSlider) {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }

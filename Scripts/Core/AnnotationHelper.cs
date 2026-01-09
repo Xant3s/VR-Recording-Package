@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using UnityEngine;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -11,12 +10,24 @@ namespace VRRecorder.Core {
     
     
     public class AnnotationHelper {
-        private readonly ReplayManager replayManager;
+        private ReplayManager replayManager;
+        private ReplayUI replayUI;
         private LastLoadedData lastLoadedData;
+        private static AnnotationHelper instance;
 
 
-        public AnnotationHelper(ReplayManager replayManager) {
-            this.replayManager = replayManager;
+        public static AnnotationHelper Instance {
+            get {
+                if(instance == null) 
+                    instance = new AnnotationHelper();
+            
+                return instance; 
+            }
+        }
+        
+        public void Init(ReplayManager manager, ReplayUI ui) {
+            replayManager = manager;
+            replayUI = ui;
         }
 
         public void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
@@ -29,6 +40,13 @@ namespace VRRecorder.Core {
         }
         
         public void JumpToNextAnnotation() {
+            var stateMachine = GlobalStateMachine.Instance;
+            
+            if(stateMachine.IsInsertionLoaded) {
+                stateMachine.UserWantsToStopPlayingInsertion();
+                return;
+            }
+            
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var motionData = replayManager.GetMotionData();
             
@@ -38,12 +56,26 @@ namespace VRRecorder.Core {
         }
 
         public void JumpToPreviousAnnotation() {
+            var stateMachine = GlobalStateMachine.Instance;
+
+            if(stateMachine.IsInsertionLoaded) {
+                stateMachine.UserWantsToStopPlayingInsertion();
+                return;
+            }
+            
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var motionData = replayManager.GetMotionData();
             
             if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
+        }
+        
+        public void ReloadAfterAnnotationChange() {
+            var loadedFilePath = replayManager.GetLoadedFilePath();
+            var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
+            replayManager.SetMotionData(data, loadedFilePath);
+            replayUI.PopulateTimeline(data);
         }
         
         public void SaveLastLoadedData(MotionData motionData) {

@@ -52,7 +52,8 @@ namespace VRRecorder.Core {
         }
 
         private void Start() {
-            annotationHelper = new AnnotationHelper(replayManager);
+            annotationHelper = AnnotationHelper.Instance;
+            annotationHelper.Init(replayManager, replayUI);
         }
 
         public bool IsRecording => State is GlobalState.Recording 
@@ -250,32 +251,6 @@ namespace VRRecorder.Core {
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
-        }
-        
-        public void JumpToNextAnnotation() {
-            if(Instance.IsInsertionLoaded) {
-                Instance.UserWantsToStopPlayingInsertion();
-                return;
-            }
-            
-            annotationHelper.JumpToNextAnnotation();
-        }
-        
-        public void JumpToPreviousAnnotation() {
-            if(Instance.IsInsertionLoaded) {
-                Instance.UserWantsToStopPlayingInsertion();
-                return;
-            }
-
-            annotationHelper.JumpToPreviousAnnotation();
-        }
-
-
-        public void ReloadAfterAnnotationChange() {
-            var loadedFilePath = replayManager.GetLoadedFilePath();
-            var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
-            replayManager.SetMotionData(data, loadedFilePath);
-            replayUI.PopulateTimeline(data);
         }
         
         private void EnableReplayMode() {

@@ -54,7 +54,7 @@ namespace VRRecorder.Core {
             });
                     
             SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
-            GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
+            AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
 
         private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip) {
@@ -76,7 +76,7 @@ namespace VRRecorder.Core {
             else {
                 originalMotionData.commentaries.Add(newCommentary);
                 SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
-                GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
+                AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
         }
         
@@ -84,7 +84,7 @@ namespace VRRecorder.Core {
             MotionData motionData, Commentary newCommentary, string fileName) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 OverwriteExistingCommentaries(newCommentary, fileName, motionData, originalMotionData);
-                GlobalStateMachine.Instance.ReloadAfterAnnotationChange();
+                AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
             else {
                 FileUtils.RemoveCorrespondingAudioFiles(motionData);
