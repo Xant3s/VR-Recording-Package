@@ -34,7 +34,6 @@ namespace VRRecorder.Core {
             }
         }
 
-        // TODO: try to get rid of events (used by guidance recording and table height)
         [HideInInspector] public UnityEvent OnStartRecording = new();
         [HideInInspector] public UnityEvent OnStopRecording = new();
         [HideInInspector] public UnityEvent OnEnableReplayMode = new();
@@ -111,9 +110,7 @@ namespace VRRecorder.Core {
                     break;
                 }
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
-            }
+                    throw new InvalidOperationException($"Invalid state: {State}");            }
         }
 
         public void UserWantsToToggleRecordingAudio() {
@@ -132,9 +129,7 @@ namespace VRRecorder.Core {
                     BlockRecording();
                     break;
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
-            }
+                    throw new InvalidOperationException($"Invalid state: {State}");            }
         }
 
         public void UserWantsToToggleReplayUI() {
@@ -174,9 +169,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.PlayingInsertion;
                     break;
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
-            }
+                    throw new InvalidOperationException($"Invalid state: {State}");            }
 
             if(IsPlaying)
                 replayManager.Play();
@@ -196,9 +189,7 @@ namespace VRRecorder.Core {
                     replayModeManager.SetInteractionsAllowed(true);
                     break;
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
-            }
+                    throw new InvalidOperationException($"Invalid state: {State}");            }
         }
         
         public void UserWantsToPlayInsertion(Commentary insertion) {
@@ -212,26 +203,21 @@ namespace VRRecorder.Core {
                     PlayInsertion(insertion, false);
                     break;
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
+                    throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
 
         public void UserWantsToStopPlayingInsertion() {
-            switch(State) {
-                case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
-                    StopPlayingInsertion();
-                    if(State is GlobalState.PlayingInsertion) {
-                        State = GlobalState.Playing;
-                        replayManager.Play();
-                    }
-                    else {
-                        State = GlobalState.PresentingReplayUI;
-                    }
-                    break;
-                default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
+            if(!IsInsertionLoaded)
+                throw new InvalidOperationException($"Invalid state: {State}");
+
+            StopPlayingInsertion();
+            if(State is GlobalState.PlayingInsertion) {
+                State = GlobalState.Playing;
+                replayManager.Play();
+            }
+            else {
+                State = GlobalState.PresentingReplayUI;
             }
         }
 
@@ -246,8 +232,23 @@ namespace VRRecorder.Core {
                     SetReplayUIStateBasedOnMotionData();
                     break;
                 default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
+                    throw new InvalidOperationException($"Invalid state: {State}");
+            }
+        }
+        
+        internal void FinishedPlaying() {
+            switch(State) {
+                case GlobalState.Playing:
+                    State = GlobalState.PresentingReplayUI;
+                    break;
+                case GlobalState.PlayingInsertion:
+                    State = GlobalState.PausedInsertion;
+                    break;
+                case GlobalState.PlayingGuidanceClip:
+                    State = GlobalState.Idle;
+                    break;
+                default:
+                    throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
         
@@ -317,23 +318,6 @@ namespace VRRecorder.Core {
             var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
             correspondingAnnotation.Select();
             correspondingAnnotation.transform.SetAsLastSibling();
-        }
-
-        internal void FinishedPlaying() {
-            switch(State) {
-                case GlobalState.Playing:
-                    State = GlobalState.PresentingReplayUI;
-                    break;
-                case GlobalState.PlayingInsertion:
-                    State = GlobalState.PausedInsertion;
-                    break;
-                case GlobalState.PlayingGuidanceClip:
-                    State = GlobalState.Idle;
-                    break;
-                default:
-                    Debug.LogError($"Invalid state: {State}");
-                    throw new ArgumentOutOfRangeException();
-            }
         }
 
         private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0, bool fireEvent = true) {
