@@ -187,12 +187,7 @@ namespace VRRecorder.Core {
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
             }
-            
-            // TODO: unify
-            if(ReplayConfiguration.replayAudio) {
-                audioReplay.JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
-            }
-            
+
             OnJumpToTime?.Invoke();
 
             var jumpedToLastTimestampInClip = currentFrameIndex >= motionData.totalFrameCount - 1;

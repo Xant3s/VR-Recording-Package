@@ -171,7 +171,6 @@ namespace VRRecorder {
             if(updateTimeSlider) {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }
-            // TODO: update insertion selection
         }
         
         public void JumpToPreviousAnnotation() {
@@ -179,7 +178,6 @@ namespace VRRecorder {
             if(updateTimeSlider) {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }
-            // TODO: update insertion selection
         }
     }
 }

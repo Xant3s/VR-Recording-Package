@@ -102,7 +102,7 @@ namespace VRRecorder.Core {
         }
         
         private static void SaveAnnotationAndOriginal(MotionData annotationData, MotionData originalData, string fileName) {
-            var replayManager = Object.FindObjectOfType<ReplayManager>();   // TODO: extract
+            var replayManager = Object.FindObjectOfType<ReplayManager>();
             FileUtils.SaveRecording(annotationData, fileName);
             FileUtils.SaveRecording(originalData, replayManager.GetLoadedFilePath().AsJsonPath());
             FileUtils.SaveToRecFile(originalData, replayManager.GetLoadedFilePath().AsRecPath());

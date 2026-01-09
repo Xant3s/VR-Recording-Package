@@ -44,7 +44,12 @@ namespace VRRecorder.AudioRecording {
             TryStartPlayingAudio(motionData, timestamp);
         }
 
-        public virtual void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+            var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
+            JumpToTime(timestamp, motionData, GlobalStateMachine.Instance.IsPlaying);
+        }
+
+        public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             StopReplay();
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
             
