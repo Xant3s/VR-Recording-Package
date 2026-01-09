@@ -47,7 +47,7 @@ namespace VRRecorder.Core {
             var fileName = FileUtils.GenerateFileName();
             
             var originalMotionData = replayManager.GetMotionData();
-            originalMotionData.insertions.Add(new Commentary {
+            originalMotionData.insertions.Add(new Annotation {
                 timestamp = startTimeInReplayClip,
                 durationInSeconds = motionData.clipLengthInSeconds,
                 fileName = fileName
@@ -63,7 +63,7 @@ namespace VRRecorder.Core {
             var fileName = FileUtils.GenerateFileName();
 
             var originalMotionData = replayManager.GetMotionData();
-            var newCommentary = new Commentary {
+            var newCommentary = new Annotation {
                 timestamp = startTimeInReplayClip,
                 durationInSeconds = motionData.clipLengthInSeconds,
                 fileName = fileName
@@ -81,7 +81,7 @@ namespace VRRecorder.Core {
         }
         
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, MotionData originalMotionData,
-            MotionData motionData, Commentary newCommentary, string fileName) {
+            MotionData motionData, Annotation newCommentary, string fileName) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 OverwriteExistingCommentaries(newCommentary, fileName, motionData, originalMotionData);
                 AnnotationHelper.Instance.ReloadAfterAnnotationChange();
@@ -91,7 +91,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        private static void OverwriteExistingCommentaries(Commentary newCommentary, string fileName, MotionData annotationData, MotionData originalMotionData) {
+        private static void OverwriteExistingCommentaries(Annotation newCommentary, string fileName, MotionData annotationData, MotionData originalMotionData) {
             var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
             
             foreach(var commentary in overlappingCommentaries) {

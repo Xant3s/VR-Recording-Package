@@ -35,7 +35,7 @@ namespace VRRecorder.Core {
             this.insertionUI = insertionUI;
         }
 
-        public void PlayInsertion(Commentary insertion, bool shouldStartPlaying) {
+        public void PlayInsertion(Annotation insertion, bool shouldStartPlaying) {
             replayManager.Pause();
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
@@ -110,7 +110,7 @@ namespace VRRecorder.Core {
             replayUI.Selection = null;
         }
 
-        private void SelectInsertionInUI(Commentary insertion) {
+        private void SelectInsertionInUI(Annotation insertion) {
             const float epsilon = 0.001f;
             var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
             correspondingAnnotation.Select();

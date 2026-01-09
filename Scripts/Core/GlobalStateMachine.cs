@@ -192,7 +192,7 @@ namespace VRRecorder.Core {
                     throw new InvalidOperationException($"Invalid state: {State}");            }
         }
         
-        public void UserWantsToPlayInsertion(Commentary insertion) {
+        public void UserWantsToPlayInsertion(Annotation insertion) {
             switch(State) {
                 case GlobalState.Playing:
                     State = GlobalState.PlayingInsertion;

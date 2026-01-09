@@ -12,7 +12,7 @@ namespace CommentaryMode {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private GestureReplay gestureReplay;
         private MotionData annotationMotionData;
-        private Commentary loadedCommentary;
+        private Annotation loadedCommentary;
 
 
         public override void StopReplay() {
@@ -80,7 +80,7 @@ namespace CommentaryMode {
             }
         }
 
-        private void LoadCommentary(Commentary commentary) {
+        private void LoadCommentary(Annotation commentary) {
             replayManager.SetReplayConfiguration(ReplayConfiguration.CommentaryConfiguration());
             loadedCommentary = commentary;
             annotationMotionData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName));

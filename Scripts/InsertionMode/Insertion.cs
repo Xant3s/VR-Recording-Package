@@ -16,7 +16,7 @@ namespace VRRecorder.Insertion {
         private ReplayUI replayUI;
         private InsertionUI insertionUI;
         private MotionData originalMotionData;
-        private Core.Commentary insertionData;
+        private Core.Annotation insertionData;
         private CollapseAnimator collapseAnimator;
         private Image image;
 
@@ -57,7 +57,7 @@ namespace VRRecorder.Insertion {
             transform.GetLastChild().localScale = Vector3.one;
         }
 
-        public void Init(Core.Commentary insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
+        public void Init(Core.Annotation insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
             this.insertionData = insertionData;
             this.originalMotionData = originalMotionData;
             this.insertionUI = insertionUI;

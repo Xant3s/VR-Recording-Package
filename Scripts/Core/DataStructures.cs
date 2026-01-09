@@ -11,8 +11,8 @@ namespace VRRecorder.Core {
         public List<EventKeyframe> eventKeyframes = new();
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
-        public List<Commentary> commentaries = new();
-        public List<Commentary> insertions = new();
+        public List<Annotation> commentaries = new();
+        public List<Annotation> insertions = new();
         public string savegameId;
         public float clipLengthInSeconds;
         public float firstFrameTimestamp = -1;
@@ -64,7 +64,7 @@ namespace VRRecorder.Core {
     }
 
     [Serializable]
-    public class Commentary {
+    public class Annotation {
         public float timestamp;
         public float durationInSeconds;
         public string fileName; 
