@@ -6,6 +6,7 @@ using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
+    [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
     public class GlobalStateMachine : MonoBehaviour {
         [SerializeField] private RecordManager recordManager;
