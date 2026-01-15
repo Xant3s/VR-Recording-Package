@@ -38,12 +38,9 @@ namespace VRRecorder.Insertion {
         }
 
         private void Update() {
-            if(replayUI.Selection == gameObject) {
-                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
-            }
-            else {
-                timeSlider.SetValueWithoutNotify(0);
-            }
+            if(replayUI.Selection != gameObject) return;
+            
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
         
         public void OnPointerEnter(PointerEventData eventData) {
