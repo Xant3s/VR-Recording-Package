@@ -249,6 +249,10 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceClip:
                     UserWantsToToggleGuidanceReplay();
                     break;
+                case GlobalState.RecordingCommentary:
+                    // Stay at the last frame while the commentary recording continues.
+                    // The user can stop recording to end the commentary.
+                    break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }

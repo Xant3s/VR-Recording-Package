@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
         public void SetMotionData(MotionData data, string filePath) {
             motionData = data;
             loadedFilePath = filePath;
-            ClipLengthInSeconds = data?.clipLengthInSeconds ?? 0;
+            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(data);
             ResetReplayTime();
 
             if(data == null) {
@@ -119,11 +119,20 @@ namespace VRRecorder.Core {
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
         private void PlayNextFrame() {
-            if(currentFrameIndex >= motionData.totalFrameCount) {
+            var isWithinOriginalFrames = currentFrameIndex < motionData.totalFrameCount;
+            var isBeyondOriginalFrames = !isWithinOriginalFrames;
+            var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
+            
+            if(isBeyondOriginalFrames) {
                 if(IsLooping) {
                     JumpToTime(0);
                 }
-                else {
+                else if(GlobalStateMachine.Instance.State == GlobalState.RecordingCommentary) {
+                    // Stay at the last frame while the commentary recording continues.
+                    // Don't advance the frame index or call FinishedPlaying.
+                    return;
+                }
+                else if(isBeyondEffectiveClipLength) {
                     OnReplayFinished?.Invoke();
                     
                     foreach(var player in activePlayers) {
@@ -133,10 +142,25 @@ namespace VRRecorder.Core {
                     GlobalStateMachine.Instance.FinishedPlaying();
                     return;
                 }
+                else {
+                    var lastFrameIndex = motionData.totalFrameCount - 1;
+                    var frameDuration = 1f / motionData.framesPerSecond;
+                    ReplayTimeInSeconds += frameDuration;
+                    NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
+                    
+                    var tempCopyOfActivePlayers = new List<Player>(activePlayers);
+                    foreach(var player in tempCopyOfActivePlayers) {
+                        player.EvaluateNextKeyframe(motionData, lastFrameIndex);
+                    }
+                    foreach(var player in activePlayers) {
+                        player.PlayNextKeyframe(motionData, lastFrameIndex);
+                    }
+                    return;
+                }
             }
             
-            var tempCopyOfActivePlayers = new List<Player>(activePlayers);
-            foreach(var player in tempCopyOfActivePlayers) {
+            var tempCopyOfActivePlayersNormal = new List<Player>(activePlayers);
+            foreach(var player in tempCopyOfActivePlayersNormal) {
                 // Players may change the replay manager's configuration in this step.
                 player.EvaluateNextKeyframe(motionData, currentFrameIndex);
             }

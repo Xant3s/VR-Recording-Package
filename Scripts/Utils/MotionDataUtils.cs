@@ -7,6 +7,27 @@ namespace VRRecorder.Utils {
     public static class MotionDataUtils {
         private const float epsilon = 0.0001f;
 
+
+        /// <summary>
+        /// Returns the effective clip length, accounting for commentaries that extend beyond the original recording.
+        /// </summary>
+        public static float GetEffectiveClipLength(MotionData motionData) {
+            if(motionData == null) return 0;
+
+            var effectiveLength = motionData.clipLengthInSeconds;
+
+            if(motionData.commentaries != null) {
+                foreach(var commentary in motionData.commentaries) {
+                    var endTime = commentary.timestamp + commentary.durationInSeconds;
+                    if(endTime > effectiveLength) {
+                        effectiveLength = endTime;
+                    }
+                }
+            }
+
+            return effectiveLength;
+        }
+
         
         public static bool CheckHasOverlap(Annotation newCommentary, MotionData originalMotionData) {
             return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
