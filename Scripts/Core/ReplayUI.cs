@@ -53,6 +53,7 @@ namespace VRRecorder {
             replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
             replayManager.OnJumpToTime.AddListener(UpdatePlayIcon);
+            replayManager.OnJumpToTime.AddListener(UpdateTimeLabel);
             
             UpdatePlayIcon();
             timeText.text = "00:00:000";
@@ -95,6 +96,11 @@ namespace VRRecorder {
 
         private void UpdatePlayIcon() {
             playButtonImage.sprite = GlobalStateMachine.Instance.IsPlaying ? pauseIcon : playIcon;
+        }
+        
+        private void UpdateTimeLabel() {
+            var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
+            timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
         }
 
         public void PopulateReplayClipDropdown() {
@@ -161,8 +167,7 @@ namespace VRRecorder {
                 if(updateTimeSlider) {
                     UpdateTimeSlider();
                 }
-                var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
-                timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
+                UpdateTimeLabel();
             }
         }
 
