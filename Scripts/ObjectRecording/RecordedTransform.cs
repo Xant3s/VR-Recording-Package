@@ -29,13 +29,13 @@ namespace VRRecorder.ObjectRecording {
                 objectRecorder?.recordTransforms.Add(uuid, transform);
             }
             
-            replayManager?.OnReplayStart.AddListener(EnableKinematic);
-            replayManager?.OnReplayFinished.AddListener(DisableKinematic);
+            replayManager?.OnReplayStart?.AddListener(EnableKinematic);
+            replayManager?.OnReplayFinished?.AddListener(DisableKinematic);
         }
         
         private void OnDestroy() {
-            replayManager?.OnReplayStart.RemoveListener(EnableKinematic);
-            replayManager?.OnReplayFinished.RemoveListener(DisableKinematic);
+            replayManager?.OnReplayStart?.RemoveListener(EnableKinematic);
+            replayManager?.OnReplayFinished?.RemoveListener(DisableKinematic);
             usedUuids.Remove(uuid);
             
             if(Application.isPlaying) {

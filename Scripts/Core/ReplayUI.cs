@@ -30,7 +30,7 @@ namespace VRRecorder {
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
         
-        [HideInInspector] public UnityEvent OnSelectionChanged;
+        [HideInInspector] public UnityEvent OnSelectionChanged = new();
         public Slider timeSlider;
         public bool updateTimeSlider = true;    // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
         

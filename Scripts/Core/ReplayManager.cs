@@ -20,10 +20,10 @@ namespace VRRecorder.Core {
         [SerializeField] private CommentaryReplay commentaryReplay;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
 
-        [HideInInspector] public UnityEvent OnReplayStart;
-        [HideInInspector] public UnityEvent OnReplayPaused;
-        [HideInInspector] public UnityEvent OnReplayFinished;
-        [HideInInspector] public UnityEvent OnJumpToTime;
+        [HideInInspector] public UnityEvent OnReplayStart = new();
+        [HideInInspector] public UnityEvent OnReplayPaused = new();
+        [HideInInspector] public UnityEvent OnReplayFinished = new();
+        [HideInInspector] public UnityEvent OnJumpToTime = new();
 
         public ReplayConfiguration ReplayConfiguration { get; private set; } = ReplayConfiguration.DefaultConfiguration();
 
