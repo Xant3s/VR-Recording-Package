@@ -7,21 +7,25 @@ using Keyframe = VRRecorder.Core.Keyframe;
 namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : Recorder {
         public readonly Dictionary<string, Transform> recordTransforms = new();
-
+        private Dictionary<string, Trajectory> trajectoryLookupTable;
+        
         
         public override void StartRecording(MotionData motionData) {
             motionData.recordedObjectTrajectories = new List<Trajectory>(recordTransforms.Count);
+            trajectoryLookupTable = new Dictionary<string, Trajectory>(recordTransforms.Count);
+            
             foreach(var (id, _) in recordTransforms) {
-                motionData.recordedObjectTrajectories.Add(new Trajectory {
-                    transformId = id
-                });
+                var trajectory = new Trajectory { transformId = id };
+                motionData.recordedObjectTrajectories.Add(trajectory);
+                trajectoryLookupTable[id] = trajectory;
             }
         }
         
         public override void RecordFrame(MotionData motionData, float timestamp) {
-            if(recordTransforms == null) return;
+            if(recordTransforms == null || trajectoryLookupTable == null) return;
+            
             foreach(var (id, t) in recordTransforms) {
-                var correspondingTrajectory = motionData.recordedObjectTrajectories.Find(trajectory => trajectory.transformId == id);
+                var correspondingTrajectory = trajectoryLookupTable[id];
                 correspondingTrajectory.keyframes.Add(new Keyframe {
                     timestamp = timestamp,
                     position = t.position,
@@ -31,6 +35,7 @@ namespace VRRecorder.ObjectRecording {
         }
 
         public override void StopRecording(MotionData motionData) {
+            trajectoryLookupTable = null;
             DeduplicateTrajectories(motionData);
         }
 
