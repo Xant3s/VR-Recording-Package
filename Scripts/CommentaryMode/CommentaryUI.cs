@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
     public class CommentaryUI : MonoBehaviour {
@@ -23,11 +24,12 @@ namespace VRRecorder.Commentary {
         }
         
         public void CreateAnnotations(MotionData motionData) {
+            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(motionData);
             foreach(var commentaryData in motionData.commentaries) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 
-                var normalizedStartTime = commentaryData.timestamp / motionData.clipLengthInSeconds;
-                var normalizedEndTime = (commentaryData.timestamp + commentaryData.durationInSeconds) / motionData.clipLengthInSeconds;
+                var normalizedStartTime = commentaryData.timestamp / effectiveClipLength;
+                var normalizedEndTime = (commentaryData.timestamp + commentaryData.durationInSeconds) / effectiveClipLength;
                 
                 SetAnnotationPosition(annotationObject, normalizedStartTime, normalizedEndTime);
 

@@ -26,7 +26,7 @@ namespace CommentaryMode {
         }
 
         public override void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {
-            var currentTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
+            var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var isNextFrameEndOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp) && loadedCommentary != null;
             
             if(isNextFrameEndOfCommentary) {
@@ -93,8 +93,9 @@ namespace CommentaryMode {
         }
 
         private void PlayGestureFrame(MotionData motionData, int currentFrameIndex) {
-            var commentaryStartIndex = MotionDataUtils.GetIndexForTimestamp(motionData, loadedCommentary.timestamp);
-            var frameIndexInCommentary = currentFrameIndex - commentaryStartIndex;
+            var currentTimestamp = replayManager.ReplayTimeInSeconds;
+            var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
+            var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * annotationMotionData.framesPerSecond);
             var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
             if(indexOutOfBounds) return;
             gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);

@@ -31,7 +31,8 @@ namespace VRRecorder.Commentary {
         public void Init(Annotation commentaryData, MotionData originalMotionData) {
             this.commentaryData = commentaryData;
             this.originalMotionData = originalMotionData;
-            normalizedTimestamp = commentaryData.timestamp / originalMotionData.clipLengthInSeconds;
+            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(originalMotionData);
+            normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
         }
 
         public void Delete() {
