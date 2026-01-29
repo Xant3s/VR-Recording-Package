@@ -25,6 +25,7 @@ namespace VRRecorder.Utils {
         private struct RecSaveMetrics {
             public long compressionTimeMs;
             public long fileSize;
+            public long audioSize;
         }
 
         private struct FileLoadMetrics {
@@ -85,7 +86,7 @@ namespace VRRecorder.Utils {
         
         public static void SaveToRecFile(MotionData motionData, string fileName) {
             var metrics = InnerSaveToRecFile(motionData, fileName);
-            Debug.Log($"[Metrics] {fileName}: .rec Save - Compression & Write: {metrics.compressionTimeMs}ms, Size: {FormatFileSize(metrics.fileSize)}");
+            Debug.Log($"[Metrics] {fileName}: .rec Save - Compression & Write: {metrics.compressionTimeMs}ms, .rec Size: {FormatFileSize(metrics.fileSize)}, Wav Size: {FormatFileSize(metrics.audioSize)}");
         }
 
         private static RecSaveMetrics InnerSaveToRecFile(MotionData motionData, string fileName) {
@@ -107,6 +108,12 @@ namespace VRRecorder.Utils {
                 filePaths.Add(insertionFilePath);
                 var insertionMotionData = JsonUtility.FromJson<MotionData>(File.ReadAllText(insertionFilePath));
                 filePaths.Add(Path.Combine(GetRecordingsPath(), insertionMotionData.audioRecordings[0].fileName));
+            }
+
+            foreach (var path in filePaths) {
+                if (path.EndsWith(".wav") && File.Exists(path)) {
+                    metrics.audioSize += new FileInfo(path).Length;
+                }
             }
 
             var stopwatch = Stopwatch.StartNew();
