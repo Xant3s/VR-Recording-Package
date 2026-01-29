@@ -1,0 +1,10 @@
+{
+    "name": "vrrecorder.editor",
+    "references": [
+        "vrrecorder.runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": []
+}
