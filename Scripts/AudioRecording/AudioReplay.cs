@@ -1,16 +1,21 @@
 ﻿using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Core;
 using UnityEngine;
-using UnityEngine.Networking;
 using VRRecorder.Core;
 using VRRecorder.Utils;
+using Concentus.Structs;
+using Concentus.Oggfile;
 
 namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
     public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
+        
+        private const int OpusSampleRate = 48000;
+        private const int OpusChannels = 1; // Mono for voice recordings
 
 
         public override void StartReplay(MotionData motionData) {
@@ -68,20 +73,65 @@ namespace VRRecorder.AudioRecording {
         }
 
         protected internal IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
-            var url = "file:///" + filePath;
-            using (var www = UnityWebRequestMultimedia.GetAudioClip(url, AudioType.WAV)) {
-                yield return www.SendWebRequest();
-                if (www.result == UnityWebRequest.Result.Success) {
-                    var clip = DownloadHandlerAudioClip.GetContent(www);
-                    audioSource.clip = clip;
-                    audioSource.time = startTime;
-                    audioSource.Play();
-                    if(!startPlaying) audioSource.Pause();
-                }
-                else {
-                    Debug.LogError("Error loading audio clip: " + www.error);
+            AudioClip clip = null;
+            Exception loadError = null;
+            
+            try {
+                clip = LoadOpusFile(filePath);
+            }
+            catch(Exception e) {
+                loadError = e;
+            }
+            
+            yield return null;
+            
+            if(clip != null) {
+                audioSource.clip = clip;
+                audioSource.time = startTime;
+                audioSource.Play();
+                if(!startPlaying) audioSource.Pause();
+            }
+            else {
+                Debug.LogError($"Error loading audio clip: {loadError?.Message ?? "Unknown error"}");
+            }
+        }
+        
+        private AudioClip LoadOpusFile(string filePath) {
+            if(!File.Exists(filePath)) {
+                throw new FileNotFoundException($"Audio file not found: {filePath}");
+            }
+
+            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+            var opusDecoder = new OpusDecoder(OpusSampleRate, OpusChannels);
+            var oggReader = new OpusOggReadStream(opusDecoder, fileStream);
+                
+            var allSamples = new List<float>();
+                
+            while(oggReader.HasNextPacket) {
+                var samples = oggReader.DecodeNextPacket();
+                if(samples != null && samples.Length > 0) {
+                    // Convert short samples to float
+                    foreach(var sample in samples) {
+                        allSamples.Add(sample / (float)short.MaxValue);
+                    }
                 }
             }
+                
+            if(allSamples.Count == 0) {
+                throw new InvalidDataException("No audio samples decoded from Opus file");
+            }
+                
+            var totalSamplesPerChannel = allSamples.Count / OpusChannels;
+            var audioClip = AudioClip.Create(
+                Path.GetFileNameWithoutExtension(filePath),
+                totalSamplesPerChannel,
+                OpusChannels,
+                OpusSampleRate,
+                false
+            );
+                
+            audioClip.SetData(allSamples.ToArray(), 0);
+            return audioClip;
         }
         
         protected Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {

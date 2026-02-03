@@ -396,6 +396,8 @@ MonoBehaviour:
   carryCanvas: {fileID: 0}
   distance: 0.7
   speed: 10
+  minPositionDelta: 0.01
+  minRotationDelta: 1
 --- !u!114 &2216270327969922627
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -602,7 +604,7 @@ MonoBehaviour:
   microphoneIndicator: {fileID: 8470212917317519804}
   mutedIndicator: {fileID: 2929925761258252141}
   microphoneGain: 3
-  recordingFrequency: 44100
+  recordingFrequency: 48000
 --- !u!114 &951475852378301669
 MonoBehaviour:
   m_ObjectHideFlags: 0
