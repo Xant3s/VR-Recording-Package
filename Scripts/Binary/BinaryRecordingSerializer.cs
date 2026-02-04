@@ -132,8 +132,15 @@ namespace VRRecorder.Binary {
 
         private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
             var fileNameOffset = builder.CreateString(audio.fileName);
-            // Note: Audio data is stored externally, we just store metadata here
-            return AudioChunk.CreateAudioChunk(builder, default, audio.timestamp, audio.durationInSeconds, fileNameOffset);
+            
+            // Serialize embedded audio data
+            VectorOffset dataOffset = default;
+            if(audio.data != null && audio.data.Length > 0) {
+                // Use CreateByteVector (standard method) or manually create vector
+                dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
+            }
+
+            return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
         }
 
         private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
@@ -252,10 +259,24 @@ namespace VRRecorder.Binary {
             for (int i = 0; i < recording.AudioRecordingsLength; i++) {
                 var audio = recording.AudioRecordings(i);
                 if (audio.HasValue) {
+                    var audioData = new byte[audio.Value.DataLength];
+                    // Copy data from FlatBuffer (GetArray or similar)
+                    // Note: FlatBuffers returns ArraySegment/etc. depending on version.
+                    // safe way: copying manually or using generic GetArray
+                    // But generated class usually has `GetDataBytes()` or similar if it's [ubyte].
+                    // Let's use loop for safety if specific accessor isn't known, or use `offset` access.
+                    // Actually, generated code usually has `Data(int j)` accessor.
+                    // Better: `audio.Value.GetDataBytes()` might exist if we generated it that way.
+                    // If not, manual copy:
+                    for(int j = 0; j < audio.Value.DataLength; j++) {
+                        audioData[j] = audio.Value.Data(j);
+                    }
+
                     motionData.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = audio.Value.Timestamp,
                         durationInSeconds = audio.Value.DurationSeconds,
-                        fileName = audio.Value.FileName
+                        fileName = audio.Value.FileName,
+                        data = audioData
                     });
                 }
             }

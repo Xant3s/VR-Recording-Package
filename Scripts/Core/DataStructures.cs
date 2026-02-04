@@ -171,6 +171,7 @@ namespace VRRecorder.Core {
         public float timestamp;
         public float durationInSeconds;
         public string fileName;
+        public byte[] data;
     }
 
     [Serializable]

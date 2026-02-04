@@ -108,21 +108,28 @@ namespace VRRecorder.AudioRecording {
             try {
                 var samples = recordedSamples.ToArray();
                 ApplyGain(samples, microphoneGain);
-                SaveOpusFile(filePath, samples, currentFrequency, currentChannels);
+                
+                // Encode to memory
+                var audioData = EncodeAudioToOgg(samples, currentFrequency, currentChannels);
+                
+                // Save to file (debug)
+                SaveOpusFile(filePath, audioData);
+                
+                // Assign to recording data
+                if(startingTimestamp == 0 && motionData.frames.Count > 0) {
+                    startingTimestamp = motionData.frames[0].timestamp;
+                }
+                
+                motionData.audioRecordings.Add(new Core.AudioRecording {
+                    timestamp = startingTimestamp,
+                    durationInSeconds = Time.time - localStartTime,
+                    fileName = fileName,
+                    data = audioData
+                });
             }
             catch(Exception e) {
-                Debug.LogError($"Failed to save Opus file: {e.Message}\n{e.StackTrace}");
+                Debug.LogError($"Failed to process audio: {e.Message}\n{e.StackTrace}");
             }
-
-            if(startingTimestamp == 0 && motionData.frames.Count > 0) {
-                startingTimestamp = motionData.frames[0].timestamp;
-            }
-            
-            motionData.audioRecordings.Add(new Core.AudioRecording {
-                timestamp = startingTimestamp,
-                durationInSeconds = Time.time - localStartTime,
-                fileName = fileName,
-            });
 
             recordedSamples = null;
             startingTimestamp = 0f;
@@ -152,14 +159,9 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        private void SaveOpusFile(string path, float[] samples, int frequency, int channels) {
-            if(channels <= 0) {
-                throw new ArgumentException("Number of channels must be greater than zero.", nameof(channels));
-            }
-
-            if(frequency <= 0) {
-                throw new ArgumentException("Frequency must be greater than zero.", nameof(frequency));
-            }
+        private byte[] EncodeAudioToOgg(float[] samples, int frequency, int channels) {
+            if(channels <= 0) throw new ArgumentException("Number of channels must be greater than zero.", nameof(channels));
+            if(frequency <= 0) throw new ArgumentException("Frequency must be greater than zero.", nameof(frequency));
 
             var shortSamples = new short[samples.Length];
             for(var i = 0; i < samples.Length; i++) {
@@ -169,8 +171,8 @@ namespace VRRecorder.AudioRecording {
             var encoder = new OpusEncoder(frequency, channels, OpusApplication.OPUS_APPLICATION_VOIP);
             encoder.Bitrate = 64000; // 64 kbps
 
-            using var fileStream = new FileStream(path, FileMode.Create);
-            var oggStream = new OpusOggWriteStream(encoder, fileStream);
+            using var memoryStream = new MemoryStream();
+            var oggStream = new OpusOggWriteStream(encoder, memoryStream);
                 
             var frameSize = frequency / 50; // 20ms frames at sample rate 48000
             var samplesPerFrame = frameSize * channels;
@@ -180,7 +182,6 @@ namespace VRRecorder.AudioRecording {
                 var count = Math.Min(samplesPerFrame, remaining);
                     
                 if(count < samplesPerFrame) {
-                    // Pad the last frame with silence if it's incomplete
                     var paddedFrame = new short[samplesPerFrame];
                     Array.Copy(shortSamples, offset, paddedFrame, 0, count);
                     oggStream.WriteSamples(paddedFrame, 0, frameSize);
@@ -191,6 +192,11 @@ namespace VRRecorder.AudioRecording {
             }
                 
             oggStream.Finish();
+            return memoryStream.ToArray();
+        }
+
+        private void SaveOpusFile(string path, byte[] data) {
+            File.WriteAllBytes(path, data);
         }
 
         private void OnDestroy() {

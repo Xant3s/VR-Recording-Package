@@ -61,7 +61,7 @@ namespace VRRecorder.AudioRecording {
             if(audioRecording != null) {
                 var audioClipStartTime = timestamp - audioRecording.timestamp;
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-                StartCoroutine(LoadAudioClip(filePath, isPlaying, audioClipStartTime));
+                StartCoroutine(LoadAudioClip(filePath, audioRecording.data, isPlaying, audioClipStartTime));
             }
         }
 
@@ -69,15 +69,22 @@ namespace VRRecorder.AudioRecording {
             var audioRecordingToPlay = motionData.audioRecordings.Find(audioRecording => Math.Abs(audioRecording.timestamp - replayTimestamp) < 0.0001f);
             if(audioRecordingToPlay == null) return;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
-            StartCoroutine(LoadAudioClip(filePath, startPlaying));
+            StartCoroutine(LoadAudioClip(filePath, audioRecordingToPlay.data, startPlaying));
         }
 
-        protected internal IEnumerator LoadAudioClip(string filePath, bool startPlaying, float startTime = 0) {
+        protected internal IEnumerator LoadAudioClip(string filePath, byte[] audioData, bool startPlaying, float startTime = 0) {
             AudioClip clip = null;
             Exception loadError = null;
             
             try {
-                clip = LoadOpusFile(filePath);
+                if(audioData != null && audioData.Length > 0) {
+                    clip = LoadOpusFromMemory(audioData, filePath); // Pass filePath for naming if needed
+                }
+                else {
+                    // Start of fallback removal
+                    Debug.LogWarning($"No embedded audio data found for {Path.GetFileName(filePath)}. Skipping playback.");
+                    yield break;
+                }
             }
             catch(Exception e) {
                 loadError = e;
@@ -96,14 +103,14 @@ namespace VRRecorder.AudioRecording {
             }
         }
         
-        private AudioClip LoadOpusFile(string filePath) {
-            if(!File.Exists(filePath)) {
-                throw new FileNotFoundException($"Audio file not found: {filePath}");
-            }
+        private AudioClip LoadOpusFromMemory(byte[] data, string debugName) {
+            using var memoryStream = new MemoryStream(data);
+            return DecodeOpusStream(memoryStream, Path.GetFileNameWithoutExtension(debugName));
+        }
 
-            using var fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read);
+        private AudioClip DecodeOpusStream(Stream stream, string clipName) {
             var opusDecoder = new OpusDecoder(OpusSampleRate, OpusChannels);
-            var oggReader = new OpusOggReadStream(opusDecoder, fileStream);
+            var oggReader = new OpusOggReadStream(opusDecoder, stream);
                 
             var allSamples = new List<float>();
                 
@@ -118,12 +125,12 @@ namespace VRRecorder.AudioRecording {
             }
                 
             if(allSamples.Count == 0) {
-                throw new InvalidDataException("No audio samples decoded from Opus file");
+                throw new InvalidDataException("No audio samples decoded from Opus stream");
             }
                 
             var totalSamplesPerChannel = allSamples.Count / OpusChannels;
             var audioClip = AudioClip.Create(
-                Path.GetFileNameWithoutExtension(filePath),
+                clipName,
                 totalSamplesPerChannel,
                 OpusChannels,
                 OpusSampleRate,

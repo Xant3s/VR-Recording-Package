@@ -87,6 +87,7 @@ namespace VRRecorder.Binary {
         public static void AddTimestamp(FlatBufferBuilder builder, float timestamp) { builder.AddFloat(1, timestamp, 0f); }
         public static void AddDurationSeconds(FlatBufferBuilder builder, float duration) { builder.AddFloat(2, duration, 0f); }
         public static void AddFileName(FlatBufferBuilder builder, StringOffset offset) { builder.AddOffset(3, offset.Value, 0); }
+        public static VectorOffset CreateDataVector(FlatBufferBuilder builder, byte[] data) { builder.StartVector(1, data.Length, 1); for (int i = data.Length - 1; i >= 0; i--) builder.AddByte(data[i]); return builder.EndVector(); }
         public static Offset<AudioChunk> EndAudioChunk(FlatBufferBuilder builder) {
             int o = builder.EndTable();
             return new Offset<AudioChunk>(o);

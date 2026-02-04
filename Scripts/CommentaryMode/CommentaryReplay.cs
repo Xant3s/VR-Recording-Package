@@ -90,7 +90,7 @@ namespace CommentaryMode {
         private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {
             var audioRecording = commentaryData.audioRecordings[0];
             var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-            StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, isPlaying, audioClipStartTime));
+            StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, audioRecording.data, isPlaying, audioClipStartTime));
         }
 
         private void PlayGestureFrame(MotionData motionData, int currentFrameIndex) {
