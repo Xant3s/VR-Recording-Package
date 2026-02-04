@@ -5,6 +5,9 @@ using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
 
+    // Enum: AnimationType
+    public enum AnimationType : byte { Open = 0, Fist = 1, Pinch = 2 }
+
     // Struct: Vec3 (12 bytes, inline)
     public struct Vec3 : IFlatbufferObject {
         private Struct __p;
@@ -105,7 +108,7 @@ namespace VRRecorder.Binary {
         public void __init(int i, ByteBuffer bb) { __p = new Table(i, bb); }
         public ObjectData __assign(int i, ByteBuffer bb) { __init(i, bb); return this; }
 
-        public string TransformId { get { int o = __p.__offset(4); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+
 
         public Vec3 Position {
             get {
@@ -149,9 +152,9 @@ namespace VRRecorder.Binary {
         public void __init(int i, ByteBuffer bb) { __p = new Table(i, bb); }
         public EventData __assign(int i, ByteBuffer bb) { __init(i, bb); return this; }
 
-        public string EventId { get { int o = __p.__offset(4); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+        public string? EventId { get { int o = __p.__offset(4); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
         public int ParametersLength { get { int o = __p.__offset(6); return o != 0 ? __p.__vector_len(o) : 0; } }
-        public string Parameters(int j) { int o = __p.__offset(6); return o != 0 ? __p.__string(__p.__vector(o) + j * 4) : null; }
+        public string? Parameters(int j) { int o = __p.__offset(6); return o != 0 ? __p.__string(__p.__vector(o) + j * 4) : null; }
 
         public static Offset<EventData> CreateEventData(FlatBufferBuilder builder, StringOffset eventIdOffset, VectorOffset parametersOffset = default) {
             builder.StartTable(2);

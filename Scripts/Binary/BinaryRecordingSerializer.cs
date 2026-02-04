@@ -9,10 +9,7 @@ using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
-    /// <summary>
-    /// Animation type enum matching the FlatBuffers schema
-    /// </summary>
-    public enum AnimationType : byte { Open = 0, Fist = 1, Pinch = 2 }
+
 
     /// <summary>
     /// Serializes and deserializes MotionData to/from FlatBuffers binary format.

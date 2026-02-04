@@ -39,7 +39,7 @@ namespace VRRecorder.Binary {
 
         public float Timestamp { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : 0f; } }
         public float DurationSeconds { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : 0f; } }
-        public string FileName { get { int o = __p.__offset(8); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+
 
         public static Offset<Annotation> CreateAnnotation(FlatBufferBuilder builder, float timestamp, float durationSeconds, StringOffset fileNameOffset) {
             builder.StartTable(3);
@@ -164,6 +164,7 @@ namespace VRRecorder.Binary {
 
         public static Recording GetRootAsRecording(ByteBuffer bb) => GetRootAsRecording(bb, new Recording());
         public static Recording GetRootAsRecording(ByteBuffer bb, Recording obj) => obj.__assign(bb.GetInt(bb.Position) + bb.Position, bb);
+        public static bool RecordingBufferHasIdentifier(ByteBuffer bb) { return Table.__has_identifier(bb, "VRRC"); }
 
         public void __init(int i, ByteBuffer bb) { __p = new Table(i, bb); }
         public Recording __assign(int i, ByteBuffer bb) { __init(i, bb); return this; }
@@ -192,5 +193,7 @@ namespace VRRecorder.Binary {
             int o = builder.EndTable();
             return new Offset<Recording>(o);
         }
+        public static void FinishRecordingBuffer(FlatBufferBuilder builder, Offset<Recording> offset) { builder.Finish(offset.Value, "VRRC"); }
+        public static void FinishSizePrefixedRecordingBuffer(FlatBufferBuilder builder, Offset<Recording> offset) { builder.FinishSizePrefixed(offset.Value, "VRRC"); }
     }
 }
