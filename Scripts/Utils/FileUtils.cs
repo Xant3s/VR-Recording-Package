@@ -168,6 +168,9 @@ namespace VRRecorder.Utils {
             stopwatch.Stop();
             metrics.deserializationTimeMs = stopwatch.ElapsedMilliseconds;
             
+            // Convert array-based data to frame-based for replay
+            data.BuildFrameIndex();
+            
             return (data, metrics);
         }
         

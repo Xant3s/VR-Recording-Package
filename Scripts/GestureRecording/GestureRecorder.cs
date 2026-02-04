@@ -20,22 +20,20 @@ namespace VRRecorder.GestureRecording {
             rightFistAction.action.Enable();
         }
 
-        public override void RecordFrame(MotionData motionData, float timestamp) {
+        public override void RecordFrame(MotionData motionData, Frame frame, float timestamp) {
             if(leftHand) {
-                motionData.leftHandTrajectory.Add(new HandKeyframe {
-                    timestamp = timestamp,
+                frame.leftHand = new HandData {
                     position = leftHand.position,
                     rotation = leftHand.rotation,
                     animationName = GetHandState(leftPinchAction, leftFistAction)
-                });
+                };
             }     
             if(rightHand) {
-                motionData.rightHandTrajectory.Add(new HandKeyframe {
-                    timestamp = timestamp,
+                frame.rightHand = new HandData {
                     position = rightHand.position,
                     rotation = rightHand.rotation,
                     animationName = GetHandState(rightPinchAction, rightFistAction)
-                });
+                };
             }
         }
         

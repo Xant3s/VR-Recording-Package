@@ -28,14 +28,10 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public override void RecordFrame(MotionData motionData, float timestamp) {
+        public override void RecordFrame(MotionData motionData, Frame frame, float timestamp) {
             if(cachedEvents.Count == 0) return;
             
-            var eventKeyframe = new EventKeyframe {
-                timestamp = timestamp
-            };
-            eventKeyframe.events.AddRange(cachedEvents);
-            motionData.eventKeyframes.Add(eventKeyframe);
+            frame.events = new List<Event>(cachedEvents);
             cachedEvents.Clear();
         }
 

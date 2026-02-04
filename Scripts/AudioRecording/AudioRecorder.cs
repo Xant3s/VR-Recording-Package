@@ -114,9 +114,8 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError($"Failed to save Opus file: {e.Message}\n{e.StackTrace}");
             }
 
-            if(startingTimestamp == 0) {
-                var availableTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
-                startingTimestamp = availableTimestamps[0];
+            if(startingTimestamp == 0 && motionData.frames.Count > 0) {
+                startingTimestamp = motionData.frames[0].timestamp;
             }
             
             motionData.audioRecordings.Add(new Core.AudioRecording {
