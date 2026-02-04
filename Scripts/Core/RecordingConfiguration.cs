@@ -37,8 +37,7 @@ namespace VRRecorder.Core {
 
         private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip) {
             var fileName = FileUtils.GenerateFileName();
-            FileUtils.SaveRecording(motionData, fileName);
-            FileUtils.SaveToRecFile(motionData, fileName);
+            FileUtils.SaveToBinaryFile(motionData, fileName);
         }
 
         private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip) {
@@ -103,9 +102,8 @@ namespace VRRecorder.Core {
         
         private static void SaveAnnotationAndOriginal(MotionData annotationData, MotionData originalData, string fileName) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
-            FileUtils.SaveRecording(annotationData, fileName);
-            FileUtils.SaveRecording(originalData, replayManager.GetLoadedFilePath().AsJsonPath());
-            FileUtils.SaveToRecFile(originalData, replayManager.GetLoadedFilePath().AsRecPath());
+            FileUtils.SaveToBinaryFile(annotationData, fileName);
+            FileUtils.SaveToBinaryFile(originalData, replayManager.GetLoadedFilePath());
         }
     }
 }

@@ -83,7 +83,8 @@ namespace CommentaryMode {
         private void LoadCommentary(Annotation commentary) {
             replayManager.SetReplayConfiguration(ReplayConfiguration.CommentaryConfiguration());
             loadedCommentary = commentary;
-            annotationMotionData = FileUtils.LoadMotionDataFromFile(Path.Combine(FileUtils.GetRecordingsPath(), commentary.fileName));
+            var (data, path) = FileUtils.LoadRecording(commentary.fileName);
+            annotationMotionData = data;
         }
 
         private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {

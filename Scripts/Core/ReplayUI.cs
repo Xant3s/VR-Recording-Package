@@ -87,8 +87,8 @@ namespace VRRecorder {
             
             var recordingsFolderPath = FileUtils.GetRecordingsPath();
             var clipName = replayClipDropdown.options[index].text;
-            var filePath = $"{recordingsFolderPath}/{clipName}.rec";
-            var data = FileUtils.LoadMotionDataFromRecFile(filePath);
+            var (data, filePath) = FileUtils.LoadRecording(clipName);
+            if(data == null) return;
             replayManager.SetMotionData(data, filePath);
             PopulateTimeline(data);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
@@ -129,7 +129,7 @@ namespace VRRecorder {
             if(!commentary && !insertion) {
                 // no selection, delete current recording
                 UnselectRecording();
-                var filePath = replayManager.GetLoadedFilePath().Replace(".json", ".rec");
+                var filePath = replayManager.GetLoadedFilePath().AsBinaryPath();
                 if(File.Exists(filePath)) File.Delete(filePath);
                 replayManager.SetMotionData(null, null);
                 PopulateReplayClipDropdown();

@@ -42,8 +42,7 @@ namespace VRRecorder.Core {
             SelectInsertionInUI(insertion);
             
             SaveLastLoadedData(replayManager.GetMotionData());
-            var insertionFilePath = Path.Combine(FileUtils.GetRecordingsPath(), insertion.fileName);
-            var insertionData = FileUtils.LoadMotionDataFromFile(insertionFilePath);
+            var (insertionData, insertionFilePath) = FileUtils.LoadRecording(insertion.fileName);
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, insertionFilePath);
             if(shouldStartPlaying) replayManager.Play();
@@ -83,7 +82,7 @@ namespace VRRecorder.Core {
         
         public void ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
-            var data = FileUtils.LoadMotionDataFromFile(loadedFilePath);
+            var (data, path) = FileUtils.LoadRecording(loadedFilePath);
             replayManager.SetMotionData(data, loadedFilePath);
             replayUI.PopulateTimeline(data);
         }

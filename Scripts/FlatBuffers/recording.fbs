@@ -1,0 +1,89 @@
+// FlatBuffers schema for VR Recording data
+namespace VRRecorder.Binary;
+
+file_identifier "VRRC";
+
+// Vector3 as struct (12 bytes, no overhead)
+struct Vec3 {
+  x:float;
+  y:float;
+  z:float;
+}
+
+// Quaternion as struct (16 bytes)
+struct Quat {
+  x:float;
+  y:float;
+  z:float;
+  w:float;
+}
+
+// Animation types (numeric for performance)
+enum AnimationType : byte { Open = 0, Fist = 1, Pinch = 2 }
+
+table HandData {
+  position:Vec3;
+  rotation:Quat;
+  animation:AnimationType;
+}
+
+table ObjectData {
+  transform_id:string;
+  position:Vec3;
+  rotation:Quat;
+}
+
+table EventData {
+  event_id:string;
+  parameters:[string];  // JSON-encoded parameters
+}
+
+table Frame {
+  timestamp:float;
+  left_hand:HandData;
+  right_hand:HandData;
+  objects:[ObjectData];
+  events:[EventData];
+}
+
+table FrameBatch {
+  frames:[Frame];
+}
+
+table AudioChunk {
+  data:[ubyte];
+  timestamp:float;
+  duration_seconds:float;
+  file_name:string;
+}
+
+table Bookmark {
+  timestamp:float;
+}
+
+table Annotation {
+  timestamp:float;
+  duration_seconds:float;
+  file_name:string;
+}
+
+table Metadata {
+  savegame_id:string;
+  frames_per_second:int;
+  total_frame_count:int;
+  clip_length_seconds:float;
+  first_frame_timestamp:float;
+  last_frame_timestamp:float;
+  bookmarks:[Bookmark];
+  commentaries:[Annotation];
+  insertions:[Annotation];
+}
+
+// Root recording structure - contains all data
+table Recording {
+  metadata:Metadata;
+  frames:[Frame];
+  audio_recordings:[AudioChunk];
+}
+
+root_type Recording;
