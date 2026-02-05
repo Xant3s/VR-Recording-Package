@@ -86,4 +86,28 @@ table Recording {
   audio_recordings:[AudioChunk];
 }
 
+// Inspector Structures
+enum ChunkType : byte { Person = 0, IndexTable = 1, PersonBatch = 2, Audio = 3 }
+
+table IndexEntry {
+  id:ulong;
+  offset:ulong;
+  size:uint;
+  type:ChunkType;
+}
+
+table Person {
+  name:string;
+  age:int;
+  email:string;
+}
+
+table PersonBatch {
+  people:[Person];
+}
+
+table IndexTable {
+  entries:[IndexEntry];
+}
+
 root_type Recording;
