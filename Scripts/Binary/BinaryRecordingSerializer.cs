@@ -96,18 +96,28 @@ namespace VRRecorder.Binary {
 
         private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
             var animation = StringToAnimationType(hand.animationName);
-            return HandData.CreateHandData(builder,
-                hand.position.x, hand.position.y, hand.position.z,
-                hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w,
-                animation);
+            
+            HandData.StartHandData(builder);
+            var posOffset = Vec3.CreateVec3(builder, hand.position.x, hand.position.y, hand.position.z);
+            HandData.AddPosition(builder, posOffset);
+            var rotOffset = Quat.CreateQuat(builder, hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w);
+            HandData.AddRotation(builder, rotOffset);
+            HandData.AddAnimation(builder, animation);
+            return HandData.EndHandData(builder);
         }
 
         private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
             var transformIdOffset = builder.CreateString(obj.transformId);
-            return ObjectData.CreateObjectData(builder, transformIdOffset,
-                obj.position.x, obj.position.y, obj.position.z,
-                obj.rotation.x, obj.rotation.y, obj.rotation.z, obj.rotation.w);
+            
+            ObjectData.StartObjectData(builder);
+            var posOffset = Vec3.CreateVec3(builder, obj.position.x, obj.position.y, obj.position.z);
+            ObjectData.AddPosition(builder, posOffset);
+            var rotOffset = Quat.CreateQuat(builder, obj.rotation.x, obj.rotation.y, obj.rotation.z, obj.rotation.w);
+            ObjectData.AddRotation(builder, rotOffset);
+            ObjectData.AddTransformId(builder, transformIdOffset);
+            return ObjectData.EndObjectData(builder);
         }
+
 
         private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
             var eventIdOffset = builder.CreateString(evt.eventID);
@@ -130,10 +140,8 @@ namespace VRRecorder.Binary {
         private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
             var fileNameOffset = builder.CreateString(audio.fileName);
             
-            // Serialize embedded audio data
             VectorOffset dataOffset = default;
             if(audio.data != null && audio.data.Length > 0) {
-                // Use CreateByteVector (standard method) or manually create vector
                 dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
             }
 
@@ -322,8 +330,8 @@ namespace VRRecorder.Binary {
         }
 
         private static Core.HandData ReadHandData(HandData hand) {
-            var pos = hand.Position;
-            var rot = hand.Rotation;
+            var pos = hand.Position ?? default(Vec3);
+            var rot = hand.Rotation ?? default(Quat);
             return new Core.HandData {
                 position = new Vector3(pos.X, pos.Y, pos.Z),
                 rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
@@ -332,8 +340,8 @@ namespace VRRecorder.Binary {
         }
 
         private static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
-            var pos = obj.Position;
-            var rot = obj.Rotation;
+            var pos = obj.Position ?? default(Vec3);
+            var rot = obj.Rotation ?? default(Quat);
             return new Core.ObjectKeyframe {
                 transformId = obj.TransformId,
                 position = new Vector3(pos.X, pos.Y, pos.Z),
