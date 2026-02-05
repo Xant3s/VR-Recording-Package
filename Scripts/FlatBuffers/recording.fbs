@@ -87,23 +87,13 @@ table Recording {
 }
 
 // Inspector Structures
-enum ChunkType : byte { Person = 0, IndexTable = 1, PersonBatch = 2, Audio = 3 }
+enum ChunkType : byte { Metadata = 0, FrameBatch = 1, Audio = 2, IndexTable = 3 }
 
 table IndexEntry {
   id:ulong;
   offset:ulong;
   size:uint;
   type:ChunkType;
-}
-
-table Person {
-  name:string;
-  age:int;
-  email:string;
-}
-
-table PersonBatch {
-  people:[Person];
 }
 
 table IndexTable {

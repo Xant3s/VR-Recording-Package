@@ -8,48 +8,182 @@ using Google.FlatBuffers;
 using UnityEngine;
 using VRRecorder.Core;
 
+// Hand-written FlatBuffers serialization for VR Recording
+// Based on generated code patterns from FlatBuffers compiler
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using Google.FlatBuffers;
+using UnityEngine;
+using VRRecorder.Core;
+
 namespace VRRecorder.Binary {
-
-
+    
     /// <summary>
     /// Serializes and deserializes MotionData to/from FlatBuffers binary format.
-    /// Simplified implementation - loads entire file into memory (streaming in Phase 3).
+    /// Implements container format: Header + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingSerializer {
         private const string FILE_IDENTIFIER = "VRRC";
+        private const int VERSION = 1;
         private const int INITIAL_BUFFER_SIZE = 1024 * 1024; // 1MB initial
+        private const int FRAMES_PER_BATCH = 100;
 
         #region Serialization (MotionData -> Binary)
 
         public static byte[] Serialize(MotionData motionData) {
-            var builder = new FlatBufferBuilder(INITIAL_BUFFER_SIZE);
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            var indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
+            ulong nextId = 1;
 
-            // Build frames
-            var frameOffsets = new Offset<Frame>[motionData.frames.Count];
-            for (int i = 0; i < motionData.frames.Count; i++) {
-                frameOffsets[i] = CreateFrame(builder, motionData.frames[i]);
+            // 1. Write Header (16 bytes)
+            // Magic (4) + Version (4) + IndexOffset (8)
+            var magicBytes = Encoding.ASCII.GetBytes(FILE_IDENTIFIER);
+            writer.Write(magicBytes);
+            writer.Write(VERSION);
+            long indexOffsetPos = stream.Position;
+            writer.Write((long)0); // Placeholder for Index Offset
+
+            // 2. Write Metadata Chunk
+            {
+                var builder = new FlatBufferBuilder(1024);
+                var metaOffset = CreateMetadata(builder, motionData);
+                builder.Finish(metaOffset.Value); // Use Metadata as root for this chunk
+                var chunkBytes = builder.SizedByteArray();
+                
+                long offset = (long)stream.Position;
+                writer.Write(chunkBytes);
+                
+                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.Metadata));
             }
-            var framesVector = Recording.CreateFramesVector(builder, frameOffsets);
 
-            // Build audio recordings
-            var audioOffsets = new Offset<AudioChunk>[motionData.audioRecordings.Count];
-            for (int i = 0; i < motionData.audioRecordings.Count; i++) {
-                audioOffsets[i] = CreateAudioChunk(builder, motionData.audioRecordings[i]);
+            // 3. Write Audio Chunks
+            foreach (var audio in motionData.audioRecordings) {
+                var builder = new FlatBufferBuilder(INITIAL_BUFFER_SIZE);
+                var audioOffset = CreateAudioChunk(builder, audio);
+                builder.Finish(audioOffset.Value); // Use AudioChunk as root
+                var chunkBytes = builder.SizedByteArray();
+                
+                long offset = (long)stream.Position;
+                writer.Write(chunkBytes);
+                
+                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.Audio));
             }
-            var audioVector = Recording.CreateAudioRecordingsVector(builder, audioOffsets);
 
-            // Build metadata
-            var metadataOffset = CreateMetadata(builder, motionData);
+            // 4. Write Frame Batches
+            for (int i = 0; i < motionData.frames.Count; i += FRAMES_PER_BATCH) {
+                var count = Math.Min(FRAMES_PER_BATCH, motionData.frames.Count - i);
+                var batchFrames = motionData.frames.GetRange(i, count);
+                
+                var builder = new FlatBufferBuilder(INITIAL_BUFFER_SIZE);
+                var batchOffset = CreateFrameBatch(builder, batchFrames);
+                builder.Finish(batchOffset.Value); // Use FrameBatch as root
+                var chunkBytes = builder.SizedByteArray();
 
-            // Build recording
-            Recording.StartRecording(builder);
-            Recording.AddMetadata(builder, metadataOffset);
-            Recording.AddFrames(builder, framesVector);
-            Recording.AddAudioRecordings(builder, audioVector);
-            var recordingOffset = Recording.EndRecording(builder);
+                long offset = (long)stream.Position;
+                writer.Write(chunkBytes);
 
-            builder.Finish(recordingOffset.Value, FILE_IDENTIFIER);
-            return builder.SizedByteArray();
+                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.FrameBatch));
+            }
+
+            // 5. Write Index Table
+            long finalIndexOffset = stream.Position;
+            {
+                var builder = new FlatBufferBuilder(1024 + indexEntries.Count * 32);
+                var entryOffsets = new Offset<IndexEntry>[indexEntries.Count];
+                for(int i=0; i<indexEntries.Count; i++) {
+                    var e = indexEntries[i];
+                    entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
+                }
+                var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
+                var indexOffset = IndexTable.CreateIndexTable(builder, entriesVector);
+                builder.Finish(indexOffset.Value);
+                
+                var chunkBytes = builder.SizedByteArray();
+                writer.Write(chunkBytes);
+            }
+
+            // 6. Patch Header
+            stream.Position = indexOffsetPos;
+            writer.Write((long)finalIndexOffset);
+
+            return stream.ToArray();
+        }
+
+        private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
+            var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
+
+            // Bookmarks
+            VectorOffset bookmarksVector = default;
+            if (data.bookmarks != null && data.bookmarks.Count > 0) {
+                var bookmarkOffsets = new Offset<Bookmark>[data.bookmarks.Count];
+                for (int i = 0; i < data.bookmarks.Count; i++) {
+                    bookmarkOffsets[i] = Bookmark.CreateBookmark(builder, data.bookmarks[i].timestamp);
+                }
+                bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
+            }
+
+            // Commentaries
+            VectorOffset commentariesVector = default;
+            if (data.commentaries != null && data.commentaries.Count > 0) {
+                var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
+                for (int i = 0; i < data.commentaries.Count; i++) {
+                    var c = data.commentaries[i];
+                    var fnOffset = builder.CreateString(c.fileName ?? "");
+                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds, fnOffset);
+                }
+                commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
+            }
+
+            // Insertions
+            VectorOffset insertionsVector = default;
+            if (data.insertions != null && data.insertions.Count > 0) {
+                var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
+                for (int i = 0; i < data.insertions.Count; i++) {
+                    var ins = data.insertions[i];
+                    var fnOffset = builder.CreateString(ins.fileName ?? "");
+                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds, fnOffset);
+                }
+                insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);
+            }
+
+            Metadata.StartMetadata(builder);
+            Metadata.AddSavegameId(builder, savegameIdOffset);
+            Metadata.AddFramesPerSecond(builder, data.framesPerSecond);
+            Metadata.AddTotalFrameCount(builder, data.totalFrameCount);
+            Metadata.AddClipLengthSeconds(builder, data.clipLengthInSeconds);
+            Metadata.AddFirstFrameTimestamp(builder, data.firstFrameTimestamp);
+            Metadata.AddLastFrameTimestamp(builder, data.lastFrameTimestamp);
+            if (bookmarksVector.Value != 0) Metadata.AddBookmarks(builder, bookmarksVector);
+            if (commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
+            if (insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
+            return Metadata.EndMetadata(builder);
+        }
+
+        private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
+            var fileNameOffset = builder.CreateString(audio.fileName);
+            
+            VectorOffset dataOffset = default;
+            if(audio.data != null && audio.data.Length > 0) {
+                dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
+            }
+
+            return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
+        }
+
+        private static Offset<FrameBatch> CreateFrameBatch(FlatBufferBuilder builder, List<Core.Frame> frames) {
+            var frameOffsets = new Offset<Frame>[frames.Count];
+            for (int i = 0; i < frames.Count; i++) {
+                frameOffsets[i] = CreateFrame(builder, frames[i]);
+            }
+            var framesVector = FrameBatch.CreateFramesVector(builder, frameOffsets);
+            
+            FrameBatch.StartFrameBatch(builder);
+            FrameBatch.AddFrames(builder, framesVector);
+            return FrameBatch.EndFrameBatch(builder);
         }
 
         private static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
@@ -137,156 +271,113 @@ namespace VRRecorder.Binary {
             return EventData.EndEventData(builder);
         }
 
-        private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
-            var fileNameOffset = builder.CreateString(audio.fileName);
-            
-            VectorOffset dataOffset = default;
-            if(audio.data != null && audio.data.Length > 0) {
-                dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
-            }
-
-            return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
-        }
-
-        private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
-            var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
-
-            // Bookmarks
-            VectorOffset bookmarksVector = default;
-            if (data.bookmarks != null && data.bookmarks.Count > 0) {
-                var bookmarkOffsets = new Offset<Bookmark>[data.bookmarks.Count];
-                for (int i = 0; i < data.bookmarks.Count; i++) {
-                    bookmarkOffsets[i] = Bookmark.CreateBookmark(builder, data.bookmarks[i].timestamp);
-                }
-                bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
-            }
-
-            // Commentaries
-            VectorOffset commentariesVector = default;
-            if (data.commentaries != null && data.commentaries.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
-                for (int i = 0; i < data.commentaries.Count; i++) {
-                    var c = data.commentaries[i];
-                    var fnOffset = builder.CreateString(c.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds, fnOffset);
-                }
-                commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
-            }
-
-            // Insertions
-            VectorOffset insertionsVector = default;
-            if (data.insertions != null && data.insertions.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
-                for (int i = 0; i < data.insertions.Count; i++) {
-                    var ins = data.insertions[i];
-                    var fnOffset = builder.CreateString(ins.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds, fnOffset);
-                }
-                insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);
-            }
-
-            Metadata.StartMetadata(builder);
-            Metadata.AddSavegameId(builder, savegameIdOffset);
-            Metadata.AddFramesPerSecond(builder, data.framesPerSecond);
-            Metadata.AddTotalFrameCount(builder, data.totalFrameCount);
-            Metadata.AddClipLengthSeconds(builder, data.clipLengthInSeconds);
-            Metadata.AddFirstFrameTimestamp(builder, data.firstFrameTimestamp);
-            Metadata.AddLastFrameTimestamp(builder, data.lastFrameTimestamp);
-            if (bookmarksVector.Value != 0) Metadata.AddBookmarks(builder, bookmarksVector);
-            if (commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
-            if (insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
-            return Metadata.EndMetadata(builder);
-        }
-
         #endregion
 
         #region Deserialization (Binary -> MotionData)
 
         public static MotionData Deserialize(byte[] data) {
-            var buffer = new ByteBuffer(data);
-            var recording = Recording.GetRootAsRecording(buffer);
-
             var motionData = new MotionData();
+            
+            // 1. Read Header
+            if (data.Length < 16) throw new Exception("Invalid file size");
+            var magic = Encoding.ASCII.GetString(data, 0, 4);
+            if (magic != FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
+            // var version = BitConverter.ToInt32(data, 4); 
+            long indexOffset = BitConverter.ToInt64(data, 8);
+            
+            // 2. Read Index Table
+            var indexBuf = new ByteBuffer(data, (int)indexOffset);
+            var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
 
-            // Read metadata
-            if (recording.Metadata.HasValue) {
-                var meta = recording.Metadata.Value;
-                motionData.savegameId = meta.SavegameId;
-                motionData.framesPerSecond = meta.FramesPerSecond;
-                motionData.totalFrameCount = meta.TotalFrameCount;
-                motionData.clipLengthInSeconds = meta.ClipLengthSeconds;
-                motionData.firstFrameTimestamp = meta.FirstFrameTimestamp;
-                motionData.lastFrameTimestamp = meta.LastFrameTimestamp;
+            // 3. Iterate Entries
+            for(int i = 0; i < indexTable.EntriesLength; i++) {
+                var entryOpt = indexTable.Entries(i);
+                if (!entryOpt.HasValue) continue;
+                var entry = entryOpt.Value;
+                
+                var buf = new ByteBuffer(data, (int)entry.Offset);
 
-                // Bookmarks
-                for (int i = 0; i < meta.BookmarksLength; i++) {
-                    var b = meta.Bookmarks(i);
-                    if (b.HasValue) {
-                        motionData.bookmarks.Add(new Core.Bookmark { timestamp = b.Value.Timestamp });
-                    }
+                switch (entry.Type) {
+                    case ChunkType.Metadata:
+                        var meta = Metadata.GetRootAsMetadata(buf);
+                        ReadMetadata(meta, motionData);
+                        break;
+                    case ChunkType.Audio:
+                        var audio = AudioChunk.GetRootAsAudioChunk(buf);
+                        ReadAudioChunk(audio, motionData);
+                        break;
+                    case ChunkType.FrameBatch:
+                        var batch = FrameBatch.GetRootAsFrameBatch(buf);
+                        ReadFrameBatch(batch, motionData);
+                        break;
                 }
+            }
+            
+            return motionData;
+        }
 
-                // Commentaries
-                for (int i = 0; i < meta.CommentariesLength; i++) {
-                    var c = meta.Commentaries(i);
-                    if (c.HasValue) {
-                        motionData.commentaries.Add(new Core.Annotation {
-                            timestamp = c.Value.Timestamp,
-                            durationInSeconds = c.Value.DurationSeconds,
-                            fileName = c.Value.FileName
-                        });
-                    }
-                }
+        private static void ReadMetadata(Metadata meta, MotionData motionData) {
+            motionData.savegameId = meta.SavegameId;
+            motionData.framesPerSecond = meta.FramesPerSecond;
+            motionData.totalFrameCount = meta.TotalFrameCount;
+            motionData.clipLengthInSeconds = meta.ClipLengthSeconds;
+            motionData.firstFrameTimestamp = meta.FirstFrameTimestamp;
+            motionData.lastFrameTimestamp = meta.LastFrameTimestamp;
 
-                // Insertions
-                for (int i = 0; i < meta.InsertionsLength; i++) {
-                    var ins = meta.Insertions(i);
-                    if (ins.HasValue) {
-                        motionData.insertions.Add(new Core.Annotation {
-                            timestamp = ins.Value.Timestamp,
-                            durationInSeconds = ins.Value.DurationSeconds,
-                            fileName = ins.Value.FileName
-                        });
-                    }
+            // Bookmarks
+            for (int i = 0; i < meta.BookmarksLength; i++) {
+                var b = meta.Bookmarks(i);
+                if (b.HasValue) {
+                    motionData.bookmarks.Add(new Core.Bookmark { timestamp = b.Value.Timestamp });
                 }
             }
 
-            // Read frames
-            motionData.frames = new List<Core.Frame>(recording.FramesLength);
-            for (int i = 0; i < recording.FramesLength; i++) {
-                var frame = recording.Frames(i);
-                if (frame.HasValue) {
-                    motionData.frames.Add(ReadFrame(frame.Value));
-                }
-            }
-
-            // Read audio recordings
-            for (int i = 0; i < recording.AudioRecordingsLength; i++) {
-                var audio = recording.AudioRecordings(i);
-                if (audio.HasValue) {
-                    var audioData = new byte[audio.Value.DataLength];
-                    // Copy data from FlatBuffer (GetArray or similar)
-                    // Note: FlatBuffers returns ArraySegment/etc. depending on version.
-                    // safe way: copying manually or using generic GetArray
-                    // But generated class usually has `GetDataBytes()` or similar if it's [ubyte].
-                    // Let's use loop for safety if specific accessor isn't known, or use `offset` access.
-                    // Actually, generated code usually has `Data(int j)` accessor.
-                    // Better: `audio.Value.GetDataBytes()` might exist if we generated it that way.
-                    // If not, manual copy:
-                    for(int j = 0; j < audio.Value.DataLength; j++) {
-                        audioData[j] = audio.Value.Data(j);
-                    }
-
-                    motionData.audioRecordings.Add(new Core.AudioRecording {
-                        timestamp = audio.Value.Timestamp,
-                        durationInSeconds = audio.Value.DurationSeconds,
-                        fileName = audio.Value.FileName,
-                        data = audioData
+            // Commentaries
+            for (int i = 0; i < meta.CommentariesLength; i++) {
+                var c = meta.Commentaries(i);
+                if (c.HasValue) {
+                    motionData.commentaries.Add(new Core.Annotation {
+                        timestamp = c.Value.Timestamp,
+                        durationInSeconds = c.Value.DurationSeconds,
+                        fileName = c.Value.FileName
                     });
                 }
             }
 
-            return motionData;
+            // Insertions
+            for (int i = 0; i < meta.InsertionsLength; i++) {
+                var ins = meta.Insertions(i);
+                if (ins.HasValue) {
+                    motionData.insertions.Add(new Core.Annotation {
+                        timestamp = ins.Value.Timestamp,
+                        durationInSeconds = ins.Value.DurationSeconds,
+                        fileName = ins.Value.FileName
+                    });
+                }
+            }
+        }
+
+        private static void ReadAudioChunk(AudioChunk audio, MotionData motionData) {
+            var audioData = new byte[audio.DataLength];
+            for(int j = 0; j < audio.DataLength; j++) {
+                audioData[j] = audio.Data(j);
+            }
+
+            motionData.audioRecordings.Add(new Core.AudioRecording {
+                timestamp = audio.Timestamp,
+                durationInSeconds = audio.DurationSeconds,
+                fileName = audio.FileName,
+                data = audioData
+            });
+        }
+        
+        private static void ReadFrameBatch(FrameBatch batch, MotionData motionData) {
+            for (int i = 0; i < batch.FramesLength; i++) {
+                var frame = batch.Frames(i);
+                if (frame.HasValue) {
+                    motionData.frames.Add(ReadFrame(frame.Value));
+                }
+            }
         }
 
         private static Core.Frame ReadFrame(Frame frame) {

@@ -7,10 +7,10 @@ namespace VRRecorder.Binary
 
 public enum ChunkType : sbyte
 {
-  Person = 0,
-  IndexTable = 1,
-  PersonBatch = 2,
-  Audio = 3,
+  Metadata = 0,
+  FrameBatch = 1,
+  Audio = 2,
+  IndexTable = 3,
 };
 
 

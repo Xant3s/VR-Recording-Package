@@ -22,13 +22,13 @@ public struct IndexEntry : IFlatbufferObject
   public ulong Id { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
   public ulong Offset { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetUlong(o + __p.bb_pos) : (ulong)0; } }
   public uint Size { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetUint(o + __p.bb_pos) : (uint)0; } }
-  public VRRecorder.Binary.ChunkType Type { get { int o = __p.__offset(10); return o != 0 ? (VRRecorder.Binary.ChunkType)__p.bb.GetSbyte(o + __p.bb_pos) : VRRecorder.Binary.ChunkType.Person; } }
+  public VRRecorder.Binary.ChunkType Type { get { int o = __p.__offset(10); return o != 0 ? (VRRecorder.Binary.ChunkType)__p.bb.GetSbyte(o + __p.bb_pos) : VRRecorder.Binary.ChunkType.Metadata; } }
 
   public static Offset<VRRecorder.Binary.IndexEntry> CreateIndexEntry(FlatBufferBuilder builder,
       ulong id = 0,
       ulong offset = 0,
       uint size = 0,
-      VRRecorder.Binary.ChunkType type = VRRecorder.Binary.ChunkType.Person) {
+      VRRecorder.Binary.ChunkType type = VRRecorder.Binary.ChunkType.Metadata) {
     builder.StartTable(4);
     IndexEntry.AddOffset(builder, offset);
     IndexEntry.AddId(builder, id);
