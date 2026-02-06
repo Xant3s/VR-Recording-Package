@@ -35,240 +35,25 @@ namespace VRRecorder.Binary {
 
         public static byte[] Serialize(MotionData motionData) {
             using var stream = new MemoryStream();
-            using var writer = new BinaryWriter(stream);
-            var indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
-            ulong nextId = 1;
+            using var writer = new VRRecordingWriter(stream);
 
-            // 1. Write Header (16 bytes)
-            // Magic (4) + Version (4) + IndexOffset (8)
-            var magicBytes = Encoding.ASCII.GetBytes(FILE_IDENTIFIER);
-            writer.Write(magicBytes);
-            writer.Write(VERSION);
-            long indexOffsetPos = stream.Position;
-            writer.Write((long)0); // Placeholder for Index Offset
+            // 1. Write Metadata
+            writer.AddMetadata(motionData);
 
-            // 2. Write Metadata Chunk
-            {
-                var builder = new FlatBufferBuilder(1024);
-                var metaOffset = CreateMetadata(builder, motionData);
-                builder.Finish(metaOffset.Value); // Use Metadata as root for this chunk
-                var chunkBytes = builder.SizedByteArray();
-                
-                long offset = (long)stream.Position;
-                writer.Write(chunkBytes);
-                
-                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.Metadata));
-            }
-
-            // 3. Write Audio Chunks
+            // 2. Write Audio
             foreach (var audio in motionData.audioRecordings) {
-                var builder = new FlatBufferBuilder(INITIAL_BUFFER_SIZE);
-                var audioOffset = CreateAudioChunk(builder, audio);
-                builder.Finish(audioOffset.Value); // Use AudioChunk as root
-                var chunkBytes = builder.SizedByteArray();
-                
-                long offset = (long)stream.Position;
-                writer.Write(chunkBytes);
-                
-                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.Audio));
+                writer.AddAudio(audio);
             }
 
-            // 4. Write Frame Batches
-            for (int i = 0; i < motionData.frames.Count; i += FRAMES_PER_BATCH) {
-                var count = Math.Min(FRAMES_PER_BATCH, motionData.frames.Count - i);
-                var batchFrames = motionData.frames.GetRange(i, count);
-                
-                var builder = new FlatBufferBuilder(INITIAL_BUFFER_SIZE);
-                var batchOffset = CreateFrameBatch(builder, batchFrames);
-                builder.Finish(batchOffset.Value); // Use FrameBatch as root
-                var chunkBytes = builder.SizedByteArray();
-
-                long offset = (long)stream.Position;
-                writer.Write(chunkBytes);
-
-                indexEntries.Add((nextId++, (ulong)offset, (uint)chunkBytes.Length, ChunkType.FrameBatch));
+            // 3. Write Frames
+            foreach (var frame in motionData.frames) {
+                writer.AddFrame(frame);
             }
 
-            // 5. Write Index Table
-            long finalIndexOffset = stream.Position;
-            {
-                var builder = new FlatBufferBuilder(1024 + indexEntries.Count * 32);
-                var entryOffsets = new Offset<IndexEntry>[indexEntries.Count];
-                for(int i=0; i<indexEntries.Count; i++) {
-                    var e = indexEntries[i];
-                    entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
-                }
-                var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
-                var indexOffset = IndexTable.CreateIndexTable(builder, entriesVector);
-                builder.Finish(indexOffset.Value);
-                
-                var chunkBytes = builder.SizedByteArray();
-                writer.Write(chunkBytes);
-            }
-
-            // 6. Patch Header
-            stream.Position = indexOffsetPos;
-            writer.Write((long)finalIndexOffset);
+            // 4. Finish
+            writer.Dispose();
 
             return stream.ToArray();
-        }
-
-        private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
-            var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
-
-            // Bookmarks
-            VectorOffset bookmarksVector = default;
-            if (data.bookmarks != null && data.bookmarks.Count > 0) {
-                var bookmarkOffsets = new Offset<Bookmark>[data.bookmarks.Count];
-                for (int i = 0; i < data.bookmarks.Count; i++) {
-                    bookmarkOffsets[i] = Bookmark.CreateBookmark(builder, data.bookmarks[i].timestamp);
-                }
-                bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
-            }
-
-            // Commentaries
-            VectorOffset commentariesVector = default;
-            if (data.commentaries != null && data.commentaries.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
-                for (int i = 0; i < data.commentaries.Count; i++) {
-                    var c = data.commentaries[i];
-                    var fnOffset = builder.CreateString(c.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds, fnOffset);
-                }
-                commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
-            }
-
-            // Insertions
-            VectorOffset insertionsVector = default;
-            if (data.insertions != null && data.insertions.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
-                for (int i = 0; i < data.insertions.Count; i++) {
-                    var ins = data.insertions[i];
-                    var fnOffset = builder.CreateString(ins.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds, fnOffset);
-                }
-                insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);
-            }
-
-            Metadata.StartMetadata(builder);
-            Metadata.AddSavegameId(builder, savegameIdOffset);
-            Metadata.AddFramesPerSecond(builder, data.framesPerSecond);
-            Metadata.AddTotalFrameCount(builder, data.totalFrameCount);
-            Metadata.AddClipLengthSeconds(builder, data.clipLengthInSeconds);
-            Metadata.AddFirstFrameTimestamp(builder, data.firstFrameTimestamp);
-            Metadata.AddLastFrameTimestamp(builder, data.lastFrameTimestamp);
-            if (bookmarksVector.Value != 0) Metadata.AddBookmarks(builder, bookmarksVector);
-            if (commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
-            if (insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
-            return Metadata.EndMetadata(builder);
-        }
-
-        private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
-            var fileNameOffset = builder.CreateString(audio.fileName);
-            
-            VectorOffset dataOffset = default;
-            if(audio.data != null && audio.data.Length > 0) {
-                dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
-            }
-
-            return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
-        }
-
-        private static Offset<FrameBatch> CreateFrameBatch(FlatBufferBuilder builder, List<Core.Frame> frames) {
-            var frameOffsets = new Offset<Frame>[frames.Count];
-            for (int i = 0; i < frames.Count; i++) {
-                frameOffsets[i] = CreateFrame(builder, frames[i]);
-            }
-            var framesVector = FrameBatch.CreateFramesVector(builder, frameOffsets);
-            
-            FrameBatch.StartFrameBatch(builder);
-            FrameBatch.AddFrames(builder, framesVector);
-            return FrameBatch.EndFrameBatch(builder);
-        }
-
-        private static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
-            // Left hand
-            Offset<HandData>? leftHandOffset = null;
-            if (frame.leftHand != null) {
-                leftHandOffset = CreateHandData(builder, frame.leftHand);
-            }
-
-            // Right hand
-            Offset<HandData>? rightHandOffset = null;
-            if (frame.rightHand != null) {
-                rightHandOffset = CreateHandData(builder, frame.rightHand);
-            }
-
-            // Objects
-            VectorOffset objectsVector = default;
-            if (frame.objects != null && frame.objects.Count > 0) {
-                var objectOffsets = new Offset<ObjectData>[frame.objects.Count];
-                for (int i = 0; i < frame.objects.Count; i++) {
-                    objectOffsets[i] = CreateObjectData(builder, frame.objects[i]);
-                }
-                objectsVector = Frame.CreateObjectsVector(builder, objectOffsets);
-            }
-
-            // Events
-            VectorOffset eventsVector = default;
-            if (frame.events != null && frame.events.Count > 0) {
-                var eventOffsets = new Offset<EventData>[frame.events.Count];
-                for (int i = 0; i < frame.events.Count; i++) {
-                    eventOffsets[i] = CreateEventData(builder, frame.events[i]);
-                }
-                eventsVector = Frame.CreateEventsVector(builder, eventOffsets);
-            }
-
-            Frame.StartFrame(builder);
-            Frame.AddTimestamp(builder, frame.timestamp);
-            if (leftHandOffset.HasValue) Frame.AddLeftHand(builder, leftHandOffset.Value);
-            if (rightHandOffset.HasValue) Frame.AddRightHand(builder, rightHandOffset.Value);
-            if (objectsVector.Value != 0) Frame.AddObjects(builder, objectsVector);
-            if (eventsVector.Value != 0) Frame.AddEvents(builder, eventsVector);
-            return Frame.EndFrame(builder);
-        }
-
-        private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
-            var animation = StringToAnimationType(hand.animationName);
-            
-            HandData.StartHandData(builder);
-            var posOffset = Vec3.CreateVec3(builder, hand.position.x, hand.position.y, hand.position.z);
-            HandData.AddPosition(builder, posOffset);
-            var rotOffset = Quat.CreateQuat(builder, hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w);
-            HandData.AddRotation(builder, rotOffset);
-            HandData.AddAnimation(builder, animation);
-            return HandData.EndHandData(builder);
-        }
-
-        private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
-            var transformIdOffset = builder.CreateString(obj.transformId);
-            
-            ObjectData.StartObjectData(builder);
-            var posOffset = Vec3.CreateVec3(builder, obj.position.x, obj.position.y, obj.position.z);
-            ObjectData.AddPosition(builder, posOffset);
-            var rotOffset = Quat.CreateQuat(builder, obj.rotation.x, obj.rotation.y, obj.rotation.z, obj.rotation.w);
-            ObjectData.AddRotation(builder, rotOffset);
-            ObjectData.AddTransformId(builder, transformIdOffset);
-            return ObjectData.EndObjectData(builder);
-        }
-
-
-        private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
-            var eventIdOffset = builder.CreateString(evt.eventID);
-
-            VectorOffset parametersVector = default;
-            if (evt.parameters != null && evt.parameters.Count > 0) {
-                var paramStrings = new StringOffset[evt.parameters.Count];
-                for (int i = 0; i < evt.parameters.Count; i++) {
-                    paramStrings[i] = builder.CreateString(evt.parameters[i]?.ToString() ?? "");
-                }
-                parametersVector = EventData.CreateParametersVector(builder, paramStrings);
-            }
-
-            EventData.StartEventData(builder);
-            EventData.AddEventId(builder, eventIdOffset);
-            if (parametersVector.Value != 0) EventData.AddParameters(builder, parametersVector);
-            return EventData.EndEventData(builder);
         }
 
         #endregion
