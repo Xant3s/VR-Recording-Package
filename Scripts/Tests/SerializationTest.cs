@@ -58,10 +58,10 @@ namespace VRRecorder.Tests {
             // Add frames
             for (int i = 0; i < 150; i++) { // Enough for 2 batches (100 is limit)
                 float time = i * (1f / 30f);
-                var frame = new Frame { timestamp = time };
+                var frame = new Core.Frame { timestamp = time };
                 
                 // Add Hand Data
-                frame.leftHand = new HandData {
+                frame.leftHand = new Core.HandData {
                     position = new Vector3(Mathf.Sin(time), 1, 0),
                     rotation = Quaternion.identity,
                     animationName = "open"
@@ -73,7 +73,7 @@ namespace VRRecorder.Tests {
             data.totalFrameCount = data.frames.Count;
 
             // Add Audio
-            data.audioRecordings.Add(new AudioRecording {
+            data.audioRecordings.Add(new Core.AudioRecording {
                 fileName = "test_audio.opus",
                 timestamp = 0.5f,
                 durationInSeconds = 1.0f,

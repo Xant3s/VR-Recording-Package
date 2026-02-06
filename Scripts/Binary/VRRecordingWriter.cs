@@ -49,7 +49,7 @@ namespace VRRecorder.Binary {
             WriteChunk(builder, ChunkType.Metadata);
         }
 
-        public void AddAudio(AudioRecording audio) {
+        public void AddAudio(Core.AudioRecording audio) {
             var builder = new FlatBufferBuilder(1024 * 1024); // 1MB initial for audio
             var audioOffset = CreateAudioChunk(builder, audio);
             builder.Finish(audioOffset.Value);
