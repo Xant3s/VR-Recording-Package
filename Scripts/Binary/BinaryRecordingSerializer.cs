@@ -121,11 +121,15 @@ namespace VRRecorder.Binary {
             for (int i = 0; i < meta.CommentariesLength; i++) {
                 var c = meta.Commentaries(i);
                 if (c.HasValue) {
-                    motionData.commentaries.Add(new Core.Annotation {
+                    var annotation = new Core.Annotation {
                         timestamp = c.Value.Timestamp,
                         durationInSeconds = c.Value.DurationSeconds,
                         fileName = c.Value.FileName
-                    });
+                    };
+                    for(int j=0; j<c.Value.ChunkIdsLength; j++) {
+                        annotation.chunkIds.Add(c.Value.ChunkIds(j));
+                    }
+                    motionData.commentaries.Add(annotation);
                 }
             }
 
@@ -133,11 +137,15 @@ namespace VRRecorder.Binary {
             for (int i = 0; i < meta.InsertionsLength; i++) {
                 var ins = meta.Insertions(i);
                 if (ins.HasValue) {
-                    motionData.insertions.Add(new Core.Annotation {
+                    var annotation = new Core.Annotation {
                         timestamp = ins.Value.Timestamp,
                         durationInSeconds = ins.Value.DurationSeconds,
                         fileName = ins.Value.FileName
-                    });
+                    };
+                    for(int j=0; j<ins.Value.ChunkIdsLength; j++) {
+                        annotation.chunkIds.Add(ins.Value.ChunkIds(j));
+                    }
+                    motionData.insertions.Add(annotation);
                 }
             }
         }
@@ -236,6 +244,155 @@ namespace VRRecorder.Binary {
             }
 
             return result;
+        }
+
+        #endregion
+
+        #region Append Logic
+        
+        public static void AppendRecording(string targetFilePath, MotionData annotationData, AnnotationType type, string annotationName) {
+            if (!File.Exists(targetFilePath)) throw new FileNotFoundException(targetFilePath);
+
+            // 1. Read Existing State
+            var indexEntries = ReadIndexTable(targetFilePath, out long originalIndexOffset);
+            var existingMeta = ReadMetadataOnly(targetFilePath, indexEntries);
+            if (existingMeta == null) existingMeta = new MotionData();
+
+            // 2. Open File for Appending
+            using (var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite)) {
+                // Overwrite old index if possible (cleaner), otherwise append
+                if (originalIndexOffset > 0) {
+                     stream.Seek(originalIndexOffset, SeekOrigin.Begin);
+                } else {
+                     stream.Seek(0, SeekOrigin.End);
+                }
+
+                // Remove Old Metadata from Index List to be loaded
+                // The writer will initialize its state with these entries.
+                // We remove the old metadata so it becomes an orphan in the NEW index table.
+                indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+
+                using (var writer = new VRRecordingWriter(stream, append: true)) {
+                    writer.LoadExistingIndex(indexEntries);
+                    
+                    int startIndexCount = writer.IndexEntries.Count;
+
+                    // 3. Write Annotation Content
+                    foreach(var audio in annotationData.audioRecordings) {
+                        writer.AddAudio(audio);
+                    }
+                    foreach(var frame in annotationData.frames) {
+                        writer.AddFrame(frame);
+                    }
+                    
+                    writer.Flush(); 
+
+                    // 4. Collect New Chunk IDs
+                    var newChunkIds = new List<ulong>();
+                    for(int i=startIndexCount; i<writer.IndexEntries.Count; i++) {
+                        newChunkIds.Add(writer.IndexEntries[i].id);
+                    }
+
+                    // 5. Create Annotation Entry
+                    var newAnnotation = new Core.Annotation {
+                        timestamp = annotationData.firstFrameTimestamp, // Start time in parent clip
+                        durationInSeconds = annotationData.clipLengthInSeconds,
+                        fileName = annotationName, 
+                        chunkIds = newChunkIds
+                    };
+
+                    if (type == AnnotationType.Commentary) {
+                        existingMeta.commentaries.Add(newAnnotation);
+                    } else {
+                        existingMeta.insertions.Add(newAnnotation);
+                    }
+                    
+                    // 6. Write New Metadata
+                    writer.AddMetadata(existingMeta);
+                    
+                    // Writer Dispose will write NEW Index Table and patch Header
+                } 
+            }
+        }
+
+        public static void RemoveAnnotation(string filePath, string annotationName) {
+            if (!File.Exists(filePath)) throw new FileNotFoundException(filePath);
+
+            // 1. Read Existing State
+            var indexEntries = ReadIndexTable(filePath, out long originalIndexOffset);
+            var existingMeta = ReadMetadataOnly(filePath, indexEntries);
+            if (existingMeta == null) return;
+
+            // 2. Modify Metadata
+            bool removed = false;
+            if (existingMeta.commentaries.RemoveAll(c => c.fileName == annotationName) > 0) removed = true;
+            if (existingMeta.insertions.RemoveAll(i => i.fileName == annotationName) > 0) removed = true;
+
+            if (!removed) return; // Nothing to do
+
+            // 3. Append New Metadata
+            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite)) {
+                if (originalIndexOffset > 0) stream.Seek(originalIndexOffset, SeekOrigin.Begin);
+                else stream.Seek(0, SeekOrigin.End);
+
+                // Remove Old Metadata from Index List
+                indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+
+                using (var writer = new VRRecordingWriter(stream, append: true)) {
+                    writer.LoadExistingIndex(indexEntries);
+                    writer.AddMetadata(existingMeta);
+                    // Dispose writes Index & Patches Header
+                }
+            }
+        }
+        
+        public enum AnnotationType { Commentary, Insertion }
+
+        private static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath, out long indexOffset) {
+            using var fs = File.OpenRead(filePath);
+            var buffer = new byte[16];
+            fs.Read(buffer, 0, 16);
+            indexOffset = BitConverter.ToInt64(buffer, 8);
+            
+            var entries = new List<(ulong, ulong, uint, ChunkType)>();
+            
+            // Read Index
+            var fileSize = new FileInfo(filePath).Length;
+            int indexSize = (int)(fileSize - indexOffset); // Estimate
+            if (indexSize <= 0) return entries;
+
+            var indexBytes = new byte[indexSize];
+            fs.Seek(indexOffset, SeekOrigin.Begin);
+            fs.Read(indexBytes, 0, indexSize);
+            
+            var buf = new ByteBuffer(indexBytes);
+            var table = IndexTable.GetRootAsIndexTable(buf);
+            
+            for(int i=0; i<table.EntriesLength; i++) {
+                 var e = table.Entries(i);
+                 if(e.HasValue) {
+                     entries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                 }
+            }
+            return entries;
+        }
+
+        private static MotionData ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
+            // Find Metadata Entry
+            var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata); // Last one wins
+            if (metaEntry.offset == 0) return null;
+
+            using var fs = File.OpenRead(filePath);
+            var bytes = new byte[metaEntry.size];
+            fs.Seek((long)metaEntry.offset, SeekOrigin.Begin);
+            fs.Read(bytes, 0, (int)metaEntry.size);
+            
+            var buf = new ByteBuffer(bytes);
+            var meta = Metadata.GetRootAsMetadata(buf);
+            
+            var md = new MotionData();
+            ReadMetadata(meta, md);
+            return md;
         }
 
         #endregion

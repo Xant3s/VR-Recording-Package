@@ -175,17 +175,18 @@ namespace VRRecorder.Utils {
         }
 
         public static void RemoveAnnotation(MotionData originalMotionData, string annotation, bool isCommentary = true) {
+            var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
+            var targetFile = replayManager.GetLoadedFilePath();
+
+            // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
             var annotations = isCommentary? originalMotionData.commentaries : originalMotionData.insertions;
-            
-            var commentaryPath = Path.Combine(GetRecordingsPath(), annotation.AsBinaryPath());
-            if (File.Exists(commentaryPath)) {
-                var commentaryMotionData = LoadFromBinaryFile(commentaryPath);
-                RemoveCorrespondingAudioFiles(commentaryMotionData);
-                File.Delete(commentaryPath);
+            var commentaryData = annotations.FirstOrDefault(c => c.fileName == annotation);
+            if (commentaryData != null) {
+                annotations.Remove(commentaryData);
             }
-            
-            var commentaryData = annotations.First(c => c.fileName == annotation);
-            annotations.Remove(commentaryData);
+
+            // 2. Update Disk File (Append-Only Removal)
+            BinaryRecordingSerializer.RemoveAnnotation(targetFile, annotation);
         }
 
         /// <summary>

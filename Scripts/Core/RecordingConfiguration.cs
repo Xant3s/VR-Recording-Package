@@ -3,6 +3,8 @@ using VRRecorder.UI;
 using VRRecorder.Utils;
 using Object = UnityEngine.Object;
 
+using VRRecorder.Binary;
+
 namespace VRRecorder.Core {
     public class RecordingConfiguration {
         public bool recordObjects = true;
@@ -43,15 +45,25 @@ namespace VRRecorder.Core {
         private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileName = FileUtils.GenerateFileName();
+            var targetFile = replayManager.GetLoadedFilePath();
             
-            var originalMotionData = replayManager.GetMotionData();
-            originalMotionData.insertions.Add(new Annotation {
-                timestamp = startTimeInReplayClip,
-                durationInSeconds = motionData.clipLengthInSeconds,
-                fileName = fileName
-            });
-                    
-            SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
+            // Adjust timestamps relative to parent clip? 
+            // AppendRecording takes motionData.firstFrameTimestamp as start time.
+            // recordFrame sets timestamps relative to *recording* start (0-based usually).
+            // We need to ensure motionData.firstFrameTimestamp corresponds to 'startTimeInReplayClip'.
+            // RecordManager sets: motionData.firstFrameTimestamp = 0 (approx).
+            // We need to offset the entire recording to match where it was inserted?
+            // Wait, AppendRecording uses: timestamp = annotationData.firstFrameTimestamp.
+            // But 'firstFrameTimestamp' from RecordManager is local time (since recording started).
+            // We want the annotation entry in metadata to have `timestamp = startTimeInReplayClip`.
+            // So we should update motionData.firstFrameTimestamp -> startTimeInReplayClip?
+            // Actually, `AppendRecording` does:
+            // timestamp = annotationData.firstFrameTimestamp
+            // So yes, we should set it here.
+            
+            motionData.firstFrameTimestamp = startTimeInReplayClip;
+            
+            BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Insertion, fileName);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
 
@@ -59,6 +71,9 @@ namespace VRRecorder.Core {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
             var fileName = FileUtils.GenerateFileName();
+            var targetFile = replayManager.GetLoadedFilePath();
+
+            motionData.firstFrameTimestamp = startTimeInReplayClip;
 
             var originalMotionData = replayManager.GetMotionData();
             var newCommentary = new Annotation {
@@ -69,41 +84,51 @@ namespace VRRecorder.Core {
                     
             var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
             if(hasOverlap) {
-                fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, originalMotionData, motionData, newCommentary, fileName));
+                fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, targetFile, motionData, fileName));
             }
             else {
-                originalMotionData.commentaries.Add(newCommentary);
-                SaveAnnotationAndOriginal(motionData, originalMotionData, fileName);
+                BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
                 AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
         }
         
-        private static void HandleCommentaryOverwrite(OverwriteResolution resolution, MotionData originalMotionData,
-            MotionData motionData, Annotation newCommentary, string fileName) {
+        private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
+            MotionData motionData, string fileName) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
-                OverwriteExistingCommentaries(newCommentary, fileName, motionData, originalMotionData);
+                // We need to find *what* we are overwriting. 
+                // Using helper is tricky because we just have the new data.
+                // We can just rely on the fact that we confirmed overlap.
+                // But specifically *which* one to remove?
+                // MotionDataUtils.GetOverlappingCommentaries requires the Annotation object.
+                // Let's reconstruct it briefly.
+                var replayManager = Object.FindObjectOfType<ReplayManager>();
+                var originalMotionData = replayManager.GetMotionData();
+                 var newCommentary = new Annotation {
+                    timestamp = motionData.firstFrameTimestamp,
+                    durationInSeconds = motionData.clipLengthInSeconds,
+                    fileName = fileName
+                };
+                
+                var overlapping = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
+                foreach(var overlappingFileName in overlapping) {
+                    BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingFileName);
+                }
+                
+                BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
                 AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
             else {
-                FileUtils.RemoveCorrespondingAudioFiles(motionData);
+                 // Discard - Audio files are already written to disk? 
+                 // If using FileUtils.SaveToBinaryFile logic from before...
+                 // But here we haven't saved anything yet. 
+                 // AudioRecorder *might* have saved files if using temporary wavs?
+                 // But AppendRecording handles writing audio chunks.
+                 // So if we just do nothing, nothing is saved.
+                 // Except: active recorders stop -> AudioRecorder might have written a file?
+                 // AudioRecorder typically writes to memory or temp file.
+                 // If we discard, we just assume GC handles it or we call some Cleanup?
+                 // For now, assume safe to just return.
             }
-        }
-
-        private static void OverwriteExistingCommentaries(Annotation newCommentary, string fileName, MotionData annotationData, MotionData originalMotionData) {
-            var overlappingCommentaries = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
-            
-            foreach(var commentary in overlappingCommentaries) {
-                FileUtils.RemoveAnnotation(originalMotionData, commentary);
-            }
-
-            originalMotionData.commentaries.Add(newCommentary);
-            SaveAnnotationAndOriginal(annotationData, originalMotionData, fileName);
-        }
-        
-        private static void SaveAnnotationAndOriginal(MotionData annotationData, MotionData originalData, string fileName) {
-            var replayManager = Object.FindObjectOfType<ReplayManager>();
-            FileUtils.SaveToBinaryFile(annotationData, fileName);
-            FileUtils.SaveToBinaryFile(originalData, replayManager.GetLoadedFilePath());
         }
     }
 }

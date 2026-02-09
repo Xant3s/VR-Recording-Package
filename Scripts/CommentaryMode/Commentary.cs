@@ -36,8 +36,10 @@ namespace VRRecorder.Commentary {
         }
 
         public void Delete() {
-            FileUtils.RemoveAnnotation(originalMotionData, commentaryData.fileName);
-            FileUtils.SaveToBinaryFile(originalMotionData, replayManager.GetLoadedFilePath());
+            FileUtils.RemoveAnnotation(replayManager.GetMotionData(), commentaryData.fileName);
+            // FileUtils.SaveToBinaryFile(replayManager.GetMotionData(), replayManager.GetLoadedFilePath()); // REMOVED: Managed by RemoveAnnotation
+            
+            AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }

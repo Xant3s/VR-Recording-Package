@@ -65,6 +65,7 @@ table Annotation {
   timestamp:float;
   duration_seconds:float;
   file_name:string;
+  chunk_ids:[ulong];
 }
 
 table Metadata {

@@ -22,8 +22,9 @@ namespace VRRecorder.Binary {
         private List<Offset<Frame>> _currentBatchFrames;
         private ulong _idCounter = 1;
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
+        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
         
-        public VRRecordingWriter(Stream stream) {
+        public VRRecordingWriter(Stream stream, bool append = false) {
             _stream = stream;
             _writer = new BinaryWriter(_stream);
             _indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
@@ -32,12 +33,26 @@ namespace VRRecorder.Binary {
             _currentBuilder = new FlatBufferBuilder(TARGET_CHUNK_SIZE);
             _currentBatchFrames = new List<Offset<Frame>>();
 
-            // Write Header
-            _headerPosition = _stream.Position;
-            var magicBytes = Encoding.ASCII.GetBytes(FILE_IDENTIFIER);
-            _writer.Write(magicBytes);
-            _writer.Write(VERSION);
-            _writer.Write((long)0); // Placeholder for Index Offset
+            _headerPosition = 0; // standard header start
+            
+            if (!append) {
+                // Write Header
+                var magicBytes = Encoding.ASCII.GetBytes(FILE_IDENTIFIER);
+                _writer.Write(magicBytes);
+                _writer.Write(VERSION);
+                _writer.Write((long)0); // Placeholder for Index Offset
+            } else {
+                 // In append mode, we assume the file pointer is at the end (or where we want to write)
+                 // We don't write a header.
+            }
+        }
+
+        public void LoadExistingIndex(List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
+            _indexEntries.AddRange(entries);
+            // Update offset counter to avoid ID collisions
+            foreach(var e in entries) {
+                if (e.id >= _idCounter) _idCounter = e.id + 1;
+            }
         }
 
         public void AddMetadata(MotionData data) {
@@ -126,6 +141,10 @@ namespace VRRecorder.Binary {
              _stream.Position = currentPos;
         }
 
+        public void Flush() {
+             FlushCurrentBatch();
+        }
+
         public void Dispose() {
             // Ensure any pending frames are written
             if (_currentBatchFrames.Count > 0) {
@@ -169,7 +188,8 @@ namespace VRRecorder.Binary {
                 for (int i = 0; i < data.commentaries.Count; i++) {
                     var c = data.commentaries[i];
                     var fnOffset = builder.CreateString(c.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds, fnOffset);
+                    var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, c.chunkIds.ToArray());
+                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds, fnOffset, chunkIdsVector);
                 }
                 commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
             }
@@ -181,7 +201,8 @@ namespace VRRecorder.Binary {
                 for (int i = 0; i < data.insertions.Count; i++) {
                     var ins = data.insertions[i];
                     var fnOffset = builder.CreateString(ins.fileName ?? "");
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds, fnOffset);
+                    var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, ins.chunkIds.ToArray());
+                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds, fnOffset, chunkIdsVector);
                 }
                 insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);
             }
