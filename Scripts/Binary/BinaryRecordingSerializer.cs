@@ -363,30 +363,40 @@ namespace VRRecorder.Binary {
         public static void RemoveAnnotation(string filePath, string annotationName) {
             if (!File.Exists(filePath)) throw new FileNotFoundException(filePath);
 
-            // 1. Read Existing State
             var indexEntries = ReadIndexTable(filePath, out long originalIndexOffset);
             var existingMeta = ReadMetadataOnly(filePath, indexEntries);
             if (existingMeta == null) return;
 
-            // 2. Modify Metadata
+            // Collect chunk IDs owned by the annotation being removed
+            var orphanedChunkIds = new HashSet<ulong>();
+            foreach (var c in existingMeta.commentaries) {
+                if (c.fileName == annotationName) {
+                    foreach (var id in c.chunkIds) orphanedChunkIds.Add(id);
+                }
+            }
+            foreach (var ins in existingMeta.insertions) {
+                if (ins.fileName == annotationName) {
+                    foreach (var id in ins.chunkIds) orphanedChunkIds.Add(id);
+                }
+            }
+
             bool removed = false;
             if (existingMeta.commentaries.RemoveAll(c => c.fileName == annotationName) > 0) removed = true;
             if (existingMeta.insertions.RemoveAll(i => i.fileName == annotationName) > 0) removed = true;
 
-            if (!removed) return; // Nothing to do
+            if (!removed) return;
 
-            // 3. Append New Metadata
             using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite)) {
                 if (originalIndexOffset > 0) stream.Seek(originalIndexOffset, SeekOrigin.Begin);
                 else stream.Seek(0, SeekOrigin.End);
 
-                // Remove Old Metadata from Index List
+                // Remove old metadata AND orphaned annotation chunks from index
                 indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+                indexEntries.RemoveAll(e => orphanedChunkIds.Contains(e.id));
 
                 using (var writer = new VRRecordingWriter(stream, append: true)) {
                     writer.LoadExistingIndex(indexEntries);
                     writer.AddMetadata(existingMeta);
-                    // Dispose writes Index & Patches Header
                 }
             }
         }
