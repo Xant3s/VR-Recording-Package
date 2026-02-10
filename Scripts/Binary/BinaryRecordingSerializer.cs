@@ -7,17 +7,7 @@ using System.IO;
 using Google.FlatBuffers;
 using UnityEngine;
 using VRRecorder.Core;
-
-// Hand-written FlatBuffers serialization for VR Recording
-// Based on generated code patterns from FlatBuffers compiler
-
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Text;
-using Google.FlatBuffers;
-using UnityEngine;
-using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     
