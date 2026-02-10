@@ -303,14 +303,9 @@ namespace VRRecorder.Binary {
             var existingMeta = ReadMetadataOnly(targetFilePath, indexEntries);
             if (existingMeta == null) existingMeta = new MotionData();
 
-            // 2. Open File for Appending
+            // 2. Open File for Appending (old index table becomes an orphan)
             using (var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite)) {
-                // Overwrite old index if possible (cleaner), otherwise append
-                if (originalIndexOffset > 0) {
-                     stream.Seek(originalIndexOffset, SeekOrigin.Begin);
-                } else {
-                     stream.Seek(0, SeekOrigin.End);
-                }
+                stream.Seek(0, SeekOrigin.End);
 
                 // Remove Old Metadata from Index List to be loaded
                 // The writer will initialize its state with these entries.
@@ -387,8 +382,7 @@ namespace VRRecorder.Binary {
             if (!removed) return;
 
             using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite)) {
-                if (originalIndexOffset > 0) stream.Seek(originalIndexOffset, SeekOrigin.Begin);
-                else stream.Seek(0, SeekOrigin.End);
+                stream.Seek(0, SeekOrigin.End);
 
                 // Remove old metadata AND orphaned annotation chunks from index
                 indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
