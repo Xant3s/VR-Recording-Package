@@ -200,7 +200,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void OnDestroy() {
-            if(micDevice != null) {
+            if(micDevice != null && micDevice.IsRecording) {
                 Debug.LogWarning("Recorder destroyed while recording. Stopping recording.");
                 micDevice.StopRecording();
                 micDevice.OnFrameCollected -= HandleFrameData;
