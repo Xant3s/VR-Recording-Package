@@ -22,36 +22,44 @@ namespace VRRecorder.Editor.Inspection {
             string directory = Path.GetDirectoryName(fullPath);
 
             try {
-                // 1. Load the recording (only active index table is loaded by default)
                 byte[] data = File.ReadAllBytes(fullPath);
                 MotionData motionData = BinaryRecordingSerializer.Deserialize(data);
 
-                if (motionData.audioRecordings == null || motionData.audioRecordings.Count == 0) {
-                    Debug.Log("No audio recordings found in this file (referenced by active index).");
-                    return;
-                }
-
-                // 2. Extract files
                 int count = 0;
+
+                // Extract main recording audio
                 foreach (var audio in motionData.audioRecordings) {
                     if (audio.data == null || audio.data.Length == 0) {
                         Debug.LogWarning($"Audio entry '{audio.fileName}' has no data. Skipping.");
                         continue;
                     }
-
                     string outPath = Path.Combine(directory, audio.fileName);
-                    
-                    // Safety check: Don't overwrite if it's not what we expect? 
-                    // Actually, overwriting is probably desired if re-extracting.
-                    
                     File.WriteAllBytes(outPath, audio.data);
                     count++;
                     Debug.Log($"Extracted: {audio.fileName} ({audio.data.Length} bytes)");
                 }
 
+                // Extract annotation audio (commentaries + insertions)
+                var allAnnotations = new System.Collections.Generic.List<VRRecorder.Core.Annotation>();
+                allAnnotations.AddRange(motionData.commentaries);
+                allAnnotations.AddRange(motionData.insertions);
+
+                foreach (var annotation in allAnnotations) {
+                    var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
+                    foreach (var audio in annotationData.audioRecordings) {
+                        if (audio.data == null || audio.data.Length == 0) continue;
+                        string outPath = Path.Combine(directory, audio.fileName);
+                        File.WriteAllBytes(outPath, audio.data);
+                        count++;
+                        Debug.Log($"Extracted (annotation): {audio.fileName} ({audio.data.Length} bytes)");
+                    }
+                }
+
                 if (count > 0) {
                     Debug.Log($"Successfully extracted {count} audio files to {directory}");
-                    AssetDatabase.Refresh(); // Refresh so they show up in Unity
+                    AssetDatabase.Refresh();
+                } else {
+                    Debug.Log("No audio recordings found in this file.");
                 }
 
             } catch (System.Exception ex) {
