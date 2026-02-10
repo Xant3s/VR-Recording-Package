@@ -49,18 +49,15 @@ namespace VRRecorder.Binary {
 
         public void LoadExistingIndex(List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
             _indexEntries.AddRange(entries);
-            // Update offset counter to avoid ID collisions
             foreach(var e in entries) {
                 if (e.id >= _idCounter) _idCounter = e.id + 1;
             }
         }
 
         public void AddMetadata(MotionData data) {
-            // Use a separate builder for metadata to keep it clean
             var builder = new FlatBufferBuilder(1024);
             var metaOffset = CreateMetadata(builder, data);
             builder.Finish(metaOffset.Value); 
-            
             WriteChunk(builder, ChunkType.Metadata);
         }
 
@@ -73,13 +70,9 @@ namespace VRRecorder.Binary {
         }
 
         public void AddFrame(Core.Frame frame) {
-             // 1. Serialize Frame to the current builder
              var frameOffset = CreateFrame(_currentBuilder, frame);
              _currentBatchFrames.Add(frameOffset);
 
-             // 2. Check if batch is full
-             // We use a simplified check: Frame count limit or Builder size heuristic
-             // Note: Builder.Offset is the size of written data *so far*
              if (_currentBatchFrames.Count >= FRAMES_PER_BATCH_LIMIT || _currentBuilder.Offset >= TARGET_CHUNK_SIZE) {
                  FlushCurrentBatch();
              }
@@ -88,22 +81,14 @@ namespace VRRecorder.Binary {
         private void FlushCurrentBatch() {
             if (_currentBatchFrames.Count == 0) return;
 
-            // Create Vector for frames
             var framesVector = FrameBatch.CreateFramesVector(_currentBuilder, _currentBatchFrames.ToArray());
-            
-            // Create Batch Table
             FrameBatch.StartFrameBatch(_currentBuilder);
             FrameBatch.AddFrames(_currentBuilder, framesVector);
             var batchRoot = FrameBatch.EndFrameBatch(_currentBuilder);
-            
-            // Finish Buffer
             _currentBuilder.Finish(batchRoot.Value);
 
-            // Write to stream
             WriteChunk(_currentBuilder, ChunkType.FrameBatch);
 
-            // Reset State for next batch
-            // We clear the builder to reuse the buffer memory
             _currentBuilder.Clear(); 
             _currentBatchFrames.Clear();
         }
@@ -134,7 +119,6 @@ namespace VRRecorder.Binary {
              long finalIndexOffset = _stream.Position;
              _writer.Write(chunkBytes);
 
-             // Patch Header
              long currentPos = _stream.Position;
              _stream.Position = _headerPosition + 8;
              _writer.Write((long)finalIndexOffset);
@@ -146,28 +130,15 @@ namespace VRRecorder.Binary {
         }
 
         public void Dispose() {
-            // Ensure any pending frames are written
             if (_currentBatchFrames.Count > 0) {
                 FlushCurrentBatch();
             }
 
             WriteIndexTable();
-            
-            // Note: We do NOT dispose the _stream here if it was passed in, 
-            // but usually a Writer owns the stream if it created it.
-            // In this specific design, we'll let the caller manage the stream lifecycle
-            // OR we can close the writer which closes the stream.
-            // Given usage (MemoryStream in Serialize), it's safe to flush/close writer.
             _writer.Flush();
-            // _writer.Dispose(); // Optional: depending on ownership.
         }
 
-        #region Serialization Helpers (Moved from BinaryRecordingSerializer)
-
-        // These methods are identical to the ones in BinaryRecordingSerializer
-        // but adapted to instance methods or kept static if passed builder.
-        // For simplicity, I'm making them static helpers here copying logic.
-
+        #region Serialization Helpers
         private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
             var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
 

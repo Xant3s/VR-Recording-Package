@@ -83,8 +83,10 @@ namespace CommentaryMode {
         private void LoadCommentary(Annotation commentary) {
             replayManager.SetReplayConfiguration(ReplayConfiguration.CommentaryConfiguration());
             loadedCommentary = commentary;
-            var (data, path) = FileUtils.LoadRecording(commentary.fileName);
-            annotationMotionData = data;
+            var parentFilePath = replayManager.GetLoadedFilePath();
+            var parentData = System.IO.File.ReadAllBytes(parentFilePath);
+            annotationMotionData = VRRecorder.Binary.BinaryRecordingSerializer.DeserializeAnnotation(parentData, commentary);
+            annotationMotionData.BuildArraysFromFrames();
         }
 
         private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {

@@ -1,9 +1,7 @@
-// Hand-written FlatBuffers serialization for VR Recording
-// Based on generated code patterns from FlatBuffers compiler
-
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Google.FlatBuffers;
 using UnityEngine;
 using VRRecorder.Core;
@@ -13,13 +11,11 @@ namespace VRRecorder.Binary {
     
     /// <summary>
     /// Serializes and deserializes MotionData to/from FlatBuffers binary format.
-    /// Implements container format: Header + Chunks + IndexTable.
+    /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingSerializer {
         private const string FILE_IDENTIFIER = "VRRC";
         private const int VERSION = 1;
-        private const int INITIAL_BUFFER_SIZE = 1024 * 1024; // 1MB initial
-        private const int FRAMES_PER_BATCH = 100;
 
         #region Serialization (MotionData -> Binary)
 
@@ -53,42 +49,101 @@ namespace VRRecorder.Binary {
         public static MotionData Deserialize(byte[] data) {
             var motionData = new MotionData();
             
-            // 1. Read Header
             if (data.Length < 16) throw new Exception("Invalid file size");
             var magic = Encoding.ASCII.GetString(data, 0, 4);
             if (magic != FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
-            // var version = BitConverter.ToInt32(data, 4); 
             long indexOffset = BitConverter.ToInt64(data, 8);
             
-            // 2. Read Index Table
             var indexBuf = new ByteBuffer(data, (int)indexOffset);
             var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
 
-            // 3. Iterate Entries
-            for(int i = 0; i < indexTable.EntriesLength; i++) {
+            // Pass 1: Read metadata to collect annotation chunk IDs
+            var annotationChunkIds = new HashSet<ulong>();
+            for (int i = 0; i < indexTable.EntriesLength; i++) {
+                var entryOpt = indexTable.Entries(i);
+                if (!entryOpt.HasValue || entryOpt.Value.Type != ChunkType.Metadata) continue;
+                
+                var buf = new ByteBuffer(data, (int)entryOpt.Value.Offset);
+                var meta = Metadata.GetRootAsMetadata(buf);
+                ReadMetadata(meta, motionData);
+                
+                CollectAnnotationChunkIds(motionData.commentaries, annotationChunkIds);
+                CollectAnnotationChunkIds(motionData.insertions, annotationChunkIds);
+            }
+
+            // Pass 2: Read data chunks, skipping those that belong to annotations
+            for (int i = 0; i < indexTable.EntriesLength; i++) {
                 var entryOpt = indexTable.Entries(i);
                 if (!entryOpt.HasValue) continue;
                 var entry = entryOpt.Value;
                 
+                if (entry.Type == ChunkType.Metadata) continue;
+                if (annotationChunkIds.Contains(entry.Id)) continue;
+                
                 var buf = new ByteBuffer(data, (int)entry.Offset);
-
                 switch (entry.Type) {
-                    case ChunkType.Metadata:
-                        var meta = Metadata.GetRootAsMetadata(buf);
-                        ReadMetadata(meta, motionData);
-                        break;
                     case ChunkType.Audio:
-                        var audio = AudioChunk.GetRootAsAudioChunk(buf);
-                        ReadAudioChunk(audio, motionData);
+                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
                         break;
                     case ChunkType.FrameBatch:
-                        var batch = FrameBatch.GetRootAsFrameBatch(buf);
-                        ReadFrameBatch(batch, motionData);
+                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), motionData);
                         break;
                 }
             }
             
             return motionData;
+        }
+
+        /// <summary>
+        /// Extracts only the annotation's data (audio + frames) from the parent binary file
+        /// using the chunk IDs stored in the annotation.
+        /// </summary>
+        public static MotionData DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
+            var motionData = new MotionData();
+            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return motionData;
+            
+            var targetIds = new HashSet<ulong>(annotation.chunkIds);
+            
+            if (parentData.Length < 16) throw new Exception("Invalid file size");
+            long indexOffset = BitConverter.ToInt64(parentData, 8);
+            
+            var indexBuf = new ByteBuffer(parentData, (int)indexOffset);
+            var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
+
+            for (int i = 0; i < indexTable.EntriesLength; i++) {
+                var entryOpt = indexTable.Entries(i);
+                if (!entryOpt.HasValue) continue;
+                var entry = entryOpt.Value;
+                
+                if (!targetIds.Contains(entry.Id)) continue;
+                
+                var buf = new ByteBuffer(parentData, (int)entry.Offset);
+                switch (entry.Type) {
+                    case ChunkType.Audio:
+                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
+                        break;
+                    case ChunkType.FrameBatch:
+                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), motionData);
+                        break;
+                }
+            }
+            
+            motionData.firstFrameTimestamp = annotation.timestamp;
+            motionData.clipLengthInSeconds = annotation.durationInSeconds;
+            if (motionData.frames.Count > 0) {
+                motionData.totalFrameCount = motionData.frames.Count;
+                motionData.lastFrameTimestamp = motionData.frames[^1].timestamp;
+            }
+            
+            return motionData;
+        }
+
+        private static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {
+            foreach (var a in annotations) {
+                foreach (var id in a.chunkIds) {
+                    target.Add(id);
+                }
+            }
         }
 
         private static void ReadMetadata(Metadata meta, MotionData motionData) {
@@ -388,14 +443,6 @@ namespace VRRecorder.Binary {
         #endregion
 
         #region Helpers
-
-        private static AnimationType StringToAnimationType(string animationName) {
-            return animationName switch {
-                "fist" => AnimationType.Fist,
-                "pinch" => AnimationType.Pinch,
-                _ => AnimationType.Open
-            };
-        }
 
         private static string AnimationTypeToString(AnimationType type) {
             return type switch {

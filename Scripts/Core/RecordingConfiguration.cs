@@ -47,20 +47,6 @@ namespace VRRecorder.Core {
             var fileName = FileUtils.GenerateFileName();
             var targetFile = replayManager.GetLoadedFilePath();
             
-            // Adjust timestamps relative to parent clip? 
-            // AppendRecording takes motionData.firstFrameTimestamp as start time.
-            // recordFrame sets timestamps relative to *recording* start (0-based usually).
-            // We need to ensure motionData.firstFrameTimestamp corresponds to 'startTimeInReplayClip'.
-            // RecordManager sets: motionData.firstFrameTimestamp = 0 (approx).
-            // We need to offset the entire recording to match where it was inserted?
-            // Wait, AppendRecording uses: timestamp = annotationData.firstFrameTimestamp.
-            // But 'firstFrameTimestamp' from RecordManager is local time (since recording started).
-            // We want the annotation entry in metadata to have `timestamp = startTimeInReplayClip`.
-            // So we should update motionData.firstFrameTimestamp -> startTimeInReplayClip?
-            // Actually, `AppendRecording` does:
-            // timestamp = annotationData.firstFrameTimestamp
-            // So yes, we should set it here.
-            
             motionData.firstFrameTimestamp = startTimeInReplayClip;
             
             BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Insertion, fileName);
@@ -118,16 +104,7 @@ namespace VRRecorder.Core {
                 AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
             else {
-                 // Discard - Audio files are already written to disk? 
-                 // If using FileUtils.SaveToBinaryFile logic from before...
-                 // But here we haven't saved anything yet. 
-                 // AudioRecorder *might* have saved files if using temporary wavs?
-                 // But AppendRecording handles writing audio chunks.
-                 // So if we just do nothing, nothing is saved.
-                 // Except: active recorders stop -> AudioRecorder might have written a file?
-                 // AudioRecorder typically writes to memory or temp file.
-                 // If we discard, we just assume GC handles it or we call some Cleanup?
-                 // For now, assume safe to just return.
+                 // Discard: nothing was written to disk yet, safe to return.
             }
         }
     }

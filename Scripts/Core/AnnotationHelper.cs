@@ -42,9 +42,12 @@ namespace VRRecorder.Core {
             SelectInsertionInUI(insertion);
             
             SaveLastLoadedData(replayManager.GetMotionData());
-            var (insertionData, insertionFilePath) = FileUtils.LoadRecording(insertion.fileName);
+            var parentFilePath = replayManager.GetLoadedFilePath();
+            var parentData = System.IO.File.ReadAllBytes(parentFilePath);
+            var insertionData = VRRecorder.Binary.BinaryRecordingSerializer.DeserializeAnnotation(parentData, insertion);
+            insertionData.BuildArraysFromFrames();
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            replayManager.SetMotionData(insertionData, insertionFilePath);
+            replayManager.SetMotionData(insertionData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
         }
         
