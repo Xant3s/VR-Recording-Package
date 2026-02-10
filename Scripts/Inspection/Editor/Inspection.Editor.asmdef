@@ -1,7 +1,9 @@
 {
     "name": "Inspection.Editor",
     "rootNamespace": "",
-    "references": [],
+    "references": [
+        "GUID:f30d21a4580b4fdca292c1d5dc30b484"
+    ],
     "includePlatforms": [
         "Editor"
     ],
