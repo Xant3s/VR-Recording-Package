@@ -104,16 +104,13 @@ namespace VRRecorder.AudioRecording {
             
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
             var fileName = $"audio_{timestamp}.opus";
-            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), fileName);
+            
             try {
                 var samples = recordedSamples.ToArray();
                 ApplyGain(samples, microphoneGain);
                 
                 // Encode to memory
                 var audioData = EncodeAudioToOgg(samples, currentFrequency, currentChannels);
-                
-                // Save to file (debug)
-                SaveOpusFile(filePath, audioData);
                 
                 // Assign to recording data
                 if(startingTimestamp == 0 && motionData.frames.Count > 0) {
@@ -195,9 +192,7 @@ namespace VRRecorder.AudioRecording {
             return memoryStream.ToArray();
         }
 
-        private void SaveOpusFile(string path, byte[] data) {
-            File.WriteAllBytes(path, data);
-        }
+
 
         private void OnDestroy() {
             if(micDevice != null && micDevice.IsRecording) {

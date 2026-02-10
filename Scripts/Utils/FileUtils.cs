@@ -68,10 +68,7 @@ namespace VRRecorder.Utils {
             var filePath = Path.Combine(folderPath, fileName.AsBinaryPath());
             File.WriteAllBytes(filePath, binaryData);
             
-            // Also save audio files separately (they're still stored as external .opus files)
-            foreach (var audio in motionData.audioRecordings) {
-                // Audio files are already saved by AudioRecorder, just ensure path is correct
-            }
+
             
             stopwatch.Stop();
             metrics.fileWriteTimeMs = stopwatch.ElapsedMilliseconds;
