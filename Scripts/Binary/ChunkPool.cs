@@ -34,6 +34,9 @@ namespace VRRecorder.Binary {
         /// Call from the producer (main) thread.
         /// </summary>
         public FlatBufferBuilder Acquire() {
+            if (_available.Count == 0) {
+                UnityEngine.Debug.LogWarning("[ChunkPool] Pool exhausted — main thread is blocking! Consider increasing pool size.");
+            }
             _blockedStopwatch.Start();
             var builder = _available.Take();
             _blockedStopwatch.Stop();
