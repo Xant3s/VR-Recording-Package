@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.IO;
 using Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -6,6 +7,8 @@ using VRRecorder.EventRecording;
 using VRRecorder.ObjectRecording;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.Binary;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public enum OverwriteResolution {
@@ -37,6 +40,10 @@ namespace VRRecorder.Core {
         [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
         private float relativeStartTimestamp;    // For annotations, this is the timestamp in the original clip.
+        
+        // Streaming
+        private StreamingRecordingWriter streamingWriter;
+        private string streamingFilePath;
         
 
         private void Awake() {
@@ -89,9 +96,13 @@ namespace VRRecorder.Core {
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
-            
+
+            // Create streaming writer
+            streamingFilePath = FileUtils.CreateStreamingFilePath();
+            streamingWriter = new StreamingRecordingWriter(streamingFilePath);
+
             foreach(var recorder in activeRecorders) {
-                recorder.StartRecording(motionData);
+                recorder.StartRecording(motionData, streamingWriter);
             }
         }
         
@@ -108,6 +119,11 @@ namespace VRRecorder.Core {
             }
             
             motionData.frames.Add(frame);
+            
+            // Stream frame to binary file
+            if(streamingWriter != null) {
+                streamingWriter.AddFrame(frame);
+            }
         }
 
         public void StopRecording() {
@@ -119,8 +135,18 @@ namespace VRRecorder.Core {
             }
             
             motionData.BuildArraysFromFrames();
+
+            // Finalize streaming: write metadata and close
+            if(streamingWriter != null) {
+                streamingWriter.AddMetadata(motionData);
+                streamingWriter.Dispose();
+                
+                Debug.Log($"[StreamingRecordingWriter] Recording complete. Blocked time: {streamingWriter.BlockedTimeMicroseconds / 1000.0:F3}ms");
+                streamingWriter = null;
+            }
             
-            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp);
+            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp, streamingFilePath);
+            streamingFilePath = null;
         }
     }
 }

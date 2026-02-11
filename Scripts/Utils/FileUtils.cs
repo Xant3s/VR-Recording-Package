@@ -53,6 +53,17 @@ namespace VRRecorder.Utils {
             Debug.Log($"[Metrics] {fileName}: Binary Save - Serialization: {metrics.serializationTimeMs}ms, Write: {metrics.fileWriteTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}");
         }
 
+        /// <summary>
+        /// Creates a file path for a new streaming recording.
+        /// Generates the file name and ensures the recordings directory exists.
+        /// </summary>
+        public static string CreateStreamingFilePath() {
+            var fileName = GenerateFileName();
+            var folderPath = GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);
+            return Path.Combine(folderPath, fileName.AsBinaryPath());
+        }
+
         private static BinarySaveMetrics InnerSaveToBinaryFile(MotionData motionData, string fileName) {
             var metrics = new BinarySaveMetrics();
             var stopwatch = Stopwatch.StartNew();

@@ -139,7 +139,7 @@ namespace VRRecorder.Binary {
         }
 
         #region Serialization Helpers
-        private static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
+        internal static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
             var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
 
             // Bookmarks
@@ -191,7 +191,7 @@ namespace VRRecorder.Binary {
             return Metadata.EndMetadata(builder);
         }
 
-        private static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
+        internal static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
             var fileNameOffset = builder.CreateString(audio.fileName);
             
             VectorOffset dataOffset = default;
@@ -202,7 +202,7 @@ namespace VRRecorder.Binary {
             return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
         }
 
-        private static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
+        internal static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
             // Left hand
             Offset<HandData>? leftHandOffset = null;
             if (frame.leftHand != null) {
@@ -244,7 +244,7 @@ namespace VRRecorder.Binary {
             return Frame.EndFrame(builder);
         }
 
-        private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
+        internal static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
             var animation = StringToAnimationType(hand.animationName);
             
             HandData.StartHandData(builder);
@@ -256,7 +256,7 @@ namespace VRRecorder.Binary {
             return HandData.EndHandData(builder);
         }
 
-        private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
+        internal static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
             var transformIdOffset = builder.CreateString(obj.transformId);
             
             ObjectData.StartObjectData(builder);
@@ -268,7 +268,7 @@ namespace VRRecorder.Binary {
             return ObjectData.EndObjectData(builder);
         }
 
-        private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
+        internal static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
             var eventIdOffset = builder.CreateString(evt.eventID);
 
             VectorOffset parametersVector = default;
@@ -286,7 +286,7 @@ namespace VRRecorder.Binary {
             return EventData.EndEventData(builder);
         }
 
-        private static AnimationType StringToAnimationType(string animationName) {
+        internal static AnimationType StringToAnimationType(string animationName) {
             return animationName switch {
                 "fist" => AnimationType.Fist,
                 "pinch" => AnimationType.Pinch,

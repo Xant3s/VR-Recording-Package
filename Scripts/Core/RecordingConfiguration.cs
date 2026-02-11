@@ -1,4 +1,5 @@
 ﻿using System;
+using System.IO;
 using VRRecorder.UI;
 using VRRecorder.Utils;
 using Object = UnityEngine.Object;
@@ -14,7 +15,7 @@ namespace VRRecorder.Core {
         public bool recordBookmarks = true;
         
         
-        public Action<MotionData, float> saveStrategy = SaveAsNewRecording;
+        public Action<MotionData, float, string> saveStrategy = SaveAsNewRecording;
         
 
         public static RecordingConfiguration DefaultConfiguration => new();
@@ -37,12 +38,15 @@ namespace VRRecorder.Core {
             saveStrategy = SaveAsInsertion
         };
 
-        private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip) {
-            var fileName = FileUtils.GenerateFileName();
-            FileUtils.SaveToBinaryFile(motionData, fileName);
+        private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
+            // File was already streamed to disk by StreamingRecordingWriter.
+            // Nothing more to do.
+            if(!string.IsNullOrEmpty(streamingFilePath) && File.Exists(streamingFilePath)) {
+                UnityEngine.Debug.Log($"[SaveAsNewRecording] Recording saved via streaming: {streamingFilePath}");
+            }
         }
 
-        private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip) {
+        private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileName = FileUtils.GenerateFileName();
             var targetFile = replayManager.GetLoadedFilePath();
@@ -53,7 +57,7 @@ namespace VRRecorder.Core {
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
 
-        private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip) {
+        private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
             var fileName = FileUtils.GenerateFileName();

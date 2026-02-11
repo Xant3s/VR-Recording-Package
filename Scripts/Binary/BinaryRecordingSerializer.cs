@@ -304,54 +304,52 @@ namespace VRRecorder.Binary {
             if (existingMeta == null) existingMeta = new MotionData();
 
             // 2. Open File for Appending (old index table becomes an orphan)
-            using (var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite)) {
-                stream.Seek(0, SeekOrigin.End);
+            var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite);
+            stream.Seek(0, SeekOrigin.End);
 
-                // Remove Old Metadata from Index List to be loaded
-                // The writer will initialize its state with these entries.
-                // We remove the old metadata so it becomes an orphan in the NEW index table.
-                indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+            // Remove Old Metadata from Index List
+            indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
 
-                using (var writer = new VRRecordingWriter(stream, append: true)) {
-                    writer.LoadExistingIndex(indexEntries);
-                    
-                    int startIndexCount = writer.IndexEntries.Count;
+            using (var writer = new StreamingRecordingWriter(stream, indexEntries)) {
+                int startIndexCount = writer.GetCurrentEntryCount();
 
-                    // 3. Write Annotation Content
-                    foreach(var audio in annotationData.audioRecordings) {
-                        writer.AddAudio(audio);
+                // 3. Write Annotation Content
+                foreach(var audio in annotationData.audioRecordings) {
+                    if(audio.data != null && audio.data.Length > 0) {
+                        writer.AddAudioChunk(audio.data, audio.timestamp, audio.durationInSeconds, audio.fileName);
                     }
-                    foreach(var frame in annotationData.frames) {
-                        writer.AddFrame(frame);
-                    }
-                    
-                    writer.Flush(); 
+                }
+                foreach(var frame in annotationData.frames) {
+                    writer.AddFrame(frame);
+                }
+                
+                writer.Flush();
 
-                    // 4. Collect New Chunk IDs
-                    var newChunkIds = new List<ulong>();
-                    for(int i=startIndexCount; i<writer.IndexEntries.Count; i++) {
-                        newChunkIds.Add(writer.IndexEntries[i].id);
-                    }
+                // 4. Collect New Chunk IDs
+                var allEntries = writer.IndexEntries;
+                var newChunkIds = new List<ulong>();
+                for(int i = startIndexCount; i < allEntries.Count; i++) {
+                    newChunkIds.Add(allEntries[i].id);
+                }
 
-                    // 5. Create Annotation Entry
-                    var newAnnotation = new Core.Annotation {
-                        timestamp = annotationData.firstFrameTimestamp, // Start time in parent clip
-                        durationInSeconds = annotationData.clipLengthInSeconds,
-                        fileName = annotationName, 
-                        chunkIds = newChunkIds
-                    };
+                // 5. Create Annotation Entry
+                var newAnnotation = new Core.Annotation {
+                    timestamp = annotationData.firstFrameTimestamp,
+                    durationInSeconds = annotationData.clipLengthInSeconds,
+                    fileName = annotationName, 
+                    chunkIds = newChunkIds
+                };
 
-                    if (type == AnnotationType.Commentary) {
-                        existingMeta.commentaries.Add(newAnnotation);
-                    } else {
-                        existingMeta.insertions.Add(newAnnotation);
-                    }
-                    
-                    // 6. Write New Metadata
-                    writer.AddMetadata(existingMeta);
-                    
-                    // Writer Dispose will write NEW Index Table and patch Header
-                } 
+                if (type == AnnotationType.Commentary) {
+                    existingMeta.commentaries.Add(newAnnotation);
+                } else {
+                    existingMeta.insertions.Add(newAnnotation);
+                }
+                
+                // 6. Write New Metadata
+                writer.AddMetadata(existingMeta);
+                
+                // Writer Dispose will write NEW Index Table and patch Header
             }
         }
 
@@ -381,17 +379,17 @@ namespace VRRecorder.Binary {
 
             if (!removed) return;
 
-            using (var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite)) {
-                stream.Seek(0, SeekOrigin.End);
+            // Remove old metadata AND orphaned annotation chunks from the index
+            // (append-only: chunks remain in file but are no longer referenced)
+            indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+            indexEntries.RemoveAll(e => orphanedChunkIds.Contains(e.id));
 
-                // Remove old metadata AND orphaned annotation chunks from index
-                indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
-                indexEntries.RemoveAll(e => orphanedChunkIds.Contains(e.id));
+            var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite);
+            stream.Seek(0, SeekOrigin.End);
 
-                using (var writer = new VRRecordingWriter(stream, append: true)) {
-                    writer.LoadExistingIndex(indexEntries);
-                    writer.AddMetadata(existingMeta);
-                }
+            using (var writer = new StreamingRecordingWriter(stream, indexEntries)) {
+                writer.AddMetadata(existingMeta);
+                // Dispose writes new index table without orphaned entries
             }
         }
         
