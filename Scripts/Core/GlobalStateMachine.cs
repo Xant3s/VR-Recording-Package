@@ -29,7 +29,7 @@ namespace VRRecorder.Core {
         public GlobalState State {
             get => state;
             private set {
-                Debug.Log($"State changing from {state} to {value}");
+                // Debug.Log($"State changing from {state} to {value}");
                 state = value;
             }
         }
