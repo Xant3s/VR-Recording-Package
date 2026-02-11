@@ -102,14 +102,26 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Finalize the encoder. Must be called when recording stops.
         /// Flushes any remaining encoded data as a final audio chunk.
+        /// Note: OpusOggWriteStream.Finish() closes the underlying MemoryStream,
+        /// so we use ToArray() which works on closed MemoryStreams.
         /// </summary>
         public void Finish() {
             _oggWriter.Finish();
-            FlushToWriter();
+
+            // ToArray() works even after the stream is closed/disposed
+            byte[] allBytes = _oggStream.ToArray();
+            long newBytes = allBytes.Length - _lastFlushedPosition;
+            if (newBytes > 0) {
+                byte[] chunk = new byte[newBytes];
+                Array.Copy(allBytes, _lastFlushedPosition, chunk, 0, newBytes);
+                _lastFlushedPosition = allBytes.Length;
+                _writer.AddAudioChunk(chunk, _timestamp, _totalDurationSeconds, _fileName);
+            }
         }
 
         public void Dispose() {
-            _oggStream?.Dispose();
+            // Stream may already be closed by Finish(), suppress errors
+            try { _oggStream?.Dispose(); } catch { }
         }
 
         private void TryFlush() {
