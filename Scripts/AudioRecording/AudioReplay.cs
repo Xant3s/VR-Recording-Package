@@ -16,6 +16,8 @@ namespace VRRecorder.AudioRecording {
         
         private const int OpusSampleRate = 48000;
         private const int OpusChannels = 1; // Mono for voice recordings
+        
+        private string currentPlayingFile;
 
 
         public override void StartReplay(MotionData motionData) {
@@ -42,6 +44,7 @@ namespace VRRecorder.AudioRecording {
         public override void StopReplay() {
             audioSource.Stop();
             audioSource.clip = null;
+            currentPlayingFile = null;
         }
         
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
@@ -66,10 +69,27 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp, bool startPlaying = true) {
-            var audioRecordingToPlay = motionData.audioRecordings.Find(audioRecording => Math.Abs(audioRecording.timestamp - replayTimestamp) < 0.0001f);
-            if(audioRecordingToPlay == null) return;
+            // Log for diagnosis
+            // Debug.Log($"[AudioReplay] Checking time {replayTimestamp:F4}");
+
+            // Use range check instead of strict equality to robustly find audio
+            var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
+            
+            if(audioRecordingToPlay == null) {
+                return;
+            }
+
+            // Don't restart if already playing the same file
+            if (currentPlayingFile == audioRecordingToPlay.fileName && audioSource.isPlaying) {
+                return;
+            }
+
+            Debug.Log($"[AudioReplay] Starting playback: {audioRecordingToPlay.fileName} at {replayTimestamp:F4}");
+            
+            // Calculate correct offset (e.g. if we start at 0.016s but audio starts at 0s)
+            var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
-            StartCoroutine(LoadAudioClip(filePath, audioRecordingToPlay.data, startPlaying));
+            StartCoroutine(LoadAudioClip(filePath, audioRecordingToPlay.data, startPlaying, startTimeOffset));
         }
 
         protected internal IEnumerator LoadAudioClip(string filePath, byte[] audioData, bool startPlaying, float startTime = 0) {
@@ -78,10 +98,9 @@ namespace VRRecorder.AudioRecording {
             
             try {
                 if(audioData != null && audioData.Length > 0) {
-                    clip = LoadOpusFromMemory(audioData, filePath); // Pass filePath for naming if needed
+                    clip = LoadOpusFromMemory(audioData, filePath);
                 }
                 else {
-                    // Start of fallback removal
                     Debug.LogWarning($"No embedded audio data found for {Path.GetFileName(filePath)}. Skipping playback.");
                     yield break;
                 }
@@ -93,6 +112,9 @@ namespace VRRecorder.AudioRecording {
             yield return null;
             
             if(clip != null) {
+                // Ensure we update currentPlayingFile only on success
+                currentPlayingFile = Path.GetFileName(filePath);
+                
                 audioSource.clip = clip;
                 audioSource.time = startTime;
                 audioSource.Play();

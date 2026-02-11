@@ -201,12 +201,26 @@ namespace VRRecorder.Binary {
                 audioData[j] = audio.Data(j);
             }
 
-            motionData.audioRecordings.Add(new Core.AudioRecording {
-                timestamp = audio.Timestamp,
-                durationInSeconds = audio.DurationSeconds,
-                fileName = audio.FileName,
-                data = audioData
-            });
+            // Streaming writes produce multiple chunks per audio file.
+            // Concatenate chunks with the same fileName to reconstruct the complete Ogg data.
+            var existing = motionData.audioRecordings.Find(a => a.fileName == audio.FileName);
+            if(existing != null) {
+                // Append to existing entry
+                var combined = new byte[existing.data.Length + audioData.Length];
+                System.Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
+                System.Buffer.BlockCopy(audioData, 0, combined, existing.data.Length, audioData.Length);
+                existing.data = combined;
+                // Update duration to the latest value (streaming encoder updates it as it goes)
+                existing.durationInSeconds = audio.DurationSeconds;
+            }
+            else {
+                motionData.audioRecordings.Add(new Core.AudioRecording {
+                    timestamp = audio.Timestamp,
+                    durationInSeconds = audio.DurationSeconds,
+                    fileName = audio.FileName,
+                    data = audioData
+                });
+            }
         }
         
         private static void ReadFrameBatch(FrameBatch batch, MotionData motionData) {

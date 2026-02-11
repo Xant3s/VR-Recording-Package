@@ -33,6 +33,7 @@ namespace VRRecorder.AudioRecording {
         // Streaming
         private StreamingRecordingWriter streamingWriter;
         private StreamingAudioEncoder streamingEncoder;
+        private string audioFileName;
 
         
         private void Start() {
@@ -88,11 +89,10 @@ namespace VRRecorder.AudioRecording {
                 
                 // Create streaming encoder if we have a writer
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
-                    var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-                    var fileName = $"audio_{timestamp}.opus";
+                    audioFileName = $"audio_{DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss")}.opus";
                     streamingEncoder = new StreamingAudioEncoder(
                         streamingWriter, currentFrequency, currentChannels,
-                        startingTimestamp, fileName);
+                        startingTimestamp, audioFileName);
                 }
             }
             else {
@@ -118,18 +118,11 @@ namespace VRRecorder.AudioRecording {
                 try {
                     streamingEncoder.Finish();
                     
-                    var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-                    var fileName = $"audio_{timestamp}.opus";
-                    
-                    if(startingTimestamp == 0 && motionData.frames.Count > 0) {
-                        startingTimestamp = motionData.frames[0].timestamp;
-                    }
-                    
-                    // Add entry to MotionData (data is null since it's already in the binary file)
+                    // Add entry to MotionData using the SAME fileName given to the encoder
                     motionData.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
                         durationInSeconds = Time.time - localStartTime,
-                        fileName = fileName,
+                        fileName = audioFileName,
                         data = null
                     });
                 } catch(Exception e) {
