@@ -409,7 +409,7 @@ namespace VRRecorder.Binary {
         
         public enum AnnotationType { Commentary, Insertion }
 
-        private static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath, out long indexOffset) {
+        public static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath, out long indexOffset) {
             using var fs = File.OpenRead(filePath);
             var buffer = new byte[16];
             fs.Read(buffer, 0, 16);
@@ -438,7 +438,7 @@ namespace VRRecorder.Binary {
             return entries;
         }
 
-        private static MotionData ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
+        public static MotionData ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
             // Find Metadata Entry
             var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata); // Last one wins
             if (metaEntry.offset == 0) return null;

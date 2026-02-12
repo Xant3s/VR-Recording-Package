@@ -15,9 +15,8 @@ namespace VRRecorder.Core {
         public bool recordBookmarks = true;
         
         
-        public Action<MotionData, float, string> saveStrategy = SaveAsNewRecording;
+        public Action<MotionData, float, string, Annotation> saveStrategy = SaveAsNewRecording;
         
-
         public static RecordingConfiguration DefaultConfiguration => new();
         
         public static RecordingConfiguration CommentaryConfiguration => new() {
@@ -38,7 +37,7 @@ namespace VRRecorder.Core {
             saveStrategy = SaveAsInsertion
         };
 
-        private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
+        private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             // File was already streamed to disk by StreamingRecordingWriter.
             // Nothing more to do.
             if(!string.IsNullOrEmpty(streamingFilePath) && File.Exists(streamingFilePath)) {
@@ -46,69 +45,102 @@ namespace VRRecorder.Core {
             }
         }
 
-        private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
+        private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
-            var fileName = FileUtils.GenerateFileName();
             var targetFile = replayManager.GetLoadedFilePath();
             
-            motionData.firstFrameTimestamp = startTimeInReplayClip;
-            
-            BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Insertion, fileName);
-            AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+            // If streamingFilePath is the target file, it means RecordManager already appended the data directly.
+            // So we just update the runtime state without reloading the file.
+            if (streamingFilePath == targetFile && annotation != null) {
+                 AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, false);
+            }
+            else {
+                // Fallback: Append via serializer (slow path, but shouldn't happen for direct streaming)
+                var fileName = FileUtils.GenerateFileName(GlobalState.RecordingInsertion);
+                motionData.firstFrameTimestamp = startTimeInReplayClip;
+                BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Insertion, fileName);
+                
+                if(File.Exists(streamingFilePath) && streamingFilePath != targetFile) File.Delete(streamingFilePath);
+                AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+            }
         }
 
-        private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip, string streamingFilePath) {
+        private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
-            var fileName = FileUtils.GenerateFileName();
             var targetFile = replayManager.GetLoadedFilePath();
 
+            var fileName = !string.IsNullOrEmpty(motionData.savegameId) ? motionData.savegameId : FileUtils.GenerateFileName(GlobalState.RecordingCommentary);
             motionData.firstFrameTimestamp = startTimeInReplayClip;
-
+            
+            // Check for overlap against *original* state (loaded in memory)
             var originalMotionData = replayManager.GetMotionData();
-            var newCommentary = new Annotation {
+            
+            // If annotation is passed, use it, otherwise create a temporary one for overlap check
+            var newCommentary = annotation ?? new Annotation {
                 timestamp = startTimeInReplayClip,
                 durationInSeconds = motionData.clipLengthInSeconds,
                 fileName = fileName
             };
                     
             var hasOverlap = MotionDataUtils.CheckHasOverlap(newCommentary, originalMotionData);
+            
             if(hasOverlap) {
-                fileOverwriteDialog.ShowDialog(answer => HandleCommentaryOverwrite(answer, targetFile, motionData, fileName));
+                 bool wasDirectlyAppended = streamingFilePath == targetFile;
+                 fileOverwriteDialog.ShowDialog(resolution => 
+                     HandleCommentaryOverwrite(resolution, targetFile, motionData, fileName, wasDirectlyAppended, streamingFilePath, newCommentary));
             }
             else {
-                BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
-                AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+                if (streamingFilePath == targetFile && annotation != null) {
+                    AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
+                }
+                else {
+                    BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
+                    if(File.Exists(streamingFilePath) && streamingFilePath != targetFile) File.Delete(streamingFilePath);
+                    AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+                }
             }
         }
         
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
-            MotionData motionData, string fileName) {
+            MotionData motionData, string fileName, bool wasDirectlyAppended, string tempFilePath, Annotation newAnnotation) {
+            
             if(resolution == OverwriteResolution.OverwriteExisting) {
-                // We need to find *what* we are overwriting. 
-                // Using helper is tricky because we just have the new data.
-                // We can just rely on the fact that we confirmed overlap.
-                // But specifically *which* one to remove?
-                // MotionDataUtils.GetOverlappingCommentaries requires the Annotation object.
-                // Let's reconstruct it briefly.
+                // Remove Old Overlapping Annotations. 
                 var replayManager = Object.FindObjectOfType<ReplayManager>();
                 var originalMotionData = replayManager.GetMotionData();
-                 var newCommentary = new Annotation {
-                    timestamp = motionData.firstFrameTimestamp,
-                    durationInSeconds = motionData.clipLengthInSeconds,
-                    fileName = fileName
-                };
                 
-                var overlapping = MotionDataUtils.GetOverlappingCommentaries(newCommentary, originalMotionData);
+                var overlapping = MotionDataUtils.GetOverlappingCommentaries(newAnnotation, originalMotionData);
                 foreach(var overlappingFileName in overlapping) {
+                    // Update disk
                     BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingFileName);
+                    // Update memory
+                    var existing = originalMotionData.commentaries.Find(c => c.fileName == overlappingFileName);
+                    if(existing != null) originalMotionData.commentaries.Remove(existing);
                 }
                 
-                BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
-                AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+                // Add the new one
+                if (wasDirectlyAppended) {
+                     // It's already on disk. Just update memory.
+                     AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
+                }
+                else {
+                     BinaryRecordingSerializer.AppendRecording(targetFile, motionData, BinaryRecordingSerializer.AnnotationType.Commentary, fileName);
+                     if(File.Exists(tempFilePath)) File.Delete(tempFilePath);
+                     AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+                }
             }
             else {
-                 // Discard: nothing was written to disk yet, safe to return.
+                 // Discard / Keep Existing
+                 if (wasDirectlyAppended) {
+                     // The new annotation was already written to the file. Remove it from disk.
+                     BinaryRecordingSerializer.RemoveAnnotation(targetFile, fileName);
+                     // No need to reload if we assume memory wasn't touched yet (which it wasn't).
+                     // But strictly speaking, file changed then reverted. Memory matches file.
+                 }
+                 else {
+                     if(File.Exists(tempFilePath)) File.Delete(tempFilePath);
+                 }
             }
         }
     }

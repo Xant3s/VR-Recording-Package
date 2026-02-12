@@ -83,6 +83,16 @@ namespace VRRecorder.Core {
             }
         }
         
+        public void AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
+            var motionData = replayManager.GetMotionData();
+            if (isCommentary) {
+                motionData.commentaries.Add(annotation);
+            } else {
+                motionData.insertions.Add(annotation);
+            }
+            replayUI.PopulateTimeline(motionData);
+        }
+
         public void ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             var (data, path) = FileUtils.LoadRecording(loadedFilePath);

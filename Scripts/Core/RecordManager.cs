@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Bookmarks;
@@ -91,15 +92,53 @@ namespace VRRecorder.Core {
                 audioRecorder.StopRecording(motionData);
         }
 
+        private int startIndexCount = 0;
+        private MotionData existingMetadata;
+
         public void StartRecording(float startTimestamp = 0) {
             relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
             motionData = new MotionData();
             if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
 
-            // Create streaming writer
-            streamingFilePath = FileUtils.CreateStreamingFilePath();
-            streamingWriter = new StreamingRecordingWriter(streamingFilePath);
+            existingMetadata = null; // Reset
+            
+            // Determine if we are in an annotation mode where we should append to an existing file
+            var isAnnotation = globalStateMachine.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary;
+            if(isAnnotation) {
+                var replayManager = FindObjectOfType<ReplayManager>();
+                var targetFile = replayManager.GetLoadedFilePath();
+                if(File.Exists(targetFile)) {
+                    streamingFilePath = targetFile;
+                    
+                    // Prepare for Append Mode by loading index (we don't load full metadata yet, just index to init writer)
+                    long indexOffset;
+                    var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out indexOffset);
+                    
+                    // Store existing metadata to update it later in StopRecording
+                    existingMetadata = BinaryRecordingSerializer.ReadMetadataOnly(targetFile, indexEntries);
+                    
+                    if(existingMetadata != null) {
+                        // Remove old metadata chunk from index so it doesn't get written back by Writer
+                        indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
+                        
+                        var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite);
+                        stream.Seek(0, SeekOrigin.End);
+                        
+                        streamingWriter = new StreamingRecordingWriter(stream, indexEntries);
+                        startIndexCount = streamingWriter.GetCurrentEntryCount();
+                        
+                        Debug.Log($"[RecordManager] Appending to {targetFile}");
+                    }
+                }
+            }
+
+            // Fallback to new file if not appending
+            if(streamingWriter == null) {
+                streamingFilePath = FileUtils.CreateStreamingFilePath();
+                streamingWriter = new StreamingRecordingWriter(streamingFilePath);
+                startIndexCount = 0;
+            }
 
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(motionData, streamingWriter);
@@ -126,7 +165,8 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void StopRecording() {
+        public async void StopRecording() {
+            var recordingState = globalStateMachine.State;
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
 
@@ -136,17 +176,63 @@ namespace VRRecorder.Core {
             
             motionData.BuildArraysFromFrames();
 
-            // Finalize streaming: write metadata and close
+            Annotation annotation = null;
+
             if(streamingWriter != null) {
-                streamingWriter.AddMetadata(motionData);
-                streamingWriter.Dispose();
+                if (startIndexCount > 0 && existingMetadata != null) {
+                    // Append Mode Finalization
+                    annotation = await FinalizeAppendRecordingAsync(recordingState);
+                } else {
+                    // New Recording Finalization
+                    streamingWriter.AddMetadata(motionData);
+                    await streamingWriter.DisposeAsync();
+                }
                 
-                Debug.Log($"[StreamingRecordingWriter] Recording complete. Blocked time: {streamingWriter.BlockedTimeMicroseconds / 1000.0:F3}ms");
-                streamingWriter = null;
+                if(streamingWriter != null) {
+                     Debug.Log($"[StreamingRecordingWriter] Recording complete. Blocked time: {streamingWriter.BlockedTimeMicroseconds / 1000.0:F3}ms");
+                     streamingWriter = null;
+                }
             }
             
-            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp, streamingFilePath);
+            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp, streamingFilePath, annotation);
             streamingFilePath = null;
+        }
+
+        private async Task<Annotation> FinalizeAppendRecordingAsync(GlobalState state) {
+            await streamingWriter.FlushAsync();
+
+            // 1. Collect IDs of chunks we just wrote
+            var allEntries = streamingWriter.IndexEntries;
+            var newChunkIds = new List<ulong>();
+            for(int i = startIndexCount; i < allEntries.Count; i++) {
+                newChunkIds.Add(allEntries[i].id);
+            }
+
+            // 2. Generate Filename (it's new, so we generate one)
+            var fileName = FileUtils.GenerateFileName(state);
+
+            // 3. Create Annotation Entry
+            var newAnnotation = new Core.Annotation {
+                timestamp = relativeStartTimestamp,
+                durationInSeconds = motionData.clipLengthInSeconds,
+                fileName = fileName, 
+                chunkIds = newChunkIds
+            };
+
+            // 4. Add to Metadata
+            if (state == GlobalState.RecordingCommentary) {
+                existingMetadata.commentaries.Add(newAnnotation);
+            } else {
+                existingMetadata.insertions.Add(newAnnotation);
+            }
+            
+            // 5. Write Updated Metadata
+            streamingWriter.AddMetadata(existingMetadata);
+            await streamingWriter.DisposeAsync();
+            
+            motionData.savegameId = fileName; // Pass filename to SaveStrategy via savegameId
+            
+            return newAnnotation;
         }
     }
 }

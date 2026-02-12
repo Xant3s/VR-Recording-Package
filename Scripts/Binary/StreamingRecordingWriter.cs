@@ -136,6 +136,14 @@ namespace VRRecorder.Binary {
             _jobQueue.Add(new MetadataJob { Data = data });
         }
 
+        public async Task FlushAsync() {
+            FlushCurrentBatch();
+            
+            var tcs = new TaskCompletionSource<bool>();
+            _jobQueue.Add(new SyncJob { Tcs = tcs });
+            await tcs.Task;
+        }
+
         public void Flush() {
             FlushCurrentBatch();
         }
@@ -147,23 +155,41 @@ namespace VRRecorder.Binary {
         public int GetCurrentEntryCount() {
             return _existingEntries.Count + _chunkMetadata.Count;
         }
-
+        
         #endregion
 
         #region Consumer Loop (Background Thread)
 
         private void ConsumerLoop() {
-            foreach (var job in _jobQueue.GetConsumingEnumerable()) {
-                switch (job) {
-                    case FrameBatchJob batchJob:
-                        ProcessFrameBatch(batchJob);
-                        break;
-                    case AudioChunkJob audioJob:
-                        ProcessAudioChunk(audioJob);
-                        break;
-                    case MetadataJob metaJob:
-                        ProcessMetadata(metaJob);
-                        break;
+            try {
+                foreach (var job in _jobQueue.GetConsumingEnumerable()) {
+                    switch (job) {
+                        case FrameBatchJob batchJob:
+                            ProcessFrameBatch(batchJob);
+                            break;
+                        case AudioChunkJob audioJob:
+                            ProcessAudioChunk(audioJob);
+                            break;
+                        case MetadataJob metaJob:
+                            ProcessMetadata(metaJob);
+                            break;
+                        case SyncJob syncJob:
+                            syncJob.Tcs.SetResult(true);
+                            break;
+                    }
+                }
+            }
+            catch (Exception e) {
+                Debug.LogError($"[StreamingRecordingWriter] Consumer loop error: {e}");
+            }
+            finally {
+                // Finalize file on the background thread
+                try {
+                    WriteIndexTable();
+                    _binaryWriter.Flush();
+                }
+                catch (Exception e) {
+                    Debug.LogError($"[StreamingRecordingWriter] Error writing index/footer: {e}");
                 }
             }
         }
@@ -266,7 +292,7 @@ namespace VRRecorder.Binary {
 
         #region Dispose
 
-        public void Dispose() {
+        public async Task DisposeAsync() {
             if (_disposed) return;
             _disposed = true;
 
@@ -280,14 +306,18 @@ namespace VRRecorder.Binary {
 
             // Signal consumer to finish
             _jobQueue.CompleteAdding();
-            _consumerTask.Wait();
+            
+            // Wait for consumer to finish (which now includes writing the index table)
+            await _consumerTask;
 
-            // Write index table and patch header
-            WriteIndexTable();
-
-            _binaryWriter.Flush();
             _binaryWriter.Dispose();
             _fileStream.Dispose();
+        }
+
+        public void Dispose() {
+            // Synchronous dispose for backward compatibility or non-async contexts
+            if (_disposed) return;
+            DisposeAsync().Wait();
         }
 
         #endregion
@@ -309,6 +339,10 @@ namespace VRRecorder.Binary {
 
         private class MetadataJob : IWriteJob {
             public MotionData Data;
+        }
+
+        private class SyncJob : IWriteJob {
+            public TaskCompletionSource<bool> Tcs;
         }
 
         #endregion
