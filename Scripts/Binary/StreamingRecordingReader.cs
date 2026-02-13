@@ -27,7 +27,7 @@ namespace VRRecorder.Binary {
         /// Audio entries are created with metadata only (data = null).
         /// </summary>
         public StreamingRecordingReader(string filePath, out MotionData motionData) {
-            _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             _indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
             _annotationChunkIds = new HashSet<ulong>();
             motionData = new MotionData();
