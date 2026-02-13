@@ -7,6 +7,7 @@ using UnityEngine.Events;
 using VRRecorder.AudioRecording;
 using VRRecorder.GestureRecording;
 using VRRecorder.ObjectRecording;
+using VRRecorder.Binary;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -36,10 +37,13 @@ namespace VRRecorder.Core {
         
         private readonly List<Player> activePlayers = new();
         private MotionData motionData;
+        private StreamingRecordingReader reader;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private float normalizedStartTime;
         private int currentFrameIndex;
+
+        public StreamingRecordingReader Reader => reader;
 
 
         private void Start() {
@@ -52,13 +56,13 @@ namespace VRRecorder.Core {
         }
 
         private void OnDestroy() {
+            reader?.Dispose();
             FileUtils.ClearAuxiliaryFiles();
         }
 
         private void OnApplicationPause(bool pauseStatus) {
             #if !UNITY_EDITOR
             if(pauseStatus) FileUtils.ClearAuxiliaryFiles();
-            else if(loadedFilePath != null) FileUtils.ExtractRecFile(loadedFilePath);
             #endif
         }
         
@@ -67,7 +71,17 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
 
-        public void SetMotionData(MotionData data, string filePath) {
+        public void SetMotionData(MotionData data, string filePath, StreamingRecordingReader newReader = null) {
+            // When a new reader is provided, dispose the old one and switch.
+            // When data is null (unloading clip), dispose the reader.
+            // When no reader is provided but data is non-null (e.g. insertion sub-clip), keep the existing reader.
+            if(newReader != null && newReader != reader) {
+                reader?.Dispose();
+                reader = newReader;
+            } else if(data == null && reader != null) {
+                reader.Dispose();
+                reader = null;
+            }
             motionData = data;
             loadedFilePath = filePath;
             ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(data);
@@ -80,6 +94,8 @@ namespace VRRecorder.Core {
             
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
+
+            audioReplay.SetReader(reader);
 
             foreach(var player in activePlayers) {
                 player.Init(data);

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.IO;
 using System.Linq;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
@@ -40,12 +39,10 @@ namespace VRRecorder.Core {
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
             SelectInsertionInUI(insertion);
-            
+
             SaveLastLoadedData(replayManager.GetMotionData());
+            var insertionData = replayManager.Reader.ReadAnnotationData(insertion);
             var parentFilePath = replayManager.GetLoadedFilePath();
-            var parentData = System.IO.File.ReadAllBytes(parentFilePath);
-            var insertionData = VRRecorder.Binary.BinaryRecordingSerializer.DeserializeAnnotation(parentData, insertion);
-            insertionData.BuildArraysFromFrames();
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
@@ -95,8 +92,8 @@ namespace VRRecorder.Core {
 
         public void ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
-            var (data, path) = FileUtils.LoadRecording(loadedFilePath);
-            replayManager.SetMotionData(data, loadedFilePath);
+            var (data, path, reader) = FileUtils.LoadRecording(loadedFilePath);
+            replayManager.SetMotionData(data, loadedFilePath, reader);
             replayUI.PopulateTimeline(data);
         }
         

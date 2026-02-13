@@ -173,8 +173,6 @@ namespace VRRecorder.Core {
             foreach(var recorder in activeRecorders) {
                 recorder.StopRecording(motionData);
             }
-            
-            motionData.BuildArraysFromFrames();
 
             Annotation annotation = null;
 

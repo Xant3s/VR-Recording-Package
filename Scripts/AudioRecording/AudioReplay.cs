@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using Core;
 using UnityEngine;
+using VRRecorder.Binary;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 using Concentus.Structs;
@@ -13,12 +14,17 @@ namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
     public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
-        
+
         private const int OpusSampleRate = 48000;
         private const int OpusChannels = 1; // Mono for voice recordings
-        
+
+        private StreamingRecordingReader reader;
         private string currentPlayingFile;
 
+
+        public void SetReader(StreamingRecordingReader newReader) {
+            reader = newReader;
+        }
 
         public override void StartReplay(MotionData motionData) {
             Resume();
@@ -60,8 +66,9 @@ namespace VRRecorder.AudioRecording {
         public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
             StopReplay();
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
-            
+
             if(audioRecording != null) {
+                EnsureAudioDataLoaded(audioRecording);
                 var audioClipStartTime = timestamp - audioRecording.timestamp;
                 var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
                 StartCoroutine(LoadAudioClip(filePath, audioRecording.data, isPlaying, audioClipStartTime));
@@ -69,12 +76,9 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp, bool startPlaying = true) {
-            // Log for diagnosis
-            // Debug.Log($"[AudioReplay] Checking time {replayTimestamp:F4}");
-
             // Use range check instead of strict equality to robustly find audio
             var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
-            
+
             if(audioRecordingToPlay == null) {
                 return;
             }
@@ -84,8 +88,11 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
 
+            // Lazy-load audio data from reader if not yet loaded
+            EnsureAudioDataLoaded(audioRecordingToPlay);
+
             Debug.Log($"[AudioReplay] Starting playback: {audioRecordingToPlay.fileName} at {replayTimestamp:F4}");
-            
+
             // Calculate correct offset (e.g. if we start at 0.016s but audio starts at 0s)
             var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
             var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
@@ -163,6 +170,12 @@ namespace VRRecorder.AudioRecording {
             return audioClip;
         }
         
+        private void EnsureAudioDataLoaded(Core.AudioRecording audioRecording) {
+            if(audioRecording.data == null && reader != null) {
+                audioRecording.data = reader.ReadAudioData(audioRecording.fileName);
+            }
+        }
+
         protected Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {
             foreach(var audioRecording in motionData.audioRecordings) {
                 var startTime = audioRecording.timestamp;

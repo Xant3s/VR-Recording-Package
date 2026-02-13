@@ -39,8 +39,7 @@ namespace VRRecorder.Utils {
         }
 
         private struct BinaryLoadMetrics {
-            public long readTimeMs;
-            public long deserializationTimeMs;
+            public long loadTimeMs;
             public long binarySize;
         }
 
@@ -88,32 +87,20 @@ namespace VRRecorder.Utils {
         }
 
         /// <summary>
-        /// Load MotionData from binary format (.binrec file).
+        /// Load MotionData from binary format (.binrec file) using streaming reader.
+        /// Returns both the MotionData and the reader (which must be kept alive for lazy audio loading).
         /// </summary>
-        public static MotionData LoadFromBinaryFile(string filePath) {
-            var (data, metrics) = InnerLoadFromBinaryFile(filePath);
-            Debug.Log($"[Metrics] {Path.GetFileName(filePath)}: Binary Load - Read: {metrics.readTimeMs}ms, Deserialization: {metrics.deserializationTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}");
-            return data;
-        }
-
-        private static (MotionData, BinaryLoadMetrics) InnerLoadFromBinaryFile(string filePath) {
+        public static (MotionData, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
             var metrics = new BinaryLoadMetrics();
+            metrics.binarySize = new FileInfo(filePath).Length;
 
             var stopwatch = Stopwatch.StartNew();
-            var binaryData = File.ReadAllBytes(filePath);
+            var reader = new StreamingRecordingReader(filePath, out var data);
             stopwatch.Stop();
-            metrics.readTimeMs = stopwatch.ElapsedMilliseconds;
-            metrics.binarySize = binaryData.Length;
+            metrics.loadTimeMs = stopwatch.ElapsedMilliseconds;
 
-            stopwatch.Restart();
-            var data = BinaryRecordingSerializer.Deserialize(binaryData);
-            stopwatch.Stop();
-            metrics.deserializationTimeMs = stopwatch.ElapsedMilliseconds;
-
-            // Populate legacy arrays for ObjectReplay and EventReplay
-            data.BuildArraysFromFrames();
-
-            return (data, metrics);
+            Debug.Log($"[Metrics] {Path.GetFileName(filePath)}: Binary Load - {metrics.loadTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}, Frames: {data.frames.Count}");
+            return (data, reader);
         }
 
         /// <summary>
@@ -200,19 +187,17 @@ namespace VRRecorder.Utils {
         }
 
         /// <summary>
-        /// Loads a recording by name or path, trying .binrec first, then legacy .rec/.json.
-        /// </summary>
-        /// <summary>
         /// Loads a recording by name or path.
+        /// Returns MotionData, file path, and the StreamingRecordingReader for lazy audio loading.
         /// </summary>
-        public static (MotionData, string) LoadRecording(string clipNameOrPath) {
+        public static (MotionData, string, StreamingRecordingReader) LoadRecording(string clipNameOrPath) {
             var recordingsPath = GetRecordingsPath();
             string binPath;
-            
+
             if(clipNameOrPath.EndsWith(".binrec")) {
                 // If it's a full path or just a filename with extension
-                binPath = Path.IsPathRooted(clipNameOrPath) 
-                    ? clipNameOrPath 
+                binPath = Path.IsPathRooted(clipNameOrPath)
+                    ? clipNameOrPath
                     : Path.Combine(recordingsPath, clipNameOrPath);
             } else {
                 // It's likely a clip name from the UI (no extension), just append .binrec
@@ -221,11 +206,12 @@ namespace VRRecorder.Utils {
             }
 
             if(File.Exists(binPath)) {
-                return (LoadFromBinaryFile(binPath), binPath);
+                var (data, reader) = LoadFromBinaryFile(binPath);
+                return (data, binPath, reader);
             }
 
             Debug.LogError($"Could not find recording '{clipNameOrPath}' at path: {binPath}");
-            return (null, null);
+            return (null, null, null);
         }
 
         public static List<string> GetReplayClipNames() {

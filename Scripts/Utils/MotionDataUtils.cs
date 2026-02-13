@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
@@ -89,21 +88,15 @@ namespace VRRecorder.Utils {
         }
         
         public static float GetTimestampForIndex(MotionData motionData, int index) {
-            var allTimestamps = GetAllGestureTimestamps(motionData);
-            return allTimestamps[index];
+            return motionData.frames[index].timestamp;
         }
 
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {
-            var eitherTrajectory = GetEitherValidTrajectory(motionData);
-            var availableTimestamps = eitherTrajectory.Select(keyframe => keyframe.timestamp).ToList();
-            return availableTimestamps;
-        }
-
-        private static List<HandKeyframe> GetEitherValidTrajectory(MotionData motionData) {
-            if(motionData.leftHandTrajectory?.Count > motionData.rightHandTrajectory?.Count) {
-                return motionData.leftHandTrajectory;
+            var timestamps = new List<float>(motionData.frames.Count);
+            foreach (var frame in motionData.frames) {
+                timestamps.Add(frame.timestamp);
             }
-            return motionData.rightHandTrajectory;
+            return timestamps;
         }
 
         public static List<float> GetAnnotationTimestamps(MotionData data) {

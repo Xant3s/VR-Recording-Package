@@ -87,9 +87,9 @@ namespace VRRecorder {
             
             var recordingsFolderPath = FileUtils.GetRecordingsPath();
             var clipName = replayClipDropdown.options[index].text;
-            var (data, filePath) = FileUtils.LoadRecording(clipName);
+            var (data, filePath, reader) = FileUtils.LoadRecording(clipName);
             if(data == null) return;
-            replayManager.SetMotionData(data, filePath);
+            replayManager.SetMotionData(data, filePath, reader);
             PopulateTimeline(data);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
         }

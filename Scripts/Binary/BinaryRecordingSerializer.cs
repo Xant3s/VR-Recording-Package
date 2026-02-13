@@ -138,7 +138,7 @@ namespace VRRecorder.Binary {
             return motionData;
         }
 
-        private static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {
+        internal static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {
             foreach (var a in annotations) {
                 foreach (var id in a.chunkIds) {
                     target.Add(id);
@@ -146,7 +146,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private static void ReadMetadata(Metadata meta, MotionData motionData) {
+        internal static void ReadMetadata(Metadata meta, MotionData motionData) {
             motionData.savegameId = meta.SavegameId;
             motionData.framesPerSecond = meta.FramesPerSecond;
             motionData.totalFrameCount = meta.TotalFrameCount;
@@ -195,7 +195,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private static void ReadAudioChunk(AudioChunk audio, MotionData motionData) {
+        internal static void ReadAudioChunk(AudioChunk audio, MotionData motionData) {
             var audioData = new byte[audio.DataLength];
             for(int j = 0; j < audio.DataLength; j++) {
                 audioData[j] = audio.Data(j);
@@ -223,7 +223,7 @@ namespace VRRecorder.Binary {
             }
         }
         
-        private static void ReadFrameBatch(FrameBatch batch, MotionData motionData) {
+        internal static void ReadFrameBatch(FrameBatch batch, MotionData motionData) {
             for (int i = 0; i < batch.FramesLength; i++) {
                 var frame = batch.Frames(i);
                 if (frame.HasValue) {
@@ -232,7 +232,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private static Core.Frame ReadFrame(Frame frame) {
+        internal static Core.Frame ReadFrame(Frame frame) {
             var result = new Core.Frame {
                 timestamp = frame.Timestamp
             };
@@ -272,7 +272,7 @@ namespace VRRecorder.Binary {
             return result;
         }
 
-        private static Core.HandData ReadHandData(HandData hand) {
+        internal static Core.HandData ReadHandData(HandData hand) {
             var pos = hand.Position ?? default(Vec3);
             var rot = hand.Rotation ?? default(Quat);
             return new Core.HandData {
@@ -282,7 +282,7 @@ namespace VRRecorder.Binary {
             };
         }
 
-        private static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
+        internal static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
             var pos = obj.Position ?? default(Vec3);
             var rot = obj.Rotation ?? default(Quat);
             return new Core.ObjectKeyframe {
@@ -292,7 +292,7 @@ namespace VRRecorder.Binary {
             };
         }
 
-        private static Core.Event ReadEventData(EventData evt) {
+        internal static Core.Event ReadEventData(EventData evt) {
             var result = new Core.Event {
                 eventID = evt.EventId,
                 parameters = new List<object>()
@@ -460,7 +460,7 @@ namespace VRRecorder.Binary {
 
         #region Helpers
 
-        private static string AnimationTypeToString(AnimationType type) {
+        internal static string AnimationTypeToString(AnimationType type) {
             return type switch {
                 AnimationType.Fist => "fist",
                 AnimationType.Pinch => "pinch",
