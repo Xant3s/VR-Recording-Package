@@ -57,13 +57,6 @@ namespace VRRecorder.Core {
 
         private void OnDestroy() {
             reader?.Dispose();
-            FileUtils.ClearAuxiliaryFiles();
-        }
-
-        private void OnApplicationPause(bool pauseStatus) {
-            #if !UNITY_EDITOR
-            if(pauseStatus) FileUtils.ClearAuxiliaryFiles();
-            #endif
         }
         
         public void SetReplayConfiguration(ReplayConfiguration newConfig) {

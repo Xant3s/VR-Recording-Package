@@ -60,7 +60,7 @@ namespace VRRecorder.Utils {
             var fileName = GenerateFileName();
             var folderPath = GetRecordingsPath();
             Directory.CreateDirectory(folderPath);
-            return Path.Combine(folderPath, fileName.AsBinaryPath());
+            return Path.Combine(folderPath, fileName);
         }
 
         private static BinarySaveMetrics InnerSaveToBinaryFile(MotionData motionData, string fileName) {
@@ -75,7 +75,7 @@ namespace VRRecorder.Utils {
             stopwatch.Restart();
             var folderPath = GetRecordingsPath();
             Directory.CreateDirectory(folderPath);
-            var filePath = Path.Combine(folderPath, fileName.AsBinaryPath());
+            var filePath = Path.Combine(folderPath, fileName);
             File.WriteAllBytes(filePath, binaryData);
             
 
@@ -103,25 +103,9 @@ namespace VRRecorder.Utils {
             return (data, reader);
         }
 
-        /// <summary>
-        /// Extension method to get binary file path from base name
-        /// </summary>
-        public static string AsBinaryPath(this string path) {
-            if (path.EndsWith(".binrec")) return path;
-            var baseName = Path.GetFileNameWithoutExtension(path);
-            var directory = Path.GetDirectoryName(path);
-            return string.IsNullOrEmpty(directory) 
-                ? $"{baseName}.binrec" 
-                : Path.Combine(directory, $"{baseName}.binrec");
-        }
+
 
         #endregion
-        
-        public static void ClearAuxiliaryFiles() {
-            // OBSOLETE: Binary format does not create temporary files.
-            // Keeping method signature to satisfy existing calls, but implementation is removed
-            // to prevent accidental deletion of valid files (like .opus audio).
-        }
 
         public static void EnsureDirectoryExists(string path) {
             if(!Directory.Exists(path)) {
