@@ -168,6 +168,7 @@ namespace VRRecorder.Binary {
 
             annotationData.firstFrameTimestamp = annotation.timestamp;
             annotationData.clipLengthInSeconds = annotation.durationInSeconds;
+            annotationData.framesPerSecond = 30;
             if (annotationData.frames.Count > 0) {
                 annotationData.totalFrameCount = annotationData.frames.Count;
                 annotationData.lastFrameTimestamp = annotationData.frames[^1].timestamp;
