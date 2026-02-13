@@ -15,6 +15,8 @@ namespace VRRecorder.AudioRecording {
         private StreamingRecordingReader reader;
         private StreamingAudioDecoder currentDecoder;
         private string currentPlayingFile;
+        private string _pendingLoadFile;
+        private Coroutine _loadingCoroutine;
 
 
         public void SetReader(StreamingRecordingReader newReader) {
@@ -43,8 +45,17 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StopReplay() {
-            audioSource.Stop();
-            audioSource.clip = null;
+            if (_loadingCoroutine != null) {
+                StopCoroutine(_loadingCoroutine);
+                _loadingCoroutine = null;
+            }
+            _pendingLoadFile = null;
+
+            if (audioSource != null) {
+                audioSource.Stop();
+                audioSource.clip = null;
+            }
+
             currentPlayingFile = null;
             currentDecoder?.Dispose();
             currentDecoder = null;
@@ -67,7 +78,7 @@ namespace VRRecorder.AudioRecording {
             if(audioRecording != null) {
                 EnsureAudioDataLoaded(audioRecording);
                 var audioClipStartTime = timestamp - audioRecording.timestamp;
-                StartCoroutine(LoadAudioClip(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime));
+                StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime));
             }
         }
 
@@ -83,12 +94,25 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
 
+            // Don't restart if currently loading the same file
+            if (_loadingCoroutine != null && _pendingLoadFile == audioRecordingToPlay.fileName) {
+                 return;
+            }
+
             EnsureAudioDataLoaded(audioRecordingToPlay);
 
             Debug.Log($"[AudioReplay] Starting playback: {audioRecordingToPlay.fileName} at {replayTimestamp:F4}");
 
+            _pendingLoadFile = audioRecordingToPlay.fileName;
             var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
-            StartCoroutine(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, startPlaying, startTimeOffset));
+            StartLoading(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, startPlaying, startTimeOffset));
+        }
+
+        private void StartLoading(IEnumerator routine) {
+            if (_loadingCoroutine != null) {
+                StopCoroutine(_loadingCoroutine);
+            }
+            _loadingCoroutine = StartCoroutine(routine);
         }
 
         protected internal IEnumerator LoadAudioClip(string fileName, byte[] audioData, bool startPlaying, float startTime = 0) {
@@ -101,14 +125,24 @@ namespace VRRecorder.AudioRecording {
                 }
                 else {
                     Debug.LogWarning($"No audio data found for {fileName}. Skipping playback.");
-                    yield break;
                 }
             }
             catch(Exception e) {
                 loadError = e;
             }
 
+            // Yield to next frame to ensure decoder is ready and Unity has processed the clip creation
             yield return null;
+
+            // Check if we were stopped or disposed while yielding
+            if (this == null || !isActiveAndEnabled) yield break;
+
+            if(loadError != null) {
+                 Debug.LogError($"Error loading audio clip: {loadError.Message}");
+                 _loadingCoroutine = null;
+                 _pendingLoadFile = null;
+                 yield break;
+            }
 
             if(clip != null) {
                 currentPlayingFile = Path.GetFileName(fileName);
@@ -118,12 +152,19 @@ namespace VRRecorder.AudioRecording {
                 audioSource.Play();
                 if(!startPlaying) audioSource.Pause();
             }
-            else {
-                Debug.LogError($"Error loading audio clip: {loadError?.Message ?? "Unknown error"}");
-            }
+            
+            _loadingCoroutine = null;
+            _pendingLoadFile = null;
         }
 
         private AudioClip CreateStreamingClip(byte[] oggData, string clipName) {
+            // Ensure we stop playing and detach the current clip before disposing the decoder
+            // This prevents the audio thread from accessing a disposed decoder via the PCM callback
+            if (audioSource.isPlaying) {
+                audioSource.Stop();
+            }
+            audioSource.clip = null;
+
             currentDecoder?.Dispose();
 
             var decoder = new StreamingAudioDecoder(oggData);
