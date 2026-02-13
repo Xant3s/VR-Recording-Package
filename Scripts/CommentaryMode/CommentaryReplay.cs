@@ -87,9 +87,16 @@ namespace CommentaryMode {
         }
 
         private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {
+            if (commentaryData.audioRecordings == null || commentaryData.audioRecordings.Count == 0) {
+                Debug.LogWarning($"[CommentaryReplay] No audio found for commentary starting at {commentaryData.firstFrameTimestamp:F2}");
+                return;
+            }
+
             var audioRecording = commentaryData.audioRecordings[0];
-            var audioFilePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-            StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, audioRecording.data, isPlaying, audioClipStartTime));
+            // StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, audioRecording.data, isPlaying, audioClipStartTime)); // OLD
+            
+            // NEW: Use the safe public method
+            audioReplay.PlayAudioData(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime);
         }
 
         private void PlayGestureFrame(MotionData motionData, int currentFrameIndex) {

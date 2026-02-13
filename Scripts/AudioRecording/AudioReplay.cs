@@ -108,6 +108,19 @@ namespace VRRecorder.AudioRecording {
             StartLoading(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, startPlaying, startTimeOffset));
         }
 
+        public void PlayAudioData(string fileName, byte[] data, bool startPlaying, float startTime) {
+            EnsureAudioDataLoaded(new Core.AudioRecording { fileName = fileName, data = data }); // Ensure data is ready if we were passed a dummy, though external callers usually pass data directly.
+            
+            // Re-use logic: Check pending
+             if (_loadingCoroutine != null && _pendingLoadFile == fileName) {
+                 return;
+            }
+
+            Debug.Log($"[AudioReplay] Playing external audio: {fileName} at {startTime:F4}");
+            _pendingLoadFile = fileName;
+            StartLoading(LoadAudioClip(fileName, data, startPlaying, startTime));
+        }
+
         private void StartLoading(IEnumerator routine) {
             if (_loadingCoroutine != null) {
                 StopCoroutine(_loadingCoroutine);
