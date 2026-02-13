@@ -127,11 +127,15 @@ namespace VRRecorder {
             if(commentary) commentary.Delete();
             if(insertion) insertion.Delete();
             if(!commentary && !insertion) {
-                // no selection, delete current recording
-                UnselectRecording();
-                var filePath = replayManager.GetLoadedFilePath().AsBinaryPath();
-                if(File.Exists(filePath)) File.Delete(filePath);
+                var filePath = replayManager.GetLoadedFilePath();
                 replayManager.SetMotionData(null, null);
+
+                if(!string.IsNullOrEmpty(filePath)) {
+                    var binaryPath = filePath.AsBinaryPath();
+                    if(File.Exists(binaryPath)) File.Delete(binaryPath);
+                }
+
+                UnselectRecording();
                 PopulateReplayClipDropdown();
             }
         }
