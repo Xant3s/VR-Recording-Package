@@ -184,6 +184,7 @@ namespace VRRecorder.Core {
         }
 
         public void JumpToTime(float normalizedTargetTime) {
+            if(motionData == null) return;
             var frameIndexBeforeJumping = currentFrameIndex;
             var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
 
