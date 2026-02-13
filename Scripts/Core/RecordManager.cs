@@ -167,6 +167,10 @@ namespace VRRecorder.Core {
 
         public async void StopRecording() {
             var recordingState = globalStateMachine.State;
+            // Capture save strategy before any await — GlobalStateMachine changes
+            // RecordingConfiguration to Default immediately after this call returns.
+            var saveStrategy = RecordingConfiguration.saveStrategy;
+
             motionData.framesPerSecond = framesPerSecond;
             motionData.clipLengthInSeconds = Time.time - startTime;
 
@@ -185,14 +189,14 @@ namespace VRRecorder.Core {
                     streamingWriter.AddMetadata(motionData);
                     await streamingWriter.DisposeAsync();
                 }
-                
+
                 if(streamingWriter != null) {
                      Debug.Log($"[StreamingRecordingWriter] Recording complete. Blocked time: {streamingWriter.BlockedTimeMicroseconds / 1000.0:F3}ms");
                      streamingWriter = null;
                 }
             }
-            
-            RecordingConfiguration.saveStrategy(motionData, relativeStartTimestamp, streamingFilePath, annotation);
+
+            saveStrategy(motionData, relativeStartTimestamp, streamingFilePath, annotation);
             streamingFilePath = null;
         }
 

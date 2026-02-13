@@ -1,24 +1,19 @@
 ﻿using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using Core;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.Core;
 using VRRecorder.Utils;
-using Concentus.Structs;
-using Concentus.Oggfile;
 
 namespace VRRecorder.AudioRecording {
     [RequireComponent(typeof(AudioSource))]
     public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
 
-        private const int OpusSampleRate = 48000;
-        private const int OpusChannels = 1; // Mono for voice recordings
-
         private StreamingRecordingReader reader;
+        private StreamingAudioDecoder currentDecoder;
         private string currentPlayingFile;
 
 
@@ -34,7 +29,7 @@ namespace VRRecorder.AudioRecording {
         public override void Pause() {
             audioSource.Pause();
         }
-        
+
         public void Resume() {
             audioSource.UnPause();
         }
@@ -42,17 +37,19 @@ namespace VRRecorder.AudioRecording {
         public void Mute() {
             audioSource.mute = true;
         }
-        
+
         public void Unmute() {
-            audioSource.mute = false;       
+            audioSource.mute = false;
         }
-        
+
         public override void StopReplay() {
             audioSource.Stop();
             audioSource.clip = null;
             currentPlayingFile = null;
+            currentDecoder?.Dispose();
+            currentDecoder = null;
         }
-        
+
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
             var timestamp = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
             TryStartPlayingAudio(motionData, timestamp);
@@ -70,13 +67,11 @@ namespace VRRecorder.AudioRecording {
             if(audioRecording != null) {
                 EnsureAudioDataLoaded(audioRecording);
                 var audioClipStartTime = timestamp - audioRecording.timestamp;
-                var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecording.fileName);
-                StartCoroutine(LoadAudioClip(filePath, audioRecording.data, isPlaying, audioClipStartTime));
+                StartCoroutine(LoadAudioClip(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime));
             }
         }
 
         public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp, bool startPlaying = true) {
-            // Use range check instead of strict equality to robustly find audio
             var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
 
             if(audioRecordingToPlay == null) {
@@ -84,44 +79,40 @@ namespace VRRecorder.AudioRecording {
             }
 
             // Don't restart if already playing the same file
-            if (currentPlayingFile == audioRecordingToPlay.fileName && audioSource.isPlaying) {
+            if(currentPlayingFile == audioRecordingToPlay.fileName && audioSource.isPlaying) {
                 return;
             }
 
-            // Lazy-load audio data from reader if not yet loaded
             EnsureAudioDataLoaded(audioRecordingToPlay);
 
             Debug.Log($"[AudioReplay] Starting playback: {audioRecordingToPlay.fileName} at {replayTimestamp:F4}");
 
-            // Calculate correct offset (e.g. if we start at 0.016s but audio starts at 0s)
             var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
-            var filePath = Path.Combine(FileUtils.GetRecordingsPath(), audioRecordingToPlay.fileName);
-            StartCoroutine(LoadAudioClip(filePath, audioRecordingToPlay.data, startPlaying, startTimeOffset));
+            StartCoroutine(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, startPlaying, startTimeOffset));
         }
 
-        protected internal IEnumerator LoadAudioClip(string filePath, byte[] audioData, bool startPlaying, float startTime = 0) {
+        protected internal IEnumerator LoadAudioClip(string fileName, byte[] audioData, bool startPlaying, float startTime = 0) {
             AudioClip clip = null;
             Exception loadError = null;
-            
+
             try {
                 if(audioData != null && audioData.Length > 0) {
-                    clip = LoadOpusFromMemory(audioData, filePath);
+                    clip = CreateStreamingClip(audioData, fileName);
                 }
                 else {
-                    Debug.LogWarning($"No embedded audio data found for {Path.GetFileName(filePath)}. Skipping playback.");
+                    Debug.LogWarning($"No audio data found for {fileName}. Skipping playback.");
                     yield break;
                 }
             }
             catch(Exception e) {
                 loadError = e;
             }
-            
+
             yield return null;
-            
+
             if(clip != null) {
-                // Ensure we update currentPlayingFile only on success
-                currentPlayingFile = Path.GetFileName(filePath);
-                
+                currentPlayingFile = Path.GetFileName(fileName);
+
                 audioSource.clip = clip;
                 audioSource.time = startTime;
                 audioSource.Play();
@@ -131,45 +122,31 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError($"Error loading audio clip: {loadError?.Message ?? "Unknown error"}");
             }
         }
-        
-        private AudioClip LoadOpusFromMemory(byte[] data, string debugName) {
-            using var memoryStream = new MemoryStream(data);
-            return DecodeOpusStream(memoryStream, Path.GetFileNameWithoutExtension(debugName));
-        }
 
-        private AudioClip DecodeOpusStream(Stream stream, string clipName) {
-            var opusDecoder = new OpusDecoder(OpusSampleRate, OpusChannels);
-            var oggReader = new OpusOggReadStream(opusDecoder, stream);
-                
-            var allSamples = new List<float>();
-                
-            while(oggReader.HasNextPacket) {
-                var samples = oggReader.DecodeNextPacket();
-                if(samples != null && samples.Length > 0) {
-                    // Convert short samples to float
-                    foreach(var sample in samples) {
-                        allSamples.Add(sample / (float)short.MaxValue);
-                    }
-                }
-            }
-                
-            if(allSamples.Count == 0) {
+        private AudioClip CreateStreamingClip(byte[] oggData, string clipName) {
+            currentDecoder?.Dispose();
+
+            var decoder = new StreamingAudioDecoder(oggData);
+            currentDecoder = decoder;
+
+            // Count total samples to determine clip length (fast — just reads Ogg headers + decode)
+            int totalSamples = decoder.CountTotalSamples();
+
+            if(totalSamples == 0) {
                 throw new InvalidDataException("No audio samples decoded from Opus stream");
             }
-                
-            var totalSamplesPerChannel = allSamples.Count / OpusChannels;
-            var audioClip = AudioClip.Create(
-                clipName,
-                totalSamplesPerChannel,
-                OpusChannels,
-                OpusSampleRate,
-                false
+
+            return AudioClip.Create(
+                Path.GetFileNameWithoutExtension(clipName),
+                totalSamples / StreamingAudioDecoder.Channels,
+                StreamingAudioDecoder.Channels,
+                StreamingAudioDecoder.SampleRate,
+                true, // stream = true → uses PCM callbacks
+                decoder.OnAudioRead,
+                decoder.OnAudioSetPosition
             );
-                
-            audioClip.SetData(allSamples.ToArray(), 0);
-            return audioClip;
         }
-        
+
         private void EnsureAudioDataLoaded(Core.AudioRecording audioRecording) {
             if(audioRecording.data == null && reader != null) {
                 audioRecording.data = reader.ReadAudioData(audioRecording.fileName);
@@ -184,7 +161,7 @@ namespace VRRecorder.AudioRecording {
                     return audioRecording;
                 }
             }
-            
+
             return null;
         }
     }

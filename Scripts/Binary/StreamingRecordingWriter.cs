@@ -253,6 +253,7 @@ namespace VRRecorder.Binary {
             _currentBuilder.Finish(batchRoot.Value);
 
             _jobQueue.Add(new FrameBatchJob { Builder = _currentBuilder });
+            _currentBuilder = null;
             _currentBatchFrames.Clear();
         }
 
@@ -299,9 +300,10 @@ namespace VRRecorder.Binary {
             // Flush any remaining frames
             if (_currentBatchFrames.Count > 0) {
                 FlushCurrentBatch();
-            } else {
+            } else if (_currentBuilder != null) {
                 // Return unused builder to pool
                 _pool.Release(_currentBuilder);
+                _currentBuilder = null;
             }
 
             // Signal consumer to finish
@@ -315,9 +317,23 @@ namespace VRRecorder.Binary {
         }
 
         public void Dispose() {
-            // Synchronous dispose for backward compatibility or non-async contexts
             if (_disposed) return;
-            DisposeAsync().Wait();
+            _disposed = true;
+
+            // Flush any remaining frames
+            if (_currentBatchFrames.Count > 0) {
+                FlushCurrentBatch();
+            } else if (_currentBuilder != null) {
+                _pool.Release(_currentBuilder);
+                _currentBuilder = null;
+            }
+
+            // Signal consumer to finish and wait synchronously (safe — no SynchronizationContext deadlock)
+            _jobQueue.CompleteAdding();
+            _consumerTask.Wait();
+
+            _binaryWriter.Dispose();
+            _fileStream.Dispose();
         }
 
         #endregion
