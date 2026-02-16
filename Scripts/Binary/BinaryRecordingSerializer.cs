@@ -197,10 +197,7 @@ namespace VRRecorder.Binary {
         }
 
         internal static void ReadAudioChunk(AudioChunk audio, MotionData motionData) {
-            var audioData = new byte[audio.DataLength];
-            for(int j = 0; j < audio.DataLength; j++) {
-                audioData[j] = audio.Data(j);
-            }
+            var audioData = audio.GetDataArray();
 
             // Streaming writes produce multiple chunks per audio file.
             // Concatenate chunks with the same fileName to reconstruct the complete Ogg data.

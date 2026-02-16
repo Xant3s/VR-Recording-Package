@@ -17,6 +17,7 @@ namespace VRRecorder.Binary {
         private readonly FileStream _fileStream;
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
         private readonly HashSet<ulong> _annotationChunkIds;
+        private readonly Dictionary<ulong, MotionData> _annotationCache;
         private bool _disposed;
 
         public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
@@ -30,6 +31,7 @@ namespace VRRecorder.Binary {
             _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             _indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
             _annotationChunkIds = new HashSet<ulong>();
+            _annotationCache = new Dictionary<ulong, MotionData>();
             motionData = new MotionData();
 
             // Read 16-byte header
@@ -118,11 +120,7 @@ namespace VRRecorder.Binary {
 
                 if (audioChunk.FileName != fileName) continue;
 
-                var audioData = new byte[audioChunk.DataLength];
-                for (int j = 0; j < audioChunk.DataLength; j++) {
-                    audioData[j] = audioChunk.Data(j);
-                }
-                segments.Add(audioData);
+                segments.Add(audioChunk.GetDataArray());
             }
 
             if (segments.Count == 0) return null;
@@ -145,9 +143,13 @@ namespace VRRecorder.Binary {
         /// and returns a new MotionData. Replaces the old File.ReadAllBytes + DeserializeAnnotation pattern.
         /// </summary>
         public MotionData ReadAnnotationData(Core.Annotation annotation) {
-            var annotationData = new MotionData();
-            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return annotationData;
+            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return new MotionData();
 
+            // Return cached data if available (avoids repeated disk I/O for the same annotation)
+            var cacheKey = annotation.chunkIds[0];
+            if (_annotationCache.TryGetValue(cacheKey, out var cached)) return cached;
+
+            var annotationData = new MotionData();
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
 
             foreach (var entry in _indexEntries) {
@@ -174,6 +176,7 @@ namespace VRRecorder.Binary {
                 annotationData.lastFrameTimestamp = annotationData.frames[^1].timestamp;
             }
 
+            _annotationCache[cacheKey] = annotationData;
             return annotationData;
         }
 

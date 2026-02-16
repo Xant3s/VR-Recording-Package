@@ -186,15 +186,11 @@ namespace VRRecorder.Core {
         public void JumpToTime(float normalizedTargetTime) {
             if(motionData == null) return;
             var frameIndexBeforeJumping = currentFrameIndex;
-            var allTimestamps = MotionDataUtils.GetAllGestureTimestamps(motionData);
 
-            // Get target frame index:
-            // A faster method would be to estimate which keyframe is closest to the target time,
-            // then search in both directions (time-wise) and abort as soon as the time delta is increasing again.
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
             var minDelta = float.MaxValue;
             for(var i = 0; i < motionData.totalFrameCount; i++) {
-                var delta = Mathf.Abs(allTimestamps[i] - targetTime);
+                var delta = Mathf.Abs(motionData.frames[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
                     currentFrameIndex = i;
@@ -203,13 +199,13 @@ namespace VRRecorder.Core {
                     break; // currentFrameIndex is now set to the closest keyframe.
                 }
             }
-            
+
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.
                 return;
             }
-            
-            ReplayTimeInSeconds = allTimestamps[currentFrameIndex];
+
+            ReplayTimeInSeconds = motionData.frames[currentFrameIndex].timestamp;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             
             var tempCopyOfActivePlayers = new List<Player>(activePlayers);

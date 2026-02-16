@@ -78,7 +78,7 @@ namespace VRRecorder.AudioRecording {
             if(audioRecording != null) {
                 EnsureAudioDataLoaded(audioRecording);
                 var audioClipStartTime = timestamp - audioRecording.timestamp;
-                StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime));
+                StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, audioRecording.durationInSeconds, isPlaying, audioClipStartTime));
             }
         }
 
@@ -105,12 +105,12 @@ namespace VRRecorder.AudioRecording {
 
             _pendingLoadFile = audioRecordingToPlay.fileName;
             var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
-            StartLoading(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, startPlaying, startTimeOffset));
+            StartLoading(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, audioRecordingToPlay.durationInSeconds, startPlaying, startTimeOffset));
         }
 
-        public void PlayAudioData(string fileName, byte[] data, bool startPlaying, float startTime) {
+        public void PlayAudioData(string fileName, byte[] data, float durationInSeconds, bool startPlaying, float startTime) {
             EnsureAudioDataLoaded(new Core.AudioRecording { fileName = fileName, data = data }); // Ensure data is ready if we were passed a dummy, though external callers usually pass data directly.
-            
+
             // Re-use logic: Check pending
              if (_loadingCoroutine != null && _pendingLoadFile == fileName) {
                  return;
@@ -118,7 +118,7 @@ namespace VRRecorder.AudioRecording {
 
             Debug.Log($"[AudioReplay] Playing external audio: {fileName} at {startTime:F4}");
             _pendingLoadFile = fileName;
-            StartLoading(LoadAudioClip(fileName, data, startPlaying, startTime));
+            StartLoading(LoadAudioClip(fileName, data, durationInSeconds, startPlaying, startTime));
         }
 
         private void StartLoading(IEnumerator routine) {
@@ -128,13 +128,13 @@ namespace VRRecorder.AudioRecording {
             _loadingCoroutine = StartCoroutine(routine);
         }
 
-        protected internal IEnumerator LoadAudioClip(string fileName, byte[] audioData, bool startPlaying, float startTime = 0) {
+        protected internal IEnumerator LoadAudioClip(string fileName, byte[] audioData, float durationInSeconds, bool startPlaying, float startTime = 0) {
             AudioClip clip = null;
             Exception loadError = null;
 
             try {
                 if(audioData != null && audioData.Length > 0) {
-                    clip = CreateStreamingClip(audioData, fileName);
+                    clip = CreateStreamingClip(audioData, fileName, durationInSeconds);
                 }
                 else {
                     Debug.LogWarning($"No audio data found for {fileName}. Skipping playback.");
@@ -170,7 +170,7 @@ namespace VRRecorder.AudioRecording {
             _pendingLoadFile = null;
         }
 
-        private AudioClip CreateStreamingClip(byte[] oggData, string clipName) {
+        private AudioClip CreateStreamingClip(byte[] oggData, string clipName, float durationInSeconds) {
             // Ensure we stop playing and detach the current clip before disposing the decoder
             // This prevents the audio thread from accessing a disposed decoder via the PCM callback
             if (audioSource.isPlaying) {
@@ -183,8 +183,8 @@ namespace VRRecorder.AudioRecording {
             var decoder = new StreamingAudioDecoder(oggData);
             currentDecoder = decoder;
 
-            // Count total samples to determine clip length (fast — just reads Ogg headers + decode)
-            int totalSamples = decoder.CountTotalSamples();
+            // Compute total samples from the known duration to avoid a full Opus decode pass
+            int totalSamples = (int)(durationInSeconds * StreamingAudioDecoder.SampleRate);
 
             if(totalSamples == 0) {
                 throw new InvalidDataException("No audio samples decoded from Opus stream");

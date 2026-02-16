@@ -96,7 +96,7 @@ namespace CommentaryMode {
             // StartCoroutine(audioReplay.LoadAudioClip(audioFilePath, audioRecording.data, isPlaying, audioClipStartTime)); // OLD
             
             // NEW: Use the safe public method
-            audioReplay.PlayAudioData(audioRecording.fileName, audioRecording.data, isPlaying, audioClipStartTime);
+            audioReplay.PlayAudioData(audioRecording.fileName, audioRecording.data, audioRecording.durationInSeconds, isPlaying, audioClipStartTime);
         }
 
         private void PlayGestureFrame(MotionData motionData, int currentFrameIndex) {
