@@ -133,7 +133,7 @@ namespace VRRecorder.Binary {
             motionData.framesPerSecond = 30;
             if (motionData.frames.Count > 0) {
                 motionData.totalFrameCount = motionData.frames.Count;
-                motionData.lastFrameTimestamp = motionData.frames[^1].timestamp;
+                motionData.lastFrameTimestamp = motionData.frames.LastFrame().timestamp;
             }
             
             return motionData;

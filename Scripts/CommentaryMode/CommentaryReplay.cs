@@ -103,8 +103,8 @@ namespace CommentaryMode {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * annotationMotionData.framesPerSecond);
-            var indexOutOfBounds = frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0;
-            if(indexOutOfBounds) return;
+            if (frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0) return;
+            if (!annotationMotionData.frames.IsLoaded(frameIndexInCommentary)) return;
             gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
         }
         
@@ -112,6 +112,8 @@ namespace CommentaryMode {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             StopReplay();
             loadedCommentary = null;
+            annotationMotionData = null;
+            replayManager.Reader?.UnloadAnnotation();
             audioReplay.JumpToTime(timestamp, data, true);  // Restore original audio data.
         }
     }
