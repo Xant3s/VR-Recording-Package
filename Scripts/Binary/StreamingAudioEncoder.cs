@@ -37,7 +37,9 @@ namespace VRRecorder.Binary {
             _timestamp = timestamp;
             _fileName = fileName;
 
+#pragma warning disable CS0618
             _encoder = new OpusEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
+#pragma warning restore CS0618
             _encoder.Bitrate = 64000;
 
             _oggStream = new MemoryStream();

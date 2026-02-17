@@ -36,7 +36,9 @@ namespace VRRecorder.AudioRecording {
         /// </summary>
         public StreamingAudioDecoder(byte[] oggData) {
             _oggStream = new MemoryStream(oggData);
+#pragma warning disable CS0618
             _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
             _oggReader = new OpusOggReadStream(_decoder, _oggStream);
             _buffer = new float[SampleRate * 2]; // 2 seconds ring buffer
             _bufferWritePos = 0;
@@ -85,7 +87,9 @@ namespace VRRecorder.AudioRecording {
         public void OnAudioSetPosition(int newPosition) {
             // Reset decoder state
             _oggStream.Position = 0;
+#pragma warning disable CS0618
             _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
             _oggReader = new OpusOggReadStream(_decoder, _oggStream);
             _bufferWritePos = 0;
             _bufferReadPos = 0;
@@ -132,7 +136,9 @@ namespace VRRecorder.AudioRecording {
 
             // Reset for playback
             _oggStream.Position = 0;
+#pragma warning disable CS0618
             _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
             _oggReader = new OpusOggReadStream(_decoder, _oggStream);
             _endOfStream = false;
             _totalSamplesDecoded = 0;
