@@ -418,6 +418,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         private byte[] ReadChunkBytesLocked(ulong offset, uint size) {
             lock (_fileStreamLock) {
+                Debug.Log($"[StreamingRecordingReader] Seeking to {offset} (ReadChunkBytesLocked)");
                 var bytes = new byte[size];
                 _fileStream.Seek((long)offset, SeekOrigin.Begin);
                 _fileStream.Read(bytes, 0, (int)size);
@@ -431,6 +432,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         private void ReadIntoBufferLocked(ulong offset, byte[] buffer, int count) {
             lock (_fileStreamLock) {
+                Debug.Log($"[StreamingRecordingReader] Seeking to {offset} (ReadIntoBufferLocked)");
                 _fileStream.Seek((long)offset, SeekOrigin.Begin);
                 _fileStream.Read(buffer, 0, count);
             }
