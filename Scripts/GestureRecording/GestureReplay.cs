@@ -46,7 +46,8 @@ namespace VRRecorder.GestureRecording {
 
         public override void PlayNextKeyframe(MotionData motionData, int frameIndex) {
             var frame = motionData.frames[frameIndex];
-            
+            if(frame == null) return;
+
             if(leftHandReplayTarget && frame.leftHand != null) {
                 leftHandReplayTarget.position = frame.leftHand.position;
                 leftHandReplayTarget.rotation = frame.leftHand.rotation;

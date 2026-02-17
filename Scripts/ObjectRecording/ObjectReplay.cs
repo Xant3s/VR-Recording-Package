@@ -23,7 +23,7 @@ namespace VRRecorder.ObjectRecording {
         private void ApplyObjectsFromFrame(MotionData motionData, int frameIndex) {
             if(frameIndex < 0 || frameIndex >= motionData.frames.Count) return;
             var frame = motionData.frames[frameIndex];
-            if(frame.objects == null) return;
+            if(frame == null || frame.objects == null) return;
 
             foreach(var obj in frame.objects) {
                 if(objectRecorder.recordTransforms.TryGetValue(obj.transformId, out var recordTransform)) {

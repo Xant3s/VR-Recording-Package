@@ -52,7 +52,7 @@ namespace VRRecorder.Binary {
         // State
         private bool _disposed;
         private volatile bool _producerDone;
-        private volatile int _loadedFrameCount;
+        private int _loadedFrameCount;
 
         // Windowed mode
         private readonly bool _isWindowed;
