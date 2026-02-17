@@ -4,7 +4,8 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Sparse frame storage with sliding window eviction.
+    /// Forward-only sparse frame storage with sliding window eviction.
+    /// Window covers [center, center + aheadFrames). Past frames are evicted immediately.
     /// Thread-safe: ConcurrentDictionary for frame storage, lock for chunk tracking.
     /// Background thread calls LoadBatch; main thread calls Evict and the indexer.
     /// </summary>
@@ -14,17 +15,14 @@ namespace VRRecorder.Binary {
         private readonly object _chunkLock = new();
 
         private volatile int _windowCenter;
-        private readonly int _behindFrames;
         private readonly int _aheadFrames;
         private int _totalFrameCount;
 
         /// <summary>
-        /// Creates a FrameWindow with the given behind/ahead sizes.
+        /// Creates a forward-only FrameWindow.
         /// </summary>
-        /// <param name="behindFrames">Number of frames to keep behind the center (default 1200 = 40s at 30fps)</param>
-        /// <param name="aheadFrames">Number of frames to keep ahead of the center (default 1200 = 40s at 30fps)</param>
-        public FrameWindow(int behindFrames = 1200, int aheadFrames = 1200) {
-            _behindFrames = behindFrames;
+        /// <param name="aheadFrames">Number of frames to keep ahead of the center (default 1800 = 60s at 30fps)</param>
+        public FrameWindow(int aheadFrames = 1800) {
             _aheadFrames = aheadFrames;
         }
 
@@ -37,12 +35,10 @@ namespace VRRecorder.Binary {
 
         public int WindowCenter => _windowCenter;
 
-        public int WindowStart {
-            get {
-                int start = _windowCenter - _behindFrames;
-                return start < 0 ? 0 : start;
-            }
-        }
+        /// <summary>
+        /// Window starts at center — past frames are discarded immediately.
+        /// </summary>
+        public int WindowStart => _windowCenter;
 
         public int WindowEnd {
             get {
@@ -103,6 +99,7 @@ namespace VRRecorder.Binary {
 
         /// <summary>
         /// Evicts frames outside the current window [WindowStart, WindowEnd).
+        /// Past frames (before center) are discarded immediately.
         /// Also unmarks evicted chunks. Called from the main thread only.
         /// </summary>
         /// <param name="chunkMap">ChunkMap to determine which chunks are fully outside the window</param>

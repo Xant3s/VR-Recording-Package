@@ -51,10 +51,9 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            // Drain streamed data from background reader thread into motionData
+            // Update window position and evict stale frames
             if (reader != null && motionData != null) {
-                if (motionData.frames.IsWindowMode)
-                    reader.SetPlaybackPosition(currentFrameIndex);
+                reader.SetPlaybackPosition(currentFrameIndex);
                 reader.DrainResults(motionData);
             }
 
@@ -202,11 +201,9 @@ namespace VRRecorder.Core {
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
             currentFrameIndex = motionData.frames.FindFrameForTimestamp(targetTime);
 
-            // In windowed mode, signal the reader to load frames around the seek target
-            if (reader != null && motionData.frames.IsWindowMode) {
+            // Signal the reader to load frames around the seek target (no blocking)
+            if (reader != null)
                 reader.SetPlaybackPosition(currentFrameIndex);
-                SpinWaitForFrame(currentFrameIndex, 50);
-            }
 
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 // nothing to do.
@@ -244,21 +241,6 @@ namespace VRRecorder.Core {
             if (motionData.frames.Count == 0) return 0;
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
             return motionData.frames.GetTimestamp(clampedFrameIndex);
-        }
-
-        /// <summary>
-        /// Spins briefly waiting for a frame to be loaded by the background thread.
-        /// Used after seeking in windowed mode to avoid a visible gap.
-        /// </summary>
-        private void SpinWaitForFrame(int frameIndex, int maxWaitMs) {
-            if (motionData.frames.IsLoaded(frameIndex)) return;
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            while (!motionData.frames.IsLoaded(frameIndex) && sw.ElapsedMilliseconds < maxWaitMs) {
-                System.Threading.Thread.SpinWait(100);
-            }
-            if (!motionData.frames.IsLoaded(frameIndex)) {
-                Debug.LogWarning($"[ReplayManager] SpinWaitForFrame timed out after {maxWaitMs}ms for frame {frameIndex}");
-            }
         }
 
         private void UpdateActivePlayers() {

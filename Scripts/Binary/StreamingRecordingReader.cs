@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -11,24 +10,16 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Streaming binary recording reader with two modes:
-    /// - Progressive mode (short recordings): loads all frames into a list via background thread.
-    /// - Windowed mode (long recordings): maintains a sliding window of frames around playback position.
-    /// Metadata and audio are always loaded eagerly. Audio flows through the result queue.
+    /// Streaming binary recording reader — always uses a sliding window.
+    /// Metadata is loaded synchronously during construction.
+    /// Audio metadata is scanned during init; byte data is loaded lazily on first access.
+    /// Frames are loaded by a single background thread that services both primary and annotation windows.
     /// </summary>
     public class StreamingRecordingReader : IDisposable {
         private const string FILE_IDENTIFIER = "VRRC";
         private const int POOL_SIZE = 8;
         private const int TARGET_BUFFER_SIZE = 128 * 1024;
-        private const int RESULT_QUEUE_CAPACITY = 16;
-
-        /// <summary>
-        /// Recordings with at least this many frames use windowed mode (2 min at 30fps).
-        /// </summary>
-        public const int WINDOWING_THRESHOLD = 3600;
-
-        private const int WINDOW_BEHIND = 1200; // 40s at 30fps
-        private const int WINDOW_AHEAD = 1200;
+        private const int WINDOW_AHEAD = 1800; // 60s at 30fps
 
         // IO
         private readonly FileStream _fileStream;
@@ -38,30 +29,22 @@ namespace VRRecorder.Binary {
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
         private readonly HashSet<ulong> _annotationChunkIds;
 
-        // Annotation pre-loading (used in both modes)
-        private readonly List<Core.Annotation> _allAnnotations;
-        private readonly Dictionary<ulong, MotionData> _annotationCache;
-        private readonly object _annotationCacheLock = new object();
-
-        // Producer-consumer (audio + annotation results in both modes; frames in progressive mode only)
-        private readonly BlockingCollection<IReadResult> _resultQueue;
+        // Buffer pool + background thread
         private readonly ReadBufferPool _bufferPool;
         private readonly Task _producerTask;
         private readonly CancellationTokenSource _cts;
+        private readonly ManualResetEventSlim _windowChangedEvent;
 
         // State
         private bool _disposed;
-        private volatile bool _producerDone;
         private int _loadedFrameCount;
 
-        // Windowed mode
-        private readonly bool _isWindowed;
+        // Primary window
         private ChunkMap _primaryChunkMap;
         private FrameWindow _primaryWindow;
         private volatile int _targetCenter;
-        private readonly ManualResetEventSlim _windowChangedEvent;
 
-        // Annotation windowed mode (set by ReadAnnotationData for long annotations)
+        // Annotation window (set by ReadAnnotationData for active commentary)
         private volatile FrameWindow _annotationWindow;
         private volatile ChunkMap _annotationChunkMap;
         private volatile float _activeAnnotationTimestamp;
@@ -69,28 +52,23 @@ namespace VRRecorder.Binary {
         // Insertion swap (saved state)
         private ChunkMap _savedPrimaryChunkMap;
         private FrameWindow _savedPrimaryWindow;
-        private MotionData _savedMotionData;
 
-        public bool IsFullyLoaded => _producerDone && _resultQueue.Count == 0;
         public int LoadedFrameCount => _loadedFrameCount;
-        public bool IsWindowed => _isWindowed;
         public ChunkMap PrimaryChunkMap => _primaryChunkMap;
         public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
 
         /// <summary>
         /// Opens a .binrec file. Reads header, index table, and metadata synchronously.
-        /// For long recordings, builds a ChunkMap and starts windowed background loading.
-        /// For short recordings, starts progressive background loading (loads all frames).
+        /// Builds a ChunkMap (including audio metadata scan), creates a FrameWindow,
+        /// populates audioRecordings with metadata (data=null for lazy loading),
+        /// and starts the background window service thread.
         /// </summary>
         public StreamingRecordingReader(string filePath, out MotionData motionData) {
             _fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             _indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
             _annotationChunkIds = new HashSet<ulong>();
-            _allAnnotations = new List<Core.Annotation>();
-            _annotationCache = new Dictionary<ulong, MotionData>();
             _cts = new CancellationTokenSource();
             _bufferPool = new ReadBufferPool(POOL_SIZE, TARGET_BUFFER_SIZE);
-            _resultQueue = new BlockingCollection<IReadResult>(RESULT_QUEUE_CAPACITY);
             _windowChangedEvent = new ManualResetEventSlim(false);
 
             motionData = new MotionData();
@@ -99,32 +77,32 @@ namespace VRRecorder.Binary {
             ReadHeaderAndIndex();
             ReadAllMetadata(motionData);
 
-            // ---- Decide mode based on frame count ----
-            if (motionData.totalFrameCount >= WINDOWING_THRESHOLD) {
-                _isWindowed = true;
+            // ---- Build ChunkMap (scans FrameBatch + Audio headers) ----
+            _primaryChunkMap = ChunkMap.Build(_fileStream, _fileStreamLock, _indexEntries, _annotationChunkIds);
 
-                // Build ChunkMap by scanning all FrameBatch headers
-                _primaryChunkMap = ChunkMap.Build(_fileStream, _fileStreamLock, _indexEntries, _annotationChunkIds);
+            // ---- Populate audioRecordings with metadata (data = null, loaded lazily) ----
+            PopulateAudioMetadata(motionData, _primaryChunkMap);
 
-                // Create windowed frame storage
-                _primaryWindow = new FrameWindow(WINDOW_BEHIND, WINDOW_AHEAD);
-                _primaryWindow.SetTotalFrameCount(motionData.totalFrameCount);
+            // ---- Create windowed frame storage ----
+            _primaryWindow = new FrameWindow(WINDOW_AHEAD);
+            _primaryWindow.SetTotalFrameCount(_primaryChunkMap.TotalFrameCount);
 
-                // Replace MotionData.frames with window-backed FrameList
-                motionData.frames = new FrameList(
-                    _primaryWindow,
-                    _primaryChunkMap.AllTimestamps,
-                    motionData.totalFrameCount,
-                    _primaryChunkMap.EventIndex);
+            // Use ChunkMap's total frame count (actual frames scanned) over metadata's declared count
+            motionData.totalFrameCount = _primaryChunkMap.TotalFrameCount;
 
-                Debug.Log($"[StreamingRecordingReader] Windowed mode: {motionData.totalFrameCount} frames, " +
-                          $"{_primaryChunkMap.Chunks.Length} chunks, window [{WINDOW_BEHIND},{WINDOW_AHEAD}]");
+            // Replace MotionData.frames with window-backed FrameList
+            motionData.frames = new FrameList(
+                _primaryWindow,
+                _primaryChunkMap.AllTimestamps,
+                _primaryChunkMap.TotalFrameCount,
+                _primaryChunkMap.EventIndex);
 
-                _producerTask = Task.Run(() => WindowedProducerLoop(_cts.Token));
-            } else {
-                _isWindowed = false;
-                _producerTask = Task.Run(() => ProgressiveProducerLoop(_cts.Token));
-            }
+            Debug.Log($"[StreamingRecordingReader] Windowed mode: {_primaryChunkMap.TotalFrameCount} frames, " +
+                      $"{_primaryChunkMap.Chunks.Length} frame chunks, {_primaryChunkMap.AudioChunks.Length} audio chunks, " +
+                      $"window ahead={WINDOW_AHEAD}");
+
+            // ---- Start background thread ----
+            _producerTask = Task.Run(() => WindowServiceLoop(_cts.Token));
         }
 
         #region Synchronous Initialization (Constructor)
@@ -165,9 +143,28 @@ namespace VRRecorder.Binary {
                 BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.commentaries, _annotationChunkIds);
                 BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.insertions, _annotationChunkIds);
             }
+        }
 
-            _allAnnotations.AddRange(motionData.commentaries);
-            _allAnnotations.AddRange(motionData.insertions);
+        /// <summary>
+        /// Populates motionData.audioRecordings from ChunkMap's audio metadata.
+        /// Sets data = null — byte data is loaded lazily by AudioReplay.EnsureAudioDataLoaded.
+        /// </summary>
+        private static void PopulateAudioMetadata(MotionData motionData, ChunkMap chunkMap) {
+            foreach (var audioInfo in chunkMap.AudioChunks) {
+                var existing = motionData.audioRecordings.Find(a => a.fileName == audioInfo.fileName);
+                if (existing != null) {
+                    // Update metadata from later chunks (duration may accumulate)
+                    if (audioInfo.durationInSeconds > existing.durationInSeconds)
+                        existing.durationInSeconds = audioInfo.durationInSeconds;
+                } else {
+                    motionData.audioRecordings.Add(new Core.AudioRecording {
+                        timestamp = audioInfo.timestamp,
+                        durationInSeconds = audioInfo.durationInSeconds,
+                        fileName = audioInfo.fileName,
+                        data = null // Lazy — loaded on first access
+                    });
+                }
+            }
         }
 
         #endregion
@@ -175,111 +172,69 @@ namespace VRRecorder.Binary {
         #region Public API
 
         /// <summary>
-        /// Updates the playback position for window management. Windowed mode only.
+        /// Updates the playback position for window management.
         /// Call from main thread each Update().
         /// </summary>
         public void SetPlaybackPosition(int frameIndex) {
-            if (!_isWindowed) return;
             _targetCenter = frameIndex;
             _primaryWindow?.UpdateWindow(frameIndex);
             _windowChangedEvent.Set();
         }
 
         /// <summary>
-        /// Drains results from the background thread into MotionData.
-        /// In windowed mode: drains audio results and triggers eviction.
-        /// In progressive mode: drains all results (frames + audio + annotations).
+        /// Evicts frames outside the current window for both primary and annotation.
         /// Call once per frame from ReplayManager.Update().
+        /// Returns true if the primary window has the target frame loaded.
         /// </summary>
         public bool DrainResults(MotionData motionData) {
-            bool addedFrames = false;
-
-            // Drain the result queue (audio, annotations, frames in progressive mode)
-            while (_resultQueue.TryTake(out var result)) {
-                switch (result) {
-                    case FrameBatchResult fbr:
-                        // Progressive mode only — frames go through queue
-                        motionData.frames.AddRange(fbr.Frames);
-                        _loadedFrameCount = motionData.frames.Count;
-                        addedFrames = true;
-                        break;
-
-                    case AudioDataResult adr:
-                        var existing = motionData.audioRecordings.Find(a => a.fileName == adr.FileName);
-                        if (existing != null) {
-                            if (existing.data == null) {
-                                existing.data = adr.Data;
-                            } else {
-                                var combined = new byte[existing.data.Length + adr.Data.Length];
-                                Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
-                                Buffer.BlockCopy(adr.Data, 0, combined, existing.data.Length, adr.Data.Length);
-                                existing.data = combined;
-                            }
-                            existing.durationInSeconds = adr.DurationSeconds;
-                        } else {
-                            motionData.audioRecordings.Add(new Core.AudioRecording {
-                                timestamp = adr.Timestamp,
-                                durationInSeconds = adr.DurationSeconds,
-                                fileName = adr.FileName,
-                                data = adr.Data
-                            });
-                        }
-                        break;
-
-                    case AnnotationCacheResult acr:
-                        lock (_annotationCacheLock) {
-                            _annotationCache[acr.CacheKey] = acr.Data;
-                        }
-                        break;
-
-                    case CompletionResult:
-                        break;
-                }
-            }
-
-            // Windowed mode: evict frames outside the window
-            if (_isWindowed) {
-                _primaryWindow?.Evict(_primaryChunkMap);
-                _annotationWindow?.Evict(_annotationChunkMap);
-                addedFrames = _primaryWindow != null && _primaryWindow.IsLoaded(_targetCenter);
-            }
-
-            return addedFrames;
+            _primaryWindow?.Evict(_primaryChunkMap);
+            _annotationWindow?.Evict(_annotationChunkMap);
+            return _primaryWindow != null && _primaryWindow.IsLoaded(_targetCenter);
         }
 
         /// <summary>
-        /// Reads annotation data. Checks cache first (may have been pre-loaded by background thread).
-        /// For long annotations in windowed mode: builds a windowed MotionData and registers
-        /// the annotation for background window servicing.
+        /// Reads annotation data for a commentary or insertion.
+        /// Builds a windowed FrameList for annotation frames.
+        /// Loads annotation audio eagerly (annotations are typically short).
+        /// Registers annotation window for background thread servicing.
         /// </summary>
         public MotionData ReadAnnotationData(Core.Annotation annotation) {
             if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return new MotionData();
 
-            var cacheKey = annotation.chunkIds[0];
-
-            lock (_annotationCacheLock) {
-                if (_annotationCache.TryGetValue(cacheKey, out var cached)) return cached;
-            }
-
-            // Synchronous fallback — same behavior as old implementation
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
-            var annotationData = LoadAnnotationChunksInternal(targetIds);
 
+            // Build ChunkMap for annotation
+            var annotChunkMap = ChunkMap.BuildForAnnotation(
+                _fileStream, _fileStreamLock, _indexEntries, targetIds);
+
+            var annotationData = new MotionData();
             annotationData.firstFrameTimestamp = annotation.timestamp;
             annotationData.clipLengthInSeconds = annotation.durationInSeconds;
             annotationData.framesPerSecond = 30;
-            if (annotationData.frames.Count > 0) {
-                annotationData.totalFrameCount = annotationData.frames.Count;
-                annotationData.lastFrameTimestamp = annotationData.frames.LastFrame().timestamp;
-            }
 
-            lock (_annotationCacheLock) {
-                _annotationCache[cacheKey] = annotationData;
-            }
+            // Load annotation audio eagerly (annotations are typically short)
+            LoadAudioChunksInto(annotationData, targetIds);
 
-            // If windowed mode is active, register annotation for background servicing
-            if (_isWindowed) {
+            if (annotChunkMap.TotalFrameCount > 0) {
+                annotationData.totalFrameCount = annotChunkMap.TotalFrameCount;
+                annotationData.lastFrameTimestamp =
+                    annotChunkMap.AllTimestamps[annotChunkMap.TotalFrameCount - 1];
+
+                // Create windowed frame storage for annotation
+                var annotWindow = new FrameWindow(WINDOW_AHEAD);
+                annotWindow.SetTotalFrameCount(annotChunkMap.TotalFrameCount);
+
+                annotationData.frames = new FrameList(
+                    annotWindow,
+                    annotChunkMap.AllTimestamps,
+                    annotChunkMap.TotalFrameCount,
+                    annotChunkMap.EventIndex);
+
+                // Register for background thread servicing
                 _activeAnnotationTimestamp = annotation.timestamp;
+                _annotationChunkMap = annotChunkMap;
+                _annotationWindow = annotWindow;
+                _windowChangedEvent.Set();
             }
 
             return annotationData;
@@ -304,7 +259,6 @@ namespace VRRecorder.Binary {
             _savedPrimaryChunkMap = _primaryChunkMap;
             _savedPrimaryWindow = _primaryWindow;
 
-            // Load the insertion data
             var targetIds = new HashSet<ulong>(insertion.chunkIds);
 
             // Build ChunkMap for insertion
@@ -316,51 +270,30 @@ namespace VRRecorder.Binary {
             insertionData.clipLengthInSeconds = insertion.durationInSeconds;
             insertionData.framesPerSecond = 30;
 
-            // Load audio synchronously (audio is always eager)
-            foreach (var entry in _indexEntries) {
-                if (!targetIds.Contains(entry.id)) continue;
-                if (entry.type != ChunkType.Audio) continue;
-                var chunkBytes = ReadChunkBytesLocked(entry.offset, entry.size);
-                var buf = new ByteBuffer(chunkBytes);
-                BinaryRecordingSerializer.ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), insertionData);
+            // Load insertion audio eagerly (insertions are typically short)
+            LoadAudioChunksInto(insertionData, targetIds);
+
+            // Create windowed frame storage for insertion
+            var insertionWindow = new FrameWindow(WINDOW_AHEAD);
+            insertionWindow.SetTotalFrameCount(insertionChunkMap.TotalFrameCount);
+
+            insertionData.totalFrameCount = insertionChunkMap.TotalFrameCount;
+            insertionData.frames = new FrameList(
+                insertionWindow,
+                insertionChunkMap.AllTimestamps,
+                insertionChunkMap.TotalFrameCount,
+                insertionChunkMap.EventIndex);
+
+            if (insertionChunkMap.TotalFrameCount > 0) {
+                insertionData.lastFrameTimestamp =
+                    insertionChunkMap.AllTimestamps[insertionChunkMap.TotalFrameCount - 1];
             }
 
-            if (insertionChunkMap.TotalFrameCount >= WINDOWING_THRESHOLD) {
-                // Windowed insertion
-                var insertionWindow = new FrameWindow(WINDOW_BEHIND, WINDOW_AHEAD);
-                insertionWindow.SetTotalFrameCount(insertionChunkMap.TotalFrameCount);
-
-                insertionData.totalFrameCount = insertionChunkMap.TotalFrameCount;
-                insertionData.frames = new FrameList(
-                    insertionWindow,
-                    insertionChunkMap.AllTimestamps,
-                    insertionChunkMap.TotalFrameCount,
-                    insertionChunkMap.EventIndex);
-
-                if (insertionChunkMap.TotalFrameCount > 0) {
-                    insertionData.lastFrameTimestamp =
-                        insertionChunkMap.AllTimestamps[insertionChunkMap.TotalFrameCount - 1];
-                }
-
-                // Swap primary to insertion
-                _primaryChunkMap = insertionChunkMap;
-                _primaryWindow = insertionWindow;
-                _targetCenter = 0;
-                _windowChangedEvent.Set();
-            } else {
-                // Short insertion — load all frames synchronously
-                foreach (var entry in _indexEntries) {
-                    if (!targetIds.Contains(entry.id)) continue;
-                    if (entry.type != ChunkType.FrameBatch) continue;
-                    var chunkBytes = ReadChunkBytesLocked(entry.offset, entry.size);
-                    var buf = new ByteBuffer(chunkBytes);
-                    BinaryRecordingSerializer.ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), insertionData);
-                }
-                insertionData.totalFrameCount = insertionData.frames.Count;
-                if (insertionData.frames.Count > 0) {
-                    insertionData.lastFrameTimestamp = insertionData.frames.LastFrame().timestamp;
-                }
-            }
+            // Swap primary to insertion
+            _primaryChunkMap = insertionChunkMap;
+            _primaryWindow = insertionWindow;
+            _targetCenter = 0;
+            _windowChangedEvent.Set();
 
             return insertionData;
         }
@@ -380,20 +313,21 @@ namespace VRRecorder.Binary {
 
         /// <summary>
         /// Reads and concatenates all audio chunk data for the given fileName.
-        /// Synchronous fallback for lazy audio loading.
+        /// Synchronous — called lazily from AudioReplay.EnsureAudioDataLoaded.
+        /// Uses ChunkMap's audio index to find matching chunks.
         /// </summary>
         public byte[] ReadAudioData(string fileName) {
-            var segments = new List<byte[]>();
+            var indices = _primaryChunkMap.GetAudioChunkIndicesForFile(fileName);
+            if (indices.Count == 0) return null;
 
-            foreach (var entry in _indexEntries) {
-                if (entry.type != ChunkType.Audio) continue;
-                if (_annotationChunkIds.Contains(entry.id)) continue;
+            var segments = new List<byte[]>(indices.Count);
+            foreach (var idx in indices) {
+                var audioInfo = _primaryChunkMap.AudioChunks[idx];
+                var entry = _indexEntries[audioInfo.indexEntryIdx];
 
                 var chunkBytes = ReadChunkBytesLocked(entry.offset, entry.size);
                 var buf = new ByteBuffer(chunkBytes);
                 var audioChunk = AudioChunk.GetRootAsAudioChunk(buf);
-
-                if (audioChunk.FileName != fileName) continue;
                 segments.Add(audioChunk.GetDataArray());
             }
 
@@ -413,69 +347,20 @@ namespace VRRecorder.Binary {
 
         #endregion
 
-        #region Progressive Producer Loop (Short Recordings)
+        #region Background Thread
 
-        private void ProgressiveProducerLoop(CancellationToken ct) {
+        /// <summary>
+        /// Single background thread that services both primary and annotation windows.
+        /// Waits on _windowChangedEvent, then loads needed chunks forward from center.
+        /// </summary>
+        private void WindowServiceLoop(CancellationToken ct) {
             try {
-                // Phase 1: Read main recording chunks (FrameBatch + Audio, skip metadata & annotations)
-                foreach (var entry in _indexEntries) {
-                    if (ct.IsCancellationRequested) return;
-                    if (entry.type == ChunkType.Metadata) continue;
-                    if (_annotationChunkIds.Contains(entry.id)) continue;
-
-                    switch (entry.type) {
-                        case ChunkType.FrameBatch:
-                            ReadFrameBatchToQueue(entry, ct);
-                            break;
-                        case ChunkType.Audio:
-                            ReadAudioChunkToQueue(entry, ct);
-                            break;
-                    }
-                }
-
-                // Phase 2: Pre-load annotation data
-                PreLoadAnnotations(ct);
-
-                _resultQueue.Add(new CompletionResult(), ct);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception e) {
-                Debug.LogError($"[StreamingRecordingReader] Progressive producer error: {e}");
-                try { _resultQueue.Add(new CompletionResult(), CancellationToken.None); } catch { }
-            }
-            finally {
-                _producerDone = true;
-            }
-        }
-
-        #endregion
-
-        #region Windowed Producer Loop (Long Recordings)
-
-        private void WindowedProducerLoop(CancellationToken ct) {
-            try {
-                // Phase 1: Load all main audio chunks eagerly
-                foreach (var entry in _indexEntries) {
-                    if (ct.IsCancellationRequested) return;
-                    if (entry.type != ChunkType.Audio) continue;
-                    if (_annotationChunkIds.Contains(entry.id)) continue;
-                    ReadAudioChunkToQueue(entry, ct);
-                }
-
-                // Phase 2: Pre-load annotation data (list mode, same as progressive)
-                PreLoadAnnotations(ct);
-
-                // Signal audio + annotations are done
-                _resultQueue.Add(new CompletionResult(), ct);
-
-                // Phase 3: Window servicing loop
                 while (!ct.IsCancellationRequested) {
                     _windowChangedEvent.Wait(100, ct);
                     _windowChangedEvent.Reset();
 
                     // Service primary window
-                    ServiceWindow(
-                        _primaryWindow, _primaryChunkMap, _targetCenter, ct);
+                    ServiceWindow(_primaryWindow, _primaryChunkMap, _targetCenter, ct);
 
                     // Service annotation window (if active)
                     var annotWin = _annotationWindow;
@@ -497,57 +382,41 @@ namespace VRRecorder.Binary {
             }
             catch (OperationCanceledException) { }
             catch (Exception e) {
-                Debug.LogError($"[StreamingRecordingReader] Windowed producer error: {e}");
-            }
-            finally {
-                _producerDone = true;
+                Debug.LogError($"[StreamingRecordingReader] Window service error: {e}");
             }
         }
 
         /// <summary>
-        /// Loads chunks needed for the window centered at centerFrame.
-        /// Loads center chunk first, then expands outward.
-        /// Preempts if _targetCenter changes (seek happened).
+        /// Forward-only chunk loading: loads from center chunk forward to the end of the window.
+        /// No backward expansion. Center chunk first, then center+1, center+2, etc.
+        /// Preempts if _targetCenter jumps significantly (>300 frames).
         /// </summary>
         private void ServiceWindow(FrameWindow window, ChunkMap chunkMap, int centerFrame, CancellationToken ct) {
             if (window == null || chunkMap == null || chunkMap.Chunks.Length == 0) return;
 
-            int winStart = Math.Max(0, centerFrame - WINDOW_BEHIND);
             int winEnd = Math.Min(chunkMap.TotalFrameCount, centerFrame + WINDOW_AHEAD);
 
-            // Get the chunk range we need
-            var (firstChunk, lastChunk) = chunkMap.GetChunksForRange(winStart, winEnd);
-
-            // Find center chunk
+            // Get chunk range: from center forward only
             int centerChunk = chunkMap.GetChunkIndexForFrame(
                 Math.Min(centerFrame, chunkMap.TotalFrameCount - 1));
-            if (centerChunk < 0) centerChunk = firstChunk;
+            if (centerChunk < 0) centerChunk = 0;
+
+            var (_, lastChunk) = chunkMap.GetChunksForRange(centerFrame, winEnd);
 
             // Load center chunk first if not loaded
             if (!window.IsChunkLoaded(centerChunk)) {
                 LoadChunkIntoWindow(window, chunkMap, centerChunk, ct);
             }
 
-            // Expand outward from center
-            int lo = centerChunk - 1;
-            int hi = centerChunk + 1;
-            while (lo >= firstChunk || hi <= lastChunk) {
+            // Load forward from center
+            for (int c = centerChunk + 1; c <= lastChunk; c++) {
                 if (ct.IsCancellationRequested) return;
 
                 // Check for preemption (target changed significantly)
                 if (window == _primaryWindow && Math.Abs(_targetCenter - centerFrame) > 300) return;
 
-                if (hi <= lastChunk) {
-                    if (!window.IsChunkLoaded(hi))
-                        LoadChunkIntoWindow(window, chunkMap, hi, ct);
-                    hi++;
-                }
-
-                if (lo >= firstChunk) {
-                    if (!window.IsChunkLoaded(lo))
-                        LoadChunkIntoWindow(window, chunkMap, lo, ct);
-                    lo--;
-                }
+                if (!window.IsChunkLoaded(c))
+                    LoadChunkIntoWindow(window, chunkMap, c, ct);
             }
         }
 
@@ -592,119 +461,21 @@ namespace VRRecorder.Binary {
 
         #endregion
 
-        #region Shared Producer Helpers
+        #region Helpers
 
-        private void PreLoadAnnotations(CancellationToken ct) {
-            foreach (var annotation in _allAnnotations) {
-                if (ct.IsCancellationRequested) return;
-                if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) continue;
-
-                var cacheKey = annotation.chunkIds[0];
-
-                lock (_annotationCacheLock) {
-                    if (_annotationCache.ContainsKey(cacheKey)) continue;
-                }
-
-                var targetIds = new HashSet<ulong>(annotation.chunkIds);
-                var annotationData = LoadAnnotationChunksInternal(targetIds);
-
-                annotationData.firstFrameTimestamp = annotation.timestamp;
-                annotationData.clipLengthInSeconds = annotation.durationInSeconds;
-                annotationData.framesPerSecond = 30;
-                if (annotationData.frames.Count > 0) {
-                    annotationData.totalFrameCount = annotationData.frames.Count;
-                    annotationData.lastFrameTimestamp = annotationData.frames.LastFrame().timestamp;
-                }
-
-                _resultQueue.Add(new AnnotationCacheResult {
-                    CacheKey = cacheKey,
-                    Data = annotationData
-                }, ct);
-            }
-        }
-
-        private void ReadFrameBatchToQueue((ulong id, ulong offset, uint size, ChunkType type) entry, CancellationToken ct) {
-            var buffer = _bufferPool.Acquire((int)entry.size);
-            try {
-                ReadIntoBufferLocked(entry.offset, buffer, (int)entry.size);
-
-                byte[] chunkBytes;
-                if (buffer.Length == (int)entry.size) {
-                    chunkBytes = buffer;
-                } else {
-                    chunkBytes = new byte[entry.size];
-                    Buffer.BlockCopy(buffer, 0, chunkBytes, 0, (int)entry.size);
-                }
-
-                var fbBuf = new ByteBuffer(chunkBytes);
-                var batch = FrameBatch.GetRootAsFrameBatch(fbBuf);
-                var frames = new List<Core.Frame>(batch.FramesLength);
-                for (int i = 0; i < batch.FramesLength; i++) {
-                    var frame = batch.Frames(i);
-                    if (frame.HasValue)
-                        frames.Add(BinaryRecordingSerializer.ReadFrame(frame.Value));
-                }
-
-                _resultQueue.Add(new FrameBatchResult { Frames = frames }, ct);
-            }
-            finally {
-                _bufferPool.Release(buffer);
-            }
-        }
-
-        private void ReadAudioChunkToQueue((ulong id, ulong offset, uint size, ChunkType type) entry, CancellationToken ct) {
-            var buffer = _bufferPool.Acquire((int)entry.size);
-            try {
-                ReadIntoBufferLocked(entry.offset, buffer, (int)entry.size);
-
-                byte[] chunkBytes;
-                if (buffer.Length == (int)entry.size) {
-                    chunkBytes = buffer;
-                } else {
-                    chunkBytes = new byte[entry.size];
-                    Buffer.BlockCopy(buffer, 0, chunkBytes, 0, (int)entry.size);
-                }
-
-                var fbBuf = new ByteBuffer(chunkBytes);
-                var audioChunk = AudioChunk.GetRootAsAudioChunk(fbBuf);
-
-                _resultQueue.Add(new AudioDataResult {
-                    Timestamp = audioChunk.Timestamp,
-                    DurationSeconds = audioChunk.DurationSeconds,
-                    FileName = audioChunk.FileName,
-                    Data = audioChunk.GetDataArray()
-                }, ct);
-            }
-            finally {
-                _bufferPool.Release(buffer);
-            }
-        }
-
-        private MotionData LoadAnnotationChunksInternal(HashSet<ulong> targetIds) {
-            var annotationData = new MotionData();
-
+        /// <summary>
+        /// Loads all audio chunks matching targetIds into motionData.audioRecordings.
+        /// Used for annotation/insertion audio which is loaded eagerly (typically small).
+        /// </summary>
+        private void LoadAudioChunksInto(MotionData motionData, HashSet<ulong> targetIds) {
             foreach (var entry in _indexEntries) {
                 if (!targetIds.Contains(entry.id)) continue;
-
+                if (entry.type != ChunkType.Audio) continue;
                 var chunkBytes = ReadChunkBytesLocked(entry.offset, entry.size);
                 var buf = new ByteBuffer(chunkBytes);
-
-                switch (entry.type) {
-                    case ChunkType.Audio:
-                        BinaryRecordingSerializer.ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), annotationData);
-                        break;
-                    case ChunkType.FrameBatch:
-                        BinaryRecordingSerializer.ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), annotationData);
-                        break;
-                }
+                BinaryRecordingSerializer.ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
             }
-
-            return annotationData;
         }
-
-        #endregion
-
-        #region File I/O Helpers
 
         private byte[] ReadChunkBytesLocked(ulong offset, uint size) {
             lock (_fileStreamLock) {
@@ -724,30 +495,6 @@ namespace VRRecorder.Binary {
 
         #endregion
 
-        #region Result Types
-
-        private interface IReadResult { }
-
-        private class FrameBatchResult : IReadResult {
-            public List<Core.Frame> Frames;
-        }
-
-        private class AudioDataResult : IReadResult {
-            public float Timestamp;
-            public float DurationSeconds;
-            public string FileName;
-            public byte[] Data;
-        }
-
-        private class AnnotationCacheResult : IReadResult {
-            public ulong CacheKey;
-            public MotionData Data;
-        }
-
-        private class CompletionResult : IReadResult { }
-
-        #endregion
-
         #region Dispose
 
         public void Dispose() {
@@ -757,20 +504,13 @@ namespace VRRecorder.Binary {
             _cts.Cancel();
             _windowChangedEvent?.Set(); // Unblock the wait
 
-            try { _resultQueue?.CompleteAdding(); } catch { }
-
             try {
                 _producerTask?.Wait(TimeSpan.FromSeconds(2));
             }
             catch (AggregateException) { }
 
-            if (_resultQueue != null) {
-                while (_resultQueue.TryTake(out _)) { }
-            }
-
             _fileStream?.Dispose();
             _cts?.Dispose();
-            _resultQueue?.Dispose();
             _windowChangedEvent?.Dispose();
         }
 

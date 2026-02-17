@@ -8,6 +8,7 @@ using VRRecorder.Core;
 namespace VRRecorder.Binary {
     /// <summary>
     /// Maps global frame indices to FrameBatch index entries.
+    /// Also maps audio chunks for lazy loading.
     /// Built by scanning chunk headers during initialization.
     /// Provides O(1) timestamp lookup and O(log n) frame-for-timestamp search.
     /// </summary>
@@ -21,27 +22,54 @@ namespace VRRecorder.Binary {
             public int frameCount;
         }
 
+        public struct AudioChunkInfo {
+            /// <summary>Index into the _indexEntries list passed to Build.</summary>
+            public int indexEntryIdx;
+            /// <summary>Logical file name for this audio chunk.</summary>
+            public string fileName;
+            /// <summary>Timestamp when this audio starts in the recording timeline.</summary>
+            public float timestamp;
+            /// <summary>Duration of the audio in seconds.</summary>
+            public float durationInSeconds;
+        }
+
         private readonly ChunkInfo[] _chunks;
+        private readonly AudioChunkInfo[] _audioChunks;
         private readonly float[] _allTimestamps;
         private readonly List<(int frameIndex, List<Event> events)> _eventIndex;
         private readonly int _totalFrameCount;
 
-        private ChunkMap(ChunkInfo[] chunks, float[] allTimestamps,
+        private ChunkMap(ChunkInfo[] chunks, AudioChunkInfo[] audioChunks, float[] allTimestamps,
             List<(int frameIndex, List<Event> events)> eventIndex, int totalFrameCount) {
             _chunks = chunks;
+            _audioChunks = audioChunks;
             _allTimestamps = allTimestamps;
             _eventIndex = eventIndex;
             _totalFrameCount = totalFrameCount;
         }
 
         public ChunkInfo[] Chunks => _chunks;
+        public AudioChunkInfo[] AudioChunks => _audioChunks;
         public float[] AllTimestamps => _allTimestamps;
         public IReadOnlyList<(int frameIndex, List<Event> events)> EventIndex => _eventIndex;
         public int TotalFrameCount => _totalFrameCount;
 
         /// <summary>
-        /// Builds a ChunkMap by scanning all non-annotation FrameBatch chunks in the file.
-        /// Reads each chunk to extract frame count, timestamps, and events.
+        /// Returns the indices into AudioChunks where fileName matches.
+        /// </summary>
+        public List<int> GetAudioChunkIndicesForFile(string fileName) {
+            var result = new List<int>();
+            for (int i = 0; i < _audioChunks.Length; i++) {
+                if (_audioChunks[i].fileName == fileName)
+                    result.Add(i);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// Builds a ChunkMap by scanning all non-annotation FrameBatch and Audio chunks in the file.
+        /// Reads each FrameBatch chunk to extract frame count, timestamps, and events.
+        /// Reads each Audio chunk header to extract fileName, timestamp, duration (not byte data).
         /// Sequential I/O, O(totalFrames) time.
         /// </summary>
         public static ChunkMap Build(
@@ -51,11 +79,14 @@ namespace VRRecorder.Binary {
 
             // Collect FrameBatch entries that belong to the main recording
             var frameBatchEntries = new List<(int entryIdx, ulong offset, uint size)>();
+            var audioEntries = new List<(int entryIdx, ulong offset, uint size)>();
             for (int i = 0; i < indexEntries.Count; i++) {
                 var entry = indexEntries[i];
-                if (entry.type != ChunkType.FrameBatch) continue;
                 if (annotationChunkIds.Contains(entry.id)) continue;
-                frameBatchEntries.Add((i, entry.offset, entry.size));
+                if (entry.type == ChunkType.FrameBatch)
+                    frameBatchEntries.Add((i, entry.offset, entry.size));
+                else if (entry.type == ChunkType.Audio)
+                    audioEntries.Add((i, entry.offset, entry.size));
             }
 
             var chunks = new ChunkInfo[frameBatchEntries.Count];
@@ -109,8 +140,12 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            Debug.Log($"[ChunkMap] Built: {chunks.Length} chunks, {globalFrameIdx} frames, {eventIndex.Count} frames with events");
-            return new ChunkMap(chunks, allTimestamps.ToArray(), eventIndex, globalFrameIdx);
+            // Scan audio chunks for metadata (no byte data kept)
+            var audioChunks = ScanAudioChunks(fileStream, fileStreamLock, indexEntries, audioEntries);
+
+            Debug.Log($"[ChunkMap] Built: {chunks.Length} frame chunks, {audioChunks.Length} audio chunks, " +
+                      $"{globalFrameIdx} frames, {eventIndex.Count} frames with events");
+            return new ChunkMap(chunks, audioChunks, allTimestamps.ToArray(), eventIndex, globalFrameIdx);
         }
 
         /// <summary>
@@ -122,11 +157,14 @@ namespace VRRecorder.Binary {
             HashSet<ulong> chunkIds) {
 
             var frameBatchEntries = new List<(int entryIdx, ulong offset, uint size)>();
+            var audioEntries = new List<(int entryIdx, ulong offset, uint size)>();
             for (int i = 0; i < indexEntries.Count; i++) {
                 var entry = indexEntries[i];
-                if (entry.type != ChunkType.FrameBatch) continue;
                 if (!chunkIds.Contains(entry.id)) continue;
-                frameBatchEntries.Add((i, entry.offset, entry.size));
+                if (entry.type == ChunkType.FrameBatch)
+                    frameBatchEntries.Add((i, entry.offset, entry.size));
+                else if (entry.type == ChunkType.Audio)
+                    audioEntries.Add((i, entry.offset, entry.size));
             }
 
             var chunks = new ChunkInfo[frameBatchEntries.Count];
@@ -174,7 +212,44 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            return new ChunkMap(chunks, allTimestamps.ToArray(), eventIndex, globalFrameIdx);
+            // Scan annotation audio chunks for metadata
+            var audioChunks = ScanAudioChunks(fileStream, fileStreamLock, indexEntries, audioEntries);
+
+            return new ChunkMap(chunks, audioChunks, allTimestamps.ToArray(), eventIndex, globalFrameIdx);
+        }
+
+        /// <summary>
+        /// Scans audio chunk headers to extract metadata (fileName, timestamp, duration).
+        /// Does NOT keep byte data — that's loaded lazily on first access.
+        /// </summary>
+        private static AudioChunkInfo[] ScanAudioChunks(
+            FileStream fileStream, object fileStreamLock,
+            IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> indexEntries,
+            List<(int entryIdx, ulong offset, uint size)> audioEntries) {
+
+            var audioChunks = new AudioChunkInfo[audioEntries.Count];
+            for (int a = 0; a < audioEntries.Count; a++) {
+                var (entryIdx, offset, size) = audioEntries[a];
+
+                byte[] chunkBytes;
+                lock (fileStreamLock) {
+                    chunkBytes = new byte[size];
+                    fileStream.Seek((long)offset, SeekOrigin.Begin);
+                    fileStream.Read(chunkBytes, 0, (int)size);
+                }
+
+                var fbBuf = new ByteBuffer(chunkBytes);
+                var audioChunk = AudioChunk.GetRootAsAudioChunk(fbBuf);
+
+                audioChunks[a] = new AudioChunkInfo {
+                    indexEntryIdx = entryIdx,
+                    fileName = audioChunk.FileName,
+                    timestamp = audioChunk.Timestamp,
+                    durationInSeconds = audioChunk.DurationSeconds
+                };
+            }
+
+            return audioChunks;
         }
 
         /// <summary>

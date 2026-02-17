@@ -28,11 +28,10 @@ namespace VRRecorder.EventRecording {
 
         public override void JumpToKeyframeAtIndex(MotionData motionData, int currentFrameIndex, int frameIndexBeforeJumping) {
             if (_eventIndex != null) {
-                // Window mode: use pre-built event index (frame data may not be loaded)
                 JumpUsingEventIndex(currentFrameIndex, frameIndexBeforeJumping);
                 return;
             }
-            // List mode: original code path (unchanged)
+            // Fallback for recording-time replay (list mode, no event index)
             var jumpDirectionIsForward = currentFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
             var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);
