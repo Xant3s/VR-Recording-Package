@@ -87,6 +87,7 @@ namespace VRRecorder.Binary {
         #region Synchronous Initialization (Constructor)
 
         private void ReadHeaderAndIndex() {
+            Debug.Log($"[StreamingRecordingReader] Reading Header at 0 (ReadHeaderAndIndex)");
             var header = new byte[16];
             _fileStream.Read(header, 0, 16);
             var magic = Encoding.ASCII.GetString(header, 0, 4);
@@ -95,6 +96,7 @@ namespace VRRecorder.Binary {
 
             var indexSize = (int)(_fileStream.Length - indexOffset);
             var indexBytes = new byte[indexSize];
+            Debug.Log($"[StreamingRecordingReader] Seeking to {indexOffset} (Index Table)");
             _fileStream.Seek(indexOffset, SeekOrigin.Begin);
             _fileStream.Read(indexBytes, 0, indexSize);
 
