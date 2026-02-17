@@ -162,7 +162,7 @@ namespace VRRecorder.Core {
                     return;
                 }
                 else {
-                    var lastFrameIndex = motionData.totalFrameCount - 1;
+                    var lastFrameIndex = Mathf.Clamp(motionData.totalFrameCount - 1, 0, motionData.frames.Count - 1);
                     var frameDuration = 1f / motionData.framesPerSecond;
                     ReplayTimeInSeconds += frameDuration;
                     NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;

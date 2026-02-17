@@ -21,6 +21,7 @@ namespace VRRecorder.ObjectRecording {
         }
 
         private void ApplyObjectsFromFrame(MotionData motionData, int frameIndex) {
+            if(frameIndex < 0 || frameIndex >= motionData.frames.Count) return;
             var frame = motionData.frames[frameIndex];
             if(frame.objects == null) return;
 
