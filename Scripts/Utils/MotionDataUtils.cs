@@ -88,6 +88,12 @@ namespace VRRecorder.Utils {
         }
         
         public static float GetTimestampForIndex(MotionData motionData, int index) {
+            if (index < 0 || index >= motionData.frames.Count) {
+                // Frame not yet loaded — return estimated timestamp
+                if (motionData.framesPerSecond > 0)
+                    return index / (float)motionData.framesPerSecond;
+                return 0;
+            }
             return motionData.frames[index].timestamp;
         }
 

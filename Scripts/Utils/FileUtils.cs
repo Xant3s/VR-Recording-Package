@@ -99,7 +99,7 @@ namespace VRRecorder.Utils {
             stopwatch.Stop();
             metrics.loadTimeMs = stopwatch.ElapsedMilliseconds;
 
-            Debug.Log($"[Metrics] {Path.GetFileName(filePath)}: Binary Load - {metrics.loadTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}, Frames: {data.frames.Count}");
+            Debug.Log($"[Metrics] {Path.GetFileName(filePath)}: Binary Load (metadata) - {metrics.loadTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}, TotalFrames: {data.totalFrameCount} (streaming)");
             return (data, reader);
         }
 

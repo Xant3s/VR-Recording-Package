@@ -51,7 +51,12 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if(GlobalStateMachine.Instance.IsPlaying) 
+            // Drain streamed data from background reader thread into motionData
+            if (reader != null && motionData != null) {
+                reader.DrainResults(motionData);
+            }
+
+            if(GlobalStateMachine.Instance.IsPlaying)
                 fixedFrameTime.Update();
         }
 
@@ -128,6 +133,11 @@ namespace VRRecorder.Core {
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
         private void PlayNextFrame() {
+            // Buffer underrun: frame not yet loaded from background thread
+            if (currentFrameIndex >= motionData.frames.Count && currentFrameIndex < motionData.totalFrameCount) {
+                return; // Skip this tick, will retry on next FixedFrameTime callback
+            }
+
             var isWithinOriginalFrames = currentFrameIndex < motionData.totalFrameCount;
             var isBeyondOriginalFrames = !isWithinOriginalFrames;
             var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
@@ -189,7 +199,8 @@ namespace VRRecorder.Core {
 
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
             var minDelta = float.MaxValue;
-            for(var i = 0; i < motionData.totalFrameCount; i++) {
+            var searchBound = Mathf.Min(motionData.totalFrameCount, motionData.frames.Count);
+            for(var i = 0; i < searchBound; i++) {
                 var delta = Mathf.Abs(motionData.frames[i].timestamp - targetTime);
                 if(delta < minDelta) {
                     minDelta = delta;
@@ -233,9 +244,10 @@ namespace VRRecorder.Core {
         }
         
         public float GetCurrentTimestamp() {
-            // Frame index points to the next frame to replay, so we subtract 1
-            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
-            return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);            
+            if (motionData.frames.Count == 0) return 0;
+            var maxIndex = Mathf.Min(motionData.totalFrameCount, motionData.frames.Count);
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, maxIndex - 1);
+            return MotionDataUtils.GetTimestampForIndex(motionData, clampedFrameIndex);
         }
 
         private void UpdateActivePlayers() {
