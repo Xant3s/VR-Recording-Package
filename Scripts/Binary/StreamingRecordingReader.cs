@@ -108,8 +108,7 @@ namespace VRRecorder.Binary {
                 _primaryChunkMap.EventIndex);
 
             Debug.Log($"[StreamingRecordingReader] Windowed mode: {_primaryChunkMap.TotalFrameCount} frames, " +
-                      $"{_primaryChunkMap.Chunks.Length} frame chunks, {_primaryChunkMap.AudioChunks.Length} audio chunks, " +
-                      $"window ahead={WINDOW_AHEAD}");
+                      $"{_primaryChunkMap.Chunks.Length} frame chunks, {_primaryChunkMap.AudioChunks.Length} audio chunks");
 
             // ---- Start background thread ----
             _producerTask = Task.Run(() => WindowServiceLoop(_cts.Token));
@@ -277,9 +276,6 @@ namespace VRRecorder.Binary {
             annotAudioWindow.SetTotalChunkCount(annotChunkMap.AudioChunks.Length);
             
             Debug.Log($"[ReadAnnotationData] Loaded annotation map. AudioChunks: {annotChunkMap.AudioChunks.Length}. ChunkIds: {targetIds.Count}");
-            foreach(var ac in annotChunkMap.AudioChunks) {
-                Debug.Log($"[ReadAnnotationData] AudioChunk: {ac.fileName}, Payload: {ac.payloadSize}");
-            }
 
             PopulateAudioMetadata(annotationData, annotChunkMap, annotation.timestamp);
 
@@ -528,8 +524,6 @@ namespace VRRecorder.Binary {
                 var uniqueFiles = new HashSet<string>();
                 foreach(var ac in chunkMap.AudioChunks) uniqueFiles.Add(ac.fileName);
 
-                Debug.Log($"[ServiceWindow] Time: {time}, Files: {uniqueFiles.Count} - {string.Join(", ", uniqueFiles)}");
-
                 foreach (var fileName in uniqueFiles) {
                     // Load [Time, Time + 10s]
                     int startChunk = chunkMap.GetAudioChunkIndexForTime(fileName, time);
@@ -537,18 +531,6 @@ namespace VRRecorder.Binary {
                     // If startChunk -1 but time is 0, maybe first chunk starts at >0?
                     // Or if time > duration?
                     if (startChunk < 0) {
-                        Debug.LogWarning($"[ServiceWindow] No audio chunk found for file {fileName} at time {time}");
-                        // Dump all chunks for this file
-                        for(int k=0; k<chunkMap.AudioChunks.Length; k++) {
-                            var ac = chunkMap.AudioChunks[k];
-                            if(ac.fileName == fileName) {
-                                Debug.LogWarning($"   Chunk {k}: [{ac.timestamp}, {ac.timestamp + ac.durationInSeconds})");
-                            }
-                        }
-                        return; // Continue to next file or return? 
-                        // If we continue, we hit Evict(startChunk) where startChunk is -1?
-                        // No, Evict takes index.
-                        // Let's continue loop.
                         continue;
                     }
                     
@@ -559,7 +541,6 @@ namespace VRRecorder.Binary {
                         if (chunkMap.AudioChunks[cIdx].fileName != fileName) continue; // Ensure same file sequence
                         
                         if (!aWindow.IsLoaded(cIdx)) {
-                            Debug.Log($"[ServiceWindow] Loading audio chunk {cIdx} for file {fileName}");
                             LoadAudioChunkIntoWindow(aWindow, chunkMap, cIdx, ct);
                         }
                     }

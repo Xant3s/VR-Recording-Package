@@ -101,7 +101,7 @@ namespace VRRecorder.AudioRecording {
 
             EnsureAudioDataLoaded(audioRecordingToPlay);
 
-            Debug.Log($"[AudioReplay] Starting playback: {audioRecordingToPlay.fileName} at {replayTimestamp:F4}");
+            EnsureAudioDataLoaded(audioRecordingToPlay);
 
             _pendingLoadFile = audioRecordingToPlay.fileName;
             var startTimeOffset = replayTimestamp - audioRecordingToPlay.timestamp;
@@ -116,7 +116,6 @@ namespace VRRecorder.AudioRecording {
                  return;
             }
 
-            Debug.Log($"[AudioReplay] Playing external audio: {fileName} at {startTime:F4}");
             _pendingLoadFile = fileName;
             StartLoading(LoadAudioClip(fileName, data, durationInSeconds, startPlaying, startTime));
         }
