@@ -36,11 +36,11 @@ namespace VRRecorder.Binary {
         private readonly ChunkInfo[] _chunks;
         private readonly AudioChunkInfo[] _audioChunks;
         private readonly float[] _allTimestamps;
-        private readonly List<(int frameIndex, List<Event> events)> _eventIndex;
+        private readonly List<(int frameIndex, List<VRRecorder.Core.Event> events)> _eventIndex;
         private readonly int _totalFrameCount;
 
         private ChunkMap(ChunkInfo[] chunks, AudioChunkInfo[] audioChunks, float[] allTimestamps,
-            List<(int frameIndex, List<Event> events)> eventIndex, int totalFrameCount) {
+            List<(int frameIndex, List<VRRecorder.Core.Event> events)> eventIndex, int totalFrameCount) {
             _chunks = chunks;
             _audioChunks = audioChunks;
             _allTimestamps = allTimestamps;
@@ -51,7 +51,7 @@ namespace VRRecorder.Binary {
         public ChunkInfo[] Chunks => _chunks;
         public AudioChunkInfo[] AudioChunks => _audioChunks;
         public float[] AllTimestamps => _allTimestamps;
-        public IReadOnlyList<(int frameIndex, List<Event> events)> EventIndex => _eventIndex;
+        public IReadOnlyList<(int frameIndex, List<VRRecorder.Core.Event> events)> EventIndex => _eventIndex;
         public int TotalFrameCount => _totalFrameCount;
 
         /// <summary>
@@ -91,7 +91,7 @@ namespace VRRecorder.Binary {
 
             var chunks = new ChunkInfo[frameBatchEntries.Count];
             var allTimestamps = new List<float>();
-            var eventIndex = new List<(int frameIndex, List<Event> events)>();
+            var eventIndex = new List<(int frameIndex, List<VRRecorder.Core.Event> events)>();
             int globalFrameIdx = 0;
 
             for (int c = 0; c < frameBatchEntries.Count; c++) {
@@ -124,7 +124,7 @@ namespace VRRecorder.Binary {
 
                         // Build sparse event index
                         if (frame.Value.EventsLength > 0) {
-                            var events = new List<Event>(frame.Value.EventsLength);
+                            var events = new List<VRRecorder.Core.Event>(frame.Value.EventsLength);
                             for (int e = 0; e < frame.Value.EventsLength; e++) {
                                 var evt = frame.Value.Events(e);
                                 if (evt.HasValue) {
@@ -169,7 +169,7 @@ namespace VRRecorder.Binary {
 
             var chunks = new ChunkInfo[frameBatchEntries.Count];
             var allTimestamps = new List<float>();
-            var eventIndex = new List<(int frameIndex, List<Event> events)>();
+            var eventIndex = new List<(int frameIndex, List<VRRecorder.Core.Event> events)>();
             int globalFrameIdx = 0;
 
             for (int c = 0; c < frameBatchEntries.Count; c++) {
@@ -197,7 +197,7 @@ namespace VRRecorder.Binary {
                     if (frame.HasValue) {
                         allTimestamps.Add(frame.Value.Timestamp);
                         if (frame.Value.EventsLength > 0) {
-                            var events = new List<Event>(frame.Value.EventsLength);
+                            var events = new List<VRRecorder.Core.Event>(frame.Value.EventsLength);
                             for (int e = 0; e < frame.Value.EventsLength; e++) {
                                 var evt = frame.Value.Events(e);
                                 if (evt.HasValue)
@@ -305,6 +305,37 @@ namespace VRRecorder.Binary {
                     return lo - 1;
             }
             return lo;
+        }
+        /// <summary>
+        /// Checks if the map contains any audio chunks for the given file.
+        /// </summary>
+        public bool HasAudioFile(string fileName) {
+            for (int i = 0; i < _audioChunks.Length; i++) {
+                if (_audioChunks[i].fileName == fileName) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Returns the index of the audio chunk that covers the given time for the specified file.
+        /// Returns -1 if not found.
+        /// </summary>
+        public int GetAudioChunkIndexForTime(string fileName, float time) {
+            // Linear search is okay as audio chunk count per file is relatively small manageable,
+            // but we can optimize if needed.
+            // AudioChunks are ordered by file, then timestamp? 
+            // Currently they are ordered by appearance in file/indexEntries.
+            // We'll do linear scan for now.
+            for (int i = 0; i < _audioChunks.Length; i++) {
+                if (_audioChunks[i].fileName != fileName) continue;
+                
+                float start = _audioChunks[i].timestamp;
+                float end = start + _audioChunks[i].durationInSeconds;
+                
+                // Allow some tolerance?
+                if (time >= start && time < end) return i;
+            }
+            return -1;
         }
     }
 }

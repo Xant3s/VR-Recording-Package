@@ -10,7 +10,7 @@ namespace VRRecorder.Binary {
     /// Background thread calls LoadBatch; main thread calls Evict and the indexer.
     /// </summary>
     public class FrameWindow {
-        private readonly ConcurrentDictionary<int, Frame> _frames = new();
+        private readonly ConcurrentDictionary<int, VRRecorder.Core.Frame> _frames = new();
         private readonly HashSet<int> _loadedChunkIndices = new();
         private readonly object _chunkLock = new();
 
@@ -51,7 +51,7 @@ namespace VRRecorder.Binary {
         /// Returns the frame at the given global index, or null if not loaded.
         /// Thread-safe via ConcurrentDictionary.
         /// </summary>
-        public Frame this[int index] {
+        public VRRecorder.Core.Frame this[int index] {
             get {
                 _frames.TryGetValue(index, out var frame);
                 return frame;
@@ -81,9 +81,9 @@ namespace VRRecorder.Binary {
         /// <param name="startIndex">Global frame index of the first frame in the batch</param>
         /// <param name="frames">The deserialized frames</param>
         /// <param name="chunkIdx">The chunk index in the ChunkMap</param>
-        public void LoadBatch(int startIndex, List<Frame> frames, int chunkIdx) {
+        public void LoadBatch(int startIndex, List<VRRecorder.Core.Frame> frames, int chunkIdx) {
             for (int i = 0; i < frames.Count; i++) {
-                _frames[startIndex + i] = frames[i];
+                _frames.TryAdd(startIndex + i, frames[i]);
             }
             lock (_chunkLock) {
                 _loadedChunkIndices.Add(chunkIdx);
@@ -149,7 +149,7 @@ namespace VRRecorder.Binary {
         /// Returns an enumerator over loaded frames in index order.
         /// Used by FrameList's IEnumerable implementation in window mode.
         /// </summary>
-        public IEnumerator<Frame> GetLoadedFramesEnumerator() {
+        public IEnumerator<VRRecorder.Core.Frame> GetLoadedFramesEnumerator() {
             // Get sorted keys for deterministic iteration
             var keys = new List<int>(_frames.Keys);
             keys.Sort();

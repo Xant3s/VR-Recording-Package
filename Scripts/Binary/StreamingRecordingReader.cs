@@ -58,7 +58,7 @@ namespace VRRecorder.Binary {
 
         public int LoadedFrameCount => _loadedFrameCount;
         public ChunkMap PrimaryChunkMap => _primaryChunkMap;
-        public IReadOnlyList<(ulong id, uulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
+        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
 
         /// <summary>
         /// Opens a .binrec file. Reads header, index table, and metadata synchronously.

@@ -137,8 +137,8 @@ namespace VRRecorder.Core {
         /// <summary>
         /// Loads a batch of frames into the window. Window mode only.
         /// </summary>
-        public void LoadBatch(int startIndex, List<Frame> frames, int chunkIdx) {
-            _window?.LoadBatch(startIndex, frames, chunkIdx);
+        public void LoadBatch(int startIndex, List<VRRecorder.Core.Frame> frames, int chunkIdx) {
+             _window?.LoadBatch(startIndex, frames, chunkIdx);
         }
 
         /// <summary>
