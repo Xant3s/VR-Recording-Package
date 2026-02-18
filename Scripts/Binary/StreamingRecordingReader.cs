@@ -43,7 +43,7 @@ namespace VRRecorder.Binary {
         private ChunkMap _primaryChunkMap;
         private FrameWindow _primaryWindow;
         private AudioWindow _primaryAudioWindow;
-        private volatile int _targetCenter;
+        private volatile int _playbackFrameIndex;
 
         // Annotation window (set by ReadAnnotationData for active commentary)
         private volatile FrameWindow _annotationWindow;
@@ -58,7 +58,7 @@ namespace VRRecorder.Binary {
 
         public int LoadedFrameCount => _loadedFrameCount;
         public ChunkMap PrimaryChunkMap => _primaryChunkMap;
-        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
+        public IReadOnlyList<(ulong id, uulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
 
         /// <summary>
         /// Opens a .binrec file. Reads header, index table, and metadata synchronously.
@@ -147,7 +147,7 @@ namespace VRRecorder.Binary {
                 // Given metadata is usually small, we'll stick to a direct read to avoid poll complexity in constructor.
                 // However, user asked for "strict memory pooling for all read operations".
                 // Let's use a pooled read helper.
-                var chunkBytes = ReadChunkBytesPooled(entry.offset, entry.size);
+                var chunkBytes = ReadBytesWithPool(entry.offset, entry.size);
                 var buf = new ByteBuffer(chunkBytes);
                 var meta = Metadata.GetRootAsMetadata(buf);
                 BinaryRecordingSerializer.ReadMetadata(meta, motionData);
@@ -210,7 +210,7 @@ namespace VRRecorder.Binary {
         /// Call from main thread each Update().
         /// </summary>
         public void SetPlaybackPosition(int frameIndex) {
-            _targetCenter = frameIndex;
+            _playbackFrameIndex = frameIndex;
             _primaryWindow?.UpdateWindow(frameIndex);
             
             // Update audio window center (audio chunks are coarser than frames)
@@ -219,10 +219,7 @@ namespace VRRecorder.Binary {
                  // This requires mapping frame -> time -> audio chunk
                  if (frameIndex >= 0 && frameIndex < _primaryChunkMap.AllTimestamps.Length) {
                      float time = _primaryChunkMap.AllTimestamps[frameIndex];
-                     // TODO: Efficiently find audio chunk for time. 
-                     // For now, we can approximate or scan. ChunkMap should ideally have this.
-                     // Let's assume sequential audio chunks for simplicity in this iteration 
-                     // or add a helper to ChunkMap.
+                     // Audio window update logic is implicit in background thread now
                  }
             }
             
@@ -244,7 +241,7 @@ namespace VRRecorder.Binary {
             // Actually, AudioWindow.Evict takes an active chunk index. 
             // We need to know the active audio chunk index.
             
-            return _primaryWindow != null && _primaryWindow.IsLoaded(_targetCenter);
+            return _primaryWindow != null && _primaryWindow.IsLoaded(_playbackFrameIndex);
         }
 
         /// <summary>
@@ -360,7 +357,7 @@ namespace VRRecorder.Binary {
             _primaryChunkMap = insertionChunkMap;
             _primaryWindow = insertionWindow;
             _primaryAudioWindow = insertionAudioWindow;
-            _targetCenter = 0;
+            _playbackFrameIndex = 0;
             _windowChangedEvent.Set();
 
             return insertionData;
@@ -440,9 +437,11 @@ namespace VRRecorder.Binary {
                 return window.GetChunkData(chunkIndex);
             }
 
-            var audioInfo = map.AudioChunks[chunkIndex];
-            var entry = _indexEntries[audioInfo.indexEntryIdx];
-            return ReadBytesWithPool(entry.offset, entry.size);
+            // NON-BLOCKING STRATEGY: 
+            // If it's not in the window, return null. 
+            // The decoder will output silence.
+            // The background thread is responsible for loading it.
+            return null;
         }
 
 
@@ -458,7 +457,7 @@ namespace VRRecorder.Binary {
                     _windowChangedEvent.Reset();
 
                     // Service primary window (Frames + Audio)
-                    ServiceWindow(_primaryWindow, _primaryAudioWindow, _primaryChunkMap, _targetCenter, ct);
+                    ServiceWindow(_primaryWindow, _primaryAudioWindow, _primaryChunkMap, _playbackFrameIndex, ct);
 
                     // Service annotation window (if active)
                     var annotWin = _annotationWindow;
@@ -466,8 +465,8 @@ namespace VRRecorder.Binary {
                     var annotMap = _annotationChunkMap;
                     if (annotWin != null && annotMap != null) {
                         float mainTime = 0; // Need access to current main time
-                        if (_primaryChunkMap != null && _targetCenter < _primaryChunkMap.AllTimestamps.Length) {
-                            mainTime = _primaryChunkMap.AllTimestamps[_targetCenter];
+                        if (_primaryChunkMap != null && _playbackFrameIndex < _primaryChunkMap.AllTimestamps.Length) {
+                            mainTime = _primaryChunkMap.AllTimestamps[_playbackFrameIndex];
                         }
                         
                         float annotTime = mainTime - _activeAnnotationTimestamp;
@@ -489,25 +488,7 @@ namespace VRRecorder.Binary {
         private void ServiceWindow(FrameWindow fWindow, AudioWindow aWindow, ChunkMap chunkMap, int centerFrame, CancellationToken ct) {
             if (chunkMap == null) return;
 
-            // 1. Service Frames
-            if (fWindow != null && chunkMap.Chunks.Length > 0) {
-                int winEnd = Math.Min(chunkMap.TotalFrameCount, centerFrame + WINDOW_AHEAD);
-                int centerChunk = chunkMap.GetChunkIndexForFrame(Math.Min(centerFrame, chunkMap.TotalFrameCount - 1));
-                if (centerChunk < 0) centerChunk = 0;
-                var (_, lastChunk) = chunkMap.GetChunksForRange(centerFrame, winEnd);
-
-                if (!fWindow.IsChunkLoaded(centerChunk)) LoadChunkIntoWindow(fWindow, chunkMap, centerChunk, ct);
-
-                for (int c = centerChunk + 1; c <= lastChunk; c++) {
-                    if (ct.IsCancellationRequested) return;
-                    if (fWindow == _primaryWindow && Math.Abs(_targetCenter - centerFrame) > 300) return;
-                    if (!fWindow.IsChunkLoaded(c)) LoadChunkIntoWindow(fWindow, chunkMap, c, ct);
-                }
-                
-                fWindow.Evict(chunkMap); // Periodic background eviction
-            }
-
-            // 2. Service Audio
+            // 1. Service Audio (PRIORITY)
             if (aWindow != null && chunkMap.AudioChunks.Length > 0) {
                 // Determine which audio chunk matches centerFrame time
                 float time = 0;
@@ -538,6 +519,24 @@ namespace VRRecorder.Binary {
                     // Evict old audio
                     aWindow.Evict(startChunk); 
                 }
+            }
+
+            // 2. Service Frames
+            if (fWindow != null && chunkMap.Chunks.Length > 0) {
+                int winEnd = Math.Min(chunkMap.TotalFrameCount, centerFrame + WINDOW_AHEAD);
+                int centerChunk = chunkMap.GetChunkIndexForFrame(Math.Min(centerFrame, chunkMap.TotalFrameCount - 1));
+                if (centerChunk < 0) centerChunk = 0;
+                var (_, lastChunk) = chunkMap.GetChunksForRange(centerFrame, winEnd);
+
+                if (!fWindow.IsChunkLoaded(centerChunk)) LoadChunkIntoWindow(fWindow, chunkMap, centerChunk, ct);
+
+                for (int c = centerChunk + 1; c <= lastChunk; c++) {
+                    if (ct.IsCancellationRequested) return;
+                    if (fWindow == _primaryWindow && Math.Abs(_playbackFrameIndex - centerFrame) > 300) return;
+                    if (!fWindow.IsChunkLoaded(c)) LoadChunkIntoWindow(fWindow, chunkMap, c, ct);
+                }
+                
+                fWindow.Evict(chunkMap); // Periodic background eviction
             }
         }
 

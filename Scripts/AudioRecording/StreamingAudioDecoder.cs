@@ -233,7 +233,8 @@ namespace VRRecorder.AudioRecording {
                     if (data != null && data.Length == size) {
                         Buffer.BlockCopy(data, (int)readStartInChunk, buffer, offset + bytesRead, readLen);
                     } else {
-                        // Missing data or error
+                        // Missing data (cache miss) -> Silence
+                        // This prevents blocking the audio thread.
                         Array.Clear(buffer, offset + bytesRead, readLen);
                     }
 
