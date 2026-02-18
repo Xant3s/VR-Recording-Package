@@ -31,6 +31,8 @@ namespace VRRecorder.Binary {
             public float timestamp;
             /// <summary>Duration of the audio in seconds.</summary>
             public float durationInSeconds;
+            /// <summary>Size of the audio payload in bytes (excluding FlatBuffer headers).</summary>
+            public int payloadSize;
         }
 
         private readonly ChunkInfo[] _chunks;
@@ -245,7 +247,8 @@ namespace VRRecorder.Binary {
                     indexEntryIdx = entryIdx,
                     fileName = audioChunk.FileName,
                     timestamp = audioChunk.Timestamp,
-                    durationInSeconds = audioChunk.DurationSeconds
+                    durationInSeconds = audioChunk.DurationSeconds,
+                    payloadSize = audioChunk.DataLength
                 };
             }
 
