@@ -56,10 +56,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        /// <summary>
-        /// Total time the main thread spent blocked on pool/queue operations (microseconds).
-        /// </summary>
-        public double BlockedTimeMicroseconds => _pool.BlockedTimeMicroseconds;
+
 
         #region Constructors
 

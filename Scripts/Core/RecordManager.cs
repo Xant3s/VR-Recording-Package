@@ -127,8 +127,6 @@ namespace VRRecorder.Core {
                         
                         streamingWriter = new StreamingRecordingWriter(stream, indexEntries);
                         startIndexCount = streamingWriter.GetCurrentEntryCount();
-                        
-                        Debug.Log($"[RecordManager] Appending to {targetFile}");
                     }
                 }
             }
@@ -190,10 +188,7 @@ namespace VRRecorder.Core {
                     await streamingWriter.DisposeAsync();
                 }
 
-                if(streamingWriter != null) {
-                     Debug.Log($"[StreamingRecordingWriter] Recording complete. Blocked time: {streamingWriter.BlockedTimeMicroseconds / 1000.0:F3}ms");
-                     streamingWriter = null;
-                }
+                streamingWriter = null;
             }
 
             saveStrategy(motionData, relativeStartTimestamp, streamingFilePath, annotation);

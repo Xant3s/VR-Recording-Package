@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
@@ -10,15 +9,8 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class ChunkPool {
         private readonly BlockingCollection<FlatBufferBuilder> _available;
-        private readonly Stopwatch _blockedStopwatch = new Stopwatch();
-
         public int PoolSize { get; }
         public int Available => _available.Count;
-
-        /// <summary>
-        /// Total time the producer thread spent blocked waiting for a free builder (microseconds).
-        /// </summary>
-        public double BlockedTimeMicroseconds => _blockedStopwatch.Elapsed.TotalMilliseconds * 1000.0;
 
         public ChunkPool(int poolSize, int builderCapacity) {
             PoolSize = poolSize;
@@ -37,9 +29,7 @@ namespace VRRecorder.Binary {
             if (_available.Count == 0) {
                 UnityEngine.Debug.LogWarning("[ChunkPool] Pool exhausted — main thread is blocking! Consider increasing pool size.");
             }
-            _blockedStopwatch.Start();
             var builder = _available.Take();
-            _blockedStopwatch.Stop();
             return builder;
         }
 

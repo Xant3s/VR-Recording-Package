@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -10,15 +9,8 @@ namespace VRRecorder.Binary {
     public class ReadBufferPool {
         private readonly BlockingCollection<byte[]> _available;
         private readonly int _bufferCapacity;
-        private readonly Stopwatch _blockedStopwatch = new Stopwatch();
-
         public int PoolSize { get; }
         public int Available => _available.Count;
-
-        /// <summary>
-        /// Total time the producer thread spent blocked waiting for a free buffer (microseconds).
-        /// </summary>
-        public double BlockedTimeMicroseconds => _blockedStopwatch.Elapsed.TotalMilliseconds * 1000.0;
 
         public ReadBufferPool(int poolSize, int bufferCapacity) {
             PoolSize = poolSize;
@@ -38,9 +30,7 @@ namespace VRRecorder.Binary {
             if (requiredSize > _bufferCapacity) {
                 return new byte[requiredSize];
             }
-            _blockedStopwatch.Start();
             var buf = _available.Take();
-            _blockedStopwatch.Stop();
             return buf;
         }
 

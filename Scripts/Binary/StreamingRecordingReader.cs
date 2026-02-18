@@ -105,10 +105,8 @@ namespace VRRecorder.Binary {
                 _primaryWindow,
                 _primaryChunkMap.AllTimestamps,
                 _primaryChunkMap.TotalFrameCount,
-                _primaryChunkMap.EventIndex);
-
-            Debug.Log($"[StreamingRecordingReader] Windowed mode: {_primaryChunkMap.TotalFrameCount} frames, " +
-                      $"{_primaryChunkMap.Chunks.Length} frame chunks, {_primaryChunkMap.AudioChunks.Length} audio chunks");
+                _primaryChunkMap.EventIndex
+            );
 
             // ---- Start background thread ----
             _producerTask = Task.Run(() => WindowServiceLoop(_cts.Token));
@@ -117,7 +115,6 @@ namespace VRRecorder.Binary {
         #region Synchronous Initialization (Constructor)
 
         private void ReadHeaderAndIndex() {
-            Debug.Log($"[StreamingRecordingReader] Reading Header at 0 (ReadHeaderAndIndex)");
             var header = new byte[16];
             _fileStream.Read(header, 0, 16);
             var magic = Encoding.ASCII.GetString(header, 0, 4);
@@ -126,7 +123,6 @@ namespace VRRecorder.Binary {
 
             var indexSize = (int)(_fileStream.Length - indexOffset);
             var indexBytes = new byte[indexSize];
-            Debug.Log($"[StreamingRecordingReader] Seeking to {indexOffset} (Index Table)");
             _fileStream.Seek(indexOffset, SeekOrigin.Begin);
             _fileStream.Read(indexBytes, 0, indexSize);
 
@@ -154,31 +150,9 @@ namespace VRRecorder.Binary {
                 var buf = new ByteBuffer(chunkBytes);
                 var meta = Metadata.GetRootAsMetadata(buf);
                 BinaryRecordingSerializer.ReadMetadata(meta, motionData);
-
-                // No need to release here because ReadChunkBytesPooled returns a new array copy or a pooled one?
-                // Wait, ReadChunkBytesPooled should probably return a rented buffer or copy.
-                // For metadata parsing, we need a byte[] for ByteBuffer.
-                // If we return a rented buffer, we must ensure it's returned.
-                // Let's implement ReadChunkBytesPooled to DO the copy and return a strict-size array 
-                // but use the pool for the intermediate read to avoid the large buffer allocation if not needed.
-                // Actually, for "strict memory pooling", we want to avoid `new byte[size]` if size is large.
-                // BUT Metadata parsing requires `new byte[]` unless we use UnsafeByteBuffer or similar.
-                // FlatBuffers ByteBuffer takes byte[]. 
-                // So we MUST allocate `new byte[entry.size]` eventually for the parsed object to hold onto? 
-                // No, serialization reads into objects.
-                // We'll proceed with `ReadChunkBytesLocked` but optimized to use `_bufferPool` for the read op.
-            }
                 
-            foreach (var entry in _indexEntries) {
-                if (entry.type != ChunkType.Metadata) continue;
-                 // Re-implementing loop logic properly
-                  var chunkBytes = ReadBytesWithPool(entry.offset, entry.size);
-                  var buf = new ByteBuffer(chunkBytes);
-                  var meta = Metadata.GetRootAsMetadata(buf);
-                  BinaryRecordingSerializer.ReadMetadata(meta, motionData);
-                  
-                  BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.commentaries, _annotationChunkIds);
-                  BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.insertions, _annotationChunkIds);
+                BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.commentaries, _annotationChunkIds);
+                BinaryRecordingSerializer.CollectAnnotationChunkIds(motionData.insertions, _annotationChunkIds);
             }
         }
 
@@ -238,12 +212,6 @@ namespace VRRecorder.Binary {
             _primaryWindow?.Evict(_primaryChunkMap);
             _annotationWindow?.Evict(_annotationChunkMap);
             
-            // Audio eviction is handled in WindowServiceLoop or we can trigger it here?
-            // Windows are thread-safe, so we can evict here or in background.
-            // Let's evict here to keep main-thread "Drain" semantics.
-            // Actually, AudioWindow.Evict takes an active chunk index. 
-            // We need to know the active audio chunk index.
-            
             return _primaryWindow != null && _primaryWindow.IsLoaded(_playbackFrameIndex);
         }
 
@@ -274,8 +242,6 @@ namespace VRRecorder.Binary {
             // For now, we set up the window.
             var annotAudioWindow = new AudioWindow(10);
             annotAudioWindow.SetTotalChunkCount(annotChunkMap.AudioChunks.Length);
-            
-            Debug.Log($"[ReadAnnotationData] Loaded annotation map. AudioChunks: {annotChunkMap.AudioChunks.Length}. ChunkIds: {targetIds.Count}");
 
             PopulateAudioMetadata(annotationData, annotChunkMap, annotation.timestamp);
 
@@ -614,24 +580,6 @@ namespace VRRecorder.Binary {
             
             // STRICT POOLING: use pool for read, then copy to exact array for storage
             // (AudioWindow stores byte[], not pooled buffers, because we can't trust consumer to release)
-            // Ideally AudioWindow would manage pooled buffers, but decoding logic might need simple arrays.
-            // Improvement: make AudioDecoder consume stream/buffer from pool.
-            // For this task: "Allocate memory at beginning once and reuse it". 
-            // So copying to a new byte[] every time violates "no GC".
-            // FIX: AudioWindow should store the POOLED buffer and we implement ref counting or manual release.
-            // OR: We accept that we create byte[] for the window but they are short lived? No, "reused".
-            
-            // Re-design decision: 
-            // AudioWindow will hold pooled buffers.
-            // GetChunkData will return a pooled buffer. 
-            // Consumer MUST not hold it long term. (Decoder consumes immediately usually).
-            
-            // Let's implement simpler copy for now to satisfy "sliding window", 
-            // but strict "no GC" requires pooled storage. 
-            // Implementing correct pooled storage in AudioWindow is complex without ref-counting.
-            // COMPROMISE: Use `ReadBytesWithPool` which does the read efficiently, but returns a new byte[] for the Cache.
-            // This reduces GC of the *read buffer* but still allocates the *content*.
-            // To be purely zero-alloc, AudioWindow needs to hold `byte[]` from a specialized pool.
             
             var chunkBytes = ReadBytesWithPool(entry.offset, entry.size);
             var buf = new ByteBuffer(chunkBytes);
