@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Collections.Concurrent;
 using Google.FlatBuffers;
 using UnityEngine;
 using VRRecorder.Core;
@@ -59,6 +60,9 @@ namespace VRRecorder.Binary {
         public int LoadedFrameCount => _loadedFrameCount;
         public ChunkMap PrimaryChunkMap => _primaryChunkMap;
         public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
+
+        // Urgent requests
+        private readonly ConcurrentQueue<(int index, bool isAnnotation)> _urgentAudioRequests = new();
 
         /// <summary>
         /// Opens a .binrec file. Reads header, index table, and metadata synchronously.
@@ -183,7 +187,7 @@ namespace VRRecorder.Binary {
         /// Populates motionData.audioRecordings from ChunkMap's audio metadata.
         /// Sets data = null — byte data is loaded lazily by AudioReplay.EnsureAudioDataLoaded.
         /// </summary>
-        private static void PopulateAudioMetadata(MotionData motionData, ChunkMap chunkMap) {
+        private static void PopulateAudioMetadata(MotionData motionData, ChunkMap chunkMap, float timestampOffset = 0) {
             foreach (var audioInfo in chunkMap.AudioChunks) {
                 var existing = motionData.audioRecordings.Find(a => a.fileName == audioInfo.fileName);
                 if (existing != null) {
@@ -192,7 +196,7 @@ namespace VRRecorder.Binary {
                         existing.durationInSeconds = audioInfo.durationInSeconds;
                 } else {
                     motionData.audioRecordings.Add(new Core.AudioRecording {
-                        timestamp = audioInfo.timestamp,
+                        timestamp = audioInfo.timestamp + timestampOffset,
                         durationInSeconds = audioInfo.durationInSeconds,
                         fileName = audioInfo.fileName,
                         data = null // Lazy — loaded on first access
@@ -272,7 +276,12 @@ namespace VRRecorder.Binary {
             var annotAudioWindow = new AudioWindow(10);
             annotAudioWindow.SetTotalChunkCount(annotChunkMap.AudioChunks.Length);
             
-            PopulateAudioMetadata(annotationData, annotChunkMap);
+            Debug.Log($"[ReadAnnotationData] Loaded annotation map. AudioChunks: {annotChunkMap.AudioChunks.Length}. ChunkIds: {targetIds.Count}");
+            foreach(var ac in annotChunkMap.AudioChunks) {
+                Debug.Log($"[ReadAnnotationData] AudioChunk: {ac.fileName}, Payload: {ac.payloadSize}");
+            }
+
+            PopulateAudioMetadata(annotationData, annotChunkMap, annotation.timestamp);
 
             if (annotChunkMap.TotalFrameCount > 0) {
                 annotationData.totalFrameCount = annotChunkMap.TotalFrameCount;
@@ -335,7 +344,7 @@ namespace VRRecorder.Binary {
             // Audio Window
             var insertionAudioWindow = new AudioWindow(10);
             insertionAudioWindow.SetTotalChunkCount(insertionChunkMap.AudioChunks.Length);
-            PopulateAudioMetadata(insertionData, insertionChunkMap);
+            PopulateAudioMetadata(insertionData, insertionChunkMap, insertion.timestamp);
 
             // Frame Window
             var insertionWindow = new FrameWindow(WINDOW_AHEAD);
@@ -381,18 +390,18 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
-        /// Returns a list of (ChunkIndex, Size) for all audio chunks belonging to the given file.
+        /// Returns a list of (ChunkIndex, Size, IsAnnotation) for all audio chunks belonging to the given file.
         /// Used by StreamingAudioDecoder to build a virtual stream.
         /// </summary>
-        public List<(int chunkIndex, int size)> GetAudioChunkList(string fileName) {
-            var result = new List<(int chunkIndex, int size)>();
+        public List<(int chunkIndex, int size, bool isAnnotation)> GetAudioChunkList(string fileName) {
+            var result = new List<(int chunkIndex, int size, bool isAnnotation)>();
             
             // Check primary map
             if (_primaryChunkMap != null && _primaryChunkMap.HasAudioFile(fileName)) {
                 var indices = _primaryChunkMap.GetAudioChunkIndicesForFile(fileName);
                 foreach (var idx in indices) {
                     var audioInfo = _primaryChunkMap.AudioChunks[idx];
-                    result.Add((idx, audioInfo.payloadSize));
+                    result.Add((idx, audioInfo.payloadSize, false));
                 }
             }
             // Check annotation map (if active)
@@ -400,7 +409,7 @@ namespace VRRecorder.Binary {
                 var indices = _annotationChunkMap.GetAudioChunkIndicesForFile(fileName);
                 foreach (var idx in indices) {
                     var audioInfo = _annotationChunkMap.AudioChunks[idx];
-                    result.Add((idx, audioInfo.payloadSize));
+                    result.Add((idx, audioInfo.payloadSize, true));
                 }
             }
             
@@ -410,23 +419,20 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Reads a specific audio chunk by its global index in the active ChunkMap.
         /// </summary>
-        public byte[] GetAudioChunkData(int chunkIndex) {
+        public byte[] GetAudioChunkData(int chunkIndex, bool isAnnotation) {
             ChunkMap map = null;
             AudioWindow window = null;
             
-            // Try primary
-            if (_primaryChunkMap != null && chunkIndex >= 0 && chunkIndex < _primaryChunkMap.AudioChunks.Length) {
-                 if (_primaryAudioWindow != null) {
+            if (!isAnnotation) {
+                if (_primaryChunkMap != null && chunkIndex >= 0 && chunkIndex < _primaryChunkMap.AudioChunks.Length) {
                      map = _primaryChunkMap;
                      window = _primaryAudioWindow;
-                 }
-            }
-            // Try annotation
-            else if (_annotationChunkMap != null && chunkIndex >= 0 && chunkIndex < _annotationChunkMap.AudioChunks.Length) {
-                 if (_annotationAudioWindow != null) {
+                }
+            } else {
+                if (_annotationChunkMap != null && chunkIndex >= 0 && chunkIndex < _annotationChunkMap.AudioChunks.Length) {
                      map = _annotationChunkMap;
                      window = _annotationAudioWindow;
-                 }
+                }
             }
 
             if (map == null || window == null) return null;
@@ -435,12 +441,25 @@ namespace VRRecorder.Binary {
                 return window.GetChunkData(chunkIndex);
             }
 
-            Debug.LogWarning($"[GetAudioChunkData] MISS! Chunk {chunkIndex} not loaded in window.");
             // NON-BLOCKING STRATEGY: 
             // If it's not in the window, return null. 
             // The decoder will output silence.
             // The background thread is responsible for loading it.
             return null;
+        }
+
+        public void RequestAudioChunk(int chunkIndex, bool isAnnotation) {
+            _urgentAudioRequests.Enqueue((chunkIndex, isAnnotation));
+            _windowChangedEvent.Set();
+        }
+
+        public bool IsAudioChunkLoaded(int chunkIndex, bool isAnnotation) {
+             AudioWindow window = null;
+             if (!isAnnotation) window = _primaryAudioWindow;
+             else window = _annotationAudioWindow;
+             
+             if (window == null) return false;
+             return window.IsLoaded(chunkIndex);
         }
 
 
@@ -454,6 +473,19 @@ namespace VRRecorder.Binary {
                 while (!ct.IsCancellationRequested) {
                     _windowChangedEvent.Wait(100, ct);
                     _windowChangedEvent.Reset();
+
+                    // Service urgent requests
+                    while (_urgentAudioRequests.TryDequeue(out var req)) {
+                        if (req.isAnnotation) {
+                            if (_annotationAudioWindow != null && _annotationChunkMap != null) {
+                                LoadAudioChunkIntoWindow(_annotationAudioWindow, _annotationChunkMap, req.index, ct);
+                            }
+                        } else {
+                            if (_primaryAudioWindow != null && _primaryChunkMap != null) {
+                                LoadAudioChunkIntoWindow(_primaryAudioWindow, _primaryChunkMap, req.index, ct);
+                            }
+                        }
+                    }
 
                     // Service primary window (Frames + Audio)
                     ServiceWindow(_primaryWindow, _primaryAudioWindow, _primaryChunkMap, _playbackFrameIndex, ct);
@@ -496,7 +528,7 @@ namespace VRRecorder.Binary {
                 var uniqueFiles = new HashSet<string>();
                 foreach(var ac in chunkMap.AudioChunks) uniqueFiles.Add(ac.fileName);
 
-                Debug.Log($"[ServiceWindow] Time: {time}, Files: {uniqueFiles.Count}");
+                Debug.Log($"[ServiceWindow] Time: {time}, Files: {uniqueFiles.Count} - {string.Join(", ", uniqueFiles)}");
 
                 foreach (var fileName in uniqueFiles) {
                     // Load [Time, Time + 10s]
@@ -506,6 +538,17 @@ namespace VRRecorder.Binary {
                     // Or if time > duration?
                     if (startChunk < 0) {
                         Debug.LogWarning($"[ServiceWindow] No audio chunk found for file {fileName} at time {time}");
+                        // Dump all chunks for this file
+                        for(int k=0; k<chunkMap.AudioChunks.Length; k++) {
+                            var ac = chunkMap.AudioChunks[k];
+                            if(ac.fileName == fileName) {
+                                Debug.LogWarning($"   Chunk {k}: [{ac.timestamp}, {ac.timestamp + ac.durationInSeconds})");
+                            }
+                        }
+                        return; // Continue to next file or return? 
+                        // If we continue, we hit Evict(startChunk) where startChunk is -1?
+                        // No, Evict takes index.
+                        // Let's continue loop.
                         continue;
                     }
                     

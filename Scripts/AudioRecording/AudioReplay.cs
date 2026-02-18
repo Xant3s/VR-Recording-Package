@@ -132,6 +132,27 @@ namespace VRRecorder.AudioRecording {
             AudioClip clip = null;
             Exception loadError = null;
 
+            // PRE-LOADING HEADER LOGIC (Non-Blocking) - MUST BE OUTSIDE TRY-CATCH (yield not allowed in try)
+            if (reader != null) {
+                var chunks = reader.GetAudioChunkList(fileName);
+                if (chunks.Count > 0) {
+                    var firstChunk = chunks[0];
+                    // Request priority load
+                    reader.RequestAudioChunk(firstChunk.chunkIndex, firstChunk.isAnnotation);
+                    
+                    // Wait until loaded (non-blocking yield)
+                    float waitStartTime = Time.realtimeSinceStartup;
+                    yield return new WaitUntil(() => 
+                        reader.IsAudioChunkLoaded(firstChunk.chunkIndex, firstChunk.isAnnotation) || 
+                        (Time.realtimeSinceStartup - waitStartTime > 2.0f) // 2s timeout
+                    );
+                    
+                    if(!reader.IsAudioChunkLoaded(firstChunk.chunkIndex, firstChunk.isAnnotation)) {
+                            Debug.LogWarning($"[AudioReplay] Timed out waiting for header chunk {firstChunk.chunkIndex} for {fileName}");
+                    }
+                }
+            }
+
             try {
                 // If we have a reader, we prefer streaming from it (audioData might be null)
                 // If we have audioData (legacy/external), we stream from memory.
@@ -182,10 +203,11 @@ namespace VRRecorder.AudioRecording {
             currentDecoder?.Dispose();
 
             StreamingAudioDecoder decoder;
-            if (oggData != null && oggData.Length > 0) {
-                 decoder = new StreamingAudioDecoder(oggData);
-            } else if (reader != null) {
+            if (reader != null) {
+                 // Reader takes precedence
                  decoder = new StreamingAudioDecoder(reader, clipName);
+            } else if (oggData != null && oggData.Length > 0) {
+                 decoder = new StreamingAudioDecoder(oggData);
             } else {
                 throw new InvalidOperationException("Cannot create decoder: no data and no reader.");
             }
@@ -195,12 +217,10 @@ namespace VRRecorder.AudioRecording {
             // Compute total samples from the known duration to avoid a full Opus decode pass
             int totalSamples = (int)(durationInSeconds * StreamingAudioDecoder.SampleRate);
 
-            if(totalSamples == 0) {
-                // Approximate fallback or error?
-                // If duration is 0, we can't create a clip.
-                // Try to count?
-                // totalSamples = decoder.CountTotalSamples(); // Expensive!
-                throw new InvalidDataException($"Invalid duration {durationInSeconds} for audio clip {clipName}");
+            if(totalSamples <= 0) {
+                 // Fallback: if unknown duration, maybe defaults?
+                 Debug.LogWarning($"[AudioReplay] Invalid duration {durationInSeconds} for {clipName}. Defaulting to 1s.");
+                 totalSamples = StreamingAudioDecoder.SampleRate; 
             }
 
             return AudioClip.Create(

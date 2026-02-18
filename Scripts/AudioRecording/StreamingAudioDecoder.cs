@@ -173,7 +173,7 @@ namespace VRRecorder.AudioRecording {
     public class ChunkedAudioStream : Stream {
         private readonly StreamingRecordingReader _reader;
         private readonly string _fileName;
-        private readonly List<(int chunkIndex, int size)> _chunks;
+        private readonly List<(int chunkIndex, int size, bool isAnnotation)> _chunks;
         private readonly long _totalLength;
 
         private long _position;
@@ -220,7 +220,7 @@ namespace VRRecorder.AudioRecording {
             
             // Read loop
             for (int i = startChunkIdx; i < _chunks.Count && remaining > 0; i++) {
-                var (globalIdx, size) = _chunks[i];
+                var (globalIdx, size, isAnnot) = _chunks[i];
                 long chunkStart = scanPos;
 
                 long readStartInChunk = _position - chunkStart;
@@ -228,7 +228,7 @@ namespace VRRecorder.AudioRecording {
 
                 if (readLen > 0) {
                     // Fetch chunk data (cached or loaded)
-                    byte[] data = _reader.GetAudioChunkData(globalIdx);
+                    byte[] data = _reader.GetAudioChunkData(globalIdx, isAnnot);
                     
                     if (data != null && data.Length == size) {
                         Buffer.BlockCopy(data, (int)readStartInChunk, buffer, offset + bytesRead, readLen);
