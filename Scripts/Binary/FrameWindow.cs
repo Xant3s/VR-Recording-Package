@@ -18,6 +18,9 @@ namespace VRRecorder.Binary {
         private readonly int _aheadFrames;
         private int _totalFrameCount;
 
+        // Object Pool for Frames
+        private readonly ConcurrentBag<VRRecorder.Core.Frame> _framePool = new();
+
         /// <summary>
         /// Creates a forward-only FrameWindow.
         /// </summary>
@@ -75,6 +78,16 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
+        /// Gets a frame from the pool or creates a new one.
+        /// </summary>
+        public VRRecorder.Core.Frame AcquireFrame() {
+            if (_framePool.TryTake(out var frame)) {
+                return frame;
+            }
+            return new VRRecorder.Core.Frame();
+        }
+
+        /// <summary>
         /// Loads a batch of frames into the window. Called from the background thread.
         /// Thread-safe via ConcurrentDictionary.
         /// </summary>
@@ -101,6 +114,7 @@ namespace VRRecorder.Binary {
         /// Evicts frames outside the current window [WindowStart, WindowEnd).
         /// Past frames (before center) are discarded immediately.
         /// Also unmarks evicted chunks. Called from the main thread only.
+        /// Frames are returned to the pool.
         /// </summary>
         /// <param name="chunkMap">ChunkMap to determine which chunks are fully outside the window</param>
         public void Evict(ChunkMap chunkMap) {
@@ -130,7 +144,9 @@ namespace VRRecorder.Binary {
             foreach (var chunkIdx in chunksToRemove) {
                 var chunk = chunkMap.Chunks[chunkIdx];
                 for (int f = chunk.startFrame; f < chunk.startFrame + chunk.frameCount; f++) {
-                    _frames.TryRemove(f, out _);
+                    if (_frames.TryRemove(f, out var frame)) {
+                        _framePool.Add(frame);
+                    }
                 }
             }
         }
@@ -139,6 +155,9 @@ namespace VRRecorder.Binary {
         /// Clears all frames and chunk marks.
         /// </summary>
         public void Clear() {
+            foreach (var frame in _frames.Values) {
+                _framePool.Add(frame);
+            }
             _frames.Clear();
             lock (_chunkLock) {
                 _loadedChunkIndices.Clear();
@@ -160,5 +179,6 @@ namespace VRRecorder.Binary {
         }
 
         public int LoadedCount => _frames.Count;
+        public int PoolCount => _framePool.Count;
     }
 }

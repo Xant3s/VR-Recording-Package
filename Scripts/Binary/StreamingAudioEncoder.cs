@@ -52,27 +52,35 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Encode incoming audio samples. Call from the mic callback (main thread).
         /// Periodically flushes accumulated bytes to disk as AudioChunks.
+        /// Uses ArrayPool to avoid allocations.
         /// </summary>
         public void EncodeSamples(float[] samples, int count) {
             if (_finished || samples == null || count <= 0) return;
 
             int frameSize = _sampleRate / 50; // 20ms frames
             int samplesPerFrame = frameSize * _channels;
-            var shortBuffer = new short[samplesPerFrame];
+            
+            var shortBuffer = System.Buffers.ArrayPool<short>.Shared.Rent(samplesPerFrame);
 
-            for (int offset = 0; offset < count; offset += samplesPerFrame) {
-                int remaining = count - offset;
-                int frameSamples = Math.Min(samplesPerFrame, remaining);
+            try {
+                for (int offset = 0; offset < count; offset += samplesPerFrame) {
+                    int remaining = count - offset;
+                    int frameSamples = Math.Min(samplesPerFrame, remaining);
 
-                for (int i = 0; i < frameSamples; i++) {
-                    shortBuffer[i] = (short)(Mathf.Clamp(samples[offset + i], -1f, 1f) * short.MaxValue);
+                    for (int i = 0; i < frameSamples; i++) {
+                        shortBuffer[i] = (short)(Mathf.Clamp(samples[offset + i], -1f, 1f) * short.MaxValue);
+                    }
+                    // Zero pad if needed
+                    for (int i = frameSamples; i < samplesPerFrame; i++) {
+                        shortBuffer[i] = 0;
+                    }
+
+                    _oggWriter.WriteSamples(shortBuffer, 0, frameSize);
+                    _totalSamplesEncoded += frameSamples;
                 }
-                for (int i = frameSamples; i < samplesPerFrame; i++) {
-                    shortBuffer[i] = 0;
-                }
-
-                _oggWriter.WriteSamples(shortBuffer, 0, frameSize);
-                _totalSamplesEncoded += frameSamples;
+            }
+            finally {
+                System.Buffers.ArrayPool<short>.Shared.Return(shortBuffer);
             }
 
             _totalDurationSeconds = (float)_totalSamplesEncoded / _sampleRate / _channels;
@@ -97,14 +105,12 @@ namespace VRRecorder.Binary {
             _finished = true;
             _oggWriter.Finish();
 
-            // ToArray() works even after the stream is closed by Finish()
-            byte[] allBytes = _oggStream.ToArray();
-            long remaining = allBytes.Length - _lastFlushedPosition;
+            // ToArray() on MemoryStream allocates a new array.
+            // We can just flush what's left.
+            
+            long remaining = _oggStream.Length - _lastFlushedPosition;
             if (remaining > 0) {
-                byte[] chunk = new byte[remaining];
-                Array.Copy(allBytes, _lastFlushedPosition, chunk, 0, remaining);
-                _lastFlushedPosition = allBytes.Length;
-                _writer.AddAudioChunk(chunk, _timestamp, _totalDurationSeconds, _fileName);
+                FlushToWriter();
             }
         }
 
@@ -116,9 +122,12 @@ namespace VRRecorder.Binary {
             long newBytes = _oggStream.Length - _lastFlushedPosition;
             if (newBytes <= 0) return;
 
+            // Allocates a NEW array to pass to writer job.
+            // Optimization for later: Update StreamingRecordingWriter to accept pooled arrays.
+            
             byte[] chunk = new byte[newBytes];
             _oggStream.Position = _lastFlushedPosition;
-            _oggStream.Read(chunk, 0, chunk.Length);
+            _oggStream.Read(chunk, 0, (int)newBytes);
             _lastFlushedPosition = _oggStream.Length;
             _oggStream.Position = _oggStream.Length;
 

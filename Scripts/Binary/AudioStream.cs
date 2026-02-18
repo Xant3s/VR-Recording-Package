@@ -100,21 +100,38 @@ namespace VRRecorder.Binary {
             var entry = _indexEntries[audioInfo.indexEntryIdx];
 
             // Strict Pooling
-            var buffer = _bufferPool.Acquire((int)entry.size);
+            // 1. Read file into temp buffer
+            var fileBuffer = _bufferPool.Acquire((int)entry.size);
             try {
                 lock (_fileStreamLock) {
                     _fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
-                    _fileStream.Read(buffer, 0, (int)entry.size);
+                    _fileStream.Read(fileBuffer, 0, (int)entry.size);
                 }
 
-                var fbBuf = new ByteBuffer(buffer, 0);
+                var fbBuf = new ByteBuffer(fileBuffer, 0);
                 var audioChunk = AudioChunk.GetRootAsAudioChunk(fbBuf);
-                var data = audioChunk.GetDataArray(); // Allocates new byte[]
+                
+                // 2. Allocate pooled buffer for data
+                int dataLen = audioChunk.DataLength;
+                var pooledData = System.Buffers.ArrayPool<byte>.Shared.Rent(dataLen);
+                
+                // 3. Copy payload
+                // AudioChunk.Data is a vector of bytes. 
+                // We use manual copy or GetDataBytes if available to avoid allocations.
+                
+                var chunkData = audioChunk.GetDataBytes();
+                if (chunkData.HasValue) {
+                     Array.Copy(chunkData.Value.Array, chunkData.Value.Offset, pooledData, 0, dataLen);
+                }
+                else {
+                    // Fallback
+                    for(int i=0; i<dataLen; i++) pooledData[i] = audioChunk.Data(i);
+                }
 
-                _window.LoadChunk(chunkIdx, data);
+                _window.LoadChunk(chunkIdx, pooledData, dataLen);
             }
             finally {
-                _bufferPool.Release(buffer);
+                _bufferPool.Release(fileBuffer);
             }
         }
     }

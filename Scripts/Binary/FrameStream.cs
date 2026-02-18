@@ -105,8 +105,12 @@ namespace VRRecorder.Binary {
                 var frames = new List<Core.Frame>(batch.FramesLength);
                 for (int i = 0; i < batch.FramesLength; i++) {
                     var frame = batch.Frames(i);
-                    if (frame.HasValue)
-                        frames.Add(BinaryRecordingSerializer.ReadFrame(frame.Value));
+                    if (frame.HasValue) {
+                        // Use pooled frame from window
+                        var pooledFrame = _window.AcquireFrame();
+                        BinaryRecordingSerializer.ReadFrameInto(frame.Value, pooledFrame);
+                        frames.Add(pooledFrame);
+                    }
                 }
 
                 _window.LoadBatch(chunkInfo.startFrame, frames, chunkIdx);

@@ -424,9 +424,9 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Reads a specific audio chunk by its global index in the active ChunkMap.
         /// </summary>
-        public byte[] GetAudioChunkData(int chunkIndex, bool isAnnotation) {
+        public AudioWindow.AudioBuffer GetAudioChunkData(int chunkIndex, bool isAnnotation) {
             AudioStream stream = isAnnotation ? _annotationAudioStream : _primaryAudioStream;
-            if (stream == null || stream.Window == null) return null;
+            if (stream == null || stream.Window == null) return default;
             
             return stream.Window.GetChunkData(chunkIndex);
         }
