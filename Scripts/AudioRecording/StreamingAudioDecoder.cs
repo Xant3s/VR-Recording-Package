@@ -1,19 +1,24 @@
+// This file is being completely rewritten to support sliding window streaming.
+// The previous implementation buffering the entire Ogg stream in memory is removed.
+
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Concentus.Structs;
 using Concentus.Oggfile;
 using UnityEngine;
+using VRRecorder.Binary; // For StreamingRecordingReader
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
-    /// Streaming Opus decoder for use with Unity's AudioClip PCM callbacks.
-    /// Decodes Ogg Opus data incrementally — only buffering a small window of decoded samples.
+    /// Streaming Opus decoder that reads from a virtual stream backed by the StreamingRecordingReader.
+    /// Does not hold the entire audio file in memory.
     /// </summary>
     public class StreamingAudioDecoder : IDisposable {
         public const int SampleRate = 48000;
         public const int Channels = 1;
 
-        private readonly MemoryStream _oggStream;
+        private Stream _oggStream;
         private OpusDecoder _decoder;
         private OpusOggReadStream _oggReader;
 
@@ -22,25 +27,37 @@ namespace VRRecorder.AudioRecording {
         private int _bufferWritePos;
         private int _bufferReadPos;
         private int _bufferedSamples;
+        private int _outputSampleRate;
 
         private int _totalSamplesDecoded;
         private bool _endOfStream;
         private bool _disposed;
 
-        private const int DECODE_BATCH = 4800; // Decode ~100ms at a time (48000 * 0.1)
+        private const int DECODE_BATCH = 4800; // Decode ~100ms at a time
 
         public int TotalSamplesDecoded => _totalSamplesDecoded;
 
-        /// <summary>
-        /// Creates a streaming decoder from Ogg Opus byte data.
-        /// </summary>
-        public StreamingAudioDecoder(byte[] oggData) {
-            _oggStream = new MemoryStream(oggData);
+        public StreamingAudioDecoder(StreamingRecordingReader reader, string fileName, int outputSampleRate = SampleRate) {
+            _outputSampleRate = outputSampleRate;
+            // Create a virtual stream that reads chunks on demand
+            _oggStream = new ChunkedAudioStream(reader, fileName);
+            InitializeDecoder();
+        }
+
+        public StreamingAudioDecoder(byte[] data, int outputSampleRate = SampleRate) {
+            _outputSampleRate = outputSampleRate;
+            _oggStream = new MemoryStream(data);
+            InitializeDecoder();
+        }
+
+        private void InitializeDecoder() {
 #pragma warning disable CS0618
             _decoder = new OpusDecoder(SampleRate, Channels);
 #pragma warning restore CS0618
+            
             _oggReader = new OpusOggReadStream(_decoder, _oggStream);
-            _buffer = new float[SampleRate * 2]; // 2 seconds ring buffer
+            
+            _buffer = new float[Mathf.Max(_outputSampleRate, SampleRate) * 2]; // 2s buffer (safe size)
             _bufferWritePos = 0;
             _bufferReadPos = 0;
             _bufferedSamples = 0;
@@ -48,29 +65,20 @@ namespace VRRecorder.AudioRecording {
             _endOfStream = false;
         }
 
-        /// <summary>
-        /// Unity PCMReaderCallback — fills the output buffer with decoded samples.
-        /// Called from the audio thread.
-        /// </summary>
         public void OnAudioRead(float[] output) {
             int outputPos = 0;
             int needed = output.Length;
 
             while (outputPos < needed) {
-                // Decode more if buffer is running low
                 if (_bufferedSamples < needed && !_endOfStream) {
                     DecodeMore();
                 }
 
                 if (_bufferedSamples == 0) {
-                    // No more data — fill remainder with silence
-                    for (int i = outputPos; i < needed; i++) {
-                        output[i] = 0f;
-                    }
+                    Array.Clear(output, outputPos, needed - outputPos);
                     return;
                 }
 
-                // Copy from ring buffer to output
                 int toCopy = Math.Min(needed - outputPos, _bufferedSamples);
                 for (int i = 0; i < toCopy; i++) {
                     output[outputPos++] = _buffer[_bufferReadPos];
@@ -80,24 +88,12 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        /// <summary>
-        /// Unity PCMSetPositionCallback — called when AudioSource.time changes (seeking).
-        /// Resets the decoder and skips to the target sample position.
-        /// </summary>
         public void OnAudioSetPosition(int newPosition) {
-            // Reset decoder state
+            // Reset decoder and stream
             _oggStream.Position = 0;
-#pragma warning disable CS0618
-            _decoder = new OpusDecoder(SampleRate, Channels);
-#pragma warning restore CS0618
-            _oggReader = new OpusOggReadStream(_decoder, _oggStream);
-            _bufferWritePos = 0;
-            _bufferReadPos = 0;
-            _bufferedSamples = 0;
-            _totalSamplesDecoded = 0;
-            _endOfStream = false;
+            InitializeDecoder(); // Re-create decoder to flush state
 
-            // Skip forward to target position by decoding and discarding
+            // Skip forward
             int samplesToSkip = newPosition;
             while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
                 var decoded = _oggReader.DecodeNextPacket();
@@ -108,7 +104,6 @@ namespace VRRecorder.AudioRecording {
                     samplesToSkip -= samplesInPacket;
                     _totalSamplesDecoded += samplesInPacket;
                 } else {
-                    // Partial packet — buffer the remainder
                     int startIdx = samplesToSkip;
                     int count = samplesInPacket - samplesToSkip;
                     for (int i = 0; i < count; i++) {
@@ -122,30 +117,24 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        /// <summary>
-        /// Estimates the total number of samples in the stream by decoding fully.
-        /// Used to determine AudioClip length. Call this once before creating the clip.
-        /// After counting, the decoder is reset for playback.
-        /// </summary>
         public int CountTotalSamples() {
+            // Parsing whole file is expensive with sliding window (causes sequential load).
+            // But required if we don't have metadata duration.
+            long originalPos = _oggStream.Position;
+            _oggStream.Position = 0;
+            
+#pragma warning disable CS0618
+            var tempDecoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
+            var tempReader = new OpusOggReadStream(tempDecoder, _oggStream);
+            
             int count = 0;
-            while (_oggReader.HasNextPacket) {
-                var decoded = _oggReader.DecodeNextPacket();
-                if (decoded != null) count += decoded.Length;
+            while (tempReader.HasNextPacket) {
+                var d = tempReader.DecodeNextPacket();
+                if (d != null) count += d.Length;
             }
 
-            // Reset for playback
-            _oggStream.Position = 0;
-#pragma warning disable CS0618
-            _decoder = new OpusDecoder(SampleRate, Channels);
-#pragma warning restore CS0618
-            _oggReader = new OpusOggReadStream(_decoder, _oggStream);
-            _endOfStream = false;
-            _totalSamplesDecoded = 0;
-            _bufferWritePos = 0;
-            _bufferReadPos = 0;
-            _bufferedSamples = 0;
-
+            _oggStream.Position = originalPos;
             return count;
         }
 
@@ -159,6 +148,7 @@ namespace VRRecorder.AudioRecording {
                     _buffer[_bufferWritePos] = samples[i] / (float)short.MaxValue;
                     _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
                 }
+                
                 _bufferedSamples += samples.Length;
                 _totalSamplesDecoded += samples.Length;
                 decoded += samples.Length;
@@ -174,5 +164,101 @@ namespace VRRecorder.AudioRecording {
             _disposed = true;
             _oggStream?.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Virtual stream that reads audio chunks on demand from the reader.
+    /// Exposes a continuous byte stream interface for OpusOggReadStream.
+    /// </summary>
+    public class ChunkedAudioStream : Stream {
+        private readonly StreamingRecordingReader _reader;
+        private readonly string _fileName;
+        private readonly List<(int chunkIndex, int size)> _chunks;
+        private readonly long _totalLength;
+
+        private long _position;
+
+        public ChunkedAudioStream(StreamingRecordingReader reader, string fileName) {
+            _reader = reader;
+            _fileName = fileName;
+            _chunks = _reader.GetAudioChunkList(fileName);
+            
+            _totalLength = 0;
+            foreach (var c in _chunks) _totalLength += c.size;
+        }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => true;
+        public override bool CanWrite => false;
+        public override long Length => _totalLength;
+        public override long Position {
+            get => _position;
+            set {
+                if (value < 0) _position = 0;
+                else if (value > _totalLength) _position = _totalLength;
+                else _position = value;
+            }
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (_position >= _totalLength) return 0;
+
+            int bytesRead = 0;
+            int remaining = count;
+
+            long scanPos = 0;
+            int startChunkIdx = 0;
+            
+            // Optimization: could binary search or track last access, but list is small.
+            for(int i=0; i<_chunks.Count; i++) {
+                if (_position >= scanPos && _position < scanPos + _chunks[i].size) {
+                    startChunkIdx = i;
+                    break;
+                }
+                scanPos += _chunks[i].size;
+            }
+            
+            // Read loop
+            for (int i = startChunkIdx; i < _chunks.Count && remaining > 0; i++) {
+                var (globalIdx, size) = _chunks[i];
+                long chunkStart = scanPos;
+
+                long readStartInChunk = _position - chunkStart;
+                int readLen = (int)Math.Min(remaining, size - readStartInChunk);
+
+                if (readLen > 0) {
+                    // Fetch chunk data (cached or loaded)
+                    byte[] data = _reader.GetAudioChunkData(globalIdx);
+                    
+                    if (data != null && data.Length == size) {
+                        Buffer.BlockCopy(data, (int)readStartInChunk, buffer, offset + bytesRead, readLen);
+                    } else {
+                        // Missing data or error
+                        Array.Clear(buffer, offset + bytesRead, readLen);
+                    }
+
+                    _position += readLen;
+                    bytesRead += readLen;
+                    remaining -= readLen;
+                }
+                
+                scanPos += size;
+            }
+
+            return bytesRead;
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) {
+            switch (origin) {
+                case SeekOrigin.Begin: Position = offset; break;
+                case SeekOrigin.Current: Position += offset; break;
+                case SeekOrigin.End: Position = Length + offset; break;
+            }
+            return Position;
+        }
+
+        public override void Flush() { }
+        public override void SetLength(long value) { }
+        public override void Write(byte[] buffer, int offset, int count) { }
     }
 }

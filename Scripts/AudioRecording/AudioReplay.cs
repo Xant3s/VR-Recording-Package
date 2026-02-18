@@ -133,11 +133,13 @@ namespace VRRecorder.AudioRecording {
             Exception loadError = null;
 
             try {
-                if(audioData != null && audioData.Length > 0) {
+                // If we have a reader, we prefer streaming from it (audioData might be null)
+                // If we have audioData (legacy/external), we stream from memory.
+                if (reader != null || (audioData != null && audioData.Length > 0)) {
                     clip = CreateStreamingClip(audioData, fileName, durationInSeconds);
                 }
                 else {
-                    Debug.LogWarning($"No audio data found for {fileName}. Skipping playback.");
+                    Debug.LogWarning($"No audio data or reader found for {fileName}. Skipping playback.");
                 }
             }
             catch(Exception e) {
@@ -172,7 +174,6 @@ namespace VRRecorder.AudioRecording {
 
         private AudioClip CreateStreamingClip(byte[] oggData, string clipName, float durationInSeconds) {
             // Ensure we stop playing and detach the current clip before disposing the decoder
-            // This prevents the audio thread from accessing a disposed decoder via the PCM callback
             if (audioSource.isPlaying) {
                 audioSource.Stop();
             }
@@ -180,14 +181,26 @@ namespace VRRecorder.AudioRecording {
 
             currentDecoder?.Dispose();
 
-            var decoder = new StreamingAudioDecoder(oggData);
+            StreamingAudioDecoder decoder;
+            if (oggData != null && oggData.Length > 0) {
+                 decoder = new StreamingAudioDecoder(oggData);
+            } else if (reader != null) {
+                 decoder = new StreamingAudioDecoder(reader, clipName);
+            } else {
+                throw new InvalidOperationException("Cannot create decoder: no data and no reader.");
+            }
+            
             currentDecoder = decoder;
 
             // Compute total samples from the known duration to avoid a full Opus decode pass
             int totalSamples = (int)(durationInSeconds * StreamingAudioDecoder.SampleRate);
 
             if(totalSamples == 0) {
-                throw new InvalidDataException("No audio samples decoded from Opus stream");
+                // Approximate fallback or error?
+                // If duration is 0, we can't create a clip.
+                // Try to count?
+                // totalSamples = decoder.CountTotalSamples(); // Expensive!
+                throw new InvalidDataException($"Invalid duration {durationInSeconds} for audio clip {clipName}");
             }
 
             return AudioClip.Create(
@@ -202,9 +215,14 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void EnsureAudioDataLoaded(Core.AudioRecording audioRecording) {
-            if(audioRecording.data == null && reader != null) {
-                audioRecording.data = reader.ReadAudioData(audioRecording.fileName);
-            }
+            // NO-OP: We no longer eagerly load audio data into memory.
+            // The StreamingAudioDecoder will pull chunks from the Reader on demand.
+            // We only keep this method if external logic relies on 'data' being populated,
+            // but we are changing that paradigm.
+            
+            // If we are strictly legacy, we might load it?
+            // No, user requested "sliding window".
+            // So we leave data as null.
         }
 
         protected Core.AudioRecording TryGetAudioRecordingForTimestamp(MotionData motionData, float timestamp) {
