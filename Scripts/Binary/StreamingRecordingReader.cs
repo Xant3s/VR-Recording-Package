@@ -455,10 +455,15 @@ namespace VRRecorder.Binary {
                     _windowChangedEvent.Wait(100, ct);
                     _windowChangedEvent.Reset();
 
+                    // Snapshot under lock, service outside lock.
+                    // This prevents UnloadAnnotation on the main thread from blocking
+                    // while the background thread does file I/O inside Service().
+                    IStream[] snapshot;
                     lock(_activeStreams) {
-                        for(int i=0; i<_activeStreams.Count; i++) {
-                            _activeStreams[i].Service(ct);
-                        }
+                        snapshot = _activeStreams.ToArray();
+                    }
+                    for(int i=0; i<snapshot.Length; i++) {
+                        snapshot[i].Service(ct);
                     }
                 }
             }

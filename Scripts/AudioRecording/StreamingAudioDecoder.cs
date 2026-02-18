@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using Concentus.Structs;
 using Concentus.Oggfile;
 using UnityEngine;
@@ -31,7 +32,9 @@ namespace VRRecorder.AudioRecording {
 
         private int _totalSamplesDecoded;
         private bool _endOfStream;
-        private bool _disposed;
+        private volatile bool _disposed;
+        private volatile bool _seeking;
+        private readonly object _seekLock = new object();
 
         private const int DECODE_BATCH = 4800; // Decode ~100ms at a time
 
@@ -66,53 +69,104 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void OnAudioRead(float[] output) {
-            int outputPos = 0;
-            int needed = output.Length;
+            if (_disposed || _seeking) {
+                Array.Clear(output, 0, output.Length);
+                return;
+            }
 
-            while (outputPos < needed) {
-                if (_bufferedSamples < needed && !_endOfStream) {
-                    DecodeMore();
-                }
-
-                if (_bufferedSamples == 0) {
-                    Array.Clear(output, outputPos, needed - outputPos);
+            // Non-blocking lock: if a background seek holds the lock, output silence
+            // instead of blocking the audio thread.
+            bool lockTaken = false;
+            try {
+                Monitor.TryEnter(_seekLock, ref lockTaken);
+                if (!lockTaken || _seeking) {
+                    Array.Clear(output, 0, output.Length);
                     return;
                 }
 
-                int toCopy = Math.Min(needed - outputPos, _bufferedSamples);
-                for (int i = 0; i < toCopy; i++) {
-                    output[outputPos++] = _buffer[_bufferReadPos];
-                    _bufferReadPos = (_bufferReadPos + 1) % _buffer.Length;
+                int outputPos = 0;
+                int needed = output.Length;
+
+                while (outputPos < needed) {
+                    if (_bufferedSamples < needed && !_endOfStream) {
+                        DecodeMore();
+                    }
+
+                    if (_bufferedSamples == 0) {
+                        Array.Clear(output, outputPos, needed - outputPos);
+                        return;
+                    }
+
+                    int toCopy = Math.Min(needed - outputPos, _bufferedSamples);
+                    for (int i = 0; i < toCopy; i++) {
+                        output[outputPos++] = _buffer[_bufferReadPos];
+                        _bufferReadPos = (_bufferReadPos + 1) % _buffer.Length;
+                    }
+                    _bufferedSamples -= toCopy;
                 }
-                _bufferedSamples -= toCopy;
+            }
+            finally {
+                if (lockTaken) Monitor.Exit(_seekLock);
             }
         }
 
         public void OnAudioSetPosition(int newPosition) {
-            // Reset decoder and stream
-            _oggStream.Position = 0;
-            InitializeDecoder(); // Re-create decoder to flush state
+            // Move the expensive sequential decode to a background thread.
+            // OnAudioRead outputs silence while the seek is in progress.
+            _seeking = true;
+            ThreadPool.QueueUserWorkItem(_ => PerformSeek(newPosition));
+        }
 
-            // Skip forward
-            int samplesToSkip = newPosition;
-            while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
-                var decoded = _oggReader.DecodeNextPacket();
-                if (decoded == null || decoded.Length == 0) continue;
+        private void PerformSeek(int targetSample) {
+            lock (_seekLock) {
+                if (_disposed) return;
 
-                int samplesInPacket = decoded.Length;
-                if (samplesInPacket <= samplesToSkip) {
-                    samplesToSkip -= samplesInPacket;
-                    _totalSamplesDecoded += samplesInPacket;
-                } else {
-                    int startIdx = samplesToSkip;
-                    int count = samplesInPacket - samplesToSkip;
-                    for (int i = 0; i < count; i++) {
-                        _buffer[_bufferWritePos] = decoded[startIdx + i] / (float)short.MaxValue;
-                        _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
+                try {
+                    _oggStream.Position = 0;
+
+#pragma warning disable CS0618
+                    _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
+                    _oggReader = new OpusOggReadStream(_decoder, _oggStream);
+
+                    _bufferWritePos = 0;
+                    _bufferReadPos = 0;
+                    _bufferedSamples = 0;
+                    _totalSamplesDecoded = 0;
+                    _endOfStream = false;
+
+                    int samplesToSkip = targetSample;
+                    while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
+                        if (_disposed) return;
+
+                        var decoded = _oggReader.DecodeNextPacket();
+                        if (decoded == null || decoded.Length == 0) continue;
+
+                        int samplesInPacket = decoded.Length;
+                        if (samplesInPacket <= samplesToSkip) {
+                            samplesToSkip -= samplesInPacket;
+                            _totalSamplesDecoded += samplesInPacket;
+                        } else {
+                            int startIdx = samplesToSkip;
+                            int count = samplesInPacket - samplesToSkip;
+                            for (int i = 0; i < count; i++) {
+                                _buffer[_bufferWritePos] = decoded[startIdx + i] / (float)short.MaxValue;
+                                _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
+                            }
+                            _bufferedSamples += count;
+                            _totalSamplesDecoded += samplesInPacket;
+                            samplesToSkip = 0;
+                        }
                     }
-                    _bufferedSamples += count;
-                    _totalSamplesDecoded += samplesInPacket;
-                    samplesToSkip = 0;
+                }
+                catch (ObjectDisposedException) {
+                    // Stream was disposed during seek — expected during cleanup
+                }
+                catch (Exception e) {
+                    Debug.LogError($"[StreamingAudioDecoder] Seek error: {e}");
+                }
+                finally {
+                    _seeking = false;
                 }
             }
         }
@@ -162,7 +216,10 @@ namespace VRRecorder.AudioRecording {
         public void Dispose() {
             if (_disposed) return;
             _disposed = true;
-            _oggStream?.Dispose();
+            // Wait for any in-progress background seek to finish before disposing the stream
+            lock (_seekLock) {
+                _oggStream?.Dispose();
+            }
         }
     }
 
