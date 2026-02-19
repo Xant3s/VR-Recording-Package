@@ -443,6 +443,29 @@ namespace VRRecorder.Binary {
              return stream.Window.IsLoaded(chunkIndex);
         }
 
+        /// <summary>
+        /// Returns per-chunk timestamp info for the given audio file.
+        /// Used by ChunkedAudioStream for chunk-aware seeking.
+        /// </summary>
+        public List<(float startTime, float duration)> GetAudioChunkTimestamps(string fileName) {
+            var result = new List<(float startTime, float duration)>();
+            
+            ChunkMap map = null;
+            if (_primaryChunkMap != null && _primaryChunkMap.HasAudioFile(fileName))
+                map = _primaryChunkMap;
+            else if (_annotationChunkMap != null && _annotationChunkMap.HasAudioFile(fileName))
+                map = _annotationChunkMap;
+            
+            if (map == null) return result;
+            
+            var indices = map.GetAudioChunkIndicesForFile(fileName);
+            foreach (var idx in indices) {
+                var info = map.AudioChunks[idx];
+                result.Add((info.timestamp, info.durationInSeconds));
+            }
+            return result;
+        }
+
 
 
         #endregion

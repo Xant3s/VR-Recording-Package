@@ -99,14 +99,27 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
-            StopReplay();
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
 
-            if(audioRecording != null) {
-                EnsureAudioDataLoaded(audioRecording);
-                var audioClipStartTime = timestamp - audioRecording.timestamp;
-                StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, audioRecording.durationInSeconds, isPlaying, audioClipStartTime));
+            if(audioRecording == null) {
+                StopReplay();
+                return;
             }
+
+            var audioClipStartTime = timestamp - audioRecording.timestamp;
+
+            // If the same file is already loaded, just seek within it instead of
+            // destroying and recreating the entire decoder pipeline.
+            if (currentPlayingFile == audioRecording.fileName && audioSource.clip != null) {
+                audioSource.time = audioClipStartTime;
+                if (isPlaying && !audioSource.isPlaying) audioSource.Play();
+                else if (!isPlaying) audioSource.Pause();
+                return;
+            }
+
+            // Different file or no clip loaded — full reload
+            StopReplay();
+            StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, audioRecording.durationInSeconds, isPlaying, audioClipStartTime));
         }
 
         public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp, bool startPlaying = true) {
@@ -156,28 +169,9 @@ namespace VRRecorder.AudioRecording {
             AudioClip clip = null;
             Exception loadError = null;
 
-            // PRE-LOADING LOGIC (Non-Blocking) - MUST BE OUTSIDE TRY-CATCH (yield not allowed in try)
-            if (reader != null) {
-                var chunks = reader.GetAudioChunkList(fileName);
-                if (chunks.Count > 0) {
-                    // Request the first few chunks to ensure the decoder has enough data
-                    int preloadCount = Math.Min(chunks.Count, 5);
-                    for (int i = 0; i < preloadCount; i++) {
-                        reader.RequestAudioChunk(chunks[i].chunkIndex, chunks[i].isAnnotation);
-                    }
-
-                    // Wait until all preloaded chunks are ready (non-blocking yield)
-                    float waitStartTime = Time.realtimeSinceStartup;
-                    yield return new WaitUntil(() => {
-                        if (Time.realtimeSinceStartup - waitStartTime > 2.0f) return true;
-                        for (int i = 0; i < preloadCount; i++) {
-                            if (!reader.IsAudioChunkLoaded(chunks[i].chunkIndex, chunks[i].isAnnotation))
-                                return false;
-                        }
-                        return true;
-                    });
-                }
-            }
+            // NOTE: Preloading is handled by PreloadAndWait (called from ReplayManager)
+            // or by ChunkedAudioStream.RequestChunksAroundTime (called during seek).
+            // No duplicate preloading needed here.
 
             try {
                 // If we have a reader, we prefer streaming from it (audioData might be null)

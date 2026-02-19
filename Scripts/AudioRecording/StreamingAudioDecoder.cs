@@ -1,6 +1,3 @@
-// This file is being completely rewritten to support sliding window streaming.
-// The previous implementation buffering the entire Ogg stream in memory is removed.
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,17 +5,18 @@ using System.Threading;
 using Concentus.Structs;
 using Concentus.Oggfile;
 using UnityEngine;
-using VRRecorder.Binary; // For StreamingRecordingReader
+using VRRecorder.Binary;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
     /// Streaming Opus decoder that reads from a virtual stream backed by the StreamingRecordingReader.
-    /// Does not hold the entire audio file in memory.
+    /// Supports chunk-aware seeking without needing to decode from the beginning.
     /// </summary>
     public class StreamingAudioDecoder : IDisposable {
         public const int SampleRate = 48000;
         public const int Channels = 1;
 
+        private ChunkedAudioStream _chunkedStream; // null if using raw byte[] fallback
         private Stream _oggStream;
         private OpusDecoder _decoder;
         private OpusOggReadStream _oggReader;
@@ -28,7 +26,6 @@ namespace VRRecorder.AudioRecording {
         private int _bufferWritePos;
         private int _bufferReadPos;
         private int _bufferedSamples;
-        private int _outputSampleRate;
 
         private int _totalSamplesDecoded;
         private bool _endOfStream;
@@ -40,15 +37,14 @@ namespace VRRecorder.AudioRecording {
 
         public int TotalSamplesDecoded => _totalSamplesDecoded;
 
-        public StreamingAudioDecoder(StreamingRecordingReader reader, string fileName, int outputSampleRate = SampleRate) {
-            _outputSampleRate = outputSampleRate;
-            // Create a virtual stream that reads chunks on demand
-            _oggStream = new ChunkedAudioStream(reader, fileName);
+        public StreamingAudioDecoder(StreamingRecordingReader reader, string fileName) {
+            _chunkedStream = new ChunkedAudioStream(reader, fileName);
+            _oggStream = _chunkedStream;
             InitializeDecoder();
         }
 
-        public StreamingAudioDecoder(byte[] data, int outputSampleRate = SampleRate) {
-            _outputSampleRate = outputSampleRate;
+        public StreamingAudioDecoder(byte[] data) {
+            _chunkedStream = null;
             _oggStream = new MemoryStream(data);
             InitializeDecoder();
         }
@@ -60,7 +56,7 @@ namespace VRRecorder.AudioRecording {
             
             _oggReader = new OpusOggReadStream(_decoder, _oggStream);
             
-            _buffer = new float[Mathf.Max(_outputSampleRate, SampleRate) * 2]; // 2s buffer (safe size)
+            _buffer = new float[SampleRate * 2]; // 2s ring buffer
             _bufferWritePos = 0;
             _bufferReadPos = 0;
             _bufferedSamples = 0;
@@ -110,9 +106,11 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
+        /// <summary>
+        /// Called by Unity when AudioSource.time is set or the clip loops.
+        /// We perform the seek on a background thread so we never block the audio thread.
+        /// </summary>
         public void OnAudioSetPosition(int newPosition) {
-            // Move the expensive sequential decode to a background thread.
-            // OnAudioRead outputs silence while the seek is in progress.
             _seeking = true;
             ThreadPool.QueueUserWorkItem(_ => PerformSeek(newPosition));
         }
@@ -122,40 +120,99 @@ namespace VRRecorder.AudioRecording {
                 if (_disposed) return;
 
                 try {
-                    _oggStream.Position = 0;
-
-#pragma warning disable CS0618
-                    _decoder = new OpusDecoder(SampleRate, Channels);
-#pragma warning restore CS0618
-                    _oggReader = new OpusOggReadStream(_decoder, _oggStream);
-
+                    // Reset ring buffer
                     _bufferWritePos = 0;
                     _bufferReadPos = 0;
                     _bufferedSamples = 0;
-                    _totalSamplesDecoded = 0;
                     _endOfStream = false;
 
-                    int samplesToSkip = targetSample;
-                    while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
-                        if (_disposed) return;
+                    if (_chunkedStream != null) {
+                        // CHUNK-AWARE SEEK:
+                        // Find the chunk whose time range contains the target sample,
+                        // seek the stream to that chunk's byte offset,
+                        // then skip only the remaining samples within that chunk.
+                        float targetTimeSeconds = (float)targetSample / SampleRate;
+                        int samplesToSkip;
+                        long byteOffset = _chunkedStream.GetByteOffsetForTime(targetTimeSeconds, out samplesToSkip);
 
-                        var decoded = _oggReader.DecodeNextPacket();
-                        if (decoded == null || decoded.Length == 0) continue;
+                        // Request the target chunk and a few ahead to be loaded
+                        _chunkedStream.RequestChunksAroundTime(targetTimeSeconds);
 
-                        int samplesInPacket = decoded.Length;
-                        if (samplesInPacket <= samplesToSkip) {
-                            samplesToSkip -= samplesInPacket;
-                            _totalSamplesDecoded += samplesInPacket;
-                        } else {
-                            int startIdx = samplesToSkip;
-                            int count = samplesInPacket - samplesToSkip;
-                            for (int i = 0; i < count; i++) {
-                                _buffer[_bufferWritePos] = decoded[startIdx + i] / (float)short.MaxValue;
-                                _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
+                        // Brief wait for chunks to load (max 500ms)
+                        int waitStart = Environment.TickCount;
+                        while (!_chunkedStream.AreChunksLoadedAroundTime(targetTimeSeconds) &&
+                               (Environment.TickCount - waitStart) < 500) {
+                            Thread.Sleep(10);
+                        }
+
+                        // Seek the stream to the start of the target chunk
+                        _oggStream.Position = byteOffset;
+
+                        // Create fresh decoder (Opus state is sequential, must reset)
+#pragma warning disable CS0618
+                        _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
+                        _oggReader = new OpusOggReadStream(_decoder, _oggStream);
+
+                        // Skip remaining samples within the target chunk
+                        _totalSamplesDecoded = targetSample - samplesToSkip;
+                        while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
+                            if (_disposed) return;
+                            var decoded = _oggReader.DecodeNextPacket();
+                            if (decoded == null || decoded.Length == 0) continue;
+
+                            int samplesInPacket = decoded.Length;
+                            if (samplesInPacket <= samplesToSkip) {
+                                samplesToSkip -= samplesInPacket;
+                                _totalSamplesDecoded += samplesInPacket;
+                            } else {
+                                // Partial packet: keep the tail
+                                int startIdx = samplesToSkip;
+                                int count = samplesInPacket - samplesToSkip;
+                                for (int i = 0; i < count; i++) {
+                                    _buffer[_bufferWritePos] = decoded[startIdx + i] / (float)short.MaxValue;
+                                    _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
+                                }
+                                _bufferedSamples += count;
+                                _totalSamplesDecoded += samplesInPacket;
+                                samplesToSkip = 0;
                             }
-                            _bufferedSamples += count;
-                            _totalSamplesDecoded += samplesInPacket;
-                            samplesToSkip = 0;
+                        }
+
+                        // Pre-decode a small batch so audio is ready immediately
+                        if (!_endOfStream) {
+                            DecodeMore();
+                        }
+                    } else {
+                        // Legacy MemoryStream path: sequential decode from beginning
+                        _oggStream.Position = 0;
+#pragma warning disable CS0618
+                        _decoder = new OpusDecoder(SampleRate, Channels);
+#pragma warning restore CS0618
+                        _oggReader = new OpusOggReadStream(_decoder, _oggStream);
+                        _totalSamplesDecoded = 0;
+
+                        int samplesToSkip = targetSample;
+                        while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
+                            if (_disposed) return;
+                            var decoded = _oggReader.DecodeNextPacket();
+                            if (decoded == null || decoded.Length == 0) continue;
+
+                            int samplesInPacket = decoded.Length;
+                            if (samplesInPacket <= samplesToSkip) {
+                                samplesToSkip -= samplesInPacket;
+                                _totalSamplesDecoded += samplesInPacket;
+                            } else {
+                                int startIdx = samplesToSkip;
+                                int count = samplesInPacket - samplesToSkip;
+                                for (int i = 0; i < count; i++) {
+                                    _buffer[_bufferWritePos] = decoded[startIdx + i] / (float)short.MaxValue;
+                                    _bufferWritePos = (_bufferWritePos + 1) % _buffer.Length;
+                                }
+                                _bufferedSamples += count;
+                                _totalSamplesDecoded += samplesInPacket;
+                                samplesToSkip = 0;
+                            }
                         }
                     }
                 }
@@ -169,27 +226,6 @@ namespace VRRecorder.AudioRecording {
                     _seeking = false;
                 }
             }
-        }
-
-        public int CountTotalSamples() {
-            // Parsing whole file is expensive with sliding window (causes sequential load).
-            // But required if we don't have metadata duration.
-            long originalPos = _oggStream.Position;
-            _oggStream.Position = 0;
-            
-#pragma warning disable CS0618
-            var tempDecoder = new OpusDecoder(SampleRate, Channels);
-#pragma warning restore CS0618
-            var tempReader = new OpusOggReadStream(tempDecoder, _oggStream);
-            
-            int count = 0;
-            while (tempReader.HasNextPacket) {
-                var d = tempReader.DecodeNextPacket();
-                if (d != null) count += d.Length;
-            }
-
-            _oggStream.Position = originalPos;
-            return count;
         }
 
         private void DecodeMore() {
@@ -226,6 +262,7 @@ namespace VRRecorder.AudioRecording {
     /// <summary>
     /// Virtual stream that reads audio chunks on demand from the reader.
     /// Exposes a continuous byte stream interface for OpusOggReadStream.
+    /// Supports chunk-aware seeking via time-based offset calculation.
     /// </summary>
     public class ChunkedAudioStream : Stream {
         private readonly StreamingRecordingReader _reader;
@@ -233,15 +270,27 @@ namespace VRRecorder.AudioRecording {
         private readonly List<(int chunkIndex, int size, bool isAnnotation)> _chunks;
         private readonly long _totalLength;
 
+        // Precomputed cumulative byte offsets for each chunk, for O(1) offset lookup.
+        // _chunkByteOffsets[i] = byte offset where chunk i starts in the virtual stream.
+        private readonly long[] _chunkByteOffsets;
+
         private long _position;
+
+        public int ChunkCount => _chunks.Count;
 
         public ChunkedAudioStream(StreamingRecordingReader reader, string fileName) {
             _reader = reader;
             _fileName = fileName;
             _chunks = _reader.GetAudioChunkList(fileName);
             
-            _totalLength = 0;
-            foreach (var c in _chunks) _totalLength += c.size;
+            _chunkByteOffsets = new long[_chunks.Count + 1]; // +1 for sentinel
+            long cumulative = 0;
+            for (int i = 0; i < _chunks.Count; i++) {
+                _chunkByteOffsets[i] = cumulative;
+                cumulative += _chunks[i].size;
+            }
+            _chunkByteOffsets[_chunks.Count] = cumulative; // sentinel = total length
+            _totalLength = cumulative;
         }
 
         public override bool CanRead => true;
@@ -257,28 +306,128 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
+        /// <summary>
+        /// Given a target time in seconds, returns the byte offset of the chunk that
+        /// contains that time, and outputs the number of PCM samples to skip within
+        /// that chunk to reach the exact target time.
+        /// </summary>
+        public long GetByteOffsetForTime(float timeSeconds, out int samplesToSkipInChunk) {
+            samplesToSkipInChunk = 0;
+            if (_chunks.Count == 0) return 0;
+
+            // Get chunk timestamps from the reader's chunk map
+            var allChunks = _reader.GetAudioChunkList(_fileName);
+            
+            // Find the chunk whose time range contains targetTime.
+            // We need the chunk metadata from the ChunkMap for timestamps.
+            // The reader gives us (chunkIndex, size, isAnnotation) but not timestamps.
+            // We need to ask the reader for timestamp info.
+            //
+            // Since we don't have direct access to ChunkMap timestamps from here,
+            // we estimate based on uniform distribution:
+            // Each chunk covers approximately (totalDuration / chunkCount) seconds.
+            // A better approach: use the AudioChunkInfo from ChunkMap via the reader.
+            
+            // Use the reader's GetAudioChunkTimestamps method
+            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
+            
+            if (timestamps == null || timestamps.Count == 0) {
+                // Fallback: linear interpolation
+                float fraction = Mathf.Clamp01(timeSeconds * StreamingAudioDecoder.SampleRate / (float)(_totalLength * 8));
+                long approxOffset = (long)(fraction * _totalLength);
+                return Math.Max(0, approxOffset);
+            }
+
+            // Find the chunk that contains this time
+            int targetChunkIdx = 0;
+            for (int i = 0; i < timestamps.Count; i++) {
+                if (i < timestamps.Count - 1) {
+                    // This chunk covers [timestamps[i].startTime, timestamps[i+1].startTime)
+                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
+                        targetChunkIdx = i;
+                        break;
+                    }
+                } else {
+                    // Last chunk
+                    targetChunkIdx = i;
+                }
+            }
+
+            // Calculate samples to skip within this chunk
+            float timeIntoChunk = timeSeconds - timestamps[targetChunkIdx].startTime;
+            samplesToSkipInChunk = Math.Max(0, (int)(timeIntoChunk * StreamingAudioDecoder.SampleRate));
+
+            return _chunkByteOffsets[targetChunkIdx];
+        }
+
+        /// <summary>
+        /// Requests chunks around the given time to be loaded into the AudioWindow.
+        /// </summary>
+        public void RequestChunksAroundTime(float timeSeconds) {
+            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
+            if (timestamps == null || timestamps.Count == 0) return;
+
+            int targetChunkLocalIdx = 0;
+            for (int i = 0; i < timestamps.Count; i++) {
+                if (i < timestamps.Count - 1) {
+                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
+                        targetChunkLocalIdx = i;
+                        break;
+                    }
+                } else {
+                    targetChunkLocalIdx = i;
+                }
+            }
+
+            // Request target chunk and a few ahead
+            for (int i = 0; i < 5 && targetChunkLocalIdx + i < _chunks.Count; i++) {
+                var c = _chunks[targetChunkLocalIdx + i];
+                _reader.RequestAudioChunk(c.chunkIndex, c.isAnnotation);
+            }
+        }
+
+        /// <summary>
+        /// Checks if chunks around the given time are loaded.
+        /// </summary>
+        public bool AreChunksLoadedAroundTime(float timeSeconds) {
+            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
+            if (timestamps == null || timestamps.Count == 0) return true;
+
+            int targetChunkLocalIdx = 0;
+            for (int i = 0; i < timestamps.Count; i++) {
+                if (i < timestamps.Count - 1) {
+                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
+                        targetChunkLocalIdx = i;
+                        break;
+                    }
+                } else {
+                    targetChunkLocalIdx = i;
+                }
+            }
+
+            // Check that the target chunk and the next one are loaded
+            int checkCount = Math.Min(2, _chunks.Count - targetChunkLocalIdx);
+            for (int i = 0; i < checkCount; i++) {
+                var c = _chunks[targetChunkLocalIdx + i];
+                if (!_reader.IsAudioChunkLoaded(c.chunkIndex, c.isAnnotation))
+                    return false;
+            }
+            return true;
+        }
+
         public override int Read(byte[] buffer, int offset, int count) {
             if (_position >= _totalLength) return 0;
 
             int bytesRead = 0;
             int remaining = count;
 
-            long scanPos = 0;
-            int startChunkIdx = 0;
-            
-            // Optimization: could binary search or track last access, but list is small.
-            for(int i=0; i<_chunks.Count; i++) {
-                if (_position >= scanPos && _position < scanPos + _chunks[i].size) {
-                    startChunkIdx = i;
-                    break;
-                }
-                scanPos += _chunks[i].size;
-            }
+            // Binary search for starting chunk using precomputed offsets
+            int startChunkIdx = FindChunkForPosition(_position);
             
             // Read loop
             for (int i = startChunkIdx; i < _chunks.Count && remaining > 0; i++) {
                 var (globalIdx, size, isAnnot) = _chunks[i];
-                long chunkStart = scanPos;
+                long chunkStart = _chunkByteOffsets[i];
 
                 long readStartInChunk = _position - chunkStart;
                 int readLen = (int)Math.Min(remaining, size - readStartInChunk);
@@ -287,11 +436,11 @@ namespace VRRecorder.AudioRecording {
                     // Fetch chunk data (cached or loaded)
                     var audioBuffer = _reader.GetAudioChunkData(globalIdx, isAnnot);
                     
-                    if (audioBuffer.Data != null && audioBuffer.Size == size) {
+                    if (audioBuffer.Data != null && audioBuffer.Size >= readLen) {
                         Buffer.BlockCopy(audioBuffer.Data, (int)readStartInChunk, buffer, offset + bytesRead, readLen);
                     } else {
-                        // Missing data (cache miss) -> Silence
-                        // This prevents blocking the audio thread.
+                        // Cache miss → output zeros (silence). This is non-blocking.
+                        // The sliding window should have loaded this chunk ahead of time.
                         Array.Clear(buffer, offset + bytesRead, readLen);
                     }
 
@@ -299,11 +448,26 @@ namespace VRRecorder.AudioRecording {
                     bytesRead += readLen;
                     remaining -= readLen;
                 }
-                
-                scanPos += size;
             }
 
             return bytesRead;
+        }
+
+        /// <summary>
+        /// Binary search for the chunk index that contains the given byte position.
+        /// </summary>
+        private int FindChunkForPosition(long position) {
+            int lo = 0, hi = _chunks.Count - 1;
+            while (lo <= hi) {
+                int mid = lo + (hi - lo) / 2;
+                if (position < _chunkByteOffsets[mid])
+                    hi = mid - 1;
+                else if (position >= _chunkByteOffsets[mid + 1]) // +1 sentinel is safe
+                    lo = mid + 1;
+                else
+                    return mid;
+            }
+            return Math.Max(0, Math.Min(lo, _chunks.Count - 1));
         }
 
         public override long Seek(long offset, SeekOrigin origin) {
