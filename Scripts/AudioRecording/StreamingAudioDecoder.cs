@@ -28,9 +28,10 @@ namespace VRRecorder.AudioRecording {
         private int _bufferedSamples;
 
         private int _totalSamplesDecoded;
-        private bool _endOfStream;
         private volatile bool _disposed;
         private volatile bool _seeking;
+        private int _lastSeekTarget = -1;
+        private bool _endOfStream;
         private readonly object _seekLock = new object();
 
         private const int DECODE_BATCH = 4800; // Decode ~100ms at a time
@@ -67,10 +68,15 @@ namespace VRRecorder.AudioRecording {
 
         public void OnAudioRead(float[] output) {
             if (_disposed || _seeking) {
+                Debug.Log("[AudioDebug] OnAudioRead returning silence (Assuming Seek/Disposed)");
                 Array.Clear(output, 0, output.Length);
                 return;
             }
 
+            int needed = output.Length;
+            int outputPos = 0;
+
+            // Debug.Log($"[AudioDebug] OnAudioRead requesting {needed} samples. Buffered: {_bufferedSamples}");
             // Non-blocking lock: if a background seek holds the lock, output silence
             // instead of blocking the audio thread.
             bool lockTaken = false;
@@ -81,8 +87,6 @@ namespace VRRecorder.AudioRecording {
                     return;
                 }
 
-                int outputPos = 0;
-                int needed = output.Length;
 
                 while (outputPos < needed) {
                     if (_bufferedSamples < needed && !_endOfStream) {
@@ -112,11 +116,21 @@ namespace VRRecorder.AudioRecording {
         /// We perform the seek on a background thread so we never block the audio thread.
         /// </summary>
         public void OnAudioSetPosition(int newPosition) {
+            // Prevent redundant seeks (e.g. Play() triggering seek to same position)
+            if (newPosition == _lastSeekTarget) {
+                 Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. IGNORING (Duplicate request).");
+                 return;
+            }
+
+            Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. Triggering background seek.");
+            _lastSeekTarget = newPosition;
             _seeking = true;
             ThreadPool.QueueUserWorkItem(_ => PerformSeek(newPosition));
         }
 
         private void PerformSeek(int targetSample) {
+            int startTime = Environment.TickCount;
+            Debug.Log($"[AudioDebug] PerformSeek started for sample {targetSample}");
             lock (_seekLock) {
                 if (_disposed) return;
 
@@ -147,6 +161,7 @@ namespace VRRecorder.AudioRecording {
                         }
 
                         // Seek the stream to the start of the target chunk
+                        Debug.Log($"[AudioDebug] Seeking stream to byte offset {byteOffset}");
                         _oggStream.Position = byteOffset;
 
                         // Create fresh decoder (Opus state is sequential, must reset)
@@ -225,6 +240,7 @@ namespace VRRecorder.AudioRecording {
                 }
                 finally {
                     _seeking = false;
+                    Debug.Log($"[AudioDebug] PerformSeek finished in {Environment.TickCount - startTime}ms. Buffered: {_bufferedSamples} samples.");
                 }
             }
         }

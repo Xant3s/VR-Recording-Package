@@ -127,6 +127,11 @@ namespace VRRecorder.AudioRecording {
             // If the same file is already loaded, just seek within it instead of
             // destroying and recreating the entire decoder pipeline.
             if (currentPlayingFile == audioRecording.fileName && audioSource.clip != null) {
+                // Manually trigger priming seek to ensure gating logic works
+                if (currentDecoder != null) {
+                    currentDecoder.OnAudioSetPosition((int)(audioClipStartTime * StreamingAudioDecoder.SampleRate));
+                }
+                
                 audioSource.time = audioClipStartTime;
                 if (isPlaying && !audioSource.isPlaying) audioSource.Play();
                 else if (!isPlaying) audioSource.Pause();
@@ -182,6 +187,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         protected internal IEnumerator LoadAudioClip(string fileName, byte[] audioData, float durationInSeconds, bool startPlaying, float startTime = 0) {
+            Debug.Log($"[AudioDebug] LoadAudioClip started for {fileName} at startTime {startTime}. startPlaying={startPlaying}");
             AudioClip clip = null;
             Exception loadError = null;
 
@@ -220,15 +226,29 @@ namespace VRRecorder.AudioRecording {
                 currentPlayingFile = Path.GetFileName(fileName);
 
                 audioSource.clip = clip;
+                
+                // Explicitly prime the decoder: triggers seek/load/decode to fill buffer.
+                // This sets IsSeeking = true immediately, so the wait below works correctly.
+                if (currentDecoder != null) {
+                    currentDecoder.OnAudioSetPosition((int)(startTime * StreamingAudioDecoder.SampleRate));
+                }
+
                 audioSource.time = startTime;
 
-                // Wait for the seek triggered by audioSource.time to complete.
-                // Without this, Play() fires while the decoder is still seeking → silence.
+                // Explicitly prime the decoder: triggers seek/load/decode to fill buffer.
+                // This sets IsSeeking = true immediately, so the wait below works correctly.
                 if (currentDecoder != null) {
+                    currentDecoder.OnAudioSetPosition((int)(startTime * StreamingAudioDecoder.SampleRate));
+                }
+
+                // Wait for the seek/priming to complete.
+                if (currentDecoder != null) {
+                    Debug.Log($"[AudioDebug] Seeking triggered. Waiting for IsSeeking=false...");
                     float seekWait = Time.realtimeSinceStartup;
                     yield return new WaitUntil(() =>
                         currentDecoder == null || !currentDecoder.IsSeeking ||
                         Time.realtimeSinceStartup - seekWait > 1.0f);
+                    Debug.Log($"[AudioDebug] Seek wait finished after {Time.realtimeSinceStartup - seekWait:F3}s. Calling Play().");
                 }
 
                 audioSource.Play();
