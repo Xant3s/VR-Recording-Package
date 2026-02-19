@@ -60,8 +60,16 @@ namespace VRRecorder.Core {
                 reader.DrainResults(motionData);
             }
 
-            if(GlobalStateMachine.Instance.IsPlaying && _playbackReady)
+            if(GlobalStateMachine.Instance.IsPlaying && _playbackReady) {
+                // If audio is loading or seeking (e.g. commentary transition), wait for it.
+                // We use the existing WaitForAudioAndResume coroutine to ensure consistent state handling.
+                if (audioReplay != null && audioReplay.IsBusy) {
+                    _playbackReady = false;
+                    StartCoroutine(WaitForAudioAndResume());
+                    return;
+                }
                 fixedFrameTime.Update();
+            }
         }
 
         private void OnDestroy() {

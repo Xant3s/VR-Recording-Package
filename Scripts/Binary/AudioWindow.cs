@@ -24,6 +24,12 @@ namespace VRRecorder.Binary {
         // Track memory usage for debugging
         private long _totalBytes;
 
+        /// <summary>
+        /// Signaled whenever a chunk is loaded. Seekers can wait on this
+        /// instead of polling with Thread.Sleep.
+        /// </summary>
+        public readonly ManualResetEventSlim ChunkLoadedEvent = new ManualResetEventSlim(false);
+
         public AudioWindow(int windowSize) {
             _windowSize = windowSize;
             _loadedChunks = new ConcurrentDictionary<int, AudioBuffer>();
@@ -70,6 +76,7 @@ namespace VRRecorder.Binary {
 
             _loadedChunks[chunkIndex] = newEntry;
             Interlocked.Add(ref _totalBytes, size);
+            ChunkLoadedEvent.Set();
         }
 
         /// <summary>
@@ -105,6 +112,7 @@ namespace VRRecorder.Binary {
             }
             _loadedChunks.Clear();
             Interlocked.Exchange(ref _totalBytes, 0);
+            ChunkLoadedEvent.Dispose();
         }
 
         public long GetTotalBytes() => Interlocked.Read(ref _totalBytes);

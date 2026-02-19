@@ -444,6 +444,15 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
+        /// Returns a wait handle that is signaled whenever an audio chunk finishes loading.
+        /// Used by StreamingAudioDecoder to efficiently wait for chunks instead of polling.
+        /// </summary>
+        public ManualResetEventSlim GetAudioChunkLoadedEvent(bool isAnnotation) {
+            AudioStream stream = isAnnotation ? _annotationAudioStream : _primaryAudioStream;
+            return stream?.Window?.ChunkLoadedEvent;
+        }
+
+        /// <summary>
         /// Returns per-chunk timestamp info for the given audio file.
         /// Used by ChunkedAudioStream for chunk-aware seeking.
         /// </summary>

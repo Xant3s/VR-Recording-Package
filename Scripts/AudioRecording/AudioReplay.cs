@@ -18,6 +18,13 @@ namespace VRRecorder.AudioRecording {
         private string _pendingLoadFile;
         private Coroutine _loadingCoroutine;
 
+        /// <summary>
+        /// When true, IsBusy returns false even during loading/seeking.
+        /// This allows frames to keep advancing during anticipated transitions
+        /// (e.g. commentary start/end) where audio chunks are already preloaded.
+        /// </summary>
+        private bool _seamlessTransition;
+
 
         public void SetReader(StreamingRecordingReader newReader) {
             reader = newReader;
@@ -29,6 +36,14 @@ namespace VRRecorder.AudioRecording {
         /// </summary>
         public bool IsAudioReady => currentDecoder != null && !currentDecoder.IsSeeking
                                     && _loadingCoroutine == null;
+
+        /// <summary>
+        /// True if audio is currently loading or seeking AND this is not a seamless transition.
+        /// Used by ReplayManager to pause frames during user-triggered transitions (seek, insertion).
+        /// Commentary transitions set _seamlessTransition=true, so IsBusy returns false and
+        /// frames keep advancing while audio switches in the background.
+        /// </summary>
+        public bool IsBusy => !_seamlessTransition && (_loadingCoroutine != null || (currentDecoder != null && currentDecoder.IsSeeking));
 
         /// <summary>
         /// Yields until audio is fully ready or a timeout is reached.
@@ -114,7 +129,9 @@ namespace VRRecorder.AudioRecording {
             JumpToTime(timestamp, motionData, GlobalStateMachine.Instance.IsPlaying);
         }
 
-        public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying) {
+        /// <param name="seamless">If true, this transition won't freeze frames (commentary end → restore original audio).</param>
+        public void JumpToTime(float timestamp, MotionData motionData, bool isPlaying, bool seamless = false) {
+            _seamlessTransition = seamless;
             var audioRecording = TryGetAudioRecordingForTimestamp(motionData, timestamp);
 
             if(audioRecording == null) {
@@ -127,20 +144,28 @@ namespace VRRecorder.AudioRecording {
             // If the same file is already loaded, just seek within it instead of
             // destroying and recreating the entire decoder pipeline.
             if (currentPlayingFile == audioRecording.fileName && audioSource.clip != null) {
-                // Manually trigger priming seek to ensure gating logic works
-                if (currentDecoder != null) {
-                    currentDecoder.OnAudioSetPosition((int)(audioClipStartTime * StreamingAudioDecoder.SampleRate));
-                }
-                
+                // audioSource.time triggers OnAudioSetPosition via Unity's PCM callback — single seek.
                 audioSource.time = audioClipStartTime;
-                if (isPlaying && !audioSource.isPlaying) audioSource.Play();
-                else if (!isPlaying) audioSource.Pause();
+                audioSource.Pause(); // Pause immediately to prevent buffering silence while decoder seeks
+                
+                if (isPlaying) {
+                     StartCoroutine(WaitSeekAndPlay());
+                }
                 return;
             }
 
             // Different file or no clip loaded — full reload
             StopReplay();
             StartLoading(LoadAudioClip(audioRecording.fileName, audioRecording.data, audioRecording.durationInSeconds, isPlaying, audioClipStartTime));
+        }
+
+        private IEnumerator WaitSeekAndPlay() {
+            yield return WaitUntilReady();
+             if (audioSource != null && audioSource.clip != null) {
+                 // Use UnPause to resume without triggering OnAudioSetPosition again.
+                 // The position was already set; we just need to resume playback.
+                 audioSource.UnPause();
+             }
         }
 
         public void TryStartPlayingAudio(MotionData motionData, float replayTimestamp, bool startPlaying = true) {
@@ -152,6 +177,18 @@ namespace VRRecorder.AudioRecording {
 
             // Don't restart if already playing the same file
             if(currentPlayingFile == audioRecordingToPlay.fileName && audioSource.isPlaying) {
+                return;
+            }
+
+            // If the same file is loaded but the clip stopped playing (e.g. clip reached its
+            // end because AudioClip duration was shorter than the actual audio), just seek
+            // within the existing decoder instead of destroying and recreating everything.
+            if (currentPlayingFile == audioRecordingToPlay.fileName && audioSource.clip != null && !audioSource.isPlaying) {
+                var seekTime = replayTimestamp - audioRecordingToPlay.timestamp;
+                audioSource.time = seekTime;
+                // Use Play() here (not UnPause) because the clip has stopped, not paused.
+                // The position-based check in OnAudioSetPosition will skip redundant seeks.
+                if (startPlaying) audioSource.Play();
                 return;
             }
 
@@ -167,14 +204,17 @@ namespace VRRecorder.AudioRecording {
             StartLoading(LoadAudioClip(audioRecordingToPlay.fileName, audioRecordingToPlay.data, audioRecordingToPlay.durationInSeconds, startPlaying, startTimeOffset));
         }
 
-        public void PlayAudioData(string fileName, byte[] data, float durationInSeconds, bool startPlaying, float startTime) {
-            EnsureAudioDataLoaded(new Core.AudioRecording { fileName = fileName, data = data }); // Ensure data is ready if we were passed a dummy, though external callers usually pass data directly.
+        /// <param name="seamless">If true, frames continue advancing during this transition (commentary start/end).
+        /// If false (default), ReplayManager freezes frames until audio is ready (seek, insertion).</param>
+        public void PlayAudioData(string fileName, byte[] data, float durationInSeconds, bool startPlaying, float startTime, bool seamless = false) {
+            EnsureAudioDataLoaded(new Core.AudioRecording { fileName = fileName, data = data });
 
             // Re-use logic: Check pending
              if (_loadingCoroutine != null && _pendingLoadFile == fileName) {
                  return;
             }
 
+            _seamlessTransition = seamless;
             _pendingLoadFile = fileName;
             StartLoading(LoadAudioClip(fileName, data, durationInSeconds, startPlaying, startTime));
         }
@@ -191,13 +231,7 @@ namespace VRRecorder.AudioRecording {
             AudioClip clip = null;
             Exception loadError = null;
 
-            // NOTE: Preloading is handled by PreloadAndWait (called from ReplayManager)
-            // or by ChunkedAudioStream.RequestChunksAroundTime (called during seek).
-            // No duplicate preloading needed here.
-
             try {
-                // If we have a reader, we prefer streaming from it (audioData might be null)
-                // If we have audioData (legacy/external), we stream from memory.
                 if (reader != null || (audioData != null && audioData.Length > 0)) {
                     clip = CreateStreamingClip(audioData, fileName, durationInSeconds);
                 }
@@ -209,10 +243,6 @@ namespace VRRecorder.AudioRecording {
                 loadError = e;
             }
 
-            // Yield to next frame to ensure decoder is ready and Unity has processed the clip creation
-            yield return null;
-
-            // Check if we were stopped or disposed while yielding
             if (this == null || !isActiveAndEnabled) yield break;
 
             if(loadError != null) {
@@ -224,39 +254,31 @@ namespace VRRecorder.AudioRecording {
 
             if(clip != null) {
                 currentPlayingFile = Path.GetFileName(fileName);
-
                 audioSource.clip = clip;
-                
-                // Explicitly prime the decoder: triggers seek/load/decode to fill buffer.
-                // This sets IsSeeking = true immediately, so the wait below works correctly.
-                if (currentDecoder != null) {
-                    currentDecoder.OnAudioSetPosition((int)(startTime * StreamingAudioDecoder.SampleRate));
-                }
 
+                // Set the start time. audioSource.time only records the desired position;
+                // the actual seek happens when Play() triggers OnAudioSetPosition.
+                // The initial OnAudioSetPosition(0) from AudioClip.Create() has been suppressed
+                // via _suppressNextSeek, so Play() triggers the ONLY seek.
                 audioSource.time = startTime;
+                audioSource.Play();
+                if(!startPlaying) audioSource.Pause();
 
-                // Explicitly prime the decoder: triggers seek/load/decode to fill buffer.
-                // This sets IsSeeking = true immediately, so the wait below works correctly.
-                if (currentDecoder != null) {
-                    currentDecoder.OnAudioSetPosition((int)(startTime * StreamingAudioDecoder.SampleRate));
-                }
-
-                // Wait for the seek/priming to complete.
-                if (currentDecoder != null) {
-                    Debug.Log($"[AudioDebug] Seeking triggered. Waiting for IsSeeking=false...");
+                // Wait for the seek to complete so audio is ready.
+                if (currentDecoder != null && currentDecoder.IsSeeking) {
                     float seekWait = Time.realtimeSinceStartup;
                     yield return new WaitUntil(() =>
                         currentDecoder == null || !currentDecoder.IsSeeking ||
                         Time.realtimeSinceStartup - seekWait > 1.0f);
-                    Debug.Log($"[AudioDebug] Seek wait finished after {Time.realtimeSinceStartup - seekWait:F3}s. Calling Play().");
+                    Debug.Log($"[AudioDebug] Seek wait finished after {Time.realtimeSinceStartup - seekWait:F3}s.");
                 }
 
-                audioSource.Play();
-                if(!startPlaying) audioSource.Pause();
+                if (this == null || !isActiveAndEnabled) yield break;
             }
 
             _loadingCoroutine = null;
             _pendingLoadFile = null;
+            _seamlessTransition = false;
         }
 
         private AudioClip CreateStreamingClip(byte[] oggData, string clipName, float durationInSeconds) {
@@ -288,6 +310,10 @@ namespace VRRecorder.AudioRecording {
                  Debug.LogWarning($"[AudioReplay] Invalid duration {durationInSeconds} for {clipName}. Defaulting to 1s.");
                  totalSamples = StreamingAudioDecoder.SampleRate; 
             }
+
+            // Suppress the OnAudioSetPosition(0) that AudioClip.Create() triggers during construction.
+            // The real seek will happen later when audioSource.Play() fires OnAudioSetPosition with the correct time.
+            decoder.SuppressNextSeek();
 
             return AudioClip.Create(
                 Path.GetFileNameWithoutExtension(clipName),

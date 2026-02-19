@@ -31,6 +31,7 @@ namespace VRRecorder.AudioRecording {
         private volatile bool _disposed;
         private volatile bool _seeking;
         private int _lastSeekTarget = -1;
+        private int _lastSeekTime;
         private bool _endOfStream;
         private readonly object _seekLock = new object();
 
@@ -112,18 +113,42 @@ namespace VRRecorder.AudioRecording {
         }
 
         /// <summary>
+        /// Set to true to suppress the next OnAudioSetPosition call.
+        /// Used to ignore the spurious seek(0) triggered by AudioClip.Create().
+        /// </summary>
+        private volatile bool _suppressNextSeek;
+
+        /// <summary>
+        /// Call before AudioClip.Create() to suppress the unwanted OnAudioSetPosition(0).
+        /// </summary>
+        public void SuppressNextSeek() {
+            _suppressNextSeek = true;
+        }
+
+        /// <summary>
         /// Called by Unity when AudioSource.time is set or the clip loops.
         /// We perform the seek on a background thread so we never block the audio thread.
         /// </summary>
         public void OnAudioSetPosition(int newPosition) {
-            // Prevent redundant seeks (e.g. Play() triggering seek to same position)
-            if (newPosition == _lastSeekTarget) {
-                 Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. IGNORING (Duplicate request).");
+            // AudioClip.Create() always triggers OnAudioSetPosition(0) during construction.
+            // We suppress this to avoid an unwanted seek to position 0.
+            if (_suppressNextSeek) {
+                _suppressNextSeek = false;
+                Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. SUPPRESSED (initial clip creation).");
+                return;
+            }
+
+            // If we're already at this position and not currently seeking, skip.
+            // This prevents Play()/UnPause() from triggering redundant seeks after
+            // a seek has already completed to this position.
+            if (newPosition == _lastSeekTarget && !_seeking) {
+                 Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. SKIPPED (already at this position).");
                  return;
             }
 
             Debug.Log($"[AudioDebug] OnAudioSetPosition: {newPosition} samples. Triggering background seek.");
             _lastSeekTarget = newPosition;
+            _lastSeekTime = Environment.TickCount;
             _seeking = true;
             ThreadPool.QueueUserWorkItem(_ => PerformSeek(newPosition));
         }
@@ -153,11 +178,17 @@ namespace VRRecorder.AudioRecording {
                         // Request the target chunk and a few ahead to be loaded
                         _chunkedStream.RequestChunksAroundTime(targetTimeSeconds);
 
-                        // Brief wait for chunks to load (max 500ms)
+                        // Wait efficiently for chunks using the event from AudioWindow
+                        var chunkEvent = _chunkedStream.GetChunkLoadedEvent();
                         int waitStart = Environment.TickCount;
                         while (!_chunkedStream.AreChunksLoadedAroundTime(targetTimeSeconds) &&
                                (Environment.TickCount - waitStart) < 500) {
-                            Thread.Sleep(10);
+                            if (chunkEvent != null) {
+                                chunkEvent.Wait(50);
+                                chunkEvent.Reset();
+                            } else {
+                                Thread.Sleep(10);
+                            }
                         }
 
                         // Seek the stream to the start of the target chunk
@@ -280,6 +311,7 @@ namespace VRRecorder.AudioRecording {
     /// Virtual stream that reads audio chunks on demand from the reader.
     /// Exposes a continuous byte stream interface for OpusOggReadStream.
     /// Supports chunk-aware seeking via time-based offset calculation.
+    /// Timestamps are cached at construction time for zero-allocation lookups.
     /// </summary>
     public class ChunkedAudioStream : Stream {
         private readonly StreamingRecordingReader _reader;
@@ -288,8 +320,10 @@ namespace VRRecorder.AudioRecording {
         private readonly long _totalLength;
 
         // Precomputed cumulative byte offsets for each chunk, for O(1) offset lookup.
-        // _chunkByteOffsets[i] = byte offset where chunk i starts in the virtual stream.
         private readonly long[] _chunkByteOffsets;
+
+        // Cached timestamps — immutable once ChunkMap is built, so we store them once.
+        private readonly (float startTime, float duration)[] _timestamps;
 
         private long _position;
 
@@ -308,6 +342,10 @@ namespace VRRecorder.AudioRecording {
             }
             _chunkByteOffsets[_chunks.Count] = cumulative; // sentinel = total length
             _totalLength = cumulative;
+
+            // Cache timestamps once (they never change after ChunkMap is built)
+            var ts = _reader.GetAudioChunkTimestamps(fileName);
+            _timestamps = ts != null ? ts.ToArray() : Array.Empty<(float, float)>();
         }
 
         public override bool CanRead => true;
@@ -324,6 +362,26 @@ namespace VRRecorder.AudioRecording {
         }
 
         /// <summary>
+        /// Binary search for the local chunk index whose time range contains timeSeconds.
+        /// Returns the last chunk index if time exceeds all chunks.
+        /// </summary>
+        private int FindChunkForTime(float timeSeconds) {
+            if (_timestamps.Length == 0) return 0;
+            if (_timestamps.Length == 1) return 0;
+
+            // Binary search: chunks are sorted by startTime
+            int lo = 0, hi = _timestamps.Length - 1;
+            while (lo < hi) {
+                int mid = lo + (hi - lo + 1) / 2;
+                if (_timestamps[mid].startTime <= timeSeconds)
+                    lo = mid;
+                else
+                    hi = mid - 1;
+            }
+            return lo;
+        }
+
+        /// <summary>
         /// Given a target time in seconds, returns the byte offset of the chunk that
         /// contains that time, and outputs the number of PCM samples to skip within
         /// that chunk to reach the exact target time.
@@ -332,46 +390,16 @@ namespace VRRecorder.AudioRecording {
             samplesToSkipInChunk = 0;
             if (_chunks.Count == 0) return 0;
 
-            // Get chunk timestamps from the reader's chunk map
-            var allChunks = _reader.GetAudioChunkList(_fileName);
-            
-            // Find the chunk whose time range contains targetTime.
-            // We need the chunk metadata from the ChunkMap for timestamps.
-            // The reader gives us (chunkIndex, size, isAnnotation) but not timestamps.
-            // We need to ask the reader for timestamp info.
-            //
-            // Since we don't have direct access to ChunkMap timestamps from here,
-            // we estimate based on uniform distribution:
-            // Each chunk covers approximately (totalDuration / chunkCount) seconds.
-            // A better approach: use the AudioChunkInfo from ChunkMap via the reader.
-            
-            // Use the reader's GetAudioChunkTimestamps method
-            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
-            
-            if (timestamps == null || timestamps.Count == 0) {
+            if (_timestamps.Length == 0) {
                 // Fallback: linear interpolation
                 float fraction = Mathf.Clamp01(timeSeconds * StreamingAudioDecoder.SampleRate / (float)(_totalLength * 8));
-                long approxOffset = (long)(fraction * _totalLength);
-                return Math.Max(0, approxOffset);
+                return Math.Max(0, (long)(fraction * _totalLength));
             }
 
-            // Find the chunk that contains this time
-            int targetChunkIdx = 0;
-            for (int i = 0; i < timestamps.Count; i++) {
-                if (i < timestamps.Count - 1) {
-                    // This chunk covers [timestamps[i].startTime, timestamps[i+1].startTime)
-                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
-                        targetChunkIdx = i;
-                        break;
-                    }
-                } else {
-                    // Last chunk
-                    targetChunkIdx = i;
-                }
-            }
+            int targetChunkIdx = FindChunkForTime(timeSeconds);
 
             // Calculate samples to skip within this chunk
-            float timeIntoChunk = timeSeconds - timestamps[targetChunkIdx].startTime;
+            float timeIntoChunk = timeSeconds - _timestamps[targetChunkIdx].startTime;
             samplesToSkipInChunk = Math.Max(0, (int)(timeIntoChunk * StreamingAudioDecoder.SampleRate));
 
             return _chunkByteOffsets[targetChunkIdx];
@@ -381,20 +409,9 @@ namespace VRRecorder.AudioRecording {
         /// Requests chunks around the given time to be loaded into the AudioWindow.
         /// </summary>
         public void RequestChunksAroundTime(float timeSeconds) {
-            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
-            if (timestamps == null || timestamps.Count == 0) return;
+            if (_timestamps.Length == 0) return;
 
-            int targetChunkLocalIdx = 0;
-            for (int i = 0; i < timestamps.Count; i++) {
-                if (i < timestamps.Count - 1) {
-                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
-                        targetChunkLocalIdx = i;
-                        break;
-                    }
-                } else {
-                    targetChunkLocalIdx = i;
-                }
-            }
+            int targetChunkLocalIdx = FindChunkForTime(timeSeconds);
 
             // Request target chunk and a few ahead
             for (int i = 0; i < 5 && targetChunkLocalIdx + i < _chunks.Count; i++) {
@@ -407,20 +424,9 @@ namespace VRRecorder.AudioRecording {
         /// Checks if chunks around the given time are loaded.
         /// </summary>
         public bool AreChunksLoadedAroundTime(float timeSeconds) {
-            var timestamps = _reader.GetAudioChunkTimestamps(_fileName);
-            if (timestamps == null || timestamps.Count == 0) return true;
+            if (_timestamps.Length == 0) return true;
 
-            int targetChunkLocalIdx = 0;
-            for (int i = 0; i < timestamps.Count; i++) {
-                if (i < timestamps.Count - 1) {
-                    if (timeSeconds >= timestamps[i].startTime && timeSeconds < timestamps[i + 1].startTime) {
-                        targetChunkLocalIdx = i;
-                        break;
-                    }
-                } else {
-                    targetChunkLocalIdx = i;
-                }
-            }
+            int targetChunkLocalIdx = FindChunkForTime(timeSeconds);
 
             // Check that the target chunk and the next one are loaded
             int checkCount = Math.Min(2, _chunks.Count - targetChunkLocalIdx);
@@ -430,6 +436,15 @@ namespace VRRecorder.AudioRecording {
                     return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// Returns the ManualResetEventSlim that is signaled when audio chunks are loaded.
+        /// Used by PerformSeek to wait efficiently instead of Thread.Sleep polling.
+        /// </summary>
+        public ManualResetEventSlim GetChunkLoadedEvent() {
+            if (_chunks.Count == 0) return null;
+            return _reader.GetAudioChunkLoadedEvent(_chunks[0].isAnnotation);
         }
 
         public override int Read(byte[] buffer, int offset, int count) {
