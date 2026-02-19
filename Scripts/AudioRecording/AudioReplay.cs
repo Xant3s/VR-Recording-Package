@@ -18,6 +18,12 @@ namespace VRRecorder.AudioRecording {
         private string _pendingLoadFile;
         private Coroutine _loadingCoroutine;
 
+        /// <summary>
+        /// True when audio is loaded and playing (or when no audio exists for the current timestamp).
+        /// ReplayManager gates frame advancement on this to prevent audio/frame desync.
+        /// </summary>
+        public bool IsReady { get; private set; } = true;
+
 
         public void SetReader(StreamingRecordingReader newReader) {
             reader = newReader;
@@ -25,6 +31,7 @@ namespace VRRecorder.AudioRecording {
 
         public override void StartReplay(MotionData motionData) {
             Resume();
+            IsReady = false;
             TryStartPlayingAudio(motionData, motionData.firstFrameTimestamp);
         }
 
@@ -59,6 +66,7 @@ namespace VRRecorder.AudioRecording {
             currentPlayingFile = null;
             currentDecoder?.Dispose();
             currentDecoder = null;
+            IsReady = true;
         }
 
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
@@ -86,6 +94,7 @@ namespace VRRecorder.AudioRecording {
             var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
 
             if(audioRecordingToPlay == null) {
+                IsReady = true;
                 return;
             }
 
@@ -98,8 +107,6 @@ namespace VRRecorder.AudioRecording {
             if (_loadingCoroutine != null && _pendingLoadFile == audioRecordingToPlay.fileName) {
                  return;
             }
-
-            EnsureAudioDataLoaded(audioRecordingToPlay);
 
             EnsureAudioDataLoaded(audioRecordingToPlay);
 
@@ -131,24 +138,26 @@ namespace VRRecorder.AudioRecording {
             AudioClip clip = null;
             Exception loadError = null;
 
-            // PRE-LOADING HEADER LOGIC (Non-Blocking) - MUST BE OUTSIDE TRY-CATCH (yield not allowed in try)
+            // PRE-LOADING LOGIC (Non-Blocking) - MUST BE OUTSIDE TRY-CATCH (yield not allowed in try)
             if (reader != null) {
                 var chunks = reader.GetAudioChunkList(fileName);
                 if (chunks.Count > 0) {
-                    var firstChunk = chunks[0];
-                    // Request priority load
-                    reader.RequestAudioChunk(firstChunk.chunkIndex, firstChunk.isAnnotation);
-                    
-                    // Wait until loaded (non-blocking yield)
-                    float waitStartTime = Time.realtimeSinceStartup;
-                    yield return new WaitUntil(() => 
-                        reader.IsAudioChunkLoaded(firstChunk.chunkIndex, firstChunk.isAnnotation) || 
-                        (Time.realtimeSinceStartup - waitStartTime > 2.0f) // 2s timeout
-                    );
-                    
-                    if(!reader.IsAudioChunkLoaded(firstChunk.chunkIndex, firstChunk.isAnnotation)) {
-                            Debug.LogWarning($"[AudioReplay] Timed out waiting for header chunk {firstChunk.chunkIndex} for {fileName}");
+                    // Request the first few chunks to ensure the decoder has enough data
+                    int preloadCount = Math.Min(chunks.Count, 5);
+                    for (int i = 0; i < preloadCount; i++) {
+                        reader.RequestAudioChunk(chunks[i].chunkIndex, chunks[i].isAnnotation);
                     }
+
+                    // Wait until all preloaded chunks are ready (non-blocking yield)
+                    float waitStartTime = Time.realtimeSinceStartup;
+                    yield return new WaitUntil(() => {
+                        if (Time.realtimeSinceStartup - waitStartTime > 2.0f) return true;
+                        for (int i = 0; i < preloadCount; i++) {
+                            if (!reader.IsAudioChunkLoaded(chunks[i].chunkIndex, chunks[i].isAnnotation))
+                                return false;
+                        }
+                        return true;
+                    });
                 }
             }
 
@@ -170,12 +179,16 @@ namespace VRRecorder.AudioRecording {
             yield return null;
 
             // Check if we were stopped or disposed while yielding
-            if (this == null || !isActiveAndEnabled) yield break;
+            if (this == null || !isActiveAndEnabled) {
+                IsReady = true;
+                yield break;
+            }
 
             if(loadError != null) {
                  Debug.LogError($"Error loading audio clip: {loadError.Message}");
                  _loadingCoroutine = null;
                  _pendingLoadFile = null;
+                 IsReady = true;
                  yield break;
             }
 
@@ -187,9 +200,10 @@ namespace VRRecorder.AudioRecording {
                 audioSource.Play();
                 if(!startPlaying) audioSource.Pause();
             }
-            
+
             _loadingCoroutine = null;
             _pendingLoadFile = null;
+            IsReady = true;
         }
 
         private AudioClip CreateStreamingClip(byte[] oggData, string clipName, float durationInSeconds) {

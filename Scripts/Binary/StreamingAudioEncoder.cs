@@ -27,7 +27,9 @@ namespace VRRecorder.Binary {
         private int _totalSamplesEncoded;
         private bool _finished;
 
-        private const int FLUSH_THRESHOLD_BYTES = 32 * 1024; // 32KB
+        public float TotalDurationSeconds => _totalDurationSeconds;
+
+        private const int FLUSH_THRESHOLD_BYTES = 4 * 1024; // 4KB
 
         public StreamingAudioEncoder(StreamingRecordingWriter writer, int sampleRate, int channels,
             float timestamp, string fileName) {
@@ -105,12 +107,15 @@ namespace VRRecorder.Binary {
             _finished = true;
             _oggWriter.Finish();
 
-            // ToArray() on MemoryStream allocates a new array.
-            // We can just flush what's left.
-            
-            long remaining = _oggStream.Length - _lastFlushedPosition;
+            // _oggWriter.Finish() may close the underlying MemoryStream.
+            // ToArray() works even after disposal, unlike Length/Position.
+            byte[] allBytes = _oggStream.ToArray();
+            long remaining = allBytes.Length - _lastFlushedPosition;
             if (remaining > 0) {
-                FlushToWriter();
+                byte[] chunk = new byte[remaining];
+                Buffer.BlockCopy(allBytes, (int)_lastFlushedPosition, chunk, 0, (int)remaining);
+                _lastFlushedPosition = allBytes.Length;
+                _writer.AddAudioChunk(chunk, _timestamp, _totalDurationSeconds, _fileName);
             }
         }
 

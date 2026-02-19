@@ -134,6 +134,11 @@ namespace VRRecorder.Core {
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
         private void PlayNextFrame() {
+            // Wait for audio to be loaded before advancing frames to prevent desync
+            if (audioReplay != null && activePlayers.Contains(audioReplay) && !audioReplay.IsReady) {
+                return;
+            }
+
             // Buffer underrun: frame not yet loaded from background thread
             if (!motionData.frames.IsLoaded(currentFrameIndex) && currentFrameIndex < motionData.totalFrameCount) {
                 return; // Skip this tick, will retry on next FixedFrameTime callback
