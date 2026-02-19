@@ -36,6 +36,7 @@ namespace VRRecorder.AudioRecording {
         private const int DECODE_BATCH = 4800; // Decode ~100ms at a time
 
         public int TotalSamplesDecoded => _totalSamplesDecoded;
+        public bool IsSeeking => _seeking;
 
         public StreamingAudioDecoder(StreamingRecordingReader reader, string fileName) {
             _chunkedStream = new ChunkedAudioStream(reader, fileName);

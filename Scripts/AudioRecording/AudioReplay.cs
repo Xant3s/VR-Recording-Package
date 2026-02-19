@@ -23,6 +23,22 @@ namespace VRRecorder.AudioRecording {
             reader = newReader;
         }
 
+        /// <summary>
+        /// True when audio is fully ready to play (decoder created, not seeking, not loading).
+        /// Used by ReplayManager to gate frame advancement.
+        /// </summary>
+        public bool IsAudioReady => currentDecoder != null && !currentDecoder.IsSeeking
+                                    && _loadingCoroutine == null;
+
+        /// <summary>
+        /// Yields until audio is fully ready or a timeout is reached.
+        /// </summary>
+        public IEnumerator WaitUntilReady() {
+            float timeout = Time.realtimeSinceStartup;
+            yield return new WaitUntil(() =>
+                IsAudioReady || Time.realtimeSinceStartup - timeout > 2.0f);
+        }
+
         public override void StartReplay(MotionData motionData) {
             Resume();
             TryStartPlayingAudio(motionData, motionData.firstFrameTimestamp);
@@ -205,6 +221,16 @@ namespace VRRecorder.AudioRecording {
 
                 audioSource.clip = clip;
                 audioSource.time = startTime;
+
+                // Wait for the seek triggered by audioSource.time to complete.
+                // Without this, Play() fires while the decoder is still seeking → silence.
+                if (currentDecoder != null) {
+                    float seekWait = Time.realtimeSinceStartup;
+                    yield return new WaitUntil(() =>
+                        currentDecoder == null || !currentDecoder.IsSeeking ||
+                        Time.realtimeSinceStartup - seekWait > 1.0f);
+                }
+
                 audioSource.Play();
                 if(!startPlaying) audioSource.Pause();
             }

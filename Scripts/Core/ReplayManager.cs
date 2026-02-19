@@ -132,6 +132,12 @@ namespace VRRecorder.Core {
                 player.StartReplay(motionData);
             }
 
+            // Don't advance frames until audio is actually ready to play.
+            // This prevents desync between frames and audio.
+            if (ReplayConfiguration.replayAudio && audioReplay != null) {
+                yield return audioReplay.WaitUntilReady();
+            }
+
             _playbackReady = true;
             _prepareCoroutine = null;
         }
@@ -252,6 +258,19 @@ namespace VRRecorder.Core {
             }
             
             currentFrameIndex++;
+
+            // Freeze frames while audio seeks, then resume.
+            // Skip if playback is ending (end-of-clip already stopped all players).
+            if (_playbackReady && ReplayConfiguration.replayAudio && audioReplay != null
+                && !(jumpedToLastTimestampInClip && !IsLooping)) {
+                _playbackReady = false;
+                StartCoroutine(WaitForAudioAndResume());
+            }
+        }
+
+        private IEnumerator WaitForAudioAndResume() {
+            yield return audioReplay.WaitUntilReady();
+            _playbackReady = true;
         }
         
         public float GetCurrentTimestamp() {
