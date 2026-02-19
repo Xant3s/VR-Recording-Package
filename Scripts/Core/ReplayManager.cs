@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using CommentaryMode;
 using Core;
@@ -42,6 +43,8 @@ namespace VRRecorder.Core {
         private string loadedFilePath;
         private float normalizedStartTime;
         private int currentFrameIndex;
+        private bool _playbackReady;
+        private Coroutine _prepareCoroutine;
 
         public StreamingRecordingReader Reader => reader;
 
@@ -57,7 +60,7 @@ namespace VRRecorder.Core {
                 reader.DrainResults(motionData);
             }
 
-            if(GlobalStateMachine.Instance.IsPlaying)
+            if(GlobalStateMachine.Instance.IsPlaying && _playbackReady)
                 fixedFrameTime.Update();
         }
 
@@ -105,18 +108,32 @@ namespace VRRecorder.Core {
         public void Play() {
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
             if(clipFinished) JumpToTime(0);
-            
+
             var targetNormalizedReplayTime = NormalizedReplayTime;
-            
+
             savegameManager.LoadSave(motionData.savegameId, () => {
                 ResetReplayTime();
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
 
-                foreach(var player in activePlayers) {
-                    player.StartReplay(motionData);
-                }
+                if (_prepareCoroutine != null) StopCoroutine(_prepareCoroutine);
+                _playbackReady = false;
+                _prepareCoroutine = StartCoroutine(PrepareAndStartPlayback());
             });
+        }
+
+        private IEnumerator PrepareAndStartPlayback() {
+            // Wait for audio chunks to load before starting players
+            if (ReplayConfiguration.replayAudio && audioReplay != null) {
+                yield return audioReplay.PreloadAndWait(motionData);
+            }
+
+            foreach(var player in activePlayers) {
+                player.StartReplay(motionData);
+            }
+
+            _playbackReady = true;
+            _prepareCoroutine = null;
         }
 
         public void Pause() {
@@ -134,11 +151,6 @@ namespace VRRecorder.Core {
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
         private void PlayNextFrame() {
-            // Wait for audio to be loaded before advancing frames to prevent desync
-            if (audioReplay != null && activePlayers.Contains(audioReplay) && !audioReplay.IsReady) {
-                return;
-            }
-
             // Buffer underrun: frame not yet loaded from background thread
             if (!motionData.frames.IsLoaded(currentFrameIndex) && currentFrameIndex < motionData.totalFrameCount) {
                 return; // Skip this tick, will retry on next FixedFrameTime callback
@@ -262,6 +274,7 @@ namespace VRRecorder.Core {
             currentFrameIndex = 0;
             ReplayTimeInSeconds = 0;
             NormalizedReplayTime = 0;
+            _playbackReady = false;
         }
     }
 }

@@ -18,12 +18,6 @@ namespace VRRecorder.AudioRecording {
         private string _pendingLoadFile;
         private Coroutine _loadingCoroutine;
 
-        /// <summary>
-        /// True when audio is loaded and playing (or when no audio exists for the current timestamp).
-        /// ReplayManager gates frame advancement on this to prevent audio/frame desync.
-        /// </summary>
-        public bool IsReady { get; private set; } = true;
-
 
         public void SetReader(StreamingRecordingReader newReader) {
             reader = newReader;
@@ -31,8 +25,34 @@ namespace VRRecorder.AudioRecording {
 
         public override void StartReplay(MotionData motionData) {
             Resume();
-            IsReady = false;
             TryStartPlayingAudio(motionData, motionData.firstFrameTimestamp);
+        }
+
+        /// <summary>
+        /// Preloads initial audio chunks and waits (non-blocking) until they're ready.
+        /// Called by ReplayManager before starting frame advancement.
+        /// </summary>
+        public IEnumerator PreloadAndWait(MotionData motionData) {
+            var audioRec = TryGetAudioRecordingForTimestamp(motionData, motionData.firstFrameTimestamp);
+            if (audioRec == null || reader == null) yield break;
+
+            var chunks = reader.GetAudioChunkList(audioRec.fileName);
+            if (chunks.Count == 0) yield break;
+
+            int preloadCount = Math.Min(chunks.Count, 5);
+            for (int i = 0; i < preloadCount; i++) {
+                reader.RequestAudioChunk(chunks[i].chunkIndex, chunks[i].isAnnotation);
+            }
+
+            float waitStart = Time.realtimeSinceStartup;
+            yield return new WaitUntil(() => {
+                if (Time.realtimeSinceStartup - waitStart > 2.0f) return true;
+                for (int i = 0; i < preloadCount; i++) {
+                    if (!reader.IsAudioChunkLoaded(chunks[i].chunkIndex, chunks[i].isAnnotation))
+                        return false;
+                }
+                return true;
+            });
         }
 
         public override void Pause() {
@@ -66,7 +86,6 @@ namespace VRRecorder.AudioRecording {
             currentPlayingFile = null;
             currentDecoder?.Dispose();
             currentDecoder = null;
-            IsReady = true;
         }
 
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
@@ -94,7 +113,6 @@ namespace VRRecorder.AudioRecording {
             var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
 
             if(audioRecordingToPlay == null) {
-                IsReady = true;
                 return;
             }
 
@@ -179,16 +197,12 @@ namespace VRRecorder.AudioRecording {
             yield return null;
 
             // Check if we were stopped or disposed while yielding
-            if (this == null || !isActiveAndEnabled) {
-                IsReady = true;
-                yield break;
-            }
+            if (this == null || !isActiveAndEnabled) yield break;
 
             if(loadError != null) {
                  Debug.LogError($"Error loading audio clip: {loadError.Message}");
                  _loadingCoroutine = null;
                  _pendingLoadFile = null;
-                 IsReady = true;
                  yield break;
             }
 
@@ -203,7 +217,6 @@ namespace VRRecorder.AudioRecording {
 
             _loadingCoroutine = null;
             _pendingLoadFile = null;
-            IsReady = true;
         }
 
         private AudioClip CreateStreamingClip(byte[] oggData, string clipName, float durationInSeconds) {
