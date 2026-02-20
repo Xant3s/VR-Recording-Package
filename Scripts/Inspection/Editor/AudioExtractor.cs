@@ -6,8 +6,8 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Editor.Inspection {
     public static class AudioExtractor {
-        [MenuItem("Assets/VR Recorder Inspection/Extract Audio Files")]
-        private static void ExtractAudioFiles() {
+        [MenuItem("Assets/VR Recorder Inspection/Extract Audio Files", false, 1)]
+        internal static void ExtractAudioFiles() {
             var selectedObject = Selection.activeObject;
             if (selectedObject == null) return;
 
@@ -19,7 +19,12 @@ namespace VRRecorder.Editor.Inspection {
 
             // Using full system path for File operations
             string fullPath = Path.GetFullPath(path);
-            string directory = Path.GetDirectoryName(fullPath);
+            string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+            string directory = Path.Combine(projectRoot, "inspection_results");
+
+            if (!Directory.Exists(directory)) {
+                Directory.CreateDirectory(directory);
+            }
 
             try {
                 byte[] data = File.ReadAllBytes(fullPath);
@@ -58,6 +63,7 @@ namespace VRRecorder.Editor.Inspection {
                 if (count > 0) {
                     Debug.Log($"Successfully extracted {count} audio files to {directory}");
                     AssetDatabase.Refresh();
+                    Application.OpenURL($"file://{directory}");
                 } else {
                     Debug.Log("No audio recordings found in this file.");
                 }
@@ -68,7 +74,7 @@ namespace VRRecorder.Editor.Inspection {
         }
 
         // Validation to enable/disable the menu item
-        [MenuItem("Assets/VR Recorder/Extract Audio Files", true)]
+        [MenuItem("Assets/VR Recorder Inspection/Extract Audio Files", true, 1)]
         private static bool ExtractAudioFilesValidation() {
             var selected = Selection.activeObject;
             if (selected == null) return false;
