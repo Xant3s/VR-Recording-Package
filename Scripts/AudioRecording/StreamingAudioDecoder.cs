@@ -68,8 +68,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void OnAudioRead(float[] output) {
-            if (_disposed || _seeking) {
-                Debug.Log("[AudioDebug] OnAudioRead returning silence (Assuming Seek/Disposed)");
+            if (_disposed) {
                 Array.Clear(output, 0, output.Length);
                 return;
             }
@@ -77,38 +76,35 @@ namespace VRRecorder.AudioRecording {
             int needed = output.Length;
             int outputPos = 0;
 
-            // Debug.Log($"[AudioDebug] OnAudioRead requesting {needed} samples. Buffered: {_bufferedSamples}");
-            // Non-blocking lock: if a background seek holds the lock, output silence
-            // instead of blocking the audio thread.
-            bool lockTaken = false;
-            try {
-                Monitor.TryEnter(_seekLock, ref lockTaken);
-                if (!lockTaken || _seeking) {
+            // Blocking lock: if a background seek holds the lock, the thread blocks.
+            // This natively pauses Unity's audio playback engine so it doesn't buffer silence!
+            lock(_seekLock) {
+                while(_seeking) {
+                    Monitor.Wait(_seekLock);
+                }
+
+                if(_disposed) {
                     Array.Clear(output, 0, output.Length);
                     return;
                 }
 
-
-                while (outputPos < needed) {
-                    if (_bufferedSamples < needed && !_endOfStream) {
+                while(outputPos < needed) {
+                    if(_bufferedSamples < needed && !_endOfStream) {
                         DecodeMore();
                     }
 
-                    if (_bufferedSamples == 0) {
+                    if(_bufferedSamples == 0) {
                         Array.Clear(output, outputPos, needed - outputPos);
                         return;
                     }
 
                     int toCopy = Math.Min(needed - outputPos, _bufferedSamples);
-                    for (int i = 0; i < toCopy; i++) {
+                    for(int i = 0; i < toCopy; i++) {
                         output[outputPos++] = _buffer[_bufferReadPos];
                         _bufferReadPos = (_bufferReadPos + 1) % _buffer.Length;
                     }
                     _bufferedSamples -= toCopy;
                 }
-            }
-            finally {
-                if (lockTaken) Monitor.Exit(_seekLock);
             }
         }
 
@@ -159,6 +155,11 @@ namespace VRRecorder.AudioRecording {
             lock (_seekLock) {
                 if (_disposed) return;
 
+                if (targetSample != _lastSeekTarget) {
+                    Debug.Log($"[AudioDebug] Aborting stale seek for {targetSample}, newer target is {_lastSeekTarget}");
+                    return;
+                }
+
                 try {
                     // Reset ring buffer
                     _bufferWritePos = 0;
@@ -178,18 +179,7 @@ namespace VRRecorder.AudioRecording {
                         // Request the target chunk and a few ahead to be loaded
                         _chunkedStream.RequestChunksAroundTime(targetTimeSeconds);
 
-                        // Wait efficiently for chunks using the event from AudioWindow
-                        var chunkEvent = _chunkedStream.GetChunkLoadedEvent();
-                        int waitStart = Environment.TickCount;
-                        while (!_chunkedStream.AreChunksLoadedAroundTime(targetTimeSeconds) &&
-                               (Environment.TickCount - waitStart) < 500) {
-                            if (chunkEvent != null) {
-                                chunkEvent.Wait(50);
-                                chunkEvent.Reset();
-                            } else {
-                                Thread.Sleep(10);
-                            }
-                        }
+                        // No arbitrary polling loop here anymore. ChunkedAudioStream.Read will dynamically block if cache misses.
 
                         // Seek the stream to the start of the target chunk
                         Debug.Log($"[AudioDebug] Seeking stream to byte offset {byteOffset}");
@@ -270,7 +260,10 @@ namespace VRRecorder.AudioRecording {
                     Debug.LogError($"[StreamingAudioDecoder] Seek error: {e}");
                 }
                 finally {
-                    _seeking = false;
+                    if (targetSample == _lastSeekTarget) {
+                        _seeking = false;
+                        Monitor.PulseAll(_seekLock);
+                    }
                     Debug.Log($"[AudioDebug] PerformSeek finished in {Environment.TickCount - startTime}ms. Buffered: {_bufferedSamples} samples.");
                 }
             }
@@ -303,6 +296,7 @@ namespace VRRecorder.AudioRecording {
             // Wait for any in-progress background seek to finish before disposing the stream
             lock (_seekLock) {
                 _oggStream?.Dispose();
+                Monitor.PulseAll(_seekLock);
             }
         }
     }
@@ -468,12 +462,32 @@ namespace VRRecorder.AudioRecording {
                     // Fetch chunk data (cached or loaded)
                     var audioBuffer = _reader.GetAudioChunkData(globalIdx, isAnnot);
                     
+                    if (audioBuffer.Data == null || audioBuffer.Size < readLen) {
+                        // Cache miss -> Block and wait for it! 
+                        // Returning zeroes corrupts the Ogg byte stream, leading to silenced playback.
+                        _reader.RequestAudioChunk(globalIdx, isAnnot);
+                        var loadedEvent = _reader.GetAudioChunkLoadedEvent(isAnnot);
+                        
+                        // Wait with timeout to prevent infinite freezes on broken files
+                        int waitStartWait = Environment.TickCount;
+                        while (!_reader.IsAudioChunkLoaded(globalIdx, isAnnot) && (Environment.TickCount - waitStartWait < 2000)) {
+                            if (loadedEvent != null) {
+                                loadedEvent.Wait(10);
+                            } else {
+                                Thread.Sleep(5);
+                            }
+                        }
+                        
+                        // Re-fetch now that we waited
+                        audioBuffer = _reader.GetAudioChunkData(globalIdx, isAnnot);
+                    }
+
                     if (audioBuffer.Data != null && audioBuffer.Size >= readLen) {
                         Buffer.BlockCopy(audioBuffer.Data, (int)readStartInChunk, buffer, offset + bytesRead, readLen);
                     } else {
-                        // Cache miss → output zeros (silence). This is non-blocking.
-                        // The sliding window should have loaded this chunk ahead of time.
+                        // Hard failure, still not loaded after 2 seconds.
                         Array.Clear(buffer, offset + bytesRead, readLen);
+                        Debug.LogError($"[ChunkedAudioStream] FATAL: Cache miss for chunk {globalIdx} after 2000ms wait. Corrupting Ogg stream with zeroes.");
                     }
 
                     _position += readLen;
