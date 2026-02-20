@@ -192,9 +192,17 @@ namespace VRRecorder.AudioRecording {
                     return;
                 }
 
-                audioSource.time = Mathf.Clamp(seekTime, 0f, audioSource.clip.length - 0.001f);
+                // Only forcibly set audioSource.time (which triggers a heavy background seek)
+                // if the time discrepancy is > 150ms. 
+                // A tiny underrun stops the AudioSource momentarily, but its native time
+                // is perfectly aligned, so setting time again would cause an unnecessary 500ms seek-stutter!
+                float timeDiff = Mathf.Abs(audioSource.time - seekTime);
+                if (timeDiff > 0.15f) {
+                    audioSource.time = Mathf.Clamp(seekTime, 0f, audioSource.clip.length - 0.001f);
+                }
+
                 // Use Play() here (not UnPause) because the clip has stopped, not paused.
-                // The position-based check in OnAudioSetPosition will skip redundant seeks.
+                // If timeDiff was small, Play() resumes seamlessly from the exact starved sample!
                 if (startPlaying) audioSource.Play();
                 return;
             }
