@@ -12,8 +12,8 @@ namespace VRRecorder.Editor.Inspection {
             if (selectedObject == null) return;
 
             var path = AssetDatabase.GetAssetPath(selectedObject);
-            if (string.IsNullOrEmpty(path) || !path.EndsWith(".binrec")) {
-                Debug.LogError("Selected file is not a .binrec file.");
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".rec")) {
+                Debug.LogError("Selected file is not a .rec file.");
                 return;
             }
 
@@ -80,7 +80,7 @@ namespace VRRecorder.Editor.Inspection {
             if (selected == null) return false;
             
             var path = AssetDatabase.GetAssetPath(selected);
-            return path != null && path.EndsWith(".binrec");
+            return path != null && path.EndsWith(".rec");
         }
     }
 }

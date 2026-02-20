@@ -22,7 +22,7 @@ namespace VRRecorder.Editor {
             if (selectedObject == null) return null;
 
             var path = AssetDatabase.GetAssetPath(selectedObject);
-            if (string.IsNullOrEmpty(path) || !path.EndsWith(".binrec")) {
+            if (string.IsNullOrEmpty(path) || !path.EndsWith(".rec")) {
                 return null;
             }
 
@@ -57,7 +57,7 @@ namespace VRRecorder.Editor {
         private static void RunScript(bool skipJson, bool jsonOnly) {
             string filePath = GetSelectedBinrecPath();
             if (filePath == null) {
-                UnityEngine.Debug.LogError("Selected file is not a .binrec file.");
+                UnityEngine.Debug.LogError("Selected file is not a .rec file.");
                 return;
             }
 

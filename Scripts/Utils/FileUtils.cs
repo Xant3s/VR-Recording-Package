@@ -30,7 +30,7 @@ namespace VRRecorder.Utils {
 #endif
         }
         
-        #region Binary Format (.binrec)
+        #region Binary Format (.rec)
 
         private struct BinarySaveMetrics {
             public long serializationTimeMs;
@@ -44,7 +44,7 @@ namespace VRRecorder.Utils {
         }
 
         /// <summary>
-        /// Save MotionData to binary format (.binrec file).
+        /// Save MotionData to binary format (.rec file).
         /// This is the new default format replacing JSON+ZIP.
         /// </summary>
         public static void SaveToBinaryFile(MotionData motionData, string fileName) {
@@ -87,7 +87,7 @@ namespace VRRecorder.Utils {
         }
 
         /// <summary>
-        /// Load MotionData from binary format (.binrec file) using streaming reader.
+        /// Load MotionData from binary format (.rec file) using streaming reader.
         /// Returns both the MotionData and the reader (which must be kept alive for lazy audio loading).
         /// </summary>
         public static (MotionData, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
@@ -139,9 +139,9 @@ namespace VRRecorder.Utils {
             var state = stateOverride ?? GlobalStateMachine.Instance.State;
 
             var name = state switch {
-                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.binrec",
-                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.binrec",
-                GlobalState.RecordingCommentary => $"commentary_{timestamp}.binrec",
+                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.rec",
+                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.rec",
+                GlobalState.RecordingCommentary => $"commentary_{timestamp}.rec",
                 _                               => throw new Exception("Cannot generate a filename for the current state: " + state)
             };
 
@@ -178,15 +178,15 @@ namespace VRRecorder.Utils {
             var recordingsPath = GetRecordingsPath();
             string binPath;
 
-            if(clipNameOrPath.EndsWith(".binrec")) {
+            if(clipNameOrPath.EndsWith(".rec")) {
                 // If it's a full path or just a filename with extension
                 binPath = Path.IsPathRooted(clipNameOrPath)
                     ? clipNameOrPath
                     : Path.Combine(recordingsPath, clipNameOrPath);
             } else {
-                // It's likely a clip name from the UI (no extension), just append .binrec
+                // It's likely a clip name from the UI (no extension), just append .rec
                 // We avoid Path.ChangeExtension or AsBinaryPath logic because filenames may contain dots (e.g. timestamps)
-                binPath = Path.Combine(recordingsPath, $"{clipNameOrPath}.binrec");
+                binPath = Path.Combine(recordingsPath, $"{clipNameOrPath}.rec");
             }
 
             if(File.Exists(binPath)) {
@@ -204,7 +204,7 @@ namespace VRRecorder.Utils {
             var replayClipNames = new List<string>();
             
             foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(file.EndsWith(".binrec")) {
+                if(file.EndsWith(".rec")) {
                     replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
                 }
             }

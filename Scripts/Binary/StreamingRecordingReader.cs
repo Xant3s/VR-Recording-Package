@@ -64,7 +64,7 @@ namespace VRRecorder.Binary {
         public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
 
         /// <summary>
-        /// Opens a .binrec file. Reads header, index table, and metadata synchronously.
+        /// Opens a .rec file. Reads header, index table, and metadata synchronously.
         /// Builds a ChunkMap (including audio metadata scan), creates a FrameWindow/AudioWindow,
         /// populates audioRecordings with metadata (data=null for lazy loading),
         /// and starts the background window service thread.

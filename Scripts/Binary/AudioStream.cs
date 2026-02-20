@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Serves audio chunks from a .binrec file using a sliding window.
+    /// Serves audio chunks from a .rec file using a sliding window.
     /// </summary>
     public class AudioStream : IStream {
         private readonly ChunkMap _chunkMap;

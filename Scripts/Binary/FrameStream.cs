@@ -8,7 +8,7 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Serves frames from a .binrec file using a sliding window.
+    /// Serves frames from a .rec file using a sliding window.
     /// </summary>
     public class FrameStream : IStream {
         private readonly ChunkMap _chunkMap;
