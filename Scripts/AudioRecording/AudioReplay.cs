@@ -145,7 +145,7 @@ namespace VRRecorder.AudioRecording {
             // destroying and recreating the entire decoder pipeline.
             if (currentPlayingFile == audioRecording.fileName && audioSource.clip != null) {
                 // audioSource.time triggers OnAudioSetPosition via Unity's PCM callback — single seek.
-                audioSource.time = audioClipStartTime;
+                audioSource.time = Mathf.Clamp(audioClipStartTime, 0f, audioSource.clip.length - 0.001f);
                 audioSource.Pause(); // Pause immediately to prevent buffering silence while decoder seeks
                 
                 if (isPlaying) {
@@ -185,7 +185,14 @@ namespace VRRecorder.AudioRecording {
             // within the existing decoder instead of destroying and recreating everything.
             if (currentPlayingFile == audioRecordingToPlay.fileName && audioSource.clip != null && !audioSource.isPlaying) {
                 var seekTime = replayTimestamp - audioRecordingToPlay.timestamp;
-                audioSource.time = seekTime;
+                
+                // If the clip stopped naturally because we reached the end of its duration,
+                // do not continue to loop-seek it while the visual frames keep advancing!
+                if (seekTime >= audioSource.clip.length - 0.1f) {
+                    return;
+                }
+
+                audioSource.time = Mathf.Clamp(seekTime, 0f, audioSource.clip.length - 0.001f);
                 // Use Play() here (not UnPause) because the clip has stopped, not paused.
                 // The position-based check in OnAudioSetPosition will skip redundant seeks.
                 if (startPlaying) audioSource.Play();
@@ -260,7 +267,7 @@ namespace VRRecorder.AudioRecording {
                 // the actual seek happens when Play() triggers OnAudioSetPosition.
                 // The initial OnAudioSetPosition(0) from AudioClip.Create() has been suppressed
                 // via _suppressNextSeek, so Play() triggers the ONLY seek.
-                audioSource.time = startTime;
+                audioSource.time = Mathf.Clamp(startTime, 0f, clip.length - 0.001f);
                 audioSource.Play();
                 if(!startPlaying) audioSource.Pause();
 
