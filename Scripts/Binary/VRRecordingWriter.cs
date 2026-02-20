@@ -275,7 +275,7 @@ namespace VRRecorder.Binary {
             if (evt.parameters != null && evt.parameters.Count > 0) {
                 var paramStrings = new StringOffset[evt.parameters.Count];
                 for (int i = 0; i < evt.parameters.Count; i++) {
-                    paramStrings[i] = builder.CreateString(evt.parameters[i]?.ToString() ?? "");
+                    paramStrings[i] = builder.CreateString(Convert.ToString(evt.parameters[i], System.Globalization.CultureInfo.InvariantCulture) ?? "");
                 }
                 parametersVector = EventData.CreateParametersVector(builder, paramStrings);
             }
