@@ -11,7 +11,7 @@ namespace VRRecorder.Binary {
     /// Serves frames from a .rec file using a sliding window.
     /// </summary>
     public class FrameStream : IStream {
-        private readonly ChunkMap _chunkMap;
+        private ChunkMap _chunkMap;
         private readonly FrameWindow _window;
         private readonly ReadBufferPool _bufferPool;
         private readonly IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
@@ -47,6 +47,11 @@ namespace VRRecorder.Binary {
         public void UpdatePosition(float time, int frameIndex) {
             _playbackFrameIndex = frameIndex;
             _window.UpdateWindow(frameIndex);
+        }
+
+        public void UpdateChunkMap(ChunkMap newMap) {
+            _chunkMap = newMap;
+            _window.SetTotalFrameCount(newMap.TotalFrameCount);
         }
 
         public void Service(CancellationToken ct) {

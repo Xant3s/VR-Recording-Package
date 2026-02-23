@@ -142,9 +142,15 @@ namespace VRRecorder.Core {
         }
 
         /// <summary>
-        /// Returns the underlying FrameWindow (window mode only, null in list mode).
+        /// Updates the metadata for an active window-mode replay.
         /// </summary>
-        public Binary.FrameWindow Window => _window;
+        public void UpdateMetadata(float[] timestamps, int totalFrameCount, IReadOnlyList<(int frameIndex, List<Event> events)> eventIndex) {
+            if (!IsWindowMode) throw new InvalidOperationException("Can only update metadata in window mode.");
+            _timestamps = timestamps;
+            _totalCount = totalFrameCount;
+            _eventIndex = eventIndex;
+            _window.SetTotalFrameCount(totalFrameCount);
+        }
 
         #endregion
 

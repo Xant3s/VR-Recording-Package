@@ -114,6 +114,7 @@ namespace VRRecorder.Binary {
 
         private void ReadHeaderAndIndex() {
             var header = new byte[16];
+            _fileStream.Seek(0, SeekOrigin.Begin);
             _fileStream.Read(header, 0, 16);
             var magic = Encoding.ASCII.GetString(header, 0, 4);
             if (magic != FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
@@ -203,6 +204,40 @@ namespace VRRecorder.Binary {
             }
             
             _windowChangedEvent.Set();
+        }
+
+        /// <summary>
+        /// Re-reads the index table and metadata from disk. 
+        /// Updates the ChunkMap and streams to reflect newly appended data.
+        /// </summary>
+        public void Refresh(MotionData motionData) {
+            lock (_fileStreamLock) {
+                _indexEntries.Clear();
+                _annotationChunkIds.Clear();
+                
+                motionData.bookmarks.Clear();
+                motionData.audioRecordings.Clear();
+                motionData.commentaries.Clear();
+                motionData.insertions.Clear();
+                
+                ReadHeaderAndIndex();
+                ReadAllMetadata(motionData);
+                
+                _primaryChunkMap = ChunkMap.Build(_fileStream, _fileStreamLock, _indexEntries, _annotationChunkIds);
+                PopulateAudioMetadata(motionData, _primaryChunkMap);
+                
+                _primaryFrameStream.UpdateChunkMap(_primaryChunkMap);
+                _primaryAudioStream.UpdateChunkMap(_primaryChunkMap);
+                
+                motionData.totalFrameCount = _primaryChunkMap.TotalFrameCount;
+                
+                if (motionData.frames is FrameList windowedFrames) {
+                    windowedFrames.UpdateMetadata(
+                        _primaryChunkMap.AllTimestamps,
+                        _primaryChunkMap.TotalFrameCount,
+                        _primaryChunkMap.EventIndex);
+                }
+            }
         }
 
         /// <summary>

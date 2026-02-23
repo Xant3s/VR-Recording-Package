@@ -112,6 +112,13 @@ namespace VRRecorder.Core {
             }
         }
 
+        public void RefreshMetadata() {
+            if (reader != null && motionData != null) {
+                reader.Refresh(motionData);
+                ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(motionData);
+            }
+        }
+
 
         public void Play() {
             var clipFinished = currentFrameIndex >= motionData.totalFrameCount;

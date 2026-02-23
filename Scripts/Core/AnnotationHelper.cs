@@ -87,6 +87,7 @@ namespace VRRecorder.Core {
             } else {
                 motionData.insertions.Add(annotation);
             }
+            replayManager.RefreshMetadata();
             replayUI.PopulateTimeline(motionData);
         }
 

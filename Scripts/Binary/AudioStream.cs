@@ -11,7 +11,7 @@ namespace VRRecorder.Binary {
     /// Serves audio chunks from a .rec file using a sliding window.
     /// </summary>
     public class AudioStream : IStream {
-        private readonly ChunkMap _chunkMap;
+        private ChunkMap _chunkMap;
         private readonly AudioWindow _window;
         private readonly ReadBufferPool _bufferPool;
         private readonly IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
@@ -43,6 +43,11 @@ namespace VRRecorder.Binary {
 
         public void UpdatePosition(float time, int frameIndex) {
             _currentTime = time;
+        }
+
+        public void UpdateChunkMap(ChunkMap newMap) {
+            _chunkMap = newMap;
+            _window.SetTotalChunkCount(newMap.AudioChunks.Length);
         }
 
         public void RequestChunk(int chunkIndex) {
