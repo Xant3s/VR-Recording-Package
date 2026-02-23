@@ -65,7 +65,13 @@ namespace VRRecorder.AudioRecording {
             this.startingTimestamp = startingTimestamp;
             StartRecording(motionData);
         }
-        
+
+        public void StartRecording(MotionData motionData, StreamingRecordingWriter writer, float startingTimestamp) {
+            streamingWriter = writer;
+            this.startingTimestamp = startingTimestamp;
+            StartRecording(motionData);
+        }
+
         public override void StartRecording(MotionData motionData, StreamingRecordingWriter writer) {
             streamingWriter = writer;
             StartRecording(motionData);

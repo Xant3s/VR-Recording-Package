@@ -87,7 +87,7 @@ namespace VRRecorder.Core {
             SetRecordingConfiguration(newConfig);
 
             if(RecordingConfiguration.recordAudio)
-                audioRecorder.StartRecording(motionData, motionData.lastFrameTimestamp);
+                audioRecorder.StartRecording(motionData, streamingWriter, motionData.lastFrameTimestamp);
             else
                 audioRecorder.StopRecording(motionData);
         }

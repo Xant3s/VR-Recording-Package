@@ -172,6 +172,10 @@ namespace VRRecorder.AudioRecording {
             var audioRecordingToPlay = TryGetAudioRecordingForTimestamp(motionData, replayTimestamp);
 
             if(audioRecordingToPlay == null) {
+                // We're in a gap — stop any audio that was playing from a previous section.
+                if(currentPlayingFile != null) {
+                    StopReplay();
+                }
                 return;
             }
 
