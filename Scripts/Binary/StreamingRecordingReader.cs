@@ -503,9 +503,16 @@ namespace VRRecorder.Binary {
             if (map == null) return result;
             
             var indices = map.GetAudioChunkIndicesForFile(fileName);
+            float prevCumulativeDuration = 0f;
             foreach (var idx in indices) {
                 var info = map.AudioChunks[idx];
-                result.Add((info.timestamp, info.durationInSeconds));
+                // info.timestamp is the session start (same for all chunks of the same file).
+                // info.durationInSeconds is the cumulative total up to and including this chunk.
+                // Convert to per-chunk start time and duration for correct binary search in ChunkedAudioStream.
+                float chunkStartTime = info.timestamp + prevCumulativeDuration;
+                float chunkDuration = info.durationInSeconds - prevCumulativeDuration;
+                result.Add((chunkStartTime, chunkDuration));
+                prevCumulativeDuration = info.durationInSeconds;
             }
             return result;
         }
