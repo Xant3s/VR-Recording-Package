@@ -88,14 +88,15 @@ namespace VRRecorder.Utils {
 
         /// <summary>
         /// Load MotionData from binary format (.rec file) using streaming reader.
-        /// Returns both the MotionData and the reader (which must be kept alive for lazy audio loading).
+        /// Returns both the MotionData and the reader (which must be kept alive for streaming).
         /// </summary>
         public static (MotionData, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
             var metrics = new BinaryLoadMetrics();
             metrics.binarySize = new FileInfo(filePath).Length;
 
             var stopwatch = Stopwatch.StartNew();
-            var reader = new StreamingRecordingReader(filePath, out var data);
+            var reader = new StreamingRecordingReader(filePath);
+            var data = reader.Open();
             stopwatch.Stop();
             metrics.loadTimeMs = stopwatch.ElapsedMilliseconds;
 

@@ -41,7 +41,7 @@ namespace VRRecorder.Core {
             SelectInsertionInUI(insertion);
 
             SaveLastLoadedData(replayManager.GetMotionData());
-            var insertionData = replayManager.Reader.SwapPrimaryToAnnotation(insertion);
+            var insertionData = replayManager.Reader.LoadAnnotation(insertion);
             var parentFilePath = replayManager.GetLoadedFilePath();
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
             replayManager.SetMotionData(insertionData, parentFilePath);
@@ -108,7 +108,7 @@ namespace VRRecorder.Core {
         }
         
         internal void RestoreOriginalMotionData() {
-            replayManager.Reader?.RestorePrimary();
+            replayManager.Reader?.LoadPrimary();
             replayManager.SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
