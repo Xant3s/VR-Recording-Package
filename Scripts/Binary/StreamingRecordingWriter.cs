@@ -23,26 +23,26 @@ namespace VRRecorder.Binary {
         private const int FRAMES_PER_BATCH_LIMIT = 100;
         private const int POOL_SIZE = 8;
 
-        // IO
+
         private readonly FileStream _fileStream;
         private readonly BinaryWriter _binaryWriter;
         private readonly long _headerPosition;
 
-        // Pool & Queues
+
         private readonly ChunkPool _pool;
         private readonly BlockingCollection<IWriteJob> _jobQueue;
         private readonly ConcurrentQueue<(ulong id, ulong offset, uint size, ChunkType type)> _chunkMetadata;
         private readonly Task _consumerTask;
 
-        // Current batch state (main thread only)
+
         private FlatBufferBuilder _currentBuilder;
         private readonly List<Offset<Frame>> _currentBatchFrames;
 
-        // State
+
         private ulong _idCounter = 1;
         private bool _disposed;
 
-        // Append mode: pre-existing index entries
+
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _existingEntries;
 
         /// <summary>
@@ -155,7 +155,7 @@ namespace VRRecorder.Binary {
         
         #endregion
 
-        #region Consumer Loop (Background Thread)
+
 
         private void ConsumerLoop() {
             try {
@@ -236,10 +236,6 @@ namespace VRRecorder.Binary {
             _chunkMetadata.Enqueue((id, (ulong)offset, (uint)bytes.Length, ChunkType.Metadata));
         }
 
-        #endregion
-
-        #region Internal Helpers
-
         private void FlushCurrentBatch() {
             if (_currentBatchFrames.Count == 0) return;
 
@@ -280,13 +276,10 @@ namespace VRRecorder.Binary {
             long indexLocation = _fileStream.Position;
             _binaryWriter.Write(indexBytes);
 
-            // Patch header with index offset
-            _fileStream.Position = _headerPosition + 8; // Skip magic(4) + version(4)
+            _fileStream.Position = _headerPosition + 8; // magic(4) + version(4)
             _binaryWriter.Write(indexLocation);
-            _fileStream.Position = _fileStream.Length; // Seek back to end
+            _fileStream.Position = _fileStream.Length;
         }
-
-        #endregion
 
         #region Dispose
 
@@ -335,7 +328,7 @@ namespace VRRecorder.Binary {
 
         #endregion
 
-        #region Job Types
+
 
         private interface IWriteJob { }
 
@@ -357,7 +350,5 @@ namespace VRRecorder.Binary {
         private class SyncJob : IWriteJob {
             public TaskCompletionSource<bool> Tcs;
         }
-
-        #endregion
     }
 }

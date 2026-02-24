@@ -54,15 +54,13 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            // Update window position and evict stale frames
             if (reader != null && motionData != null) {
                 reader.SetPlaybackPosition(currentFrameIndex);
                 reader.DrainResults(motionData);
             }
 
             if(GlobalStateMachine.Instance.IsPlaying && _playbackReady) {
-                // If audio is loading or seeking (e.g. commentary transition), wait for it.
-                // We use the existing WaitForAudioAndResume coroutine to ensure consistent state handling.
+
                 if (audioReplay != null && audioReplay.IsBusy) {
                     _playbackReady = false;
                     StartCoroutine(WaitForAudioAndResume());
@@ -138,7 +136,6 @@ namespace VRRecorder.Core {
         }
 
         private IEnumerator PrepareAndStartPlayback() {
-            // Wait for audio chunks to load before starting players
             if (ReplayConfiguration.replayAudio && audioReplay != null) {
                 yield return audioReplay.PreloadAndWait(motionData);
             }
@@ -239,7 +236,7 @@ namespace VRRecorder.Core {
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
             currentFrameIndex = motionData.frames.FindFrameForTimestamp(targetTime);
 
-            // Signal the reader to load frames around the seek target (no blocking)
+
             if (reader != null)
                 reader.SetPlaybackPosition(currentFrameIndex);
 
@@ -274,8 +271,7 @@ namespace VRRecorder.Core {
             
             currentFrameIndex++;
 
-            // Freeze frames while audio seeks, then resume.
-            // Skip if playback is ending (end-of-clip already stopped all players).
+
             if (_playbackReady && ReplayConfiguration.replayAudio && audioReplay != null
                 && !(jumpedToLastTimestampInClip && !IsLooping)) {
                 _playbackReady = false;

@@ -142,7 +142,7 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            // Scan audio chunks for metadata (no byte data kept)
+
             var audioChunks = ScanAudioChunks(fileStream, fileStreamLock, indexEntries, audioEntries);
 
             Debug.Log($"[ChunkMap] Built: {chunks.Length} frame chunks, {audioChunks.Length} audio chunks, " +
@@ -214,7 +214,7 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            // Scan annotation audio chunks for metadata
+
             var audioChunks = ScanAudioChunks(fileStream, fileStreamLock, indexEntries, audioEntries);
 
             return new ChunkMap(chunks, audioChunks, allTimestamps.ToArray(), eventIndex, globalFrameIdx);
@@ -324,11 +324,7 @@ namespace VRRecorder.Binary {
         /// Returns -1 if not found.
         /// </summary>
         public int GetAudioChunkIndexForTime(string fileName, float time) {
-            // Linear search is okay as audio chunk count per file is relatively small manageable,
-            // but we can optimize if needed.
-            // AudioChunks are ordered by file, then timestamp? 
-            // Currently they are ordered by appearance in file/indexEntries.
-            // We'll do linear scan for now.
+
             for (int i = 0; i < _audioChunks.Length; i++) {
                 if (_audioChunks[i].fileName != fileName) continue;
                 

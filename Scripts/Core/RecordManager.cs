@@ -157,7 +157,7 @@ namespace VRRecorder.Core {
             
             motionData.frames.Add(frame);
             
-            // Stream frame to binary file
+
             if(streamingWriter != null) {
                 streamingWriter.AddFrame(frame);
             }
@@ -198,17 +198,14 @@ namespace VRRecorder.Core {
         private async Task<Annotation> FinalizeAppendRecordingAsync(GlobalState state) {
             await streamingWriter.FlushAsync();
 
-            // 1. Collect IDs of chunks we just wrote
             var allEntries = streamingWriter.IndexEntries;
             var newChunkIds = new List<ulong>();
             for(int i = startIndexCount; i < allEntries.Count; i++) {
                 newChunkIds.Add(allEntries[i].id);
             }
 
-            // 2. Generate Filename (it's new, so we generate one)
             var fileName = FileUtils.GenerateFileName(state);
 
-            // 3. Create Annotation Entry
             var newAnnotation = new Core.Annotation {
                 timestamp = relativeStartTimestamp,
                 durationInSeconds = motionData.clipLengthInSeconds,
@@ -216,18 +213,16 @@ namespace VRRecorder.Core {
                 chunkIds = newChunkIds
             };
 
-            // 4. Add to Metadata
             if (state == GlobalState.RecordingCommentary) {
                 existingMetadata.commentaries.Add(newAnnotation);
             } else {
                 existingMetadata.insertions.Add(newAnnotation);
             }
             
-            // 5. Write Updated Metadata
             streamingWriter.AddMetadata(existingMetadata);
             await streamingWriter.DisposeAsync();
             
-            motionData.savegameId = fileName; // Pass filename to SaveStrategy via savegameId
+            motionData.savegameId = fileName;
             
             return newAnnotation;
         }

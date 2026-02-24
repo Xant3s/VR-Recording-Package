@@ -21,7 +21,7 @@ namespace VRRecorder.Binary {
         private readonly int _windowSize;
         private int _totalChunkCount;
 
-        // Track memory usage for debugging
+
         private long _totalBytes;
 
         /// <summary>
@@ -68,7 +68,7 @@ namespace VRRecorder.Binary {
 
             var newEntry = new AudioBuffer { Data = data, Size = size };
 
-            // If replacing, return old buffer
+
             if (_loadedChunks.TryRemove(chunkIndex, out var oldEntry)) {
                 Interlocked.Add(ref _totalBytes, -oldEntry.Size);
                 ArrayPool<byte>.Shared.Return(oldEntry.Data);
@@ -92,7 +92,7 @@ namespace VRRecorder.Binary {
                 // Keep if within window [active, active + window]
                 if (key >= activeChunkIndex && key <= activeChunkIndex + _windowSize) continue;
 
-                // Also keep a small buffer behind [active - 2, active] for continuity
+
                 if (key >= activeChunkIndex - 2 && key < activeChunkIndex) continue;
 
                 // Evict

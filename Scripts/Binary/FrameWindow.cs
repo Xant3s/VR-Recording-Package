@@ -18,7 +18,7 @@ namespace VRRecorder.Binary {
         private readonly int _aheadFrames;
         private int _totalFrameCount;
 
-        // Object Pool for Frames
+
         private readonly ConcurrentBag<VRRecorder.Core.Frame> _framePool = new();
 
         /// <summary>

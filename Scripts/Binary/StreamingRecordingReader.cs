@@ -22,39 +22,39 @@ namespace VRRecorder.Binary {
         private const int TARGET_BUFFER_SIZE = 128 * 1024;
         private const int WINDOW_AHEAD = 1800; // 60s at 30fps
 
-        // IO
+
         private readonly FileStream _fileStream;
         private readonly object _fileStreamLock = new object();
 
-        // Index
+
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
         private readonly HashSet<ulong> _annotationChunkIds;
 
-        // Buffer pool + background thread
+
         private readonly ReadBufferPool _bufferPool;
         private readonly Task _producerTask;
         private readonly CancellationTokenSource _cts;
         private readonly ManualResetEventSlim _windowChangedEvent;
 
-        // State
+
         private bool _disposed;
         private int _loadedFrameCount;
 
-        // Streams
+
         private readonly List<IStream> _activeStreams = new();
         private ChunkMap _primaryChunkMap;
         
-        // Primary References (for API access)
+
         private FrameStream _primaryFrameStream;
         private AudioStream _primaryAudioStream;
 
-        // Annotation References
+
         private FrameStream _annotationFrameStream;
         private AudioStream _annotationAudioStream;
         private ChunkMap _annotationChunkMap;
         private float _activeAnnotationTimestamp; // offset for annotation streams
 
-        // Saved state for Insertion Swap
+
         private ChunkMap _savedPrimaryChunkMap;
         private FrameStream _savedPrimaryFrameStream;
         private AudioStream _savedPrimaryAudioStream;
@@ -79,17 +79,17 @@ namespace VRRecorder.Binary {
 
             motionData = new MotionData();
 
-            // ---- SYNCHRONOUS: Header + Index + Metadata ----
+
             ReadHeaderAndIndex();
             ReadAllMetadata(motionData);
 
-            // ---- Build ChunkMap (scans FrameBatch + Audio headers) ----
+
             _primaryChunkMap = ChunkMap.Build(_fileStream, _fileStreamLock, _indexEntries, _annotationChunkIds);
 
-            // ---- Populate audioRecordings with metadata (data = null, loaded lazily) ----
+
             PopulateAudioMetadata(motionData, _primaryChunkMap);
 
-            // ---- Create Streams ----
+
             _primaryFrameStream = new FrameStream(_primaryChunkMap, _bufferPool, _indexEntries, _fileStream, _fileStreamLock);
             _primaryAudioStream = new AudioStream(_primaryChunkMap, _bufferPool, _indexEntries, _fileStream, _fileStreamLock);
 
@@ -106,7 +106,7 @@ namespace VRRecorder.Binary {
                 _primaryChunkMap.TotalFrameCount,
                 _primaryChunkMap.EventIndex);
             
-            // ---- Start background thread ----
+
             _producerTask = Task.Run(() => WindowServiceLoop(_cts.Token));
         }
 
@@ -186,11 +186,11 @@ namespace VRRecorder.Binary {
                 time = _primaryChunkMap.AllTimestamps[frameIndex];
             }
 
-            // Update Primary Streams
+
             _primaryFrameStream?.UpdatePosition(time, frameIndex);
             _primaryAudioStream?.UpdatePosition(time, frameIndex);
             
-            // Update Annotation Streams (with offset)
+
             if (_annotationFrameStream != null || _annotationAudioStream != null) {
                 float annotTime = time - _activeAnnotationTimestamp;
                 // For frames, we need index. Map time -> index for annotation
@@ -389,7 +389,7 @@ namespace VRRecorder.Binary {
             _primaryFrameStream = insertionFrameStream;
             _primaryAudioStream = insertionAudioStream;
             
-            // Activate insertion streams
+
             lock(_activeStreams) {
                 _activeStreams.Add(_primaryFrameStream);
                 _activeStreams.Add(_primaryAudioStream);

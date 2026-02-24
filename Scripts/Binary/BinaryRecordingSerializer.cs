@@ -17,34 +17,34 @@ namespace VRRecorder.Binary {
         private const string FILE_IDENTIFIER = "VRRC";
         private const int VERSION = 1;
 
-        #region Serialization (MotionData -> Binary)
+
 
         public static byte[] Serialize(MotionData motionData) {
             using var stream = new MemoryStream();
             using var writer = new VRRecordingWriter(stream);
 
-            // 1. Write Metadata
+
             writer.AddMetadata(motionData);
 
-            // 2. Write Audio
+
             foreach (var audio in motionData.audioRecordings) {
                 writer.AddAudio(audio);
             }
 
-            // 3. Write Frames
+
             foreach (var frame in motionData.frames) {
                 writer.AddFrame(frame);
             }
 
-            // 4. Finish
+
             writer.Dispose();
 
             return stream.ToArray();
         }
 
-        #endregion
 
-        #region Deserialization (Binary -> MotionData)
+
+
 
         public static MotionData Deserialize(byte[] data) {
             var motionData = new MotionData();
@@ -329,9 +329,9 @@ namespace VRRecorder.Binary {
             return result;
         }
 
-        #endregion
 
-        #region Append Logic
+
+
         
         public static void AppendRecording(string targetFilePath, MotionData annotationData, AnnotationType type, string annotationName) {
             if (!File.Exists(targetFilePath)) throw new FileNotFoundException(targetFilePath);
@@ -480,9 +480,9 @@ namespace VRRecorder.Binary {
             return md;
         }
 
-        #endregion
 
-        #region Helpers
+
+
 
         internal static string AnimationTypeToString(AnimationType type) {
             return type switch {
@@ -492,6 +492,6 @@ namespace VRRecorder.Binary {
             };
         }
 
-        #endregion
+
     }
 }

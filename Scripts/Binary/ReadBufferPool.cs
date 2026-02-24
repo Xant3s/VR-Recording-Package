@@ -41,7 +41,7 @@ namespace VRRecorder.Binary {
             if (buffer != null && buffer.Length == _bufferCapacity) {
                 _available.Add(buffer);
             }
-            // else: oversized or null, let GC collect
+
         }
     }
 }

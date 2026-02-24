@@ -37,7 +37,7 @@ namespace VRRecorder.Binary {
             _fileStream = fileStream;
             _fileStreamLock = fileStreamLock;
 
-            _window = new AudioWindow(10); // Keep approx 10 chunks
+            _window = new AudioWindow(10);
             _window.SetTotalChunkCount(chunkMap.AudioChunks.Length);
         }
 
@@ -57,14 +57,14 @@ namespace VRRecorder.Binary {
         public void Service(CancellationToken ct) {
             if (_chunkMap == null || _chunkMap.AudioChunks.Length == 0) return;
 
-            // 1. Urgent requests
+
             while (_urgentRequests.TryDequeue(out var idx)) {
                 if (!_window.IsLoaded(idx)) {
                     LoadAudioChunkIntoWindow(idx, ct);
                 }
             }
 
-            // 2. Sliding Window (Preload based on time)
+
             float time = _currentTime;
             
             var uniqueFiles = new HashSet<string>();
@@ -105,7 +105,7 @@ namespace VRRecorder.Binary {
             var entry = _indexEntries[audioInfo.indexEntryIdx];
 
             // Strict Pooling
-            // 1. Read file into temp buffer
+
             var fileBuffer = _bufferPool.Acquire((int)entry.size);
             try {
                 lock (_fileStreamLock) {
@@ -116,13 +116,11 @@ namespace VRRecorder.Binary {
                 var fbBuf = new ByteBuffer(fileBuffer, 0);
                 var audioChunk = AudioChunk.GetRootAsAudioChunk(fbBuf);
                 
-                // 2. Allocate pooled buffer for data
+
                 int dataLen = audioChunk.DataLength;
                 var pooledData = System.Buffers.ArrayPool<byte>.Shared.Rent(dataLen);
                 
-                // 3. Copy payload
-                // AudioChunk.Data is a vector of bytes. 
-                // We use manual copy or GetDataBytes if available to avoid allocations.
+
                 
                 var chunkData = audioChunk.GetDataBytes();
                 if (chunkData.HasValue) {

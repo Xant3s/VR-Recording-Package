@@ -21,7 +21,7 @@ namespace VRRecorder.AudioRecording {
         private OpusDecoder _decoder;
         private OpusOggReadStream _oggReader;
 
-        // Ring buffer of decoded float samples
+
         private float[] _buffer;
         private int _bufferWritePos;
         private int _bufferReadPos;
@@ -168,20 +168,17 @@ namespace VRRecorder.AudioRecording {
                     _endOfStream = false;
 
                     if (_chunkedStream != null) {
-                        // CHUNK-AWARE SEEK:
-                        // Find the chunk whose time range contains the target sample,
-                        // seek the stream to that chunk's byte offset,
-                        // then skip only the remaining samples within that chunk.
+
                         float targetTimeSeconds = (float)targetSample / SampleRate;
                         int samplesToSkip;
                         long byteOffset = _chunkedStream.GetByteOffsetForTime(targetTimeSeconds, out samplesToSkip);
 
-                        // Request the target chunk and a few ahead to be loaded
+
                         _chunkedStream.RequestChunksAroundTime(targetTimeSeconds);
 
                         // No arbitrary polling loop here anymore. ChunkedAudioStream.Read will dynamically block if cache misses.
 
-                        // Seek the stream to the start of the target chunk
+
                         Debug.Log($"[AudioDebug] Seeking stream to byte offset {byteOffset}");
                         _oggStream.Position = byteOffset;
 
@@ -191,7 +188,7 @@ namespace VRRecorder.AudioRecording {
 #pragma warning restore CS0618
                         _oggReader = new OpusOggReadStream(_decoder, _oggStream);
 
-                        // Skip remaining samples within the target chunk
+
                         _totalSamplesDecoded = targetSample - samplesToSkip;
                         while (samplesToSkip > 0 && _oggReader.HasNextPacket) {
                             if (_disposed) return;
@@ -216,12 +213,12 @@ namespace VRRecorder.AudioRecording {
                             }
                         }
 
-                        // Pre-decode a small batch so audio is ready immediately
+
                         if (!_endOfStream) {
                             DecodeMore();
                         }
                     } else {
-                        // Legacy MemoryStream path: sequential decode from beginning
+
                         _oggStream.Position = 0;
 #pragma warning disable CS0618
                         _decoder = new OpusDecoder(SampleRate, Channels);
