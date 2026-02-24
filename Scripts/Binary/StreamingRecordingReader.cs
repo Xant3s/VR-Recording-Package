@@ -331,21 +331,16 @@ namespace VRRecorder.Binary {
                 if (entry.type == ChunkType.Metadata) continue;
                 if (annotationChunkIds.Contains(entry.id)) continue;
 
-                int estimatedFrameCount = 0;
-                float chunkTimestamp;
+                int actualFrameCount = 0;
+                float chunkTimestamp = 0;
 
                 if (entry.type == ChunkType.FrameBatch) {
-                    // Estimate frame count from chunk metadata
-                    // We'll estimate: each FrameBatch was written with up to FRAMES_PER_BATCH_LIMIT (100)
-                    // We'll refine this by computing from totalFrameCount and chunk count later.
-                    chunkTimestamp = (float)frameIndexCounter / _motionData.framesPerSecond;
-                    // We don't know exact frame count per batch without reading it.
-                    // Estimate based on batch size limit (will be corrected when loaded).
-                    estimatedFrameCount = 100; // Will be adjusted
+                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
+                    actualFrameCount = count;
+                    chunkTimestamp = ts;
                 } else if (entry.type == ChunkType.Audio) {
-                    // Audio chunk timestamp: we'll derive from the chunk data later,
-                    // but for timeline ordering we approximate
-                    chunkTimestamp = 0; // Will be refined below
+                    // Audio chunk timestamp: read it from header
+                    chunkTimestamp = GetAudioChunkTimestamp(entry.offset, entry.size);
                 } else {
                     continue;
                 }
@@ -357,72 +352,33 @@ namespace VRRecorder.Binary {
                     isCommentary = false,
                     annotationName = null,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = estimatedFrameCount
+                    frameCount = actualFrameCount
                 };
 
                 if (entry.type == ChunkType.FrameBatch) {
-                    frameIndexCounter += estimatedFrameCount;
+                    frameIndexCounter += actualFrameCount;
                 }
 
                 timelineList.Add(info);
             }
 
-            // Correct frame counts: total frames divided among frame batch chunks
-            int frameBatchCount = 0;
+            _motionData.totalFrameCount = frameIndexCounter;
+
             foreach (var ci in timelineList) {
-                if (ci.type == ChunkType.FrameBatch) frameBatchCount++;
-            }
-
-            if (frameBatchCount > 0) {
-                int framesPerBatch = _motionData.totalFrameCount / frameBatchCount;
-                int remainder = _motionData.totalFrameCount % frameBatchCount;
-                int currentFrameIdx = 0;
-
-                for (int i = 0; i < timelineList.Count; i++) {
-                    var ci = timelineList[i];
-                    if (ci.type == ChunkType.FrameBatch) {
-                        int count = framesPerBatch + (frameBatchCount - 1 < remainder ? 1 : 0);
-                        // Simpler: just distribute evenly, last batch gets remainder
-                        if (i == timelineList.Count - 1 || (ci.type == ChunkType.FrameBatch && currentFrameIdx + framesPerBatch >= _motionData.totalFrameCount)) {
-                            count = _motionData.totalFrameCount - currentFrameIdx;
-                        } else {
-                            count = framesPerBatch;
-                        }
-                        ci.firstFrameIndex = currentFrameIdx;
-                        ci.frameCount = count;
-                        ci.startTimestamp = (float)currentFrameIdx / _motionData.framesPerSecond;
-                        currentFrameIdx += count;
-                        timelineList[i] = ci;
-                    }
-                }
-            }
-
-            // For audio chunks, we need to read their timestamps from the data.
-            // Do a quick read of just the audio chunk headers.
-            for (int i = 0; i < timelineList.Count; i++) {
-                var ci = timelineList[i];
                 if (ci.type == ChunkType.Audio) {
                     var entry = _indexEntries[ci.indexEntryIdx];
                     var bytes = ReadChunkBytes(entry.offset, entry.size);
                     var buf = new ByteBuffer(bytes);
                     var audio = AudioChunk.GetRootAsAudioChunk(buf);
-                    ci.startTimestamp = audio.Timestamp;
-                    timelineList[i] = ci;
 
-                    // Also register the audio recording in MotionData if not already there
                     var existing = _motionData.audioRecordings.Find(a => a.fileName == audio.FileName);
                     if (existing == null) {
                         _motionData.audioRecordings.Add(new Core.AudioRecording {
                             timestamp = audio.Timestamp,
                             durationInSeconds = audio.DurationSeconds,
                             fileName = audio.FileName,
-                            data = null // Will be loaded by worker
+                            data = null
                         });
-                    } else {
-                        // Update duration to latest
-                        if (audio.DurationSeconds > existing.durationInSeconds) {
-                            existing.durationInSeconds = audio.DurationSeconds;
-                        }
                     }
                 }
             }
@@ -493,43 +449,35 @@ namespace VRRecorder.Binary {
                 if (!chunkIds.Contains(entry.id)) continue;
                 if (entry.type == ChunkType.Metadata) continue;
 
+                int actualFrameCount = 0;
+                float chunkTimestamp = annotationStartTime;
+
+                if(entry.type == ChunkType.Audio) {
+                    chunkTimestamp = GetAudioChunkTimestamp(entry.offset, entry.size);
+                } else if (entry.type == ChunkType.FrameBatch) {
+                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
+                    actualFrameCount = count;
+                    chunkTimestamp = ts;
+                }
+
                 var info = new ChunkInfo {
                     indexEntryIdx = i,
-                    startTimestamp = annotationStartTime,
+                    startTimestamp = chunkTimestamp,
                     type = entry.type,
                     isCommentary = false,
                     annotationName = null,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = 0
+                    frameCount = actualFrameCount
                 };
 
-                if (entry.type == ChunkType.Audio) {
-                    var bytes = ReadChunkBytes(entry.offset, entry.size);
-                    var buf = new ByteBuffer(bytes);
-                    var audio = AudioChunk.GetRootAsAudioChunk(buf);
-                    info.startTimestamp = audio.Timestamp;
-
-                    // Register audio in annotation's MotionData
-                    var existing = annotationData.audioRecordings.Find(a => a.fileName == audio.FileName);
-                    if (existing == null) {
-                        annotationData.audioRecordings.Add(new Core.AudioRecording {
-                            timestamp = audio.Timestamp,
-                            durationInSeconds = audio.DurationSeconds,
-                            fileName = audio.FileName,
-                            data = null
-                        });
-                    }
-                } else if (entry.type == ChunkType.FrameBatch) {
-                    info.startTimestamp = (float)frameIndexCounter / annotationData.framesPerSecond;
-                    frameIndexCounter += 100; // Estimate
+                if (entry.type == ChunkType.FrameBatch) {
+                    frameIndexCounter += actualFrameCount;
                 }
 
                 timelineList.Add(info);
             }
 
-            // Count actual frame batches and estimate total frame count
-            // (will be corrected when chunks are actually loaded)
-            annotationData.totalFrameCount = frameIndexCounter; // Rough estimate
+            annotationData.totalFrameCount = frameIndexCounter;
 
             timelineList.Sort((a, b) => a.startTimestamp.CompareTo(b.startTimestamp));
 
@@ -654,6 +602,26 @@ namespace VRRecorder.Binary {
                     });
                 }
             }
+        }
+
+        private (int count, float firstTimestamp) GetFrameBatchMetaData(ulong offset, uint size) {
+            byte[] bytes = ReadChunkBytes(offset, size);
+            var buf = new ByteBuffer(bytes);
+            var batch = FrameBatch.GetRootAsFrameBatch(buf);
+            int count = batch.FramesLength;
+            float ts = 0;
+            if (count > 0) {
+                var f = batch.Frames(0);
+                if (f.HasValue) ts = f.Value.Timestamp;
+            }
+            return (count, ts);
+        }
+
+        private float GetAudioChunkTimestamp(ulong offset, uint size) {
+            byte[] bytes = ReadChunkBytes(offset, size);
+            var buf = new ByteBuffer(bytes);
+            var audio = AudioChunk.GetRootAsAudioChunk(buf);
+            return audio.Timestamp;
         }
 
         #endregion
