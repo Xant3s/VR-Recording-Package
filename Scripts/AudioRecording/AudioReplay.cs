@@ -1,4 +1,4 @@
-using Core;
+﻿using Core;
 using UnityEngine;
 using VRRecorder.Core;
 using VRRecorder.Binary;
@@ -6,6 +6,7 @@ using Concentus.Structs;
 using Concentus.Enums;
 using System;
 using System.Collections.Generic;
+using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
@@ -46,13 +47,11 @@ namespace VRRecorder.AudioRecording {
             _pcmBuffer = new float[PCM_BUFFER_SIZE];
         }
 
-        public override void Init(MotionData data) {
-            StopReplay();
-        }
-
         public override void StartReplay(MotionData motionData) {
             if (motionData?.audioRecordings == null || motionData.audioRecordings.Count == 0) return;
-            PlayAudioRecording(motionData.audioRecordings[0], 0f, true);
+            var replayManager = FindObjectOfType<ReplayManager>();
+            var seekTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
+            PlayAudioRecording(motionData.audioRecordings[0], seekTime, true);
         }
 
         public override void Pause() {
@@ -133,6 +132,11 @@ namespace VRRecorder.AudioRecording {
 
             float seekIntoRecording = timeInSeconds - targetRecording.timestamp;
             PlayAudioRecording(targetRecording, seekIntoRecording, play);
+        }
+
+        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+            var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
+            JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
         }
 
         private void Update() {
