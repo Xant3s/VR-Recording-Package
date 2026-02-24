@@ -25,19 +25,16 @@ namespace CommentaryMode {
 
         public override void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
-            var isNextFrameEndOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(motionData, currentTimestamp) && loadedCommentary != null;
+            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, currentTimestamp);
             
-            if(isNextFrameEndOfCommentary) {
+            if(loadedCommentary != null && commentaryToPlay != loadedCommentary) {
                 ResetPlayState(motionData, currentTimestamp);
-                return;
+                commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, currentTimestamp);
             }
-            
-            var commentaryToPlay = MotionDataUtils.TryGetCommentaryThatStartsAtTimestamp(motionData, currentTimestamp);
-            var newCommentaryFound = commentaryToPlay != null && loadedCommentary != commentaryToPlay;
-            
-            if(newCommentaryFound) {
+
+            if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
                 LoadCommentary(commentaryToPlay);
-                if (annotationMotionData != null) {
+                if(annotationMotionData != null) {
                     gestureReplay.StartReplay(annotationMotionData);
                     StartToPlayAudio(annotationMotionData, 0, true);
                 }
@@ -60,7 +57,7 @@ namespace CommentaryMode {
                 ResetPlayState(motionData, targetTimestamp);
             }
             
-            if(commentaryToPlay != null) {
+            if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
                 LoadCommentary(commentaryToPlay);
             }
         }
