@@ -77,7 +77,7 @@ namespace VRRecorder.Binary {
         /// Returns the populated MotionData (metadata only, frames not yet loaded).
         /// </summary>
         public MotionData Open() {
-            _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
             // Read header
             var header = new byte[16];

@@ -45,7 +45,7 @@ namespace VRRecorder.Binary {
         }
 
         public StreamingRecordingWriter(string filePath) {
-            _fileStream = new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite);
+            _fileStream = new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite);
             _binaryWriter = new BinaryWriter(_fileStream);
             _existingEntries = new List<(ulong, ulong, uint, ChunkType)>();
             

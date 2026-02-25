@@ -342,7 +342,7 @@ namespace VRRecorder.Binary {
             if (existingMeta == null) existingMeta = new MotionData();
 
             // 2. Open File for Appending (old index table becomes an orphan)
-            var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite);
+            var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
 
             // Remove Old Metadata from Index List

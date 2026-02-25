@@ -122,7 +122,7 @@ namespace VRRecorder.Core {
                         // Remove old metadata chunk from index so it doesn't get written back by Writer
                         indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
                         
-                        var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite);
+                        var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
                         stream.Seek(0, SeekOrigin.End);
                         
                         streamingWriter = new StreamingRecordingWriter(stream, indexEntries);
