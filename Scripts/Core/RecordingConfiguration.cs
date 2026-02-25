@@ -63,6 +63,8 @@ namespace VRRecorder.Core {
                 if(File.Exists(streamingFilePath) && streamingFilePath != targetFile) File.Delete(streamingFilePath);
                 AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             }
+            
+            replayManager.RefreshMetadata();
         }
 
         private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
@@ -100,6 +102,8 @@ namespace VRRecorder.Core {
                     AnnotationHelper.Instance.ReloadAfterAnnotationChange();
                 }
             }
+            
+            replayManager.RefreshMetadata();
         }
         
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,

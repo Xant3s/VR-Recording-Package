@@ -100,12 +100,21 @@ namespace VRRecorder.Core {
             }
         }
 
+        /// <summary>
+        /// Refresh metadata from disk without reloading the entire recording.
+        /// Used after saving an annotation (commentary/insertion).
+        /// </summary>
         public void RefreshMetadata() {
-            if (motionData != null) {
-                ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(motionData);
+            if(Reader == null || motionData == null) return;
+            
+            Reader.RefreshMetadata();
+            
+            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(motionData);
+
+            foreach(var player in activePlayers) {
+                player.Init(motionData);
             }
         }
-
 
         public void Play() {
             if (motionData == null) return;

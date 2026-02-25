@@ -79,29 +79,7 @@ namespace VRRecorder.Binary {
         public MotionData Open() {
             _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
-            // Read header
-            var header = new byte[16];
-            _fileStream.Read(header, 0, 16);
-            var magic = System.Text.Encoding.ASCII.GetString(header, 0, 4);
-            if (magic != "VRRC") throw new Exception("Invalid file identifier");
-            long indexOffset = BitConverter.ToInt64(header, 8);
-
-            // Read index table
-            _fileStream.Seek(indexOffset, SeekOrigin.Begin);
-            int indexSize = (int)(_fileStream.Length - indexOffset);
-            var indexBytes = new byte[indexSize];
-            _fileStream.Read(indexBytes, 0, indexSize);
-
-            var indexBuf = new ByteBuffer(indexBytes);
-            var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
-
-            _indexEntries = new List<(ulong, ulong, uint, ChunkType)>();
-            for (int i = 0; i < indexTable.EntriesLength; i++) {
-                var e = indexTable.Entries(i);
-                if (e.HasValue) {
-                    _indexEntries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
-                }
-            }
+            ReadHeaderAndIndex();
 
             // Read metadata
             _motionData = new MotionData();
@@ -129,6 +107,48 @@ namespace VRRecorder.Binary {
             SetPlaybackPosition(0f);
 
             return _motionData;
+        }
+
+        /// <summary>
+        /// Re-reads the file index and metadata from disk. 
+        /// Used to hot-reload annotations without restarting the reader.
+        /// </summary>
+        public void RefreshMetadata() {
+            ReadHeaderAndIndex();
+            ReadMetadataChunk(_motionData);
+            BuildPrimaryTimeline();
+            
+            // Re-cache primary state
+            _primaryMotionData = _motionData;
+            _primaryTimeline = _timeline;
+            _primaryChunkTimestamps = _chunkStartTimestamps;
+        }
+
+        private void ReadHeaderAndIndex() {
+            // Read header
+            _fileStream.Seek(0, SeekOrigin.Begin);
+            var header = new byte[16];
+            _fileStream.Read(header, 0, 16);
+            var magic = System.Text.Encoding.ASCII.GetString(header, 0, 4);
+            if (magic != "VRRC") throw new Exception("Invalid file identifier");
+            long indexOffset = BitConverter.ToInt64(header, 8);
+
+            // Read index table
+            _fileStream.Seek(indexOffset, SeekOrigin.Begin);
+            int indexSize = (int)(_fileStream.Length - indexOffset);
+            var indexBytes = new byte[indexSize];
+            _fileStream.Read(indexBytes, 0, indexSize);
+
+            var indexBuf = new ByteBuffer(indexBytes);
+            var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
+
+            _indexEntries = new List<(ulong, ulong, uint, ChunkType)>();
+            for (int i = 0; i < indexTable.EntriesLength; i++) {
+                var e = indexTable.Entries(i);
+                if (e.HasValue) {
+                    _indexEntries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                }
+            }
         }
 
         /// <summary>

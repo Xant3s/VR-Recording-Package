@@ -155,6 +155,10 @@ namespace VRRecorder.Binary {
             motionData.firstFrameTimestamp = meta.FirstFrameTimestamp;
             motionData.lastFrameTimestamp = meta.LastFrameTimestamp;
 
+            motionData.bookmarks.Clear();
+            motionData.commentaries.Clear();
+            motionData.insertions.Clear();
+
             // Bookmarks
             for (int i = 0; i < meta.BookmarksLength; i++) {
                 var b = meta.Bookmarks(i);
