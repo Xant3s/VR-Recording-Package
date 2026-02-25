@@ -230,7 +230,6 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void LoadPrimary() {
             ClearWindow();
-
             _motionData = _primaryMotionData;
             _timeline = _primaryTimeline;
             _chunkStartTimestamps = _primaryChunkTimestamps;
@@ -238,11 +237,6 @@ namespace VRRecorder.Binary {
 
             // Recreate sparse FrameList (old one may have been partially populated)
             _motionData.frames = new FrameList(_motionData.totalFrameCount, _motionData.framesPerSecond);
-            
-            // Clear loaded audio data so it gets re-loaded by the window
-            foreach (var audio in _motionData.audioRecordings) {
-                audio.data = null;
-            }
         }
 
         /// <summary>
