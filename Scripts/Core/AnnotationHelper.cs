@@ -74,8 +74,9 @@ namespace VRRecorder.Core {
             
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var motionData = replayManager.GetMotionData();
+            var searchStartTime = currentTimestamp - 0.1f;
             
-            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, false, out var targetTime)) {
+            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, searchStartTime, false, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
         }
