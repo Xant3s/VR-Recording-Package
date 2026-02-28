@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Diagnostics;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
@@ -32,24 +31,16 @@ namespace VRRecorder.Utils {
         
         #region Binary Format (.rec)
 
-        private struct BinarySaveMetrics {
-            public long serializationTimeMs;
-            public long fileWriteTimeMs;
-            public long binarySize;
-        }
-
-        private struct BinaryLoadMetrics {
-            public long loadTimeMs;
-            public long binarySize;
-        }
-
         /// <summary>
         /// Save MotionData to binary format (.rec file).
         /// This is the new default format replacing JSON+ZIP.
         /// </summary>
         public static void SaveToBinaryFile(MotionData motionData, string fileName) {
-            var metrics = InnerSaveToBinaryFile(motionData, fileName);
-            Debug.Log($"[Metrics] {fileName}: Binary Save - Serialization: {metrics.serializationTimeMs}ms, Write: {metrics.fileWriteTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}");
+            var binaryData = BinaryRecordingSerializer.Serialize(motionData);
+            var folderPath = GetRecordingsPath();
+            Directory.CreateDirectory(folderPath);
+            var filePath = Path.Combine(folderPath, fileName);
+            File.WriteAllBytes(filePath, binaryData);
         }
 
         /// <summary>
@@ -63,48 +54,15 @@ namespace VRRecorder.Utils {
             return Path.Combine(folderPath, fileName);
         }
 
-        private static BinarySaveMetrics InnerSaveToBinaryFile(MotionData motionData, string fileName) {
-            var metrics = new BinarySaveMetrics();
-            var stopwatch = Stopwatch.StartNew();
-
-            var binaryData = BinaryRecordingSerializer.Serialize(motionData);
-            stopwatch.Stop();
-            metrics.serializationTimeMs = stopwatch.ElapsedMilliseconds;
-            metrics.binarySize = binaryData.Length;
-
-            stopwatch.Restart();
-            var folderPath = GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllBytes(filePath, binaryData);
-            
-
-            
-            stopwatch.Stop();
-            metrics.fileWriteTimeMs = stopwatch.ElapsedMilliseconds;
-
-            return metrics;
-        }
-
         /// <summary>
         /// Load MotionData from binary format (.rec file) using streaming reader.
         /// Returns both the MotionData and the reader (which must be kept alive for streaming).
         /// </summary>
         public static (MotionData, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
-            var metrics = new BinaryLoadMetrics();
-            metrics.binarySize = new FileInfo(filePath).Length;
-
-            var stopwatch = Stopwatch.StartNew();
             var reader = new StreamingRecordingReader(filePath);
             var data = reader.Open();
-            stopwatch.Stop();
-            metrics.loadTimeMs = stopwatch.ElapsedMilliseconds;
-
-            Debug.Log($"[Metrics] {Path.GetFileName(filePath)}: Binary Load (metadata) - {metrics.loadTimeMs}ms, Size: {FormatFileSize(metrics.binarySize)}, TotalFrames: {data.totalFrameCount} (streaming)");
             return (data, reader);
         }
-
-
 
         #endregion
 
@@ -213,10 +171,5 @@ namespace VRRecorder.Utils {
             return replayClipNames;
         }
 
-        private static string FormatFileSize(long bytes) {
-            if (bytes < 1024) return $"{bytes} B";
-            if (bytes < 1024 * 1024) return $"{bytes / 1024f:F2} KB";
-            return $"{bytes / 1024f / 1024f:F2} MB";
-        }
     }
 }
