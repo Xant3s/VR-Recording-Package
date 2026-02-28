@@ -144,8 +144,12 @@ namespace VRRecorder.Core {
         }
         
         public void RecordFrame() {
+            if(IsFirstFrame) {
+                startTime = Time.time;
+                motionData.firstFrameTimestamp = 0;
+            }
+            
             var timestamp = Time.time - startTime;
-            if(Mathf.Approximately(motionData.firstFrameTimestamp, -1)) motionData.firstFrameTimestamp = timestamp;
             motionData.lastFrameTimestamp = timestamp;
             motionData.totalFrameCount++;
             
@@ -170,7 +174,7 @@ namespace VRRecorder.Core {
             var saveStrategy = RecordingConfiguration.saveStrategy;
 
             motionData.framesPerSecond = framesPerSecond;
-            motionData.clipLengthInSeconds = Time.time - startTime;
+            motionData.clipLengthInSeconds = motionData.totalFrameCount / (float)framesPerSecond;
 
             foreach(var recorder in activeRecorders) {
                 recorder.StopRecording(motionData);
@@ -226,5 +230,7 @@ namespace VRRecorder.Core {
             
             return newAnnotation;
         }
+        
+        private bool IsFirstFrame => Mathf.Approximately(motionData.firstFrameTimestamp, -1);
     }
 }
