@@ -75,10 +75,9 @@ namespace VRRecorder.Insertion {
         }
         
         private void OnSelectAnnotation() {
-            if(replayUI.Selection != gameObject) {
-                Select();
-            }
-                
+            if(replayUI.Selection == gameObject) return;
+
+            Select();
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertionData);
             transform.SetAsLastSibling();
             transform.GetLastChild().localScale = Vector3.one;
