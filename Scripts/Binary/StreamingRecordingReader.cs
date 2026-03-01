@@ -100,6 +100,7 @@ namespace VRRecorder.Binary {
             _primaryMotionData = _motionData;
             _primaryTimeline = _timeline;
             _primaryChunkTimestamps = _chunkStartTimestamps;
+            ClearWindow();
             _motionData.frames = new List<Core.Frame>(new Core.Frame[_motionData.totalFrameCount]);
             _timelineReady = true;
             SetPlaybackPosition(0f);
