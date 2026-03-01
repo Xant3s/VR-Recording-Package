@@ -204,6 +204,14 @@ namespace VRRecorder.Core {
                     State = GlobalState.PausedInsertion;
                     AnnotationHelper.Instance.PlayInsertion(insertion, false);
                     break;
+                case GlobalState.PlayingInsertion:
+                    AnnotationHelper.Instance.StopPlayingInsertion();
+                    AnnotationHelper.Instance.PlayInsertion(insertion, true);
+                    break;
+                case GlobalState.PausedInsertion:
+                    AnnotationHelper.Instance.StopPlayingInsertion();
+                    AnnotationHelper.Instance.PlayInsertion(insertion, false);
+                    break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
