@@ -19,31 +19,6 @@ namespace VRRecorder.Binary {
 
 
 
-        public static byte[] Serialize(MotionData motionData) {
-            using var stream = new MemoryStream();
-            using var writer = new VRRecordingWriter(stream);
-
-
-            writer.AddMetadata(motionData);
-
-
-            foreach (var audio in motionData.audioRecordings) {
-                writer.AddAudio(audio);
-            }
-
-
-            foreach (var frame in motionData.frames) {
-                writer.AddFrame(frame);
-            }
-
-
-            writer.Dispose();
-
-            return stream.ToArray();
-        }
-
-
-
 
 
         public static MotionData Deserialize(byte[] data) {
@@ -337,64 +312,6 @@ namespace VRRecorder.Binary {
 
 
         
-        public static void AppendRecording(string targetFilePath, MotionData annotationData, AnnotationType type, string annotationName) {
-            if (!File.Exists(targetFilePath)) throw new FileNotFoundException(targetFilePath);
-
-            // 1. Read Existing State
-            var indexEntries = ReadIndexTable(targetFilePath, out long originalIndexOffset);
-            var existingMeta = ReadMetadataOnly(targetFilePath, indexEntries);
-            if (existingMeta == null) existingMeta = new MotionData();
-
-            // 2. Open File for Appending (old index table becomes an orphan)
-            var stream = new FileStream(targetFilePath, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
-            stream.Seek(0, SeekOrigin.End);
-
-            // Remove Old Metadata from Index List
-            indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
-
-            using (var writer = new StreamingRecordingWriter(stream, indexEntries)) {
-                int startIndexCount = writer.GetCurrentEntryCount();
-
-                // 3. Write Annotation Content
-                foreach(var audio in annotationData.audioRecordings) {
-                    if(audio.data != null && audio.data.Length > 0) {
-                        writer.AddAudioChunk(audio.data, audio.timestamp, audio.durationInSeconds, audio.fileName);
-                    }
-                }
-                foreach(var frame in annotationData.frames) {
-                    writer.AddFrame(frame);
-                }
-                
-                writer.Flush();
-
-                // 4. Collect New Chunk IDs
-                var allEntries = writer.IndexEntries;
-                var newChunkIds = new List<ulong>();
-                for(int i = startIndexCount; i < allEntries.Count; i++) {
-                    newChunkIds.Add(allEntries[i].id);
-                }
-
-                // 5. Create Annotation Entry
-                var newAnnotation = new Core.Annotation {
-                    timestamp = annotationData.firstFrameTimestamp,
-                    durationInSeconds = annotationData.clipLengthInSeconds,
-                    fileName = annotationName, 
-                    chunkIds = newChunkIds
-                };
-
-                if (type == AnnotationType.Commentary) {
-                    existingMeta.commentaries.Add(newAnnotation);
-                } else {
-                    existingMeta.insertions.Add(newAnnotation);
-                }
-                
-                // 6. Write New Metadata
-                writer.AddMetadata(existingMeta);
-                
-                // Writer Dispose will write NEW Index Table and patch Header
-            }
-        }
-
         public static void RemoveAnnotation(string filePath, string annotationName) {
             if (!File.Exists(filePath)) throw new FileNotFoundException(filePath);
 
@@ -435,8 +352,6 @@ namespace VRRecorder.Binary {
             }
         }
         
-        public enum AnnotationType { Commentary, Insertion }
-
         public static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath, out long indexOffset) {
             using var fs = File.OpenRead(filePath);
             var buffer = new byte[16];

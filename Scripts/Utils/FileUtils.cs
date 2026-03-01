@@ -32,18 +32,6 @@ namespace VRRecorder.Utils {
         #region Binary Format (.rec)
 
         /// <summary>
-        /// Save MotionData to binary format (.rec file).
-        /// This is the new default format replacing JSON+ZIP.
-        /// </summary>
-        public static void SaveToBinaryFile(MotionData motionData, string fileName) {
-            var binaryData = BinaryRecordingSerializer.Serialize(motionData);
-            var folderPath = GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);
-            var filePath = Path.Combine(folderPath, fileName);
-            File.WriteAllBytes(filePath, binaryData);
-        }
-
-        /// <summary>
         /// Creates a file path for a new streaming recording.
         /// Generates the file name and ensures the recordings directory exists.
         /// </summary>
