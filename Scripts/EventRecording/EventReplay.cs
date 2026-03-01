@@ -14,7 +14,13 @@ namespace VRRecorder.EventRecording {
         }
 
         public override void Init(MotionData data) {
-            _eventIndex = data.frames.GetEventIndex();
+            var index = new List<(int frameIndex, List<Event> events)>();
+            for (int i = 0; i < data.frames.Count; i++) {
+                var frame = data.frames[i];
+                if (frame?.events != null && frame.events.Count > 0)
+                    index.Add((i, frame.events));
+            }
+            _eventIndex = index.Count > 0 ? index : null;
         }
 
         public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
@@ -38,7 +44,7 @@ namespace VRRecorder.EventRecording {
 
             for(var i = startIndex; i != currentFrameIndex; i += jumpStep) {
                 var frame = motionData.frames[i];
-                if(frame.events == null || frame.events.Count == 0) continue;
+                if(frame == null || frame.events == null || frame.events.Count == 0) continue;
 
                 foreach(var e in frame.events) {
                     if(jumpDirectionIsForward) {

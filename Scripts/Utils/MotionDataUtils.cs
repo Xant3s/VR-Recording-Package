@@ -93,15 +93,13 @@ namespace VRRecorder.Utils {
                     return index / (float)motionData.framesPerSecond;
                 return 0;
             }
-            return motionData.frames.GetTimestamp(index);
+            return motionData.frames[index]?.timestamp ?? index / (float)motionData.framesPerSecond;
         }
 
         public static List<float> GetAllGestureTimestamps(MotionData motionData) {
-            var allTs = motionData.frames.GetAllTimestamps();
-            if (allTs != null) return new List<float>(allTs);
             var timestamps = new List<float>(motionData.frames.Count);
             foreach (var frame in motionData.frames) {
-                timestamps.Add(frame.timestamp);
+                if (frame != null) timestamps.Add(frame.timestamp);
             }
             return timestamps;
         }

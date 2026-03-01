@@ -172,7 +172,7 @@ namespace VRRecorder.Core {
             var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
 
             // Wait if frame is not loaded yet (streaming not caught up)
-            if (isWithinOriginalFrames && !motionData.frames.IsLoaded(currentFrameIndex)) {
+            if (isWithinOriginalFrames && motionData.frames[currentFrameIndex] == null) {
                 return; // Skip this tick, try again next frame
             }
             
@@ -229,13 +229,13 @@ namespace VRRecorder.Core {
             var frameIndexBeforeJumping = currentFrameIndex;
 
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
-            currentFrameIndex = motionData.frames.FindFrameForTimestamp(targetTime);
+            currentFrameIndex = Mathf.Clamp((int)(targetTime * motionData.framesPerSecond), 0, motionData.totalFrameCount - 1);
 
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 return;
             }
 
-            ReplayTimeInSeconds = motionData.frames.GetTimestamp(currentFrameIndex);
+            ReplayTimeInSeconds = motionData.frames[currentFrameIndex]?.timestamp ?? currentFrameIndex / (float)motionData.framesPerSecond;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
 
             // If streaming and target frame not loaded, pause until ready
@@ -279,7 +279,7 @@ namespace VRRecorder.Core {
         public float GetCurrentTimestamp() {
             if (motionData == null || motionData.frames.Count == 0) return 0;
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
-            return motionData.frames.GetTimestamp(clampedFrameIndex);
+            return motionData.frames[clampedFrameIndex]?.timestamp ?? clampedFrameIndex / (float)motionData.framesPerSecond;
         }
 
         private void UpdateActivePlayers() {

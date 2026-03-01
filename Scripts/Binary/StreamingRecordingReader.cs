@@ -100,7 +100,7 @@ namespace VRRecorder.Binary {
             _primaryMotionData = _motionData;
             _primaryTimeline = _timeline;
             _primaryChunkTimestamps = _chunkStartTimestamps;
-            _motionData.frames = new FrameList(_motionData.totalFrameCount, _motionData.framesPerSecond);
+            _motionData.frames = new List<Core.Frame>(new Core.Frame[_motionData.totalFrameCount]);
             _timelineReady = true;
             SetPlaybackPosition(0f);
         }
@@ -174,7 +174,7 @@ namespace VRRecorder.Binary {
         /// Returns true if the frame at the given index is loaded and available.
         /// </summary>
         public bool IsFrameLoaded(int frameIndex) {
-            return _motionData?.frames?.IsLoaded(frameIndex) ?? false;
+            return frameIndex >= 0 && frameIndex < (_motionData?.frames?.Count ?? 0) && _motionData.frames[frameIndex] != null;
         }
 
         /// <summary>
@@ -228,7 +228,7 @@ namespace VRRecorder.Binary {
             BuildAnnotationTimeline(annotationChunkIds, annotation.timestamp, annotationData);
 
             _motionData = annotationData;
-            _motionData.frames = new FrameList(annotationData.totalFrameCount, annotationData.framesPerSecond);
+            _motionData.frames = new List<Core.Frame>(new Core.Frame[annotationData.totalFrameCount]);
 
             // Start loading
             SetPlaybackPosition(0f);
@@ -247,8 +247,8 @@ namespace VRRecorder.Binary {
             _chunkStartTimestamps = _primaryChunkTimestamps;
             _window.SetTotalChunkCount(_timeline.Length);
 
-            // Recreate sparse FrameList (old one may have been partially populated)
-            _motionData.frames = new FrameList(_motionData.totalFrameCount, _motionData.framesPerSecond);
+            // Recreate frame array (old one may have been partially populated)
+            _motionData.frames = new List<Core.Frame>(new Core.Frame[_motionData.totalFrameCount]);
         }
 
         /// <summary>
@@ -286,7 +286,7 @@ namespace VRRecorder.Binary {
 
             if (annotationData.frames.Count > 0) {
                 annotationData.totalFrameCount = annotationData.frames.Count;
-                annotationData.lastFrameTimestamp = annotationData.frames.LastFrame()?.timestamp ?? 0;
+                annotationData.lastFrameTimestamp = annotationData.frames[^1]?.timestamp ?? 0;
             }
 
             return annotationData;
@@ -552,13 +552,12 @@ namespace VRRecorder.Binary {
             int actualFrameCount = batch.FramesLength;
 
             // If this is a commentary batch, we store commentary frames separately
-            // (they are managed by CommentaryReplay, not the primary FrameList)
+            // (they are managed by CommentaryReplay, not the primary List<Frame>)
             if (info.isCommentary) {
                 // Commentary frames are loaded on-demand via ReadAnnotationData
                 return;
             }
 
-            // Write frames into sparse FrameList
             lock (_frameLock) {
                 // Correct the frame count for this chunk if our estimate was wrong
                 if (actualFrameCount != info.frameCount) {
@@ -575,7 +574,7 @@ namespace VRRecorder.Binary {
                     if (fbFrame.HasValue) {
                         var frame = new Core.Frame();
                         BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, frame);
-                        _motionData.frames.SetFrame(globalIdx, frame);
+                        _motionData.frames[globalIdx] = frame;
                     }
                 }
             }
@@ -670,7 +669,7 @@ namespace VRRecorder.Binary {
                 lock (_frameLock) {
                     for (int i = 0; i < info.frameCount; i++) {
                         int globalIdx = info.firstFrameIndex + i;
-                        _motionData.frames.ClearFrame(globalIdx);
+                        _motionData.frames[globalIdx] = null;
                     }
                 }
             }

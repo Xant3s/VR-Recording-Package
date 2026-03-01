@@ -158,9 +158,6 @@ namespace VRRecorder.Core {
             foreach(var recorder in activeRecorders) {
                 recorder.RecordFrame(motionData, frame, timestamp);
             }
-            
-            motionData.frames.Add(frame);
-            
 
             if(streamingWriter != null) {
                 streamingWriter.AddFrame(frame);

@@ -95,7 +95,7 @@ namespace CommentaryMode {
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * annotationMotionData.framesPerSecond);
             if (frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0) return;
-            if (!annotationMotionData.frames.IsLoaded(frameIndexInCommentary)) return;
+            if (annotationMotionData.frames[frameIndexInCommentary] == null) return;
             gestureReplay.PlayNextKeyframe(annotationMotionData, frameIndexInCommentary);
         }
         
