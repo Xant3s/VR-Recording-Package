@@ -43,6 +43,7 @@ namespace VRRecorder.Binary {
         private readonly SlidingWindow _window;
         private readonly ReadBufferPool _bufferPool;
         private int _playbackChunkIdx;
+        private volatile bool _timelineReady;
 
         // --- Worker thread ---
         private Thread _workerThread;
@@ -80,33 +81,28 @@ namespace VRRecorder.Binary {
             _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
             ReadHeaderAndIndex();
-
-            // Read metadata
             _motionData = new MotionData();
             ReadMetadataChunk(_motionData);
 
-            // Build the primary timeline
-            BuildPrimaryTimeline();
-
-            // Cache primary state for insertion restore
-            _primaryMotionData = _motionData;
-            _primaryTimeline = _timeline;
-            _primaryChunkTimestamps = _chunkStartTimestamps;
-
-            // Create sparse FrameList for streaming
-            _motionData.frames = new FrameList(_motionData.totalFrameCount, _motionData.framesPerSecond);
-
-            // Start worker
             _workerThread = new Thread(WorkerLoop) {
                 Name = "StreamingReader",
                 IsBackground = true
             };
             _workerThread.Start();
 
-            // Request initial chunks
-            SetPlaybackPosition(0f);
+            System.Threading.Tasks.Task.Run(InitializeTimeline);
 
             return _motionData;
+        }
+
+        private void InitializeTimeline() {
+            BuildPrimaryTimeline();
+            _primaryMotionData = _motionData;
+            _primaryTimeline = _timeline;
+            _primaryChunkTimestamps = _chunkStartTimestamps;
+            _motionData.frames = new FrameList(_motionData.totalFrameCount, _motionData.framesPerSecond);
+            _timelineReady = true;
+            SetPlaybackPosition(0f);
         }
 
         /// <summary>
@@ -114,14 +110,10 @@ namespace VRRecorder.Binary {
         /// Used to hot-reload annotations without restarting the reader.
         /// </summary>
         public void RefreshMetadata() {
+            _timelineReady = false;
             ReadHeaderAndIndex();
             ReadMetadataChunk(_motionData);
-            BuildPrimaryTimeline();
-            
-            // Re-cache primary state
-            _primaryMotionData = _motionData;
-            _primaryTimeline = _timeline;
-            _primaryChunkTimestamps = _chunkStartTimestamps;
+            System.Threading.Tasks.Task.Run(InitializeTimeline);
         }
 
         private void ReadHeaderAndIndex() {
@@ -156,7 +148,7 @@ namespace VRRecorder.Binary {
         /// triggers window management (eviction + preload).
         /// </summary>
         public void SetPlaybackPosition(float timeInSeconds) {
-            if (_timeline == null || _timeline.Length == 0) return;
+            if (!_timelineReady) return;
 
             // Binary search for the chunk at this time
             _playbackChunkIdx = FindChunkForTime(timeInSeconds);
