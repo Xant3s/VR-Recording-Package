@@ -110,6 +110,14 @@ namespace VRRecorder.Core {
             replayUI.Selection = null;
         }
 
+        // Like StopPlayingInsertion but does NOT restore the original motion data.
+        // Used when the caller is about to replace the motion data anyway (e.g. loading a new clip).
+        internal void CancelInsertion() {
+            replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
+            replayUI.updateTimeSlider = true;
+            replayUI.Selection = null;
+        }
+
         private void SelectInsertionInUI(Annotation insertion) {
             const float epsilon = 0.001f;
             var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);

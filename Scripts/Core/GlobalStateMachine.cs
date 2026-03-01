@@ -237,8 +237,7 @@ namespace VRRecorder.Core {
                     SetReplayUIStateBasedOnMotionData();
                     break;
                 case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
-                    AnnotationHelper.Instance.StopPlayingInsertion();
-                    replayManager.SetMotionData(null, null);
+                    AnnotationHelper.Instance.CancelInsertion();
                     SetReplayUIStateBasedOnMotionData();
                     break;
                 default:
