@@ -690,9 +690,7 @@ namespace VRRecorder.Binary {
         }
 
         private void ClearWindow() {
-            // Evict all loaded chunks
             _window.Clear();
-            // Clear load queue
             while (_loadQueue.TryDequeue(out _)) { }
         }
 

@@ -7,6 +7,7 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class SlidingWindow {
         private readonly HashSet<int> _loadedChunks = new();
+        private readonly object _lock = new();
         private int _windowAhead;
         private int _windowBehind;
         private int _totalChunkCount;
@@ -37,26 +38,14 @@ namespace VRRecorder.Binary {
         public List<int> GetChunksToLoad(int playbackChunkIdx) {
             var (start, end) = GetDesiredRange(playbackChunkIdx);
             var toLoad = new List<int>();
-
-            // Load the playback chunk first
-            if (!_loadedChunks.Contains(playbackChunkIdx) && playbackChunkIdx < _totalChunkCount) {
-                toLoad.Add(playbackChunkIdx);
+            lock (_lock) {
+                if (!_loadedChunks.Contains(playbackChunkIdx) && playbackChunkIdx < _totalChunkCount)
+                    toLoad.Add(playbackChunkIdx);
+                for (int i = playbackChunkIdx + 1; i < end; i++)
+                    if (!_loadedChunks.Contains(i)) toLoad.Add(i);
+                for (int i = playbackChunkIdx - 1; i >= start; i--)
+                    if (!_loadedChunks.Contains(i)) toLoad.Add(i);
             }
-
-            // Then load outward from playback position
-            for (int i = playbackChunkIdx + 1; i < end; i++) {
-                if (!_loadedChunks.Contains(i)) {
-                    toLoad.Add(i);
-                }
-            }
-
-            // Also load a few behind for small backward seeks
-            for (int i = playbackChunkIdx - 1; i >= start; i--) {
-                if (!_loadedChunks.Contains(i)) {
-                    toLoad.Add(i);
-                }
-            }
-
             return toLoad;
         }
 
@@ -66,31 +55,22 @@ namespace VRRecorder.Binary {
         public List<int> GetChunksToEvict(int playbackChunkIdx) {
             var (start, end) = GetDesiredRange(playbackChunkIdx);
             var toEvict = new List<int>();
-            foreach (var idx in _loadedChunks) {
-                if (idx < start || idx >= end) {
-                    toEvict.Add(idx);
-                }
+            lock (_lock) {
+                foreach (var idx in _loadedChunks)
+                    if (idx < start || idx >= end) toEvict.Add(idx);
             }
             return toEvict;
         }
 
-        public void MarkLoaded(int chunkIdx) {
-            _loadedChunks.Add(chunkIdx);
-        }
+        public void MarkLoaded(int chunkIdx) { lock (_lock) { _loadedChunks.Add(chunkIdx); } }
 
-        public void MarkEvicted(int chunkIdx) {
-            _loadedChunks.Remove(chunkIdx);
-        }
+        public void MarkEvicted(int chunkIdx) { lock (_lock) { _loadedChunks.Remove(chunkIdx); } }
 
-        public bool IsLoaded(int chunkIdx) {
-            return _loadedChunks.Contains(chunkIdx);
-        }
+        public bool IsLoaded(int chunkIdx) { lock (_lock) { return _loadedChunks.Contains(chunkIdx); } }
 
         /// <summary>
         /// Clear all loaded state (e.g. when switching between primary/insertion).
         /// </summary>
-        public void Clear() {
-            _loadedChunks.Clear();
-        }
+        public void Clear() { lock (_lock) { _loadedChunks.Clear(); } }
     }
 }
