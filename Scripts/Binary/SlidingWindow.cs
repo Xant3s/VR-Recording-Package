@@ -9,12 +9,10 @@ namespace VRRecorder.Binary {
         private readonly HashSet<int> _loadedChunks = new();
         private readonly object _lock = new();
         private int _windowAhead;
-        private int _windowBehind;
         private int _totalChunkCount;
 
-        public SlidingWindow(int windowAhead = 30, int windowBehind = 2) {
+        public SlidingWindow(int windowAhead = 30) {
             _windowAhead = windowAhead;
-            _windowBehind = windowBehind;
         }
 
         public void SetTotalChunkCount(int count) {
@@ -26,7 +24,7 @@ namespace VRRecorder.Binary {
         /// for the given playback chunk index.
         /// </summary>
         public (int start, int end) GetDesiredRange(int playbackChunkIdx) {
-            int start = System.Math.Max(0, playbackChunkIdx - _windowBehind);
+            int start = System.Math.Max(0, playbackChunkIdx);
             int end = System.Math.Min(_totalChunkCount, playbackChunkIdx + _windowAhead);
             return (start, end);
         }
@@ -36,14 +34,13 @@ namespace VRRecorder.Binary {
         /// Prioritizes the playback chunk first, then loads outward.
         /// </summary>
         public List<int> GetChunksToLoad(int playbackChunkIdx) {
-            var (start, end) = GetDesiredRange(playbackChunkIdx);
+            var (_, end) = GetDesiredRange(playbackChunkIdx);
             var toLoad = new List<int>();
             lock (_lock) {
                 if (!_loadedChunks.Contains(playbackChunkIdx) && playbackChunkIdx < _totalChunkCount)
                     toLoad.Add(playbackChunkIdx);
+                
                 for (int i = playbackChunkIdx + 1; i < end; i++)
-                    if (!_loadedChunks.Contains(i)) toLoad.Add(i);
-                for (int i = playbackChunkIdx - 1; i >= start; i--)
                     if (!_loadedChunks.Contains(i)) toLoad.Add(i);
             }
             return toLoad;

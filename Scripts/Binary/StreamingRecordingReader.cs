@@ -68,7 +68,7 @@ namespace VRRecorder.Binary {
 
         public StreamingRecordingReader(string filePath) {
             _filePath = filePath;
-            _window = new SlidingWindow(windowAhead: 30, windowBehind: 2);
+            _window = new SlidingWindow();
             _bufferPool = new ReadBufferPool();
         }
 
