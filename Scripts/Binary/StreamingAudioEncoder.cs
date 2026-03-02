@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Concentus;
 using Concentus.Structs;
 using Concentus.Enums;
 using Concentus.Oggfile;
@@ -14,7 +15,7 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
         private readonly StreamingRecordingWriter _writer;
-        private readonly OpusEncoder _encoder;
+        private readonly  IOpusEncoder _encoder;
         private readonly MemoryStream _oggStream;
         private readonly OpusOggWriteStream _oggWriter;
         private readonly int _sampleRate;
@@ -39,9 +40,7 @@ namespace VRRecorder.Binary {
             _timestamp = timestamp;
             _fileName = fileName;
 
-#pragma warning disable CS0618
-            _encoder = new OpusEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
-#pragma warning restore CS0618
+            _encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
             _encoder.Bitrate = 64000;
 
             _oggStream = new MemoryStream();

@@ -6,6 +6,7 @@ using Concentus.Structs;
 using Concentus.Enums;
 using System;
 using System.Collections.Generic;
+using Concentus;
 using VRRecorder.Utils;
 
 namespace VRRecorder.AudioRecording {
@@ -20,7 +21,7 @@ namespace VRRecorder.AudioRecording {
         private const int SAMPLE_RATE = 48000;
         private const int CHANNELS = 1;
 
-        private OpusDecoder _decoder;
+        private IOpusDecoder _decoder;
         private Core.AudioRecording _currentAudioRecording;
         private AudioClip _clip;
         private float _seekTime;
@@ -170,7 +171,7 @@ namespace VRRecorder.AudioRecording {
         private void InitDecoder(byte[] oggData, float seekTime) {
             CleanupDecoder();
 
-            _decoder = new OpusDecoder(SAMPLE_RATE, CHANNELS);
+            _decoder = OpusCodecFactory.CreateDecoder(SAMPLE_RATE, CHANNELS);
             _dataStream = new System.IO.MemoryStream(oggData);
             
             try {
