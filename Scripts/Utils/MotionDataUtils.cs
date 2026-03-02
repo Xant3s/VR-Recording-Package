@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
@@ -83,25 +84,14 @@ namespace VRRecorder.Utils {
         }
 
         public static int GetIndexForTimestamp(MotionData motionData, float timestamp) {
-            var allTimestamps = GetAllGestureTimestamps(motionData);
-            return allTimestamps.FindIndex(t => Math.Abs(t - timestamp) < epsilon);
+            if (motionData.framesPerSecond <= 0) return 0;
+            return Mathf.RoundToInt(timestamp * motionData.framesPerSecond);
         }
         
         public static float GetTimestampForIndex(MotionData motionData, int index) {
-            if (index < 0 || index >= motionData.frames.Count) {
-                if (motionData.framesPerSecond > 0)
-                    return index / (float)motionData.framesPerSecond;
-                return 0;
-            }
-            return motionData.frames[index]?.timestamp ?? index / (float)motionData.framesPerSecond;
-        }
-
-        public static List<float> GetAllGestureTimestamps(MotionData motionData) {
-            var timestamps = new List<float>(motionData.frames.Count);
-            foreach (var frame in motionData.frames) {
-                if (frame != null) timestamps.Add(frame.timestamp);
-            }
-            return timestamps;
+            if (motionData.framesPerSecond > 0)
+                return index / (float)motionData.framesPerSecond;
+            return 0;
         }
 
         public static List<float> GetAnnotationTimestamps(MotionData data) {

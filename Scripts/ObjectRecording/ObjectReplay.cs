@@ -1,4 +1,6 @@
-﻿using Core;
+﻿using System;
+using Core;
+using VRRecorder.Binary;
 using VRRecorder.Core;
 
 namespace VRRecorder.ObjectRecording {
@@ -10,19 +12,19 @@ namespace VRRecorder.ObjectRecording {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
         }
 
-        public override void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) {
+        public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             if(objectRecorder?.recordTransforms == null) return;
-            ApplyObjectsFromFrame(motionData, currentFrameIndex);
+            var frame = batch.Frames[localFrameIndex];
+            ApplyObjectsFromFrame(frame);
         }
 
-        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
             if(objectRecorder?.recordTransforms == null) return;
-            ApplyObjectsFromFrame(motionData, targetFrameIndex);
+            var frame = getFrame(targetFrameIndex);
+            ApplyObjectsFromFrame(frame);
         }
 
-        private void ApplyObjectsFromFrame(MotionData motionData, int frameIndex) {
-            if(frameIndex < 0 || frameIndex >= motionData.frames.Count) return;
-            var frame = motionData.frames[frameIndex];
+        private void ApplyObjectsFromFrame(VRRecorder.Core.Frame frame) {
             if(frame == null || frame.objects == null) return;
 
             foreach(var obj in frame.objects) {

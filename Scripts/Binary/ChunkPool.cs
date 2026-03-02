@@ -3,18 +3,19 @@ using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Pre-allocated pool of FlatBufferBuilder instances.
+    /// Pool of FlatBufferBuilder instances.
     /// Prevents runtime memory allocations during recording.
-    /// Thread-safe via BlockingCollection — Acquire() blocks if pool is exhausted (back-pressure).
+    /// Non-blocking: if pool is empty, creates a new builder.
     /// </summary>
     public class ChunkPool {
-        private readonly BlockingCollection<FlatBufferBuilder> _available;
+        private readonly ConcurrentBag<FlatBufferBuilder> _available = new();
+        private readonly int _builderCapacity;
         public int PoolSize { get; }
         public int Available => _available.Count;
 
         public ChunkPool(int poolSize, int builderCapacity) {
             PoolSize = poolSize;
-            _available = new BlockingCollection<FlatBufferBuilder>(poolSize);
+            _builderCapacity = builderCapacity;
 
             for (int i = 0; i < poolSize; i++) {
                 _available.Add(new FlatBufferBuilder(builderCapacity));
@@ -22,20 +23,17 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
-        /// Acquire a builder from the pool. Blocks if none available (back-pressure).
-        /// Call from the producer (main) thread.
+        /// Acquire a builder from the pool. Creates a new one if pool is empty.
         /// </summary>
         public FlatBufferBuilder Acquire() {
-            if (_available.Count == 0) {
-                UnityEngine.Debug.LogWarning("[ChunkPool] Pool exhausted — main thread is blocking!");
+            if (_available.TryTake(out var builder)) {
+                return builder;
             }
-            var builder = _available.Take();
-            return builder;
+            return new FlatBufferBuilder(_builderCapacity);
         }
 
         /// <summary>
         /// Return a builder to the pool after the consumer is done writing it.
-        /// Call from the consumer (IO) thread.
         /// </summary>
         public void Release(FlatBufferBuilder builder) {
             builder.Clear();

@@ -41,17 +41,19 @@ namespace VRRecorder.AudioRecording {
         private int _pcmCount;
         private const int PCM_BUFFER_SIZE = SAMPLE_RATE * 10; // 10 seconds buffer
 
+        private ReplayManager _replayManager;
+
         private void Awake() {
             if (audioSource == null) {
                 audioSource = GetComponent<AudioSource>();
             }
             _pcmBuffer = new float[PCM_BUFFER_SIZE];
+            _replayManager = FindObjectOfType<ReplayManager>();
         }
 
         public override void StartReplay(MotionData motionData) {
             if (motionData?.audioRecordings == null || motionData.audioRecordings.Count == 0) return;
-            var replayManager = FindObjectOfType<ReplayManager>();
-            var seekTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
+            var seekTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
             PlayAudioRecording(motionData.audioRecordings[0], seekTime, true);
         }
 
@@ -135,7 +137,9 @@ namespace VRRecorder.AudioRecording {
             PlayAudioRecording(targetRecording, seekIntoRecording, play);
         }
 
-        public override void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
+            var motionData = _replayManager?.GetMotionData();
+            if (motionData == null) return;
             var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
             JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
         }

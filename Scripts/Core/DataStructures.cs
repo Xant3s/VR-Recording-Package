@@ -15,8 +15,6 @@ namespace VRRecorder.Core {
         public float lastFrameTimestamp;
         public int framesPerSecond;
         public int totalFrameCount;
-
-        [NonSerialized] public List<Frame> frames = new();
     }
 
     [Serializable]

@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System;
+using UnityEngine;
+using VRRecorder.Binary;
 using VRRecorder.Core;
 
 namespace Core {
@@ -12,7 +14,7 @@ namespace Core {
             StartRecording(motionData);
         }
         
-        public virtual void RecordFrame(MotionData motionData, Frame frame, float timestamp) {}
+        public virtual void RecordFrame(MotionData motionData, VRRecorder.Core.Frame frame, float timestamp) {}
         public virtual void StopRecording(MotionData motionData) {}
     }
     
@@ -26,11 +28,11 @@ namespace Core {
         
         public virtual void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {}
 
-        public virtual void PlayNextKeyframe(MotionData motionData, int currentFrameIndex) { }
+        public virtual void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) { }
 
         public virtual void EvaluateKeyframeAtIndex(MotionData motionData, int frameIndex) {}
         
-        public virtual void JumpToKeyframeAtIndex(MotionData motionData, int targetFrameIndex, int frameIndexBeforeJumping) {}
+        public virtual void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {}
         
         public virtual void StopReplay() {}
     }

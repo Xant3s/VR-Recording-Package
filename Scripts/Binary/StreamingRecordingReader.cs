@@ -45,6 +45,10 @@ namespace VRRecorder.Binary {
         private int _playbackChunkIdx;
         private volatile bool _timelineReady;
 
+        // --- Frame batch pool ---
+        private readonly FrameBatchPool _batchPool;
+        private readonly Dictionary<int, ReplayFrameBatch> _loadedBatches = new();
+
         // --- Worker thread ---
         private Thread _workerThread;
         private readonly ConcurrentQueue<int> _loadQueue = new();
@@ -66,10 +70,11 @@ namespace VRRecorder.Binary {
         /// </summary>
         public MotionData MotionData => _motionData;
 
-        public StreamingRecordingReader(string filePath) {
+        public StreamingRecordingReader(string filePath, int batchPoolSize = 40, int framesPerBatch = 150) {
             _filePath = filePath;
             _window = new SlidingWindow();
             _bufferPool = new ReadBufferPool();
+            _batchPool = new FrameBatchPool(batchPoolSize, framesPerBatch);
         }
 
         /// <summary>
@@ -101,7 +106,6 @@ namespace VRRecorder.Binary {
             _primaryTimeline = _timeline;
             _primaryChunkTimestamps = _chunkStartTimestamps;
             ClearWindow();
-            _motionData.frames = new List<Core.Frame>(new Core.Frame[_motionData.totalFrameCount]);
             _timelineReady = true;
             SetPlaybackPosition(0f);
         }
@@ -175,7 +179,41 @@ namespace VRRecorder.Binary {
         /// Returns true if the frame at the given index is loaded and available.
         /// </summary>
         public bool IsFrameLoaded(int frameIndex) {
-            return frameIndex >= 0 && frameIndex < (_motionData?.frames?.Count ?? 0) && _motionData.frames[frameIndex] != null;
+            return GetFrame(frameIndex) != null;
+        }
+
+        /// <summary>
+        /// Returns the Frame at the given global index, or null if not loaded.
+        /// </summary>
+        public VRRecorder.Core.Frame GetFrame(int globalFrameIndex) {
+            lock (_frameLock) {
+                foreach (var kvp in _loadedBatches) {
+                    var batch = kvp.Value;
+                    int localIdx = globalFrameIndex - batch.GlobalStartFrameIndex;
+                    if (localIdx >= 0 && localIdx < batch.FrameCount)
+                        return batch.Frames[localIdx];
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Returns the DecodedFrameBatch containing the given global frame index,
+        /// along with the local offset into that batch. Returns null if not loaded.
+        /// </summary>
+        public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, out int localIndex) {
+            lock (_frameLock) {
+                foreach (var kvp in _loadedBatches) {
+                    var batch = kvp.Value;
+                    int idx = globalFrameIndex - batch.GlobalStartFrameIndex;
+                    if (idx >= 0 && idx < batch.FrameCount) {
+                        localIndex = idx;
+                        return batch;
+                    }
+                }
+            }
+            localIndex = -1;
+            return null;
         }
 
         /// <summary>
@@ -212,8 +250,8 @@ namespace VRRecorder.Binary {
         /// Discards current window, rebuilds timeline from annotation chunk IDs.
         /// Returns the new MotionData for the annotation.
         /// </summary>
-        public MotionData LoadAnnotation(Core.Annotation annotation) {
-            // Clear current window
+        public MotionData LoadAnnotation(VRRecorder.Core.Annotation annotation) {
+            // Clear current window and release all pooled batches
             ClearWindow();
 
             // Build annotation-specific MotionData
@@ -229,9 +267,8 @@ namespace VRRecorder.Binary {
             BuildAnnotationTimeline(annotationChunkIds, annotation.timestamp, annotationData);
 
             _motionData = annotationData;
-            _motionData.frames = new List<Core.Frame>(new Core.Frame[annotationData.totalFrameCount]);
 
-            // Start loading
+            // Start loading via pool
             SetPlaybackPosition(0f);
 
             return _motionData;
@@ -247,18 +284,17 @@ namespace VRRecorder.Binary {
             _timeline = _primaryTimeline;
             _chunkStartTimestamps = _primaryChunkTimestamps;
             _window.SetTotalChunkCount(_timeline.Length);
-
-            // Recreate frame array (old one may have been partially populated)
-            _motionData.frames = new List<Core.Frame>(new Core.Frame[_motionData.totalFrameCount]);
         }
 
         /// <summary>
-        /// Read annotation data (for commentary). Returns MotionData from annotation chunks.
+        /// Read annotation data (for commentary). Returns MotionData + pooled frame batches.
+        /// Frame batches are acquired from the pool. Caller is responsible for releasing them
+        /// via ReleaseAnnotationBatches when the commentary ends.
         /// Does NOT switch the reader's primary state.
         /// </summary>
-        public MotionData ReadAnnotationData(Core.Annotation annotation) {
+        public (MotionData metadata, List<ReplayFrameBatch> frameBatches) ReadAnnotationData(VRRecorder.Core.Annotation annotation) {
             if (annotation.chunkIds == null || annotation.chunkIds.Count == 0)
-                return null;
+                return (null, null);
 
             var annotationData = new MotionData {
                 firstFrameTimestamp = annotation.timestamp,
@@ -267,8 +303,10 @@ namespace VRRecorder.Binary {
             };
 
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
+            var batches = new List<ReplayFrameBatch>();
+            int frameCounter = 0;
 
-            // Read the annotation chunks directly (synchronous, for small commentary data)
+            // Read the annotation chunks directly (synchronous)
             foreach (var entry in _indexEntries) {
                 if (!targetIds.Contains(entry.id)) continue;
                 
@@ -280,17 +318,46 @@ namespace VRRecorder.Binary {
                         BinaryRecordingSerializer.ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), annotationData);
                         break;
                     case ChunkType.FrameBatch:
-                        BinaryRecordingSerializer.ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), annotationData);
+                        var fbBatch = FrameBatch.GetRootAsFrameBatch(buf);
+                        int count = fbBatch.FramesLength;
+                        if (count > 0) {
+                            var decodedBatch = _batchPool.Acquire();
+                            decodedBatch.GlobalStartFrameIndex = frameCounter;
+                            decodedBatch.FrameCount = count;
+                            for (int i = 0; i < count; i++) {
+                                var fbFrame = fbBatch.Frames(i);
+                                if (fbFrame.HasValue) {
+                                    if (i < decodedBatch.Frames.Length) {
+                                        BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, decodedBatch.Frames[i]);
+                                    }
+                                }
+                            }
+                            batches.Add(decodedBatch);
+                            frameCounter += count;
+                        }
                         break;
                 }
             }
 
-            if (annotationData.frames.Count > 0) {
-                annotationData.totalFrameCount = annotationData.frames.Count;
-                annotationData.lastFrameTimestamp = annotationData.frames[^1]?.timestamp ?? 0;
+            annotationData.totalFrameCount = frameCounter;
+            if (frameCounter > 0 && batches.Count > 0) {
+                var lastBatch = batches[^1];
+                annotationData.lastFrameTimestamp = lastBatch.Frames[lastBatch.FrameCount - 1]?.timestamp ?? 0;
             }
 
-            return annotationData;
+            return (annotationData, batches);
+        }
+
+        /// <summary>
+        /// Release annotation frame batches back to the pool.
+        /// Call when a commentary ends.
+        /// </summary>
+        public void ReleaseAnnotationBatches(List<ReplayFrameBatch> batches) {
+            if (batches == null) return;
+            foreach (var batch in batches) {
+                _batchPool.Release(batch);
+            }
+            batches.Clear();
         }
 
         #endregion
@@ -549,14 +616,23 @@ namespace VRRecorder.Binary {
         }
 
         private void LoadFrameBatch(ByteBuffer buf, ChunkInfo info, int timelineIdx) {
-            var batch = FrameBatch.GetRootAsFrameBatch(buf);
-            int actualFrameCount = batch.FramesLength;
+            var fbBatch = FrameBatch.GetRootAsFrameBatch(buf);
+            int actualFrameCount = fbBatch.FramesLength;
 
-            // If this is a commentary batch, we store commentary frames separately
-            // (they are managed by CommentaryReplay, not the primary List<Frame>)
+            // Commentary frames are loaded on-demand via ReadAnnotationData
             if (info.isCommentary) {
-                // Commentary frames are loaded on-demand via ReadAnnotationData
                 return;
+            }
+
+            var decodedBatch = _batchPool.Acquire();
+            decodedBatch.GlobalStartFrameIndex = info.firstFrameIndex;
+            decodedBatch.FrameCount = actualFrameCount;
+
+            for (int i = 0; i < actualFrameCount; i++) {
+                var fbFrame = fbBatch.Frames(i);
+                if (fbFrame.HasValue && i < decodedBatch.Frames.Length) {
+                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, decodedBatch.Frames[i]);
+                }
             }
 
             lock (_frameLock) {
@@ -567,17 +643,7 @@ namespace VRRecorder.Binary {
                     _timeline[timelineIdx] = corrected;
                 }
 
-                for (int i = 0; i < actualFrameCount; i++) {
-                    int globalIdx = info.firstFrameIndex + i;
-                    if (globalIdx >= _motionData.frames.Count) break;
-
-                    var fbFrame = batch.Frames(i);
-                    if (fbFrame.HasValue) {
-                        var frame = new Core.Frame();
-                        BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, frame);
-                        _motionData.frames[globalIdx] = frame;
-                    }
-                }
+                _loadedBatches[timelineIdx] = decodedBatch;
             }
         }
 
@@ -668,9 +734,9 @@ namespace VRRecorder.Binary {
 
             if (info.type == ChunkType.FrameBatch && !info.isCommentary) {
                 lock (_frameLock) {
-                    for (int i = 0; i < info.frameCount; i++) {
-                        int globalIdx = info.firstFrameIndex + i;
-                        _motionData.frames[globalIdx] = null;
+                    if (_loadedBatches.TryGetValue(timelineIdx, out var batch)) {
+                        _loadedBatches.Remove(timelineIdx);
+                        _batchPool.Release(batch);
                     }
                 }
             }
@@ -684,6 +750,12 @@ namespace VRRecorder.Binary {
         private void ClearWindow() {
             _window.Clear();
             while (_loadQueue.TryDequeue(out _)) { }
+            lock (_frameLock) {
+                foreach (var batch in _loadedBatches.Values) {
+                    _batchPool.Release(batch);
+                }
+                _loadedBatches.Clear();
+            }
         }
 
         #endregion

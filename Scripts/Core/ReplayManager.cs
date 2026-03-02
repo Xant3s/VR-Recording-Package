@@ -171,11 +171,6 @@ namespace VRRecorder.Core {
             var isBeyondOriginalFrames = !isWithinOriginalFrames;
             var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
 
-            // Wait if frame is not loaded yet (streaming not caught up)
-            if (isWithinOriginalFrames && motionData.frames[currentFrameIndex] == null) {
-                return; // Skip this tick, try again next frame
-            }
-            
             if(isBeyondOriginalFrames) {
                 if(IsLooping) {
                     JumpToTime(0);
@@ -199,24 +194,34 @@ namespace VRRecorder.Core {
                     ReplayTimeInSeconds += frameDuration;
                     NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
                     
+                    int localIdx = -1;
+                    var batch = Reader?.GetBatchForFrame(lastFrameIndex, out localIdx);
+                    
                     var tempCopyOfActivePlayers = new List<Player>(activePlayers);
                     foreach(var player in tempCopyOfActivePlayers) {
                         player.EvaluateNextKeyframe(motionData, lastFrameIndex);
                     }
-                    foreach(var player in activePlayers) {
-                        player.PlayNextKeyframe(motionData, lastFrameIndex);
+                    if (batch != null) {
+                        foreach(var player in activePlayers) {
+                            player.PlayNextKeyframe(batch, localIdx);
+                        }
                     }
                     return;
                 }
             }
+            
+            int currentLocalIdx = -1;
+            var currentBatch = Reader?.GetBatchForFrame(currentFrameIndex, out currentLocalIdx);
             
             var tempCopyOfActivePlayersNormal = new List<Player>(activePlayers);
             foreach(var player in tempCopyOfActivePlayersNormal) {
                 player.EvaluateNextKeyframe(motionData, currentFrameIndex);
             }
             
-            foreach(var player in activePlayers) {
-                player.PlayNextKeyframe(motionData, currentFrameIndex);
+            if (currentBatch != null) {
+                foreach(var player in activePlayers) {
+                    player.PlayNextKeyframe(currentBatch, currentLocalIdx);
+                }
             }
 
             ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
@@ -235,7 +240,7 @@ namespace VRRecorder.Core {
                 return;
             }
 
-            ReplayTimeInSeconds = motionData.frames[currentFrameIndex]?.timestamp ?? currentFrameIndex / (float)motionData.framesPerSecond;
+            ReplayTimeInSeconds = Reader?.GetFrame(currentFrameIndex)?.timestamp ?? currentFrameIndex / (float)motionData.framesPerSecond;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
 
             // If streaming and target frame not loaded, pause until ready
@@ -251,7 +256,7 @@ namespace VRRecorder.Core {
             }
             
             foreach(var player in activePlayers) {
-                player.JumpToKeyframeAtIndex(motionData, currentFrameIndex, frameIndexBeforeJumping);
+                player.JumpToKeyframeAtIndex(currentFrameIndex, frameIndexBeforeJumping, Reader != null ? Reader.GetFrame : _ => null);
             }
 
             OnJumpToTime?.Invoke();
@@ -277,9 +282,9 @@ namespace VRRecorder.Core {
         }
 
         public float GetCurrentTimestamp() {
-            if (motionData == null || motionData.frames.Count == 0) return 0;
+            if (motionData == null) return 0;
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
-            return motionData.frames[clampedFrameIndex]?.timestamp ?? clampedFrameIndex / (float)motionData.framesPerSecond;
+            return Reader?.GetFrame(clampedFrameIndex)?.timestamp ?? clampedFrameIndex / (float)motionData.framesPerSecond;
         }
 
         private void UpdateActivePlayers() {

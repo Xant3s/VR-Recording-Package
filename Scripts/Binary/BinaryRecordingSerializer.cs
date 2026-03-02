@@ -21,8 +21,9 @@ namespace VRRecorder.Binary {
 
 
 
-        public static MotionData Deserialize(byte[] data) {
+        public static (MotionData motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
             var motionData = new MotionData();
+            var frames = new List<Core.Frame>();
             
             if (data.Length < 16) throw new Exception("Invalid file size");
             var magic = Encoding.ASCII.GetString(data, 0, 4);
@@ -61,21 +62,22 @@ namespace VRRecorder.Binary {
                         ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
                         break;
                     case ChunkType.FrameBatch:
-                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), motionData);
+                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
                         break;
                 }
             }
             
-            return motionData;
+            return (motionData, frames);
         }
 
         /// <summary>
         /// Extracts only the annotation's data (audio + frames) from the parent binary file
         /// using the chunk IDs stored in the annotation.
         /// </summary>
-        public static MotionData DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
+        public static (MotionData motionData, List<Core.Frame> frames) DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
             var motionData = new MotionData();
-            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return motionData;
+            var frames = new List<Core.Frame>();
+            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return (motionData, frames);
             
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
             
@@ -98,7 +100,7 @@ namespace VRRecorder.Binary {
                         ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
                         break;
                     case ChunkType.FrameBatch:
-                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), motionData);
+                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
                         break;
                 }
             }
@@ -106,12 +108,12 @@ namespace VRRecorder.Binary {
             motionData.firstFrameTimestamp = annotation.timestamp;
             motionData.clipLengthInSeconds = annotation.durationInSeconds;
             motionData.framesPerSecond = 30;
-            if (motionData.frames.Count > 0) {
-                motionData.totalFrameCount = motionData.frames.Count;
-                motionData.lastFrameTimestamp = motionData.frames[^1].timestamp;
+            if (frames.Count > 0) {
+                motionData.totalFrameCount = frames.Count;
+                motionData.lastFrameTimestamp = frames[^1].timestamp;
             }
             
-            return motionData;
+            return (motionData, frames);
         }
 
         internal static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {
@@ -200,11 +202,11 @@ namespace VRRecorder.Binary {
             }
         }
         
-        internal static void ReadFrameBatch(FrameBatch batch, MotionData motionData) {
+        internal static void ReadFrameBatch(FrameBatch batch, List<Core.Frame> frames) {
             for (int i = 0; i < batch.FramesLength; i++) {
                 var frame = batch.Frames(i);
                 if (frame.HasValue) {
-                    motionData.frames.Add(ReadFrame(frame.Value));
+                    frames.Add(ReadFrame(frame.Value));
                 }
             }
         }

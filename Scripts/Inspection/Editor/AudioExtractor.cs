@@ -28,7 +28,7 @@ namespace VRRecorder.Editor.Inspection {
 
             try {
                 byte[] data = File.ReadAllBytes(fullPath);
-                MotionData motionData = BinaryRecordingSerializer.Deserialize(data);
+                var (motionData, _) = BinaryRecordingSerializer.Deserialize(data);
 
                 int count = 0;
 
@@ -50,7 +50,7 @@ namespace VRRecorder.Editor.Inspection {
                 allAnnotations.AddRange(motionData.insertions);
 
                 foreach (var annotation in allAnnotations) {
-                    var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
+                    var (annotationData, _) = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
                     foreach (var audio in annotationData.audioRecordings) {
                         if (audio.data == null || audio.data.Length == 0) continue;
                         string outPath = Path.Combine(directory, audio.fileName);
