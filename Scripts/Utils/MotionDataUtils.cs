@@ -11,13 +11,13 @@ namespace VRRecorder.Utils {
         /// <summary>
         /// Returns the effective clip length, accounting for commentaries that extend beyond the original recording.
         /// </summary>
-        public static float GetEffectiveClipLength(MotionData motionData) {
-            if(motionData == null) return 0;
+        public static float GetEffectiveClipLength(Metadata metadata) {
+            if(metadata == null) return 0;
 
-            var effectiveLength = motionData.clipLengthInSeconds;
+            var effectiveLength = metadata.clipLengthInSeconds;
 
-            if(motionData.commentaries != null) {
-                foreach(var commentary in motionData.commentaries) {
+            if(metadata.commentaries != null) {
+                foreach(var commentary in metadata.commentaries) {
                     var endTime = commentary.timestamp + commentary.durationInSeconds;
                     if(endTime > effectiveLength) {
                         effectiveLength = endTime;
@@ -29,16 +29,16 @@ namespace VRRecorder.Utils {
         }
 
         
-        public static bool CheckHasOverlap(Annotation newCommentary, MotionData originalMotionData) {
-            return GetOverlappingCommentaries(newCommentary, originalMotionData).Count > 0;
+        public static bool CheckHasOverlap(Annotation newCommentary, Metadata originalMetadata) {
+            return GetOverlappingCommentaries(newCommentary, originalMetadata).Count > 0;
         }
         
-        public static List<string> GetOverlappingCommentaries(Annotation newCommentary, MotionData originalMotionData) {
+        public static List<string> GetOverlappingCommentaries(Annotation newCommentary, Metadata originalMetadata) {
             var overlappingCommentaries = new List<string>();
             var newCommentaryStart = newCommentary.timestamp;
             var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
             
-            foreach(var commentary in originalMotionData.commentaries) {
+            foreach(var commentary in originalMetadata.commentaries) {
                 var existingCommentaryStart = commentary.timestamp;
                 var existingCommentaryEnd = existingCommentaryStart + commentary.durationInSeconds;
 
@@ -50,29 +50,29 @@ namespace VRRecorder.Utils {
             return overlappingCommentaries;
         }
 
-        public static Annotation TryGetCommentaryThatStartsAtTimestamp(MotionData motionData, float timestamp) {
-            if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
+        public static Annotation TryGetCommentaryThatStartsAtTimestamp(Metadata metadata, float timestamp) {
+            if(metadata?.commentaries == null || metadata.commentaries.Count == 0) 
                 return null;
             
-            return motionData.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < epsilon);
+            return metadata.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < epsilon);
         }
         
-        public static Annotation TryGetInsertionThatStartsAtTimestamp(MotionData motionData, float timestamp) {
-            if(motionData?.insertions == null || motionData.insertions.Count == 0) 
+        public static Annotation TryGetInsertionThatStartsAtTimestamp(Metadata metadata, float timestamp) {
+            if(metadata?.insertions == null || metadata.insertions.Count == 0) 
                 return null;
             
-            return motionData.insertions.Find(insertion => Math.Abs(insertion.timestamp - timestamp) < epsilon);
+            return metadata.insertions.Find(insertion => Math.Abs(insertion.timestamp - timestamp) < epsilon);
         }
         
-        public static bool TimestampWithinAnyCommentary(MotionData motionData, float timestamp) {
-            return TryGetCommentaryForTimestamp(motionData, timestamp) != null;
+        public static bool TimestampWithinAnyCommentary(Metadata metadata, float timestamp) {
+            return TryGetCommentaryForTimestamp(metadata, timestamp) != null;
         }
 
-        public static Annotation TryGetCommentaryForTimestamp(MotionData motionData, float timestamp) {
-            if(motionData?.commentaries == null || motionData.commentaries.Count == 0) 
+        public static Annotation TryGetCommentaryForTimestamp(Metadata metadata, float timestamp) {
+            if(metadata?.commentaries == null || metadata.commentaries.Count == 0) 
                 return null;
 
-            foreach(var commentary in motionData.commentaries) {
+            foreach(var commentary in metadata.commentaries) {
                 var start = commentary.timestamp;
                 var end = start + commentary.durationInSeconds;
                 if(timestamp >= start && timestamp <= end) {
@@ -83,18 +83,18 @@ namespace VRRecorder.Utils {
             return null;
         }
 
-        public static int GetIndexForTimestamp(MotionData motionData, float timestamp) {
-            if (motionData.framesPerSecond <= 0) return 0;
-            return Mathf.RoundToInt(timestamp * motionData.framesPerSecond);
+        public static int GetIndexForTimestamp(Metadata metadata, float timestamp) {
+            if (metadata.framesPerSecond <= 0) return 0;
+            return Mathf.RoundToInt(timestamp * metadata.framesPerSecond);
         }
         
-        public static float GetTimestampForIndex(MotionData motionData, int index) {
-            if (motionData.framesPerSecond > 0)
-                return index / (float)motionData.framesPerSecond;
+        public static float GetTimestampForIndex(Metadata metadata, int index) {
+            if (metadata.framesPerSecond > 0)
+                return index / (float)metadata.framesPerSecond;
             return 0;
         }
 
-        public static List<float> GetAnnotationTimestamps(MotionData data) {
+        public static List<float> GetAnnotationTimestamps(Metadata data) {
             var timestamps = new List<float>();
             
             foreach(var commentary in data.commentaries) {
@@ -116,7 +116,7 @@ namespace VRRecorder.Utils {
             return timestamps;
         }
 
-        public static bool TryFindAnnotationTimestamp(MotionData data, float currentTimestamp, bool searchForward, out float annotationTimestamp) {
+        public static bool TryFindAnnotationTimestamp(Metadata data, float currentTimestamp, bool searchForward, out float annotationTimestamp) {
             annotationTimestamp = -1;
             var timestamps = GetAnnotationTimestamps(data);
             

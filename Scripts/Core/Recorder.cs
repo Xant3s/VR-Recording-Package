@@ -2,35 +2,36 @@
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.Core;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace Core {
     public abstract class Recorder : MonoBehaviour {
-        public virtual void StartRecording(MotionData motionData) {}
+        public virtual void StartRecording(Metadata metadata) {}
         
         /// <summary>
         /// Start recording with streaming support. Default forwards to non-streaming overload.
         /// </summary>
-        public virtual void StartRecording(MotionData motionData, VRRecorder.Binary.StreamingRecordingWriter writer) {
-            StartRecording(motionData);
+        public virtual void StartRecording(Metadata metadata, VRRecorder.Binary.StreamingRecordingWriter writer) {
+            StartRecording(metadata);
         }
         
-        public virtual void RecordFrame(MotionData motionData, VRRecorder.Core.Frame frame, float timestamp) {}
-        public virtual void StopRecording(MotionData motionData) {}
+        public virtual void RecordFrame(Metadata metadata, VRRecorder.Core.Frame frame, float timestamp) {}
+        public virtual void StopRecording(Metadata metadata) {}
     }
     
 
     public abstract class Player : MonoBehaviour {
-        public virtual void Init(MotionData data) {}
+        public virtual void Init(Metadata data) {}
         
-        public virtual void StartReplay(MotionData motionData) {}
+        public virtual void StartReplay(Metadata metadata) {}
 
         public virtual void Pause() {}
         
-        public virtual void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {}
+        public virtual void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {}
 
         public virtual void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) { }
 
-        public virtual void EvaluateKeyframeAtIndex(MotionData motionData, int frameIndex) {}
+        public virtual void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {}
         
         public virtual void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {}
         

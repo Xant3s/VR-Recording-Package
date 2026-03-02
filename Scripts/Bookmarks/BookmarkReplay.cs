@@ -23,9 +23,9 @@ namespace VRRecorder.Bookmarks {
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
         }
         
-        public void CreateBookmarks(MotionData motionData) {
-            foreach(var bookmark in motionData.bookmarks) {
-                var normalizedTargetTime = bookmark.timestamp / motionData.clipLengthInSeconds;
+        public void CreateBookmarks(Metadata metadata) {
+            foreach(var bookmark in metadata.bookmarks) {
+                var normalizedTargetTime = bookmark.timestamp / metadata.clipLengthInSeconds;
                 var bookmarkObject = Instantiate(bookmarkPrefab, transform);
                 bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
                     replayUI.Selection = null;
@@ -39,7 +39,7 @@ namespace VRRecorder.Bookmarks {
                 rectTransform.anchoredPosition = new Vector2(xPos, rectTransform.anchoredPosition.y);
                 bookmarks.Add(bookmarkObject);
             }
-            label.SetActive(motionData.bookmarks.Count > 0);
+            label.SetActive(metadata.bookmarks.Count > 0);
         }
 
         public void ClearBookmarks() {

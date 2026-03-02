@@ -9,6 +9,7 @@ using UnityEngine.SceneManagement;
 using VRRecorder.Core;
 using VRRecorder.Binary;
 using Debug = UnityEngine.Debug;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.Utils {
     public static class FileUtils {
@@ -46,7 +47,7 @@ namespace VRRecorder.Utils {
         /// Load MotionData from binary format (.rec file) using streaming reader.
         /// Returns both the MotionData and the reader (which must be kept alive for streaming).
         /// </summary>
-        public static (MotionData, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
+        public static (Metadata, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
             var reader = new StreamingRecordingReader(filePath);
             var data = reader.Open();
             return (data, reader);
@@ -95,19 +96,19 @@ namespace VRRecorder.Utils {
             return name;
         }
 
-        public static void RemoveCorrespondingAudioFiles(MotionData motionData) {
-            foreach(var audioRecording in motionData.audioRecordings) {
+        public static void RemoveCorrespondingAudioFiles(Metadata metadata) {
+            foreach(var audioRecording in metadata.audioRecordings) {
                 var audioPath = Path.Combine(GetRecordingsPath(), audioRecording.fileName);
                 if(File.Exists(audioPath)) File.Delete(audioPath);
             }
         }
 
-        public static void RemoveAnnotation(MotionData originalMotionData, string annotation, bool isCommentary = true) {
+        public static void RemoveAnnotation(Metadata originalMetadata, string annotation, bool isCommentary = true) {
             var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
             var targetFile = replayManager.GetLoadedFilePath();
 
             // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
-            var annotations = isCommentary? originalMotionData.commentaries : originalMotionData.insertions;
+            var annotations = isCommentary? originalMetadata.commentaries : originalMetadata.insertions;
             var commentaryData = annotations.FirstOrDefault(c => c.fileName == annotation);
             if (commentaryData != null) {
                 annotations.Remove(commentaryData);
@@ -121,7 +122,7 @@ namespace VRRecorder.Utils {
         /// Loads a recording by name or path.
         /// Returns MotionData, file path, and the StreamingRecordingReader for lazy audio loading.
         /// </summary>
-        public static (MotionData, string, StreamingRecordingReader) LoadRecording(string clipNameOrPath) {
+        public static (Metadata, string, StreamingRecordingReader) LoadRecording(string clipNameOrPath) {
             var recordingsPath = GetRecordingsPath();
             string binPath;
 

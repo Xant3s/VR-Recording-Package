@@ -5,7 +5,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     internal struct LastLoadedData {
-        public MotionData motionData;
+        public Metadata metadata;
         public string filePath;
         public float normalizedReplayTime;
     }
@@ -99,10 +99,10 @@ namespace VRRecorder.Core {
             replayUI.PopulateTimeline(data);
         }
         
-        public void SaveLastLoadedData(MotionData motionData) {
+        public void SaveLastLoadedData(Metadata metadata) {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             lastLoadedData = new LastLoadedData {
-                motionData = motionData,
+                metadata = metadata,
                 filePath = loadedFilePath,
                 normalizedReplayTime = replayManager.NormalizedReplayTime
             };
@@ -110,7 +110,7 @@ namespace VRRecorder.Core {
         
         internal void RestoreOriginalMotionData() {
             replayManager.Reader?.LoadPrimary();
-            replayManager.SetMotionData(lastLoadedData.motionData, lastLoadedData.filePath);
+            replayManager.SetMotionData(lastLoadedData.metadata, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
         

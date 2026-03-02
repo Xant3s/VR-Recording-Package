@@ -7,13 +7,14 @@ using VRRecorder.Binary;
 using VRRecorder.Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace CommentaryMode {
     public class CommentaryReplay : Player {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private GestureReplay gestureReplay;
-        private MotionData annotationMotionData;
+        private Metadata annotationMetadata;
         private List<ReplayFrameBatch> _annotationBatches;
         private VRRecorder.Core.Annotation loadedCommentary;
 
@@ -27,38 +28,38 @@ namespace CommentaryMode {
             gestureReplay.Pause();
         }
 
-        public override void EvaluateNextKeyframe(MotionData motionData, int currentFrameIndex) {
+        public override void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
-            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, currentTimestamp);
+            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             
             if(loadedCommentary != null && commentaryToPlay != loadedCommentary) {
-                ResetPlayState(motionData, currentTimestamp);
-                commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, currentTimestamp);
+                ResetPlayState(metadata, currentTimestamp);
+                commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             }
 
             if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
                 LoadCommentary(commentaryToPlay);
-                if(annotationMotionData != null) {
-                    gestureReplay.StartReplay(annotationMotionData);
-                    StartToPlayAudio(annotationMotionData, 0, true);
+                if(annotationMetadata != null) {
+                    gestureReplay.StartReplay(annotationMetadata);
+                    StartToPlayAudio(annotationMetadata, 0, true);
                 }
             }
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
-            if(loadedCommentary != null && annotationMotionData != null) {
+            if(loadedCommentary != null && annotationMetadata != null) {
                 PlayGestureFrame();
             }
         }
 
-        public override void EvaluateKeyframeAtIndex(MotionData motionData, int frameIndex) {
-            var targetTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, frameIndex);
-            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(motionData, targetTimestamp);
-            var isTargetFrameOutsideOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(motionData, targetTimestamp) && loadedCommentary != null;
+        public override void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {
+            var targetTimestamp = MotionDataUtils.GetTimestampForIndex(metadata, frameIndex);
+            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
+            var isTargetFrameOutsideOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
             var isTargetFrameInAnotherCommentary = commentaryToPlay != loadedCommentary && loadedCommentary != null;
 
             if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
-                ResetPlayState(motionData, targetTimestamp);
+                ResetPlayState(metadata, targetTimestamp);
             }
             
             if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
@@ -67,13 +68,13 @@ namespace CommentaryMode {
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
-            if(loadedCommentary != null && annotationMotionData != null) {
+            if(loadedCommentary != null && annotationMetadata != null) {
                 var motionData = replayManager.GetMotionData();
                 var targetTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
                 var audioClipStartTime = targetTimestamp - loadedCommentary.timestamp;
-                gestureReplay.StartReplay(annotationMotionData);
+                gestureReplay.StartReplay(annotationMetadata);
                 PlayGestureFrame();
-                StartToPlayAudio(annotationMotionData, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
+                StartToPlayAudio(annotationMetadata, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
             }
         }
         
@@ -87,15 +88,15 @@ namespace CommentaryMode {
             // Load annotation data via the streaming reader (pooled batches)
             var result = replayManager.Reader?.ReadAnnotationData(commentary);
             if (result.HasValue) {
-                annotationMotionData = result.Value.metadata;
+                annotationMetadata = result.Value.metadata;
                 _annotationBatches = result.Value.frameBatches;
             } else {
-                annotationMotionData = null;
+                annotationMetadata = null;
                 _annotationBatches = null;
             }
         }
 
-        private void StartToPlayAudio(MotionData commentaryData, float audioClipStartTime, bool isPlaying) {
+        private void StartToPlayAudio(Metadata commentaryData, float audioClipStartTime, bool isPlaying) {
             if (commentaryData?.audioRecordings == null || commentaryData.audioRecordings.Count == 0) {
                 Debug.LogWarning($"[CommentaryReplay] No audio found for commentary starting at {commentaryData?.firstFrameTimestamp:F2}");
                 return;
@@ -108,8 +109,8 @@ namespace CommentaryMode {
         private void PlayGestureFrame() {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
-            var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * annotationMotionData.framesPerSecond);
-            if (frameIndexInCommentary >= annotationMotionData.totalFrameCount || frameIndexInCommentary < 0) return;
+            var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * annotationMetadata.framesPerSecond);
+            if (frameIndexInCommentary >= annotationMetadata.totalFrameCount || frameIndexInCommentary < 0) return;
 
             // Look up the frame from annotation batches
             var frame = GetAnnotationFrame(frameIndexInCommentary);
@@ -144,12 +145,12 @@ namespace CommentaryMode {
             }
         }
         
-        private void ResetPlayState(MotionData data, float timestamp) {
+        private void ResetPlayState(Metadata data, float timestamp) {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             StopReplay();
             loadedCommentary = null;
             ReleaseAnnotationBatches();
-            annotationMotionData = null;
+            annotationMetadata = null;
             // Restore original audio playback
             audioReplay.JumpToTime(timestamp, data, GlobalStateMachine.Instance.IsPlaying);
         }

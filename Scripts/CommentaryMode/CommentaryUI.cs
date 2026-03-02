@@ -23,9 +23,9 @@ namespace VRRecorder.Commentary {
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
         }
         
-        public void CreateAnnotations(MotionData motionData) {
-            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(motionData);
-            foreach(var commentaryData in motionData.commentaries) {
+        public void CreateAnnotations(Metadata metadata) {
+            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(metadata);
+            foreach(var commentaryData in metadata.commentaries) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 
                 var normalizedStartTime = commentaryData.timestamp / effectiveClipLength;
@@ -34,13 +34,13 @@ namespace VRRecorder.Commentary {
                 SetAnnotationPosition(annotationObject, normalizedStartTime, normalizedEndTime);
 
                 var commentary = annotationObject.GetComponent<Commentary>();
-                commentary.Init(commentaryData, motionData);
+                commentary.Init(commentaryData, metadata);
                 commentaries.Add(commentary);
                 
                 AddVerticalBars(commentary, normalizedStartTime, normalizedEndTime);
             }
             
-            label.SetActive(motionData.commentaries.Count > 0);
+            label.SetActive(metadata.commentaries.Count > 0);
         }
         
         public void ClearAnnotations() {

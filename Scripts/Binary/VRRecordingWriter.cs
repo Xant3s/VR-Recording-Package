@@ -54,7 +54,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public void AddMetadata(MotionData data) {
+        public void AddMetadata(Core.Metadata data) {
             var builder = new FlatBufferBuilder(1024);
             var metaOffset = CreateMetadata(builder, data);
             builder.Finish(metaOffset.Value); 
@@ -139,7 +139,7 @@ namespace VRRecorder.Binary {
         }
 
         #region Serialization Helpers
-        internal static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, MotionData data) {
+        internal static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, Core.Metadata data) {
             var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
 
             // Bookmarks

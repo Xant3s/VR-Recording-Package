@@ -36,7 +36,7 @@ namespace VRRecorder.Core {
         private ObjectRecorder objectRecorder;
         
         private FixedFrameTime fixedFrameTime;
-        private MotionData motionData = new();
+        private Metadata metadata = new();
         private readonly List<Recorder> activeRecorders = new();
         [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
@@ -87,19 +87,19 @@ namespace VRRecorder.Core {
             SetRecordingConfiguration(newConfig);
 
             if(RecordingConfiguration.recordAudio)
-                audioRecorder.StartRecording(motionData, streamingWriter, motionData.lastFrameTimestamp);
+                audioRecorder.StartRecording(metadata, streamingWriter, metadata.lastFrameTimestamp);
             else
-                audioRecorder.StopRecording(motionData);
+                audioRecorder.StopRecording(metadata);
         }
 
         private int startIndexCount = 0;
-        private MotionData existingMetadata;
+        private Metadata existingMetadata;
 
         public void StartRecording(float startTimestamp = 0) {
             relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
-            motionData = new MotionData();
-            if(savegameManager) motionData.savegameId = savegameManager.CreateSavegame();
+            metadata = new Metadata();
+            if(savegameManager) metadata.savegameId = savegameManager.CreateSavegame();
 
             existingMetadata = null; // Reset
             
@@ -139,24 +139,24 @@ namespace VRRecorder.Core {
             }
 
             foreach(var recorder in activeRecorders) {
-                recorder.StartRecording(motionData, streamingWriter);
+                recorder.StartRecording(metadata, streamingWriter);
             }
         }
         
         public void RecordFrame() {
             if(IsFirstFrame) {
                 startTime = Time.time;
-                motionData.firstFrameTimestamp = 0;
+                metadata.firstFrameTimestamp = 0;
             }
             
             var timestamp = Time.time - startTime;
-            motionData.lastFrameTimestamp = timestamp;
-            motionData.totalFrameCount++;
+            metadata.lastFrameTimestamp = timestamp;
+            metadata.totalFrameCount++;
             
             var frame = new Frame { timestamp = timestamp };
             
             foreach(var recorder in activeRecorders) {
-                recorder.RecordFrame(motionData, frame, timestamp);
+                recorder.RecordFrame(metadata, frame, timestamp);
             }
 
             if(streamingWriter != null) {
@@ -170,11 +170,11 @@ namespace VRRecorder.Core {
             // RecordingConfiguration to Default immediately after this call returns.
             var saveStrategy = RecordingConfiguration.saveStrategy;
 
-            motionData.framesPerSecond = framesPerSecond;
-            motionData.clipLengthInSeconds = motionData.totalFrameCount / (float)framesPerSecond;
+            metadata.framesPerSecond = framesPerSecond;
+            metadata.clipLengthInSeconds = metadata.totalFrameCount / (float)framesPerSecond;
 
             foreach(var recorder in activeRecorders) {
-                recorder.StopRecording(motionData);
+                recorder.StopRecording(metadata);
             }
 
             Annotation annotation = null;
@@ -185,14 +185,14 @@ namespace VRRecorder.Core {
                     annotation = await FinalizeAppendRecordingAsync(recordingState);
                 } else {
                     // New Recording Finalization
-                    streamingWriter.AddMetadata(motionData);
+                    streamingWriter.AddMetadata(metadata);
                     await streamingWriter.DisposeAsync();
                 }
 
                 streamingWriter = null;
             }
 
-            saveStrategy(motionData, relativeStartTimestamp, streamingFilePath, annotation);
+            saveStrategy(metadata, relativeStartTimestamp, streamingFilePath, annotation);
             streamingFilePath = null;
         }
 
@@ -209,7 +209,7 @@ namespace VRRecorder.Core {
 
             var newAnnotation = new Core.Annotation {
                 timestamp = relativeStartTimestamp,
-                durationInSeconds = motionData.clipLengthInSeconds,
+                durationInSeconds = metadata.clipLengthInSeconds,
                 fileName = fileName, 
                 chunkIds = newChunkIds
             };
@@ -223,11 +223,11 @@ namespace VRRecorder.Core {
             streamingWriter.AddMetadata(existingMetadata);
             await streamingWriter.DisposeAsync();
             
-            motionData.savegameId = fileName;
+            metadata.savegameId = fileName;
             
             return newAnnotation;
         }
         
-        private bool IsFirstFrame => Mathf.Approximately(motionData.firstFrameTimestamp, -1);
+        private bool IsFirstFrame => Mathf.Approximately(metadata.firstFrameTimestamp, -1);
     }
 }

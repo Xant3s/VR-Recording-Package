@@ -30,12 +30,12 @@ namespace VRRecorder.Insertion {
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;
         }
         
-        public void CreateAnnotations(MotionData motionData) {
-            foreach(var insertionData in motionData.insertions) {
+        public void CreateAnnotations(Metadata metadata) {
+            foreach(var insertionData in metadata.insertions) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 
-                var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
-                var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
+                var normalizedStartTime = insertionData.timestamp / metadata.clipLengthInSeconds;
+                var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / metadata.clipLengthInSeconds;
                
                 var width = SetAnnotationPosition(normalizedStartTime, normalizedEndTime, annotationObject);
 
@@ -45,13 +45,13 @@ namespace VRRecorder.Insertion {
                 collapseAnimator.CollapseInstantly();
                 
                 var insertion = annotationObject.GetComponent<Insertion>();
-                insertion.Init(insertionData, motionData, this);
+                insertion.Init(insertionData, metadata, this);
                 insertions.Add(insertion);
                 
-                CreateDiagonalLines(insertion.transform, insertionData, motionData, collapseAnimator.collapsedWidth);
+                CreateDiagonalLines(insertion.transform, insertionData, metadata, collapseAnimator.collapsedWidth);
             }
             
-            label.SetActive(motionData.insertions.Count > 0);
+            label.SetActive(metadata.insertions.Count > 0);
         }
 
         private float SetAnnotationPosition(float normalizedStartTime, float normalizedEndTime, GameObject annotationObject) {
@@ -71,9 +71,9 @@ namespace VRRecorder.Insertion {
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Core.Annotation insertionData, MotionData motionData, float collapsedWidth = -1) {
-            var normalizedStartTime = insertionData.timestamp / motionData.clipLengthInSeconds;
-            var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / motionData.clipLengthInSeconds;
+        public void CreateDiagonalLines(Transform annotationTransform, Core.Annotation insertionData, Metadata metadata, float collapsedWidth = -1) {
+            var normalizedStartTime = insertionData.timestamp / metadata.clipLengthInSeconds;
+            var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / metadata.clipLengthInSeconds;
             
             var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
             var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);

@@ -14,7 +14,7 @@ namespace VRRecorder.Core {
         public bool recordBookmarks = true;
 
 
-        public Action<MotionData, float, string, Annotation> saveStrategy = SaveAsNewRecording;
+        public Action<Metadata, float, string, Annotation> saveStrategy = SaveAsNewRecording;
 
         public static RecordingConfiguration DefaultConfiguration => new();
 
@@ -36,7 +36,7 @@ namespace VRRecorder.Core {
             saveStrategy = SaveAsInsertion
         };
 
-        private static void SaveAsNewRecording(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsNewRecording(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             // File was already streamed to disk by StreamingRecordingWriter.
             // Nothing more to do.
             if(!string.IsNullOrEmpty(streamingFilePath) && File.Exists(streamingFilePath)) {
@@ -44,14 +44,14 @@ namespace VRRecorder.Core {
             }
         }
 
-        private static void SaveAsInsertion(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsInsertion(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             if (annotation != null)
                 AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, false);
             replayManager.RefreshMetadata();
         }
 
-        private static void SaveAsCommentary(MotionData motionData, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsCommentary(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
             var targetFile = replayManager.GetLoadedFilePath();

@@ -42,7 +42,7 @@ namespace VRRecorder.Core {
         public StreamingRecordingReader Reader { get; private set; }
         
         private readonly List<Player> activePlayers = new();
-        private MotionData motionData;
+        private Metadata metadata;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private int currentFrameIndex;
@@ -54,7 +54,7 @@ namespace VRRecorder.Core {
         }
         
         private void Update() {
-            if (Reader != null && motionData != null) {
+            if (Reader != null && metadata != null) {
                 Reader.SetPlaybackPosition(ReplayTimeInSeconds);
             }
 
@@ -73,7 +73,7 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
 
-        public void SetMotionData(MotionData data, string filePath, StreamingRecordingReader newReader = null) {
+        public void SetMotionData(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
             // Dispose old reader if we're getting a new one
             if (newReader != null && Reader != null && Reader != newReader) {
                 Reader.Dispose();
@@ -82,7 +82,7 @@ namespace VRRecorder.Core {
                 Reader = newReader;
             }
 
-            motionData = data;
+            metadata = data;
             loadedFilePath = filePath;
             ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(data);
             ResetReplayTime();
@@ -105,25 +105,25 @@ namespace VRRecorder.Core {
         /// Used after saving an annotation (commentary/insertion).
         /// </summary>
         public void RefreshMetadata() {
-            if(Reader == null || motionData == null) return;
+            if(Reader == null || metadata == null) return;
             
             Reader.RefreshMetadata();
             
-            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(motionData);
+            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(metadata);
 
             foreach(var player in activePlayers) {
-                player.Init(motionData);
+                player.Init(metadata);
             }
         }
 
         public void Play() {
-            if (motionData == null) return;
-            var clipFinished = currentFrameIndex >= motionData.totalFrameCount;
+            if (metadata == null) return;
+            var clipFinished = currentFrameIndex >= metadata.totalFrameCount;
             if(clipFinished) JumpToTime(0);
 
             var targetNormalizedReplayTime = NormalizedReplayTime;
 
-            savegameManager.LoadSave(motionData.savegameId, () => {
+            savegameManager.LoadSave(metadata.savegameId, () => {
                 ResetReplayTime();
                 JumpToTime(targetNormalizedReplayTime);
                 OnReplayStart.Invoke();
@@ -136,7 +136,7 @@ namespace VRRecorder.Core {
 
         private IEnumerator PrepareAndStartPlayback() {
             foreach(var player in activePlayers) {
-                player.StartReplay(motionData);
+                player.StartReplay(metadata);
             }
 
             // Wait until the initial frame data is loaded
@@ -158,16 +158,16 @@ namespace VRRecorder.Core {
             }
         }
         
-        public MotionData GetMotionData() => motionData;
+        public Metadata GetMotionData() => metadata;
         
         public string GetLoadedFilePath() => loadedFilePath;
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
         private void PlayNextFrame() {
-            if (motionData == null) return;
+            if (metadata == null) return;
 
-            var isWithinOriginalFrames = currentFrameIndex < motionData.totalFrameCount;
+            var isWithinOriginalFrames = currentFrameIndex < metadata.totalFrameCount;
             var isBeyondOriginalFrames = !isWithinOriginalFrames;
             var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
 
@@ -189,8 +189,8 @@ namespace VRRecorder.Core {
                     return;
                 }
                 else {
-                    var lastFrameIndex = motionData.totalFrameCount - 1;
-                    var frameDuration = 1f / motionData.framesPerSecond;
+                    var lastFrameIndex = metadata.totalFrameCount - 1;
+                    var frameDuration = 1f / metadata.framesPerSecond;
                     ReplayTimeInSeconds += frameDuration;
                     NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
                     
@@ -199,7 +199,7 @@ namespace VRRecorder.Core {
                     
                     var tempCopyOfActivePlayers = new List<Player>(activePlayers);
                     foreach(var player in tempCopyOfActivePlayers) {
-                        player.EvaluateNextKeyframe(motionData, lastFrameIndex);
+                        player.EvaluateNextKeyframe(metadata, lastFrameIndex);
                     }
                     if (batch != null) {
                         foreach(var player in activePlayers) {
@@ -215,7 +215,7 @@ namespace VRRecorder.Core {
             
             var tempCopyOfActivePlayersNormal = new List<Player>(activePlayers);
             foreach(var player in tempCopyOfActivePlayersNormal) {
-                player.EvaluateNextKeyframe(motionData, currentFrameIndex);
+                player.EvaluateNextKeyframe(metadata, currentFrameIndex);
             }
             
             if (currentBatch != null) {
@@ -224,23 +224,23 @@ namespace VRRecorder.Core {
                 }
             }
 
-            ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(motionData, currentFrameIndex);
+            ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(metadata, currentFrameIndex);
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             currentFrameIndex++;
         }
 
         public void JumpToTime(float normalizedTargetTime) {
-            if(motionData == null) return;
+            if(metadata == null) return;
             var frameIndexBeforeJumping = currentFrameIndex;
 
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
-            currentFrameIndex = Mathf.Clamp((int)(targetTime * motionData.framesPerSecond), 0, motionData.totalFrameCount - 1);
+            currentFrameIndex = Mathf.Clamp((int)(targetTime * metadata.framesPerSecond), 0, metadata.totalFrameCount - 1);
 
             if(currentFrameIndex == frameIndexBeforeJumping) {
                 return;
             }
 
-            ReplayTimeInSeconds = Reader?.GetFrame(currentFrameIndex)?.timestamp ?? currentFrameIndex / (float)motionData.framesPerSecond;
+            ReplayTimeInSeconds = Reader?.GetFrame(currentFrameIndex)?.timestamp ?? currentFrameIndex / (float)metadata.framesPerSecond;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
 
             // If streaming and target frame not loaded, pause until ready
@@ -252,7 +252,7 @@ namespace VRRecorder.Core {
             
             var tempCopyOfActivePlayers = new List<Player>(activePlayers);
             foreach(var player in tempCopyOfActivePlayers) {
-                player.EvaluateKeyframeAtIndex(motionData, currentFrameIndex);
+                player.EvaluateKeyframeAtIndex(metadata, currentFrameIndex);
             }
             
             foreach(var player in activePlayers) {
@@ -261,7 +261,7 @@ namespace VRRecorder.Core {
 
             OnJumpToTime?.Invoke();
 
-            var jumpedToLastTimestampInClip = currentFrameIndex >= motionData.totalFrameCount - 1;
+            var jumpedToLastTimestampInClip = currentFrameIndex >= metadata.totalFrameCount - 1;
             if(jumpedToLastTimestampInClip && !IsLooping) {
                 OnReplayFinished?.Invoke();
                 
@@ -282,9 +282,9 @@ namespace VRRecorder.Core {
         }
 
         public float GetCurrentTimestamp() {
-            if (motionData == null) return 0;
-            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, motionData.totalFrameCount - 1);
-            return Reader?.GetFrame(clampedFrameIndex)?.timestamp ?? clampedFrameIndex / (float)motionData.framesPerSecond;
+            if (metadata == null) return 0;
+            var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, metadata.totalFrameCount - 1);
+            return Reader?.GetFrame(clampedFrameIndex)?.timestamp ?? clampedFrameIndex / (float)metadata.framesPerSecond;
         }
 
         private void UpdateActivePlayers() {

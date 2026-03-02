@@ -11,7 +11,7 @@ namespace VRRecorder.Commentary {
         
         private ReplayManager replayManager;
         private ReplayUI replayUI;
-        private MotionData originalMotionData;
+        private Metadata originalMetadata;
         private Annotation commentaryData;
         private Action deleteAnnotationFunction;
         private Image image;
@@ -28,10 +28,10 @@ namespace VRRecorder.Commentary {
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
         }
 
-        public void Init(Annotation commentaryData, MotionData originalMotionData) {
+        public void Init(Annotation commentaryData, Metadata originalMetadata) {
             this.commentaryData = commentaryData;
-            this.originalMotionData = originalMotionData;
-            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(originalMotionData);
+            this.originalMetadata = originalMetadata;
+            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(originalMetadata);
             normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
         }
 

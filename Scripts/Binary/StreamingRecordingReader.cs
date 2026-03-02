@@ -56,19 +56,19 @@ namespace VRRecorder.Binary {
         private volatile bool _disposed;
 
         // --- Output ---
-        private MotionData _motionData;
+        private Core.Metadata metadata;
         private readonly object _frameLock = new();
         private readonly object _audioLock = new();
 
         // --- Annotation support ---
-        private MotionData _primaryMotionData; // Cached primary motion data for restore after insertion
+        private Core.Metadata primaryMetadata; // Cached primary motion data for restore after insertion
         private ChunkInfo[] _primaryTimeline;
         private float[] _primaryChunkTimestamps;
 
         /// <summary>
         /// The MotionData populated by this reader. 
         /// </summary>
-        public MotionData MotionData => _motionData;
+        public Core.Metadata Metadata => metadata;
 
         public StreamingRecordingReader(string filePath, int batchPoolSize = 40, int framesPerBatch = 150) {
             _filePath = filePath;
@@ -82,12 +82,12 @@ namespace VRRecorder.Binary {
         /// Builds the chunk timeline and starts the worker thread.
         /// Returns the populated MotionData (metadata only, frames not yet loaded).
         /// </summary>
-        public MotionData Open() {
+        public Core.Metadata Open() {
             _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
 
             ReadHeaderAndIndex();
-            _motionData = new MotionData();
-            ReadMetadataChunk(_motionData);
+            metadata = new Core.Metadata();
+            ReadMetadataChunk(metadata);
 
             _workerThread = new Thread(WorkerLoop) {
                 Name = "StreamingReader",
@@ -97,12 +97,12 @@ namespace VRRecorder.Binary {
 
             System.Threading.Tasks.Task.Run(InitializeTimeline);
 
-            return _motionData;
+            return metadata;
         }
 
         private void InitializeTimeline() {
             BuildPrimaryTimeline();
-            _primaryMotionData = _motionData;
+            primaryMetadata = metadata;
             _primaryTimeline = _timeline;
             _primaryChunkTimestamps = _chunkStartTimestamps;
             ClearWindow();
@@ -117,7 +117,7 @@ namespace VRRecorder.Binary {
         public void RefreshMetadata() {
             _timelineReady = false;
             ReadHeaderAndIndex();
-            ReadMetadataChunk(_motionData);
+            ReadMetadataChunk(metadata);
             System.Threading.Tasks.Task.Run(InitializeTimeline);
         }
 
@@ -221,10 +221,10 @@ namespace VRRecorder.Binary {
         /// If there is no audio at this time (gap in primary recording), returns true.
         /// </summary>
         public bool IsAudioLoadedForTime(float timeInSeconds) {
-            if (_motionData?.audioRecordings == null || _motionData.audioRecordings.Count == 0)
+            if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0)
                 return true; // No audio in recording, nothing to wait for
 
-            foreach (var audio in _motionData.audioRecordings) {
+            foreach (var audio in metadata.audioRecordings) {
                 float audioEnd = audio.timestamp + audio.durationInSeconds;
                 if (timeInSeconds >= audio.timestamp && timeInSeconds < audioEnd) {
                     // This audio covers our time — check if data is loaded
@@ -250,28 +250,28 @@ namespace VRRecorder.Binary {
         /// Discards current window, rebuilds timeline from annotation chunk IDs.
         /// Returns the new MotionData for the annotation.
         /// </summary>
-        public MotionData LoadAnnotation(VRRecorder.Core.Annotation annotation) {
+        public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
             // Clear current window and release all pooled batches
             ClearWindow();
 
             // Build annotation-specific MotionData
-            var annotationData = new MotionData();
+            var annotationData = new Core.Metadata();
             
             // Read metadata for annotation from parent metadata
             annotationData.firstFrameTimestamp = annotation.timestamp;
             annotationData.clipLengthInSeconds = annotation.durationInSeconds;
-            annotationData.framesPerSecond = _primaryMotionData.framesPerSecond;
+            annotationData.framesPerSecond = primaryMetadata.framesPerSecond;
 
             // Build timeline from annotation chunk IDs only
             var annotationChunkIds = new HashSet<ulong>(annotation.chunkIds);
             BuildAnnotationTimeline(annotationChunkIds, annotation.timestamp, annotationData);
 
-            _motionData = annotationData;
+            metadata = annotationData;
 
             // Start loading via pool
             SetPlaybackPosition(0f);
 
-            return _motionData;
+            return metadata;
         }
 
         /// <summary>
@@ -280,7 +280,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void LoadPrimary() {
             ClearWindow();
-            _motionData = _primaryMotionData;
+            metadata = primaryMetadata;
             _timeline = _primaryTimeline;
             _chunkStartTimestamps = _primaryChunkTimestamps;
             _window.SetTotalChunkCount(_timeline.Length);
@@ -292,14 +292,14 @@ namespace VRRecorder.Binary {
         /// via ReleaseAnnotationBatches when the commentary ends.
         /// Does NOT switch the reader's primary state.
         /// </summary>
-        public (MotionData metadata, List<ReplayFrameBatch> frameBatches) ReadAnnotationData(VRRecorder.Core.Annotation annotation) {
+        public (Core.Metadata metadata, List<ReplayFrameBatch> frameBatches) ReadAnnotationData(VRRecorder.Core.Annotation annotation) {
             if (annotation.chunkIds == null || annotation.chunkIds.Count == 0)
                 return (null, null);
 
-            var annotationData = new MotionData {
+            var annotationData = new Core.Metadata {
                 firstFrameTimestamp = annotation.timestamp,
                 clipLengthInSeconds = annotation.durationInSeconds,
-                framesPerSecond = _primaryMotionData?.framesPerSecond ?? 30
+                framesPerSecond = primaryMetadata?.framesPerSecond ?? 30
             };
 
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
@@ -364,7 +364,7 @@ namespace VRRecorder.Binary {
 
         #region Timeline Building
 
-        private void ReadMetadataChunk(MotionData target) {
+        private void ReadMetadataChunk(Core.Metadata target) {
             // Find last metadata entry
             (ulong id, ulong offset, uint size, ChunkType type) metaEntry = default;
             bool found = false;
@@ -379,19 +379,19 @@ namespace VRRecorder.Binary {
 
             var bytes = ReadChunkBytes(metaEntry.offset, metaEntry.size);
             var buf = new ByteBuffer(bytes);
-            var meta = Metadata.GetRootAsMetadata(buf);
+            var meta = Binary.Metadata.GetRootAsMetadata(buf);
             BinaryRecordingSerializer.ReadMetadata(meta, target);
         }
 
         private void BuildPrimaryTimeline() {
             // Collect annotation chunk IDs to exclude from primary timeline
             var annotationChunkIds = new HashSet<ulong>();
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(_motionData.commentaries, annotationChunkIds);
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(_motionData.insertions, annotationChunkIds);
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
 
             // Build commentary chunk lookup: annotationName -> list of chunk IDs
             var commentaryChunkSets = new Dictionary<string, HashSet<ulong>>();
-            foreach (var c in _motionData.commentaries) {
+            foreach (var c in metadata.commentaries) {
                 var set = new HashSet<ulong>(c.chunkIds);
                 commentaryChunkSets[c.fileName] = set;
             }
@@ -436,7 +436,7 @@ namespace VRRecorder.Binary {
                 timelineList.Add(info);
             }
 
-            _motionData.totalFrameCount = frameIndexCounter;
+            metadata.totalFrameCount = frameIndexCounter;
 
             foreach (var ci in timelineList) {
                 if (ci.type == ChunkType.Audio) {
@@ -445,9 +445,9 @@ namespace VRRecorder.Binary {
                     var buf = new ByteBuffer(bytes);
                     var audio = AudioChunk.GetRootAsAudioChunk(buf);
 
-                    var existing = _motionData.audioRecordings.Find(a => a.fileName == audio.FileName);
+                    var existing = metadata.audioRecordings.Find(a => a.fileName == audio.FileName);
                     if (existing == null) {
-                        _motionData.audioRecordings.Add(new Core.AudioRecording {
+                        metadata.audioRecordings.Add(new Core.AudioRecording {
                             timestamp = audio.Timestamp,
                             durationInSeconds = audio.DurationSeconds,
                             fileName = audio.FileName,
@@ -458,7 +458,7 @@ namespace VRRecorder.Binary {
             }
 
             // Now insert commentary chunks into the timeline at their timestamps
-            foreach (var commentary in _motionData.commentaries) {
+            foreach (var commentary in metadata.commentaries) {
                 if (!commentaryChunkSets.ContainsKey(commentary.fileName)) continue;
                 var chunkIds = commentaryChunkSets[commentary.fileName];
 
@@ -493,7 +493,7 @@ namespace VRRecorder.Binary {
                         var aChunk = AudioChunk.GetRootAsAudioChunk(abuf);
                         info.startTimestamp = aChunk.Timestamp;
                     } else if (entry.type == ChunkType.FrameBatch) {
-                        info.startTimestamp = commStart + (float)commFrameIdx / _motionData.framesPerSecond;
+                        info.startTimestamp = commStart + (float)commFrameIdx / metadata.framesPerSecond;
                         // We don't know exact frame count without reading
                         commFrameIdx += 100; // Estimate
                     }
@@ -514,7 +514,7 @@ namespace VRRecorder.Binary {
             _window.SetTotalChunkCount(_timeline.Length);
         }
 
-        private void BuildAnnotationTimeline(HashSet<ulong> chunkIds, float annotationStartTime, MotionData annotationData) {
+        private void BuildAnnotationTimeline(HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData) {
             var timelineList = new List<ChunkInfo>();
             int frameIndexCounter = 0;
 
@@ -653,7 +653,7 @@ namespace VRRecorder.Binary {
             string fileName = audioChunk.FileName;
 
             lock (_audioLock) {
-                var existing = _motionData.audioRecordings.Find(a => a.fileName == fileName);
+                var existing = metadata.audioRecordings.Find(a => a.fileName == fileName);
                 if (existing != null) {
                     if (existing.data == null) {
                         existing.data = audioData;
@@ -666,7 +666,7 @@ namespace VRRecorder.Binary {
                     }
                     existing.durationInSeconds = audioChunk.DurationSeconds;
                 } else {
-                    _motionData.audioRecordings.Add(new Core.AudioRecording {
+                    metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = audioChunk.Timestamp,
                         durationInSeconds = audioChunk.DurationSeconds,
                         fileName = fileName,

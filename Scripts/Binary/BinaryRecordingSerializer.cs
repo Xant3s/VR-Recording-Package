@@ -21,8 +21,8 @@ namespace VRRecorder.Binary {
 
 
 
-        public static (MotionData motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
-            var motionData = new MotionData();
+        public static (Core.Metadata motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
+            var motionData = new Core.Metadata();
             var frames = new List<Core.Frame>();
             
             if (data.Length < 16) throw new Exception("Invalid file size");
@@ -74,8 +74,8 @@ namespace VRRecorder.Binary {
         /// Extracts only the annotation's data (audio + frames) from the parent binary file
         /// using the chunk IDs stored in the annotation.
         /// </summary>
-        public static (MotionData motionData, List<Core.Frame> frames) DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
-            var motionData = new MotionData();
+        public static (Core.Metadata motionData, List<Core.Frame> frames) DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
+            var motionData = new Core.Metadata();
             var frames = new List<Core.Frame>();
             if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return (motionData, frames);
             
@@ -124,23 +124,23 @@ namespace VRRecorder.Binary {
             }
         }
 
-        internal static void ReadMetadata(Metadata meta, MotionData motionData) {
-            motionData.savegameId = meta.SavegameId;
-            motionData.framesPerSecond = meta.FramesPerSecond;
-            motionData.totalFrameCount = meta.TotalFrameCount;
-            motionData.clipLengthInSeconds = meta.ClipLengthSeconds;
-            motionData.firstFrameTimestamp = meta.FirstFrameTimestamp;
-            motionData.lastFrameTimestamp = meta.LastFrameTimestamp;
+        internal static void ReadMetadata(Metadata meta, Core.Metadata metadata) {
+            metadata.savegameId = meta.SavegameId;
+            metadata.framesPerSecond = meta.FramesPerSecond;
+            metadata.totalFrameCount = meta.TotalFrameCount;
+            metadata.clipLengthInSeconds = meta.ClipLengthSeconds;
+            metadata.firstFrameTimestamp = meta.FirstFrameTimestamp;
+            metadata.lastFrameTimestamp = meta.LastFrameTimestamp;
 
-            motionData.bookmarks.Clear();
-            motionData.commentaries.Clear();
-            motionData.insertions.Clear();
+            metadata.bookmarks.Clear();
+            metadata.commentaries.Clear();
+            metadata.insertions.Clear();
 
             // Bookmarks
             for (int i = 0; i < meta.BookmarksLength; i++) {
                 var b = meta.Bookmarks(i);
                 if (b.HasValue) {
-                    motionData.bookmarks.Add(new Core.Bookmark { timestamp = b.Value.Timestamp });
+                    metadata.bookmarks.Add(new Core.Bookmark { timestamp = b.Value.Timestamp });
                 }
             }
 
@@ -156,7 +156,7 @@ namespace VRRecorder.Binary {
                     for(int j=0; j<c.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(c.Value.ChunkIds(j));
                     }
-                    motionData.commentaries.Add(annotation);
+                    metadata.commentaries.Add(annotation);
                 }
             }
 
@@ -172,17 +172,17 @@ namespace VRRecorder.Binary {
                     for(int j=0; j<ins.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(ins.Value.ChunkIds(j));
                     }
-                    motionData.insertions.Add(annotation);
+                    metadata.insertions.Add(annotation);
                 }
             }
         }
 
-        internal static void ReadAudioChunk(AudioChunk audio, MotionData motionData) {
+        internal static void ReadAudioChunk(AudioChunk audio, Core.Metadata metadata) {
             var audioData = audio.GetDataArray();
 
             // Streaming writes produce multiple chunks per audio file.
             // Concatenate chunks with the same fileName to reconstruct the complete Ogg data.
-            var existing = motionData.audioRecordings.Find(a => a.fileName == audio.FileName);
+            var existing = metadata.audioRecordings.Find(a => a.fileName == audio.FileName);
             if(existing != null) {
                 // Append to existing entry
                 var combined = new byte[existing.data.Length + audioData.Length];
@@ -193,7 +193,7 @@ namespace VRRecorder.Binary {
                 existing.durationInSeconds = audio.DurationSeconds;
             }
             else {
-                motionData.audioRecordings.Add(new Core.AudioRecording {
+                metadata.audioRecordings.Add(new Core.AudioRecording {
                     timestamp = audio.Timestamp,
                     durationInSeconds = audio.DurationSeconds,
                     fileName = audio.FileName,
@@ -383,7 +383,7 @@ namespace VRRecorder.Binary {
             return entries;
         }
 
-        public static MotionData ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
+        public static Core.Metadata ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
             // Find Metadata Entry
             var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata); // Last one wins
             if (metaEntry.offset == 0) return null;
@@ -396,7 +396,7 @@ namespace VRRecorder.Binary {
             var buf = new ByteBuffer(bytes);
             var meta = Metadata.GetRootAsMetadata(buf);
             
-            var md = new MotionData();
+            var md = new Core.Metadata();
             ReadMetadata(meta, md);
             return md;
         }

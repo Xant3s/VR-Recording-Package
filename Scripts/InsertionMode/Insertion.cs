@@ -15,7 +15,7 @@ namespace VRRecorder.Insertion {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
         private InsertionUI insertionUI;
-        private MotionData originalMotionData;
+        private Metadata originalMetadata;
         private Core.Annotation insertionData;
         private CollapseAnimator collapseAnimator;
         private Image image;
@@ -54,9 +54,9 @@ namespace VRRecorder.Insertion {
             transform.GetLastChild().localScale = Vector3.one;
         }
 
-        public void Init(Core.Annotation insertionData, MotionData originalMotionData, InsertionUI insertionUI) {
+        public void Init(Core.Annotation insertionData, Metadata originalMetadata, InsertionUI insertionUI) {
             this.insertionData = insertionData;
-            this.originalMotionData = originalMotionData;
+            this.originalMetadata = originalMetadata;
             this.insertionUI = insertionUI;
             Timestamp = insertionData.timestamp;
         }
@@ -101,7 +101,7 @@ namespace VRRecorder.Insertion {
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
                 insertionUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() => 
-                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMotionData, collapseAnimator.collapsedWidth));
+                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata, collapseAnimator.collapsedWidth));
             }
         }
 
@@ -109,7 +109,7 @@ namespace VRRecorder.Insertion {
             if(!collapseAnimator.IsExpanded) {
                 insertionUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() => 
-                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMotionData));
+                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata));
             }
         }
     }

@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using Concentus;
 using VRRecorder.Utils;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
@@ -51,10 +52,10 @@ namespace VRRecorder.AudioRecording {
             _replayManager = FindObjectOfType<ReplayManager>();
         }
 
-        public override void StartReplay(MotionData motionData) {
-            if (motionData?.audioRecordings == null || motionData.audioRecordings.Count == 0) return;
+        public override void StartReplay(Metadata metadata) {
+            if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
             var seekTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
-            PlayAudioRecording(motionData.audioRecordings[0], seekTime, true);
+            PlayAudioRecording(metadata.audioRecordings[0], seekTime, true);
         }
 
         public override void Pause() {
@@ -112,15 +113,15 @@ namespace VRRecorder.AudioRecording {
         /// <summary>
         /// Seek audio to a specific time.
         /// </summary>
-        public void JumpToTime(float timeInSeconds, MotionData motionData, bool play) {
-            if (motionData?.audioRecordings == null || motionData.audioRecordings.Count == 0) {
+        public void JumpToTime(float timeInSeconds, Metadata metadata, bool play) {
+            if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) {
                 StopReplay();
                 return;
             }
 
             // Find which audio recording covers this time
             Core.AudioRecording targetRecording = null;
-            foreach (var audio in motionData.audioRecordings) {
+            foreach (var audio in metadata.audioRecordings) {
                 float audioEnd = audio.timestamp + audio.durationInSeconds;
                 if (timeInSeconds >= audio.timestamp && timeInSeconds < audioEnd) {
                     targetRecording = audio;

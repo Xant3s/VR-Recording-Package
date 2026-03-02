@@ -111,7 +111,7 @@ namespace VRRecorder {
             replayClipDropdown.AddOptions(replayClipNames);
         }
 
-        public void PopulateTimeline(MotionData data) {
+        public void PopulateTimeline(Metadata data) {
             bookmarkReplay.ClearBookmarks();
             bookmarkReplay.CreateBookmarks(data);
             commentaryUI.ClearAnnotations();

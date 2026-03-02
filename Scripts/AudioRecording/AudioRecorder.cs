@@ -10,6 +10,7 @@ using VRRecorder.Binary;
 using Concentus.Structs;
 using Concentus.Oggfile;
 using Concentus.Enums;
+using Metadata = VRRecorder.Core.Metadata;
 
 
 namespace VRRecorder.AudioRecording {
@@ -61,23 +62,23 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public void StartRecording(MotionData motionData, float startingTimestamp) {
+        public void StartRecording(Metadata metadata, float startingTimestamp) {
             this.startingTimestamp = startingTimestamp;
-            StartRecording(motionData);
+            StartRecording(metadata);
         }
 
-        public void StartRecording(MotionData motionData, StreamingRecordingWriter writer, float startingTimestamp) {
+        public void StartRecording(Metadata metadata, StreamingRecordingWriter writer, float startingTimestamp) {
             streamingWriter = writer;
             this.startingTimestamp = startingTimestamp;
-            StartRecording(motionData);
+            StartRecording(metadata);
         }
 
-        public override void StartRecording(MotionData motionData, StreamingRecordingWriter writer) {
+        public override void StartRecording(Metadata metadata, StreamingRecordingWriter writer) {
             streamingWriter = writer;
-            StartRecording(motionData);
+            StartRecording(metadata);
         }
 
-        public override void StartRecording(MotionData motionData) {
+        public override void StartRecording(Metadata metadata) {
             if(micDevice == null) {
                 Debug.LogError("Cannot start recording: No Mic.Device selected.");
                 return;
@@ -107,7 +108,7 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public override void StopRecording(MotionData motionData) {
+        public override void StopRecording(Metadata metadata) {
             if(micDevice == null) {
                 Debug.LogError("MicDevice became null during recording?");
                 return;
@@ -125,7 +126,7 @@ namespace VRRecorder.AudioRecording {
                     streamingEncoder.Finish();
 
                     // Add entry to MotionData using the SAME fileName given to the encoder
-                    motionData.audioRecordings.Add(new Core.AudioRecording {
+                    metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
                         durationInSeconds = streamingEncoder.TotalDurationSeconds,
                         fileName = audioFileName,

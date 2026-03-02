@@ -101,7 +101,7 @@ namespace VRRecorder.Binary {
             _jobQueue.Add(new ChunkJob { Builder = fbb, Type = ChunkType.Audio });
         }
 
-        public void AddMetadata(MotionData data) {
+        public void AddMetadata(Core.Metadata data) {
             var fbb = _pool.Acquire();
             fbb.Finish(VRRecordingWriter.CreateMetadata(fbb, data).Value);
             _jobQueue.Add(new ChunkJob { Builder = fbb, Type = ChunkType.Metadata });

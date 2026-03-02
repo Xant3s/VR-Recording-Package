@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace VRRecorder.Core {
     [Serializable]
-    public class MotionData {
+    public class Metadata {
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
         public List<Annotation> commentaries = new();

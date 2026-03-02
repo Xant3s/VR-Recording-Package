@@ -3,6 +3,7 @@ using Core;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.Core;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.GestureRecording {
     public class GestureReplay : Player {
@@ -29,7 +30,7 @@ namespace VRRecorder.GestureRecording {
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
         }
 
-        public override void StartReplay(MotionData motionData) {
+        public override void StartReplay(Metadata metadata) {
             SetReplayHandsVisible(true);
         }
         
