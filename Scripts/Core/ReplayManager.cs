@@ -85,6 +85,7 @@ namespace VRRecorder.Core {
             metadata = data;
             loadedFilePath = filePath;
             ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(data);
+            eventReplay.SetReader(Reader);
             ResetReplayTime();
 
             if(data == null) {

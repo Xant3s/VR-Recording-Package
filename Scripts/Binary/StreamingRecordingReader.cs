@@ -66,9 +66,16 @@ namespace VRRecorder.Binary {
         private float[] _primaryChunkTimestamps;
 
         /// <summary>
-        /// The MotionData populated by this reader. 
+        /// The MotionData populated by this reader.
         /// </summary>
         public Core.Metadata Metadata => metadata;
+
+        /// <summary>
+        /// All events in the primary recording, sorted by frame index.
+        /// Populated during timeline initialization on the background thread.
+        /// Null until initialization completes.
+        /// </summary>
+        public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
 
         public StreamingRecordingReader(string filePath, int batchPoolSize = 40, int framesPerBatch = 150) {
             _filePath = filePath;
@@ -398,6 +405,7 @@ namespace VRRecorder.Binary {
 
             var timelineList = new List<ChunkInfo>();
             int frameIndexCounter = 0;
+            var localEventIndex = new List<(int frameIndex, List<Core.Event> events)>();
 
             // First pass: add primary chunks (non-annotation, non-metadata)
             for (int i = 0; i < _indexEntries.Count; i++) {
@@ -409,7 +417,7 @@ namespace VRRecorder.Binary {
                 float chunkTimestamp = 0;
 
                 if (entry.type == ChunkType.FrameBatch) {
-                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
+                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size, frameIndexCounter, localEventIndex);
                     actualFrameCount = count;
                     chunkTimestamp = ts;
                 } else if (entry.type == ChunkType.Audio) {
@@ -512,6 +520,7 @@ namespace VRRecorder.Binary {
             }
 
             _window.SetTotalChunkCount(_timeline.Length);
+            EventIndex = localEventIndex;
         }
 
         private void BuildAnnotationTimeline(HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData) {
@@ -676,7 +685,8 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private (int count, float firstTimestamp) GetFrameBatchMetaData(ulong offset, uint size) {
+        private (int count, float firstTimestamp) GetFrameBatchMetaData(ulong offset, uint size,
+            int firstFrameIndex = -1, List<(int frameIndex, List<Core.Event> events)> eventAccumulator = null) {
             byte[] bytes = ReadChunkBytes(offset, size);
             var buf = new ByteBuffer(bytes);
             var batch = FrameBatch.GetRootAsFrameBatch(buf);
@@ -685,6 +695,18 @@ namespace VRRecorder.Binary {
             if (count > 0) {
                 var f = batch.Frames(0);
                 if (f.HasValue) ts = f.Value.Timestamp;
+            }
+            if (firstFrameIndex >= 0 && eventAccumulator != null) {
+                for (int i = 0; i < count; i++) {
+                    var f = batch.Frames(i);
+                    if (!f.HasValue || f.Value.EventsLength == 0) continue;
+                    var events = new List<Core.Event>(f.Value.EventsLength);
+                    for (int j = 0; j < f.Value.EventsLength; j++) {
+                        var evt = f.Value.Events(j);
+                        if (evt.HasValue) events.Add(BinaryRecordingSerializer.ReadEventData(evt.Value));
+                    }
+                    if (events.Count > 0) eventAccumulator.Add((firstFrameIndex + i, events));
+                }
             }
             return (count, ts);
         }

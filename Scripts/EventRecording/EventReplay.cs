@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Core;
 using VRRecorder.Binary;
 using VRRecorder.Core;
@@ -6,9 +7,14 @@ using VRRecorder.Core;
 namespace VRRecorder.EventRecording {
     public class EventReplay : Player {
         private EventRegistry eventRegistry;
+        private StreamingRecordingReader _reader;
 
         private void Awake() {
             eventRegistry = FindObjectOfType<EventRegistry>();
+        }
+
+        public void SetReader(StreamingRecordingReader reader) {
+            _reader = reader;
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
@@ -20,27 +26,45 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
-            var jumpDirectionIsForward = targetFrameIndex > frameIndexBeforeJumping;
-            var jumpStep = jumpDirectionIsForward ? 1 : -1;
-            // Forward: start at first unplayed frame, include target frame (events there haven't fired yet)
-            // Backward: start at last played frame, exclude target frame (its events should remain applied)
-            var startIndex = jumpDirectionIsForward ? frameIndexBeforeJumping : Math.Max(frameIndexBeforeJumping - 1, 0);
-            var endIndex = jumpDirectionIsForward ? targetFrameIndex + 1 : targetFrameIndex;
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, Frame> getFrame) {
+            var eventIndex = _reader?.EventIndex;
+            if(eventIndex == null) return;
 
-            for(var i = startIndex; i != endIndex; i += jumpStep) {
-                var frame = getFrame(i);
-                if(frame == null || frame.events == null || frame.events.Count == 0) continue;
-
-                foreach(var e in frame.events) {
-                    if(jumpDirectionIsForward) {
+            if(targetFrameIndex > frameIndexBeforeJumping) {
+                // Forward: play events in [frameIndexBeforeJumping, targetFrameIndex]
+                int start = LowerBound(eventIndex, frameIndexBeforeJumping);
+                for(int i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
+                    foreach(var e in eventIndex[i].events)
                         eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
-                    }
-                    else {
+                }
+            } else {
+                // Backward: undo events in (targetFrameIndex, frameIndexBeforeJumping-1] in reverse
+                int end = UpperBound(eventIndex, frameIndexBeforeJumping - 1);
+                for(int i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
+                    foreach(var e in eventIndex[i].events)
                         eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters.ToArray());
-                    }
                 }
             }
+        }
+
+        private static int LowerBound(List<(int frameIndex, List<Event> events)> list, int value) {
+            int lo = 0, hi = list.Count;
+            while(lo < hi) {
+                int mid = (lo + hi) / 2;
+                if(list[mid].frameIndex < value) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
+        }
+
+        private static int UpperBound(List<(int frameIndex, List<Event> events)> list, int value) {
+            int lo = 0, hi = list.Count;
+            while(lo < hi) {
+                int mid = (lo + hi) / 2;
+                if(list[mid].frameIndex <= value) lo = mid + 1;
+                else hi = mid;
+            }
+            return lo;
         }
     }
 }
