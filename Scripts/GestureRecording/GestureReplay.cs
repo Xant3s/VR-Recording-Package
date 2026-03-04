@@ -52,19 +52,19 @@ namespace VRRecorder.GestureRecording {
             if(frame == null) return;
 
             if(leftHandReplayTarget && frame.leftHand != null) {
-                leftHandReplayTarget.position = frame.leftHand.position;
-                leftHandReplayTarget.rotation = frame.leftHand.rotation;
+                leftHandReplayTarget.position = frame.leftHand.Value.position;
+                leftHandReplayTarget.rotation = frame.leftHand.Value.rotation;
                 leftHandReplayTarget.rotation *= Quaternion.Euler(leftRotationOffset);
-                leftHandReplayAnimator.SetFloat(triggerParam, frame.leftHand.animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, frame.leftHand.animationName == "fist" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(triggerParam, frame.leftHand.Value.animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, frame.leftHand.Value.animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget && frame.rightHand != null) {
-                rightHandReplayTarget.position = frame.rightHand.position;
-                rightHandReplayTarget.rotation = frame.rightHand.rotation;
+                rightHandReplayTarget.position = frame.rightHand.Value.position;
+                rightHandReplayTarget.rotation = frame.rightHand.Value.rotation;
                 rightHandReplayTarget.rotation *= Quaternion.Euler(rightRotationOffset);
-                rightHandReplayAnimator.SetFloat(triggerParam, frame.rightHand.animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, frame.rightHand.animationName == "fist" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(triggerParam, frame.rightHand.Value.animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, frame.rightHand.Value.animationName == "fist" ? 1 : 0);
             }
         }
 
@@ -73,19 +73,19 @@ namespace VRRecorder.GestureRecording {
             if (frame == null) return;
 
             if(leftHandReplayTarget && frame.leftHand != null) {
-                leftHandReplayTarget.position = frame.leftHand.position;
-                leftHandReplayTarget.rotation = frame.leftHand.rotation;
+                leftHandReplayTarget.position = frame.leftHand.Value.position;
+                leftHandReplayTarget.rotation = frame.leftHand.Value.rotation;
                 leftHandReplayTarget.rotation *= Quaternion.Euler(leftRotationOffset);
-                leftHandReplayAnimator.SetFloat(triggerParam, frame.leftHand.animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, frame.leftHand.animationName == "fist" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(triggerParam, frame.leftHand.Value.animationName == "pinch" ? 1 : 0);
+                leftHandReplayAnimator.SetFloat(gripParam, frame.leftHand.Value.animationName == "fist" ? 1 : 0);
             }
 
             if(rightHandReplayTarget && frame.rightHand != null) {
-                rightHandReplayTarget.position = frame.rightHand.position;
-                rightHandReplayTarget.rotation = frame.rightHand.rotation;
+                rightHandReplayTarget.position = frame.rightHand.Value.position;
+                rightHandReplayTarget.rotation = frame.rightHand.Value.rotation;
                 rightHandReplayTarget.rotation *= Quaternion.Euler(rightRotationOffset);
-                rightHandReplayAnimator.SetFloat(triggerParam, frame.rightHand.animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, frame.rightHand.animationName == "fist" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(triggerParam, frame.rightHand.Value.animationName == "pinch" ? 1 : 0);
+                rightHandReplayAnimator.SetFloat(gripParam, frame.rightHand.Value.animationName == "fist" ? 1 : 0);
             }
         }
     }

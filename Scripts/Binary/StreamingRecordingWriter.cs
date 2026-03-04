@@ -32,7 +32,7 @@ namespace VRRecorder.Binary {
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _existingEntries;
 
         private FlatBufferBuilder _currentBuilder;
-        private readonly List<Offset<Frame>> _currentBatchFrames = new();
+        private readonly List<Offset<VRRecorder.Binary.Frame>> _currentBatchFrames = new();
         private ulong _idCounter = 1;
         private bool _disposed;
 

@@ -212,21 +212,19 @@ namespace VRRecorder.Binary {
         }
 
         // Overload that takes an existing frame to populate (Pooling support)
-        internal static void ReadFrameInto(Frame fbFrame, Core.Frame target) {
+        internal static void ReadFrameInto(VRRecorder.Binary.Frame fbFrame, Core.Frame target) {
             target.timestamp = fbFrame.Timestamp;
 
             // Left hand
             if (fbFrame.LeftHand.HasValue) {
-                if (target.leftHand == null) target.leftHand = new Core.HandData();
-                ReadHandDataInto(fbFrame.LeftHand.Value, target.leftHand);
+                target.leftHand = ReadHandData(fbFrame.LeftHand.Value);
             } else {
                 target.leftHand = null;
             }
 
             // Right hand
             if (fbFrame.RightHand.HasValue) {
-                if (target.rightHand == null) target.rightHand = new Core.HandData();
-                ReadHandDataInto(fbFrame.RightHand.Value, target.rightHand);
+                target.rightHand = ReadHandData(fbFrame.RightHand.Value);
             } else {
                 target.rightHand = null;
             }
@@ -266,25 +264,21 @@ namespace VRRecorder.Binary {
             }
         }
 
-        internal static Core.Frame ReadFrame(Frame frame) {
+        internal static Core.Frame ReadFrame(VRRecorder.Binary.Frame frame) {
             var result = new Core.Frame(); // Allocates
             ReadFrameInto(frame, result);
             return result;
         }
 
-        internal static void ReadHandDataInto(HandData fbHand, Core.HandData target) {
+        internal static Core.HandData ReadHandData(HandData fbHand) {
             var pos = fbHand.Position ?? default(Vec3);
             var rot = fbHand.Rotation ?? default(Quat);
             
-            target.position.Set(pos.X, pos.Y, pos.Z);
-            target.rotation.Set(rot.X, rot.Y, rot.Z, rot.W);
-            target.animationName = AnimationTypeToString(fbHand.Animation);
-        }
-
-        internal static Core.HandData ReadHandData(HandData hand) {
-            var h = new Core.HandData();
-            ReadHandDataInto(hand, h);
-            return h;
+            return new Core.HandData {
+                position = new Vector3(pos.X, pos.Y, pos.Z),
+                rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
+                animationName = AnimationTypeToString(fbHand.Animation)
+            };
         }
 
         internal static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {

@@ -19,7 +19,7 @@ namespace VRRecorder.Binary {
         
         // State
         private FlatBufferBuilder _currentBuilder;
-        private List<Offset<Frame>> _currentBatchFrames;
+        private List<Offset<VRRecorder.Binary.Frame>> _currentBatchFrames;
         private ulong _idCounter = 1;
         private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
         public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
@@ -31,7 +31,7 @@ namespace VRRecorder.Binary {
             
             // Initialize Builder
             _currentBuilder = new FlatBufferBuilder(TARGET_CHUNK_SIZE);
-            _currentBatchFrames = new List<Offset<Frame>>();
+            _currentBatchFrames = new List<Offset<VRRecorder.Binary.Frame>>();
 
             _headerPosition = 0; // standard header start
             
@@ -202,17 +202,17 @@ namespace VRRecorder.Binary {
             return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
         }
 
-        internal static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
+        internal static Offset<VRRecorder.Binary.Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
             // Left hand
             Offset<HandData>? leftHandOffset = null;
             if (frame.leftHand != null) {
-                leftHandOffset = CreateHandData(builder, frame.leftHand);
+                leftHandOffset = CreateHandData(builder, frame.leftHand.Value);
             }
 
             // Right hand
             Offset<HandData>? rightHandOffset = null;
             if (frame.rightHand != null) {
-                rightHandOffset = CreateHandData(builder, frame.rightHand);
+                rightHandOffset = CreateHandData(builder, frame.rightHand.Value);
             }
 
             // Objects

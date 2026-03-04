@@ -20,21 +20,21 @@ namespace VRRecorder.Core {
     [Serializable]
     public class Frame {
         public float timestamp;
-        public HandData leftHand;
-        public HandData rightHand;
+        public HandData? leftHand;
+        public HandData? rightHand;
         public List<ObjectKeyframe> objects;
         public List<Event> events;
     }
 
     [Serializable]
-    public class HandData {
+    public struct HandData {
         public Vector3 position;
         public Quaternion rotation;
         public string animationName; // open, fist, pinch
     }
 
     [Serializable]
-    public class ObjectKeyframe {
+    public struct ObjectKeyframe {
         public string transformId;
         public Vector3 position;
         public Quaternion rotation;
@@ -47,7 +47,7 @@ namespace VRRecorder.Core {
     }
 
     [Serializable]
-    public class Bookmark {
+    public struct Bookmark {
         public float timestamp;
     }
 
