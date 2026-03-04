@@ -49,7 +49,6 @@ namespace VRRecorder.GestureRecording {
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             var frame = batch.Frames[localFrameIndex];
-            if(frame == null) return;
 
             if(leftHandReplayTarget && frame.leftHand != null) {
                 leftHandReplayTarget.position = frame.leftHand.Value.position;
@@ -68,9 +67,10 @@ namespace VRRecorder.GestureRecording {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
-            var frame = getFrame(targetFrameIndex);
-            if (frame == null) return;
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
+            var maybeFrame = getFrame(targetFrameIndex);
+            if (!maybeFrame.HasValue) return;
+            var frame = maybeFrame.Value;
 
             if(leftHandReplayTarget && frame.leftHand != null) {
                 leftHandReplayTarget.position = frame.leftHand.Value.position;

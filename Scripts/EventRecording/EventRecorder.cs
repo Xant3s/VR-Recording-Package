@@ -31,7 +31,11 @@ namespace VRRecorder.EventRecording {
         public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
             if(cachedEvents.Count == 0) return;
             
-            frame.events = new List<Event>(cachedEvents);
+            if (frame.events == null) {
+                frame.events = new List<Event>(cachedEvents.Count);
+            }
+            
+            frame.events.AddRange(cachedEvents);
             cachedEvents.Clear();
         }
 

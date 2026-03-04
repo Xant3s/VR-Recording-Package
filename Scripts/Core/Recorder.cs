@@ -33,7 +33,7 @@ namespace Core {
 
         public virtual void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {}
         
-        public virtual void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {}
+        public virtual void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {}
         
         public virtual void StopReplay() {}
     }

@@ -67,7 +67,7 @@ namespace CommentaryMode {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(loadedCommentary != null && annotationMetadata != null) {
                 var motionData = replayManager.GetMotionData();
                 var targetTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
@@ -114,7 +114,7 @@ namespace CommentaryMode {
 
             // Look up the frame from annotation batches
             var frame = GetAnnotationFrame(frameIndexInCommentary);
-            if (frame == null) return;
+            if (!frame.HasValue) return;
 
             // Find the batch and local index for gestureReplay
             if (_annotationBatches != null) {
@@ -128,7 +128,7 @@ namespace CommentaryMode {
             }
         }
 
-        private VRRecorder.Core.Frame GetAnnotationFrame(int frameIndex) {
+        private VRRecorder.Core.Frame? GetAnnotationFrame(int frameIndex) {
             if (_annotationBatches == null) return null;
             foreach (var batch in _annotationBatches) {
                 int localIdx = frameIndex - batch.GlobalStartFrameIndex;

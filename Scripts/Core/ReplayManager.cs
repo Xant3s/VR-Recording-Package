@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using CommentaryMode;
@@ -241,7 +242,7 @@ namespace VRRecorder.Core {
                 return;
             }
 
-            ReplayTimeInSeconds = Reader?.GetFrame(currentFrameIndex)?.timestamp ?? currentFrameIndex / (float)metadata.framesPerSecond;
+            ReplayTimeInSeconds = (Reader?.GetFrame(currentFrameIndex))?.timestamp ?? currentFrameIndex / (float)metadata.framesPerSecond;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
 
             // If streaming and target frame not loaded, pause until ready
@@ -256,8 +257,9 @@ namespace VRRecorder.Core {
                 player.EvaluateKeyframeAtIndex(metadata, currentFrameIndex);
             }
             
+            Func<int, Frame?> getFrame = Reader != null ? Reader.GetFrame : _ => null;
             foreach(var player in activePlayers) {
-                player.JumpToKeyframeAtIndex(currentFrameIndex, frameIndexBeforeJumping, Reader != null ? Reader.GetFrame : _ => null);
+                player.JumpToKeyframeAtIndex(currentFrameIndex, frameIndexBeforeJumping, getFrame);
             }
 
             OnJumpToTime?.Invoke();
@@ -285,7 +287,7 @@ namespace VRRecorder.Core {
         public float GetCurrentTimestamp() {
             if (metadata == null) return 0;
             var clampedFrameIndex = Mathf.Clamp(currentFrameIndex - 1, 0, metadata.totalFrameCount - 1);
-            return Reader?.GetFrame(clampedFrameIndex)?.timestamp ?? clampedFrameIndex / (float)metadata.framesPerSecond;
+            return (Reader?.GetFrame(clampedFrameIndex))?.timestamp ?? clampedFrameIndex / (float)metadata.framesPerSecond;
         }
 
         private void UpdateActivePlayers() {

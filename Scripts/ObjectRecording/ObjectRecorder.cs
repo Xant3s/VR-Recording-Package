@@ -10,7 +10,10 @@ namespace VRRecorder.ObjectRecording {
         public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
             if(recordTransforms == null || recordTransforms.Count == 0) return;
             
-            frame.objects = new List<ObjectKeyframe>(recordTransforms.Count);
+            if (frame.objects == null) {
+                frame.objects = new List<ObjectKeyframe>(recordTransforms.Count);
+            }
+            
             foreach(var (id, t) in recordTransforms) {
                 frame.objects.Add(new ObjectKeyframe {
                     transformId = id,

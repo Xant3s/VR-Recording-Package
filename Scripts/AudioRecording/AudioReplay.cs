@@ -138,7 +138,7 @@ namespace VRRecorder.AudioRecording {
             PlayAudioRecording(targetRecording, seekIntoRecording, play);
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
             var motionData = _replayManager?.GetMotionData();
             if (motionData == null) return;
             var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);

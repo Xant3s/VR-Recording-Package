@@ -41,8 +41,7 @@ namespace VRRecorder.Core {
         [Range(1, 144)] private const int framesPerSecond = 30;
         private float startTime;
         private float relativeStartTimestamp;    // For annotations, this is the timestamp in the original clip.
-        
-        // Streaming
+        private Frame currentFrame;
         private StreamingRecordingWriter streamingWriter;
         private string streamingFilePath;
         
@@ -153,14 +152,14 @@ namespace VRRecorder.Core {
             metadata.lastFrameTimestamp = timestamp;
             metadata.totalFrameCount++;
             
-            var frame = new Frame { timestamp = timestamp };
-            
+            currentFrame.ClearValues();
+
             foreach(var recorder in activeRecorders) {
-                recorder.RecordFrame(metadata, ref frame, timestamp);
+                recorder.RecordFrame(metadata, ref currentFrame, timestamp);
             }
 
             if(streamingWriter != null) {
-                streamingWriter.AddFrame(frame);
+                streamingWriter.AddFrame(currentFrame);
             }
         }
 
@@ -229,5 +228,16 @@ namespace VRRecorder.Core {
         }
         
         private bool IsFirstFrame => Mathf.Approximately(metadata.firstFrameTimestamp, -1);
+    }
+
+    
+    public static partial class Extensions {
+        public static void ClearValues(ref this Frame frame) {
+            frame.timestamp = -1;
+            frame.leftHand = null;
+            frame.rightHand = null;
+            frame.objects?.Clear();
+            frame.events?.Clear();
+        }
     }
 }

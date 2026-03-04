@@ -19,14 +19,14 @@ namespace VRRecorder.EventRecording {
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             var frame = batch.Frames[localFrameIndex];
-            if(frame == null || frame.events == null || frame.events.Count == 0) return;
+            if(frame.events == null || frame.events.Count == 0) return;
 
             foreach(var e in frame.events) {
                 eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
             var eventIndex = _reader?.EventIndex;
             if(eventIndex == null) return;
 

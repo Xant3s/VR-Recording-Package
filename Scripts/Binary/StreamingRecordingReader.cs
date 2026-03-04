@@ -192,7 +192,7 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Returns the Frame at the given global index, or null if not loaded.
         /// </summary>
-        public VRRecorder.Core.Frame GetFrame(int globalFrameIndex) {
+        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex) {
             lock (_frameLock) {
                 foreach (var kvp in _loadedBatches) {
                     var batch = kvp.Value;
@@ -349,7 +349,7 @@ namespace VRRecorder.Binary {
             annotationData.totalFrameCount = frameCounter;
             if (frameCounter > 0 && batches.Count > 0) {
                 var lastBatch = batches[^1];
-                annotationData.lastFrameTimestamp = lastBatch.Frames[lastBatch.FrameCount - 1]?.timestamp ?? 0;
+                annotationData.lastFrameTimestamp = lastBatch.Frames[lastBatch.FrameCount - 1].timestamp;
             }
 
             return (annotationData, batches);

@@ -18,14 +18,15 @@ namespace VRRecorder.ObjectRecording {
             ApplyObjectsFromFrame(frame);
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(objectRecorder?.recordTransforms == null) return;
             var frame = getFrame(targetFrameIndex);
-            ApplyObjectsFromFrame(frame);
+            if (!frame.HasValue) return;
+            ApplyObjectsFromFrame(frame.Value);
         }
 
         private void ApplyObjectsFromFrame(VRRecorder.Core.Frame frame) {
-            if(frame == null || frame.objects == null) return;
+            if(frame.objects == null) return;
 
             foreach(var obj in frame.objects) {
                 if(objectRecorder.recordTransforms.TryGetValue(obj.transformId, out var recordTransform)) {

@@ -148,7 +148,13 @@ namespace VRRecorder.Binary {
 
         private void FlushCurrentBatch() {
             if (_currentBatchFrames.Count == 0) return;
-            var framesVector = FrameBatch.CreateFramesVector(_currentBuilder, _currentBatchFrames.ToArray());
+            
+            FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
+            for (int i = _currentBatchFrames.Count - 1; i >= 0; i--) {
+                _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
+            }
+            var framesVector = _currentBuilder.EndVector();
+            
             FrameBatch.StartFrameBatch(_currentBuilder);
             FrameBatch.AddFrames(_currentBuilder, framesVector);
             _currentBuilder.Finish(FrameBatch.EndFrameBatch(_currentBuilder).Value);

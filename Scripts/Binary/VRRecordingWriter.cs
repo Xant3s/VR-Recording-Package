@@ -8,6 +8,10 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     public class VRRecordingWriter : IDisposable {
+        
+        [ThreadStatic] private static List<Offset<ObjectData>> objectOffsetBuffer;
+        [ThreadStatic] private static List<Offset<EventData>> eventOffsetBuffer;
+
         private const string FILE_IDENTIFIER = "VRRC";
         private const int VERSION = 1;
         private const int TARGET_CHUNK_SIZE = 128 * 1024; // 128KB target for frame batches
@@ -81,10 +85,16 @@ namespace VRRecorder.Binary {
         private void FlushCurrentBatch() {
             if (_currentBatchFrames.Count == 0) return;
 
-            var framesVector = FrameBatch.CreateFramesVector(_currentBuilder, _currentBatchFrames.ToArray());
+            FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
+            for (int i = _currentBatchFrames.Count - 1; i >= 0; i--) {
+                _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
+            }
+            var framesVector = _currentBuilder.EndVector();
+            
             FrameBatch.StartFrameBatch(_currentBuilder);
             FrameBatch.AddFrames(_currentBuilder, framesVector);
             var batchRoot = FrameBatch.EndFrameBatch(_currentBuilder);
+
             _currentBuilder.Finish(batchRoot.Value);
 
             WriteChunk(_currentBuilder, ChunkType.FrameBatch);
@@ -218,21 +228,35 @@ namespace VRRecorder.Binary {
             // Objects
             VectorOffset objectsVector = default;
             if (frame.objects != null && frame.objects.Count > 0) {
-                var objectOffsets = new Offset<ObjectData>[frame.objects.Count];
+                if (objectOffsetBuffer == null) objectOffsetBuffer = new List<Offset<ObjectData>>(32);
+                objectOffsetBuffer.Clear();
+                
                 for (int i = 0; i < frame.objects.Count; i++) {
-                    objectOffsets[i] = CreateObjectData(builder, frame.objects[i]);
+                    objectOffsetBuffer.Add(CreateObjectData(builder, frame.objects[i]));
                 }
-                objectsVector = Frame.CreateObjectsVector(builder, objectOffsets);
+                
+                Frame.StartObjectsVector(builder, objectOffsetBuffer.Count);
+                for (int i = objectOffsetBuffer.Count - 1; i >= 0; i--) {
+                    builder.AddOffset(objectOffsetBuffer[i].Value);
+                }
+                objectsVector = builder.EndVector();
             }
 
             // Events
             VectorOffset eventsVector = default;
             if (frame.events != null && frame.events.Count > 0) {
-                var eventOffsets = new Offset<EventData>[frame.events.Count];
+                if (eventOffsetBuffer == null) eventOffsetBuffer = new List<Offset<EventData>>(16);
+                eventOffsetBuffer.Clear();
+                
                 for (int i = 0; i < frame.events.Count; i++) {
-                    eventOffsets[i] = CreateEventData(builder, frame.events[i]);
+                    eventOffsetBuffer.Add(CreateEventData(builder, frame.events[i]));
                 }
-                eventsVector = Frame.CreateEventsVector(builder, eventOffsets);
+                
+                Frame.StartEventsVector(builder, eventOffsetBuffer.Count);
+                for (int i = eventOffsetBuffer.Count - 1; i >= 0; i--) {
+                    builder.AddOffset(eventOffsetBuffer[i].Value);
+                }
+                eventsVector = builder.EndVector();
             }
 
             Frame.StartFrame(builder);
