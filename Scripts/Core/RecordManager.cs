@@ -156,7 +156,7 @@ namespace VRRecorder.Core {
             var frame = new Frame { timestamp = timestamp };
             
             foreach(var recorder in activeRecorders) {
-                recorder.RecordFrame(metadata, frame, timestamp);
+                recorder.RecordFrame(metadata, ref frame, timestamp);
             }
 
             if(streamingWriter != null) {

@@ -212,7 +212,7 @@ namespace VRRecorder.Binary {
         }
 
         // Overload that takes an existing frame to populate (Pooling support)
-        internal static void ReadFrameInto(VRRecorder.Binary.Frame fbFrame, Core.Frame target) {
+        internal static void ReadFrameInto(VRRecorder.Binary.Frame fbFrame, ref Core.Frame target) {
             target.timestamp = fbFrame.Timestamp;
 
             // Left hand
@@ -265,8 +265,8 @@ namespace VRRecorder.Binary {
         }
 
         internal static Core.Frame ReadFrame(VRRecorder.Binary.Frame frame) {
-            var result = new Core.Frame(); // Allocates
-            ReadFrameInto(frame, result);
+            var result = new Core.Frame(); 
+            ReadFrameInto(frame, ref result);
             return result;
         }
 

@@ -21,7 +21,7 @@ namespace VRRecorder.Bookmarks {
             }
         }
 
-        public override void RecordFrame(Metadata metadata, VRRecorder.Core.Frame frame, float timestamp) {
+        public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
             foreach(var _ in cachedTimestamps) {
                 var bookmark = new Bookmark {
                     timestamp = timestamp

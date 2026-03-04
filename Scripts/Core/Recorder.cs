@@ -15,7 +15,7 @@ namespace Core {
             StartRecording(metadata);
         }
         
-        public virtual void RecordFrame(Metadata metadata, VRRecorder.Core.Frame frame, float timestamp) {}
+        public virtual void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {}
         public virtual void StopRecording(Metadata metadata) {}
     }
     

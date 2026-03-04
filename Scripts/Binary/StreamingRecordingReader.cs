@@ -335,7 +335,7 @@ namespace VRRecorder.Binary {
                                 var fbFrame = fbBatch.Frames(i);
                                 if (fbFrame.HasValue) {
                                     if (i < decodedBatch.Frames.Length) {
-                                        BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, decodedBatch.Frames[i]);
+                                        BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.Frames[i]);
                                     }
                                 }
                             }
@@ -640,7 +640,7 @@ namespace VRRecorder.Binary {
             for (int i = 0; i < actualFrameCount; i++) {
                 var fbFrame = fbBatch.Frames(i);
                 if (fbFrame.HasValue && i < decodedBatch.Frames.Length) {
-                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, decodedBatch.Frames[i]);
+                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.Frames[i]);
                 }
             }
 
