@@ -23,9 +23,12 @@ namespace VRRecorder.EventRecording {
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame> getFrame) {
             var jumpDirectionIsForward = targetFrameIndex > frameIndexBeforeJumping;
             var jumpStep = jumpDirectionIsForward ? 1 : -1;
-            var startIndex = Math.Max(frameIndexBeforeJumping - 1, 0);
+            // Forward: start at first unplayed frame, include target frame (events there haven't fired yet)
+            // Backward: start at last played frame, exclude target frame (its events should remain applied)
+            var startIndex = jumpDirectionIsForward ? frameIndexBeforeJumping : Math.Max(frameIndexBeforeJumping - 1, 0);
+            var endIndex = jumpDirectionIsForward ? targetFrameIndex + 1 : targetFrameIndex;
 
-            for(var i = startIndex; i != targetFrameIndex; i += jumpStep) {
+            for(var i = startIndex; i != endIndex; i += jumpStep) {
                 var frame = getFrame(i);
                 if(frame == null || frame.events == null || frame.events.Count == 0) continue;
 
