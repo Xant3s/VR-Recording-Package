@@ -197,7 +197,7 @@ namespace VRRecorder.Core {
                     NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
                     
                     int localIdx = -1;
-                    var batch = Reader?.GetBatchForFrame(lastFrameIndex, out localIdx);
+                    var batch = Reader?.GetBatchForFrame(lastFrameIndex, null, out localIdx);
                     
                     var tempCopyOfActivePlayers = new List<Player>(activePlayers);
                     foreach(var player in tempCopyOfActivePlayers) {
@@ -213,7 +213,7 @@ namespace VRRecorder.Core {
             }
             
             int currentLocalIdx = -1;
-            var currentBatch = Reader?.GetBatchForFrame(currentFrameIndex, out currentLocalIdx);
+            var currentBatch = Reader?.GetBatchForFrame(currentFrameIndex, null, out currentLocalIdx);
             
             var tempCopyOfActivePlayersNormal = new List<Player>(activePlayers);
             foreach(var player in tempCopyOfActivePlayersNormal) {
@@ -257,7 +257,7 @@ namespace VRRecorder.Core {
                 player.EvaluateKeyframeAtIndex(metadata, currentFrameIndex);
             }
             
-            Func<int, Frame?> getFrame = Reader != null ? Reader.GetFrame : _ => null;
+            Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
             foreach(var player in activePlayers) {
                 player.JumpToKeyframeAtIndex(currentFrameIndex, frameIndexBeforeJumping, getFrame);
             }

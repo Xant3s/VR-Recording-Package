@@ -8,90 +8,68 @@ using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
-
     /// <summary>
-    /// Info about a chunk in the timeline, sorted by temporal order.
-    /// </summary>
-    public struct ChunkInfo {
-        public int indexEntryIdx;       // Index into the IndexEntry array
-        public float startTimestamp;    // When this chunk's data starts
-        public ChunkType type;          // FrameBatch or Audio
-        public bool isCommentary;       // If true, this is part of a commentary annotation
-        public string annotationName;   // Which annotation this belongs to (null for primary)
-        
-        // For FrameBatch: which frame indices this chunk covers
-        public int firstFrameIndex;
-        public int frameCount;
-    }
-
-    /// <summary>
-    /// Streaming binary recording reader. Loads chunks on a worker thread using a sliding window.
-    /// Main thread never blocks. Zero dynamic allocation during steady-state streaming.
+    /// Streaming binary recording reader. Loads chunks requested by the PlaybackTimeline
+    /// on a worker thread. Zero dynamic allocation during steady-state streaming.
     /// </summary>
     public class StreamingRecordingReader : IDisposable {
-        
         // --- File state ---
         private FileStream _fileStream;
         private readonly string _filePath;
         private List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
 
         // --- Timeline ---
-        private ChunkInfo[] _timeline;
-        private float[] _chunkStartTimestamps; // Parallel to _timeline, for binary search
-
-        // --- Sliding window ---
-        private readonly SlidingWindow _window;
-        private readonly ReadBufferPool _bufferPool;
-        private int _playbackChunkIdx;
+        public PlaybackTimeline Timeline { get; private set; }
+        private PlaybackTimeline _primaryTimeline;
         private volatile bool _timelineReady;
 
-        // --- Frame batch pool ---
-        private readonly FrameBatchPool _batchPool;
-        private readonly Dictionary<int, ReplayFrameBatch> _loadedBatches = new();
-
+        // --- Sliding window handling ---
+        private readonly ReadBufferPool _bufferPool;
+        private readonly List<PlaybackChunkInfo> _toLoad = new();
+        private readonly List<PlaybackChunkInfo> _toEvict = new();
+        
         // --- Worker thread ---
         private Thread _workerThread;
-        private readonly ConcurrentQueue<int> _loadQueue = new();
+        private readonly ConcurrentQueue<PlaybackChunkInfo> _loadQueue = new();
         private readonly ManualResetEventSlim _workAvailable = new(false);
         private volatile bool _disposed;
 
-        // --- Output ---
+        // --- Output State ---
         private Core.Metadata metadata;
-        private readonly object _frameLock = new();
-        private readonly object _audioLock = new();
+        private Core.Metadata primaryMetadata;
+        
+        public Action<PlaybackChunkInfo, AudioChunkData> OnAudioChunkLoaded;
 
-        // --- Annotation support ---
-        private Core.Metadata primaryMetadata; // Cached primary motion data for restore after insertion
-        private ChunkInfo[] _primaryTimeline;
-        private float[] _primaryChunkTimestamps;
+        private readonly object _stateLock = new();
+        
+        // --- Pools & Caches ---
+        private readonly FrameBatchPool _batchPool;
+        private readonly Dictionary<int, ReplayFrameBatch> _loadedBatches = new();
+        
+        public struct AudioChunkData {
+            public byte[] Buffer;
+            public int Length;
+        }
+        private readonly AudioRawBufferPool _audioPool;
+        private readonly Dictionary<int, AudioChunkData> _loadedAudio = new();
+        private readonly HashSet<int> _loadingOrLoadedChunks = new();
+        
+        // Cached headers for Ogg stream seeks
+        public Dictionary<string, AudioChunkData> AudioHeaders { get; private set; } = new();
 
-        /// <summary>
-        /// The MotionData populated by this reader.
-        /// </summary>
         public Core.Metadata Metadata => metadata;
-
-        /// <summary>
-        /// All events in the primary recording, sorted by frame index.
-        /// Populated during timeline initialization on the background thread.
-        /// Null until initialization completes.
-        /// </summary>
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
 
         public StreamingRecordingReader(string filePath, int batchPoolSize = 40, int framesPerBatch = 150) {
             _filePath = filePath;
-            _window = new SlidingWindow();
             _bufferPool = new ReadBufferPool();
             _batchPool = new FrameBatchPool(batchPoolSize, framesPerBatch);
+            _audioPool = new AudioRawBufferPool(40, 1024 * 128); // 40 max buffers, ~128KB each
+            Timeline = new PlaybackTimeline();
         }
 
-        /// <summary>
-        /// Opens the file, reads header + index table + metadata.
-        /// Builds the chunk timeline and starts the worker thread.
-        /// Returns the populated MotionData (metadata only, frames not yet loaded).
-        /// </summary>
         public Core.Metadata Open() {
             _fileStream = new FileStream(_filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-
             ReadHeaderAndIndex();
             metadata = new Core.Metadata();
             ReadMetadataChunk(metadata);
@@ -103,24 +81,18 @@ namespace VRRecorder.Binary {
             _workerThread.Start();
 
             System.Threading.Tasks.Task.Run(InitializeTimeline);
-
             return metadata;
         }
 
         private void InitializeTimeline() {
             BuildPrimaryTimeline();
             primaryMetadata = metadata;
-            _primaryTimeline = _timeline;
-            _primaryChunkTimestamps = _chunkStartTimestamps;
+            _primaryTimeline = Timeline;
             ClearWindow();
             _timelineReady = true;
             SetPlaybackPosition(0f);
         }
 
-        /// <summary>
-        /// Re-reads the file index and metadata from disk. 
-        /// Used to hot-reload annotations without restarting the reader.
-        /// </summary>
         public void RefreshMetadata() {
             _timelineReady = false;
             ReadHeaderAndIndex();
@@ -128,16 +100,229 @@ namespace VRRecorder.Binary {
             System.Threading.Tasks.Task.Run(InitializeTimeline);
         }
 
+        // Sets position, calculates chunks to load/evict, and queues loading
+        public void SetPlaybackPosition(float timeInSeconds) {
+            if (!_timelineReady) return;
+
+            lock (_stateLock) {
+                Timeline.Update(timeInSeconds, _toLoad, _toEvict);
+
+                foreach (var chunk in _toEvict) {
+                    EvictChunk(chunk.TimelineIndex);
+                }
+
+                bool addedWork = false;
+                foreach (var chunk in _toLoad) {
+                    if (!_loadingOrLoadedChunks.Contains(chunk.TimelineIndex)) {
+                        _loadingOrLoadedChunks.Add(chunk.TimelineIndex);
+                        _loadQueue.Enqueue(chunk);
+                        addedWork = true;
+                    }
+                }
+
+                if (addedWork) {
+                    _workAvailable.Set();
+                }
+            }
+        }
+
+        public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, string annotationName, out int localIndex) {
+            lock (_stateLock) {
+                foreach (var kvp in _loadedBatches) {
+                    var info = Timeline.Chunks[kvp.Key];
+                    // Match primary (null/empty annotation) or specific commentary
+                    if ((string.IsNullOrEmpty(annotationName) && !info.IsCommentary) ||
+                        (info.IsCommentary && info.AnnotationName == annotationName)) {
+                        
+                        var batch = kvp.Value;
+                        int idx = globalFrameIndex - batch.GlobalStartFrameIndex;
+                        if (idx >= 0 && idx < batch.FrameCount) {
+                            localIndex = idx;
+                            return batch;
+                        }
+                    }
+                }
+            }
+            localIndex = -1;
+            return null;
+        }
+
+        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex, string annotationName = null) {
+            var batch = GetBatchForFrame(globalFrameIndex, annotationName, out int localIndex);
+            if (batch != null) return batch.Frames[localIndex];
+            return null;
+        }
+
+        public bool TryGetAudioChunk(int timelineIndex, out AudioChunkData data) {
+            lock (_stateLock) {
+                return _loadedAudio.TryGetValue(timelineIndex, out data);
+            }
+        }
+
+        public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
+            if (metadata != null && frameIndex >= metadata.totalFrameCount) return true;
+            
+            bool frameLoaded = GetFrame(frameIndex) != null;
+            if (!frameLoaded) return false;
+
+            // Audio is ready if the window has no pending primary audio chunks around this time
+            lock (_stateLock) {
+                int currentIdx = Timeline.FindChunkForTime(timeInSeconds);
+                for (int i = Math.Max(0, currentIdx - 2); i <= Math.Min(Timeline.Count - 1, currentIdx + 2); i++) {
+                    var info = Timeline.Chunks[i];
+                    if (info.Type == ChunkType.Audio && !info.IsCommentary && !_loadedAudio.ContainsKey(i)) {
+                        if (timeInSeconds >= info.StartTimestamp) {
+                            return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
+        // --- Insertions / Overrides ---
+        public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
+            ClearWindow();
+            var annotationData = new Core.Metadata();
+            annotationData.firstFrameTimestamp = annotation.timestamp;
+            annotationData.clipLengthInSeconds = annotation.durationInSeconds;
+            annotationData.framesPerSecond = primaryMetadata.framesPerSecond;
+
+            var newTimeline = new PlaybackTimeline();
+            var chunkIds = new HashSet<ulong>(annotation.chunkIds);
+            BuildAnnotationTimeline(newTimeline, chunkIds, annotation.timestamp, annotationData);
+
+            metadata = annotationData;
+            Timeline = newTimeline;
+            SetPlaybackPosition(0f);
+            return metadata;
+        }
+
+        public void LoadPrimary() {
+            ClearWindow();
+            metadata = primaryMetadata;
+            Timeline = _primaryTimeline;
+        }
+
+        // --- Worker Thread ---
+        private void WorkerLoop() {
+            while (!_disposed) {
+                _workAvailable.Wait();
+                _workAvailable.Reset();
+
+                while (_loadQueue.TryDequeue(out PlaybackChunkInfo chunk)) {
+                    if (_disposed) return;
+
+                    try {
+                        LoadChunk(chunk);
+                    } catch (Exception e) {
+                        Debug.LogError($"[StreamingReader] Error loading chunk {chunk.TimelineIndex}: {e}");
+                    }
+                }
+            }
+        }
+
+        private void LoadChunk(PlaybackChunkInfo info) {
+            var entry = _indexEntries[info.GlobalIndexEntryIdx];
+            var buffer = _bufferPool.Acquire((int)entry.size);
+            
+            lock (_fileStream) {
+                _fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
+                _fileStream.Read(buffer, 0, (int)entry.size);
+            }
+
+            var buf = new ByteBuffer(buffer, 0);
+
+            switch (entry.type) {
+                case ChunkType.FrameBatch:
+                    LoadFrameBatch(buf, info);
+                    break;
+                case ChunkType.Audio:
+                    LoadAudioChunk(buf, info);
+                    break;
+            }
+
+            _bufferPool.Release(buffer);
+        }
+
+        private void LoadFrameBatch(ByteBuffer buf, PlaybackChunkInfo info) {
+            var fbBatch = FrameBatch.GetRootAsFrameBatch(buf);
+            int count = fbBatch.FramesLength;
+
+            var decodedBatch = _batchPool.Acquire();
+            decodedBatch.GlobalStartFrameIndex = info.FirstFrameIndex;
+            decodedBatch.FrameCount = count;
+
+            for (int i = 0; i < count; i++) {
+                var fbFrame = fbBatch.Frames(i);
+                if (fbFrame.HasValue && i < decodedBatch.Frames.Length) {
+                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.Frames[i]);
+                }
+            }
+
+            lock (_stateLock) {
+                if (_loadingOrLoadedChunks.Contains(info.TimelineIndex)) {
+                    _loadedBatches[info.TimelineIndex] = decodedBatch;
+                } else {
+                    _batchPool.Release(decodedBatch); // Evicted before it finished loading
+                }
+            }
+        }
+
+        private void LoadAudioChunk(ByteBuffer buf, PlaybackChunkInfo info) {
+            var audioChunk = AudioChunk.GetRootAsAudioChunk(buf);
+            var audioData = audioChunk.GetDataArray();
+            
+            // Acquire pooled array for this chunk
+            var pooledData = _audioPool.Acquire(audioData.Length);
+            Buffer.BlockCopy(audioData, 0, pooledData.Buffer, 0, audioData.Length);
+            pooledData.Length = audioData.Length;
+
+            lock (_stateLock) {
+                if (_loadingOrLoadedChunks.Contains(info.TimelineIndex)) {
+                    _loadedAudio[info.TimelineIndex] = pooledData;
+                } else {
+                    _audioPool.Release(pooledData);
+                    return; // Evicted
+                }
+            }
+            
+            // Notify listeners (safe to do outside state lock, chunk won't be modified)
+            OnAudioChunkLoaded?.Invoke(info, pooledData);
+        }
+
+        private void EvictChunk(int timelineIdx) {
+            _loadingOrLoadedChunks.Remove(timelineIdx);
+            
+            if (_loadedBatches.TryGetValue(timelineIdx, out var batch)) {
+                _loadedBatches.Remove(timelineIdx);
+                _batchPool.Release(batch);
+            }
+            
+            if (_loadedAudio.TryGetValue(timelineIdx, out var audio)) {
+                _loadedAudio.Remove(timelineIdx);
+                _audioPool.Release(audio);
+            }
+        }
+
+        private void ClearWindow() {
+            lock (_stateLock) {
+                Timeline?.EvictAll(_toEvict);
+                foreach (var chunk in _toEvict) {
+                    EvictChunk(chunk.TimelineIndex);
+                }
+                while (_loadQueue.TryDequeue(out _)) { }
+                _loadingOrLoadedChunks.Clear();
+            }
+        }
+
+        // --- Builders & I/O Setup (Same as before, modified to output PlaybackChunkInfo) ---
         private void ReadHeaderAndIndex() {
-            // Read header
             _fileStream.Seek(0, SeekOrigin.Begin);
             var header = new byte[16];
             _fileStream.Read(header, 0, 16);
-            var magic = System.Text.Encoding.ASCII.GetString(header, 0, 4);
-            if (magic != "VRRC") throw new Exception("Invalid file identifier");
             long indexOffset = BitConverter.ToInt64(header, 8);
 
-            // Read index table
             _fileStream.Seek(indexOffset, SeekOrigin.Begin);
             int indexSize = (int)(_fileStream.Length - indexOffset);
             var indexBytes = new byte[indexSize];
@@ -149,552 +334,43 @@ namespace VRRecorder.Binary {
             _indexEntries = new List<(ulong, ulong, uint, ChunkType)>();
             for (int i = 0; i < indexTable.EntriesLength; i++) {
                 var e = indexTable.Entries(i);
-                if (e.HasValue) {
-                    _indexEntries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
-                }
+                if (e.HasValue) _indexEntries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
             }
         }
-
-        /// <summary>
-        /// Called from main thread each Update(). Sets the current playback time and
-        /// triggers window management (eviction + preload).
-        /// </summary>
-        public void SetPlaybackPosition(float timeInSeconds) {
-            if (!_timelineReady) return;
-
-            // Binary search for the chunk at this time
-            _playbackChunkIdx = FindChunkForTime(timeInSeconds);
-
-            // Evict chunks outside window
-            var toEvict = _window.GetChunksToEvict(_playbackChunkIdx);
-            foreach (var idx in toEvict) {
-                EvictChunk(idx);
-            }
-
-            // Enqueue chunks that need loading
-            var toLoad = _window.GetChunksToLoad(_playbackChunkIdx);
-            foreach (var idx in toLoad) {
-                _loadQueue.Enqueue(idx);
-            }
-
-            if (toLoad.Count > 0) {
-                _workAvailable.Set();
-            }
-        }
-
-        /// <summary>
-        /// Returns true if the frame at the given index is loaded and available.
-        /// </summary>
-        public bool IsFrameLoaded(int frameIndex) {
-            return GetFrame(frameIndex) != null;
-        }
-
-        /// <summary>
-        /// Returns the Frame at the given global index, or null if not loaded.
-        /// </summary>
-        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex) {
-            lock (_frameLock) {
-                foreach (var kvp in _loadedBatches) {
-                    var batch = kvp.Value;
-                    int localIdx = globalFrameIndex - batch.GlobalStartFrameIndex;
-                    if (localIdx >= 0 && localIdx < batch.FrameCount)
-                        return batch.Frames[localIdx];
-                }
-            }
-            return null;
-        }
-
-        /// <summary>
-        /// Returns the DecodedFrameBatch containing the given global frame index,
-        /// along with the local offset into that batch. Returns null if not loaded.
-        /// </summary>
-        public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, out int localIndex) {
-            lock (_frameLock) {
-                foreach (var kvp in _loadedBatches) {
-                    var batch = kvp.Value;
-                    int idx = globalFrameIndex - batch.GlobalStartFrameIndex;
-                    if (idx >= 0 && idx < batch.FrameCount) {
-                        localIndex = idx;
-                        return batch;
-                    }
-                }
-            }
-            localIndex = -1;
-            return null;
-        }
-
-        /// <summary>
-        /// Returns true if audio data is available for the given timestamp.
-        /// If there is no audio at this time (gap in primary recording), returns true.
-        /// </summary>
-        public bool IsAudioLoadedForTime(float timeInSeconds) {
-            if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0)
-                return true; // No audio in recording, nothing to wait for
-
-            foreach (var audio in metadata.audioRecordings) {
-                float audioEnd = audio.timestamp + audio.durationInSeconds;
-                if (timeInSeconds >= audio.timestamp && timeInSeconds < audioEnd) {
-                    // This audio covers our time — check if data is loaded
-                    return audio.data != null && audio.data.Length > 0;
-                }
-            }
-
-            // No audio covers this time (gap in primary recording)
-            return true;
-        }
-
-        /// <summary>
-        /// Returns true if all data needed to play from the given frame/time is loaded.
-        /// </summary>
-        public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
-            if (metadata != null && frameIndex >= metadata.totalFrameCount) return true;
-            return IsFrameLoaded(frameIndex) && IsAudioLoadedForTime(timeInSeconds);
-        }
-
-        #region Insertion / Annotation Support
-
-        /// <summary>
-        /// Switch to playing an annotation (insertion).
-        /// Discards current window, rebuilds timeline from annotation chunk IDs.
-        /// Returns the new MotionData for the annotation.
-        /// </summary>
-        public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
-            // Clear current window and release all pooled batches
-            ClearWindow();
-
-            // Build annotation-specific MotionData
-            var annotationData = new Core.Metadata();
-            
-            // Read metadata for annotation from parent metadata
-            annotationData.firstFrameTimestamp = annotation.timestamp;
-            annotationData.clipLengthInSeconds = annotation.durationInSeconds;
-            annotationData.framesPerSecond = primaryMetadata.framesPerSecond;
-
-            // Build timeline from annotation chunk IDs only
-            var annotationChunkIds = new HashSet<ulong>(annotation.chunkIds);
-            BuildAnnotationTimeline(annotationChunkIds, annotation.timestamp, annotationData);
-
-            metadata = annotationData;
-
-            // Start loading via pool
-            SetPlaybackPosition(0f);
-
-            return metadata;
-        }
-
-        /// <summary>
-        /// Restore primary recording after leaving an insertion.
-        /// Discards current window, rebuilds primary timeline.
-        /// </summary>
-        public void LoadPrimary() {
-            ClearWindow();
-            metadata = primaryMetadata;
-            _timeline = _primaryTimeline;
-            _chunkStartTimestamps = _primaryChunkTimestamps;
-            _window.SetTotalChunkCount(_timeline.Length);
-        }
-
-        /// <summary>
-        /// Read annotation data (for commentary). Returns MotionData + pooled frame batches.
-        /// Frame batches are acquired from the pool. Caller is responsible for releasing them
-        /// via ReleaseAnnotationBatches when the commentary ends.
-        /// Does NOT switch the reader's primary state.
-        /// </summary>
-        public (Core.Metadata metadata, List<ReplayFrameBatch> frameBatches) ReadAnnotationData(VRRecorder.Core.Annotation annotation) {
-            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0)
-                return (null, null);
-
-            var annotationData = new Core.Metadata {
-                firstFrameTimestamp = annotation.timestamp,
-                clipLengthInSeconds = annotation.durationInSeconds,
-                framesPerSecond = primaryMetadata?.framesPerSecond ?? 30
-            };
-
-            var targetIds = new HashSet<ulong>(annotation.chunkIds);
-            var batches = new List<ReplayFrameBatch>();
-            int frameCounter = 0;
-
-            // Read the annotation chunks directly (synchronous)
-            foreach (var entry in _indexEntries) {
-                if (!targetIds.Contains(entry.id)) continue;
-                
-                var bytes = ReadChunkBytes(entry.offset, entry.size);
-                var buf = new ByteBuffer(bytes);
-
-                switch (entry.type) {
-                    case ChunkType.Audio:
-                        BinaryRecordingSerializer.ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), annotationData);
-                        break;
-                    case ChunkType.FrameBatch:
-                        var fbBatch = FrameBatch.GetRootAsFrameBatch(buf);
-                        int count = fbBatch.FramesLength;
-                        if (count > 0) {
-                            var decodedBatch = _batchPool.Acquire();
-                            decodedBatch.GlobalStartFrameIndex = frameCounter;
-                            decodedBatch.FrameCount = count;
-                            for (int i = 0; i < count; i++) {
-                                var fbFrame = fbBatch.Frames(i);
-                                if (fbFrame.HasValue) {
-                                    if (i < decodedBatch.Frames.Length) {
-                                        BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.Frames[i]);
-                                    }
-                                }
-                            }
-                            batches.Add(decodedBatch);
-                            frameCounter += count;
-                        }
-                        break;
-                }
-            }
-
-            annotationData.totalFrameCount = frameCounter;
-            if (frameCounter > 0 && batches.Count > 0) {
-                var lastBatch = batches[^1];
-                annotationData.lastFrameTimestamp = lastBatch.Frames[lastBatch.FrameCount - 1].timestamp;
-            }
-
-            return (annotationData, batches);
-        }
-
-        /// <summary>
-        /// Release annotation frame batches back to the pool.
-        /// Call when a commentary ends.
-        /// </summary>
-        public void ReleaseAnnotationBatches(List<ReplayFrameBatch> batches) {
-            if (batches == null) return;
-            foreach (var batch in batches) {
-                _batchPool.Release(batch);
-            }
-            batches.Clear();
-        }
-
-        #endregion
-
-        #region Timeline Building
 
         private void ReadMetadataChunk(Core.Metadata target) {
-            // Find last metadata entry
             (ulong id, ulong offset, uint size, ChunkType type) metaEntry = default;
-            bool found = false;
             for (int i = _indexEntries.Count - 1; i >= 0; i--) {
                 if (_indexEntries[i].type == ChunkType.Metadata) {
-                    metaEntry = _indexEntries[i];
-                    found = true;
-                    break;
+                    metaEntry = _indexEntries[i]; break;
                 }
             }
-            if (!found) throw new Exception("No metadata chunk found in recording");
-
             var bytes = ReadChunkBytes(metaEntry.offset, metaEntry.size);
-            var buf = new ByteBuffer(bytes);
-            var meta = Binary.Metadata.GetRootAsMetadata(buf);
+            var meta = Binary.Metadata.GetRootAsMetadata(new ByteBuffer(bytes));
             BinaryRecordingSerializer.ReadMetadata(meta, target);
         }
-
-        private void BuildPrimaryTimeline() {
-            // Collect annotation chunk IDs to exclude from primary timeline
-            var annotationChunkIds = new HashSet<ulong>();
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
-
-            // Build commentary chunk lookup: annotationName -> list of chunk IDs
-            var commentaryChunkSets = new Dictionary<string, HashSet<ulong>>();
-            foreach (var c in metadata.commentaries) {
-                var set = new HashSet<ulong>(c.chunkIds);
-                commentaryChunkSets[c.fileName] = set;
-            }
-
-            var timelineList = new List<ChunkInfo>();
-            int frameIndexCounter = 0;
-            var localEventIndex = new List<(int frameIndex, List<Core.Event> events)>();
-
-            // First pass: add primary chunks (non-annotation, non-metadata)
-            for (int i = 0; i < _indexEntries.Count; i++) {
-                var entry = _indexEntries[i];
-                if (entry.type == ChunkType.Metadata) continue;
-                if (annotationChunkIds.Contains(entry.id)) continue;
-
-                int actualFrameCount = 0;
-                float chunkTimestamp = 0;
-
-                if (entry.type == ChunkType.FrameBatch) {
-                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size, frameIndexCounter, localEventIndex);
-                    actualFrameCount = count;
-                    chunkTimestamp = ts;
-                } else if (entry.type == ChunkType.Audio) {
-                    // Audio chunk timestamp: read it from header
-                    chunkTimestamp = GetAudioChunkTimestamp(entry.offset, entry.size);
-                } else {
-                    continue;
-                }
-
-                var info = new ChunkInfo {
-                    indexEntryIdx = i,
-                    startTimestamp = chunkTimestamp,
-                    type = entry.type,
-                    isCommentary = false,
-                    annotationName = null,
-                    firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = actualFrameCount
-                };
-
-                if (entry.type == ChunkType.FrameBatch) {
-                    frameIndexCounter += actualFrameCount;
-                }
-
-                timelineList.Add(info);
-            }
-
-            metadata.totalFrameCount = frameIndexCounter;
-
-            foreach (var ci in timelineList) {
-                if (ci.type == ChunkType.Audio) {
-                    var entry = _indexEntries[ci.indexEntryIdx];
-                    var bytes = ReadChunkBytes(entry.offset, entry.size);
-                    var buf = new ByteBuffer(bytes);
-                    var audio = AudioChunk.GetRootAsAudioChunk(buf);
-
-                    var existing = metadata.audioRecordings.Find(a => a.fileName == audio.FileName);
-                    if (existing == null) {
-                        metadata.audioRecordings.Add(new Core.AudioRecording {
-                            timestamp = audio.Timestamp,
-                            durationInSeconds = audio.DurationSeconds,
-                            fileName = audio.FileName,
-                            data = null
-                        });
-                    }
-                }
-            }
-
-            // Now insert commentary chunks into the timeline at their timestamps
-            foreach (var commentary in metadata.commentaries) {
-                if (!commentaryChunkSets.ContainsKey(commentary.fileName)) continue;
-                var chunkIds = commentaryChunkSets[commentary.fileName];
-
-                // Remove primary audio chunks that fall within commentary time range
-                float commStart = commentary.timestamp;
-                float commEnd = commentary.timestamp + commentary.durationInSeconds;
-                timelineList.RemoveAll(ci =>
-                    ci.type == ChunkType.Audio && !ci.isCommentary &&
-                    ci.startTimestamp >= commStart && ci.startTimestamp < commEnd);
-
-                // Add commentary chunks
-                int commFrameIdx = 0;
-                for (int i = 0; i < _indexEntries.Count; i++) {
-                    var entry = _indexEntries[i];
-                    if (!chunkIds.Contains(entry.id)) continue;
-                    if (entry.type == ChunkType.Metadata) continue;
-
-                    if (entry.type == ChunkType.Audio) {
-                        var info = new ChunkInfo {
-                            indexEntryIdx = i,
-                            startTimestamp = commStart, // Will be refined
-                            type = entry.type,
-                            isCommentary = true,
-                            annotationName = commentary.fileName,
-                            firstFrameIndex = commFrameIdx,
-                            frameCount = 0
-                        };
-
-                        // Read timestamp from audio chunk
-                        var bytes = ReadChunkBytes(entry.offset, entry.size);
-                        var abuf = new ByteBuffer(bytes);
-                        var aChunk = AudioChunk.GetRootAsAudioChunk(abuf);
-                        info.startTimestamp = aChunk.Timestamp;
-                        timelineList.Add(info);
-                    } else if (entry.type == ChunkType.FrameBatch) {
-                        // Ignore commentary frame batches in the primary timeline
-                        // They are loaded on-demand by CommentaryReplay
-                    }
-                }
-            }
-
-            // Sort timeline by timestamp
-            timelineList.Sort((a, b) => a.startTimestamp.CompareTo(b.startTimestamp));
-
-            _timeline = timelineList.ToArray();
-            _chunkStartTimestamps = new float[_timeline.Length];
-            for (int i = 0; i < _timeline.Length; i++) {
-                _chunkStartTimestamps[i] = _timeline[i].startTimestamp;
-            }
-
-            _window.SetTotalChunkCount(_timeline.Length);
-            EventIndex = localEventIndex;
-        }
-
-        private void BuildAnnotationTimeline(HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData) {
-            var timelineList = new List<ChunkInfo>();
-            int frameIndexCounter = 0;
-
-            for (int i = 0; i < _indexEntries.Count; i++) {
-                var entry = _indexEntries[i];
-                if (!chunkIds.Contains(entry.id)) continue;
-                if (entry.type == ChunkType.Metadata) continue;
-
-                int actualFrameCount = 0;
-                float chunkTimestamp = annotationStartTime;
-
-                if(entry.type == ChunkType.Audio) {
-                    chunkTimestamp = GetAudioChunkTimestamp(entry.offset, entry.size);
-                } else if (entry.type == ChunkType.FrameBatch) {
-                    var (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
-                    actualFrameCount = count;
-                    chunkTimestamp = ts;
-                }
-
-                var info = new ChunkInfo {
-                    indexEntryIdx = i,
-                    startTimestamp = chunkTimestamp,
-                    type = entry.type,
-                    isCommentary = false,
-                    annotationName = null,
-                    firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = actualFrameCount
-                };
-
-                if (entry.type == ChunkType.FrameBatch) {
-                    frameIndexCounter += actualFrameCount;
-                }
-
-                timelineList.Add(info);
-            }
-
-            annotationData.totalFrameCount = frameIndexCounter;
-
-            timelineList.Sort((a, b) => a.startTimestamp.CompareTo(b.startTimestamp));
-
-            _timeline = timelineList.ToArray();
-            _chunkStartTimestamps = new float[_timeline.Length];
-            for (int i = 0; i < _timeline.Length; i++) {
-                _chunkStartTimestamps[i] = _timeline[i].startTimestamp;
-            }
-
-            _window.SetTotalChunkCount(_timeline.Length);
-        }
-
-        #endregion
-
-        #region Worker Thread
-
-        private void WorkerLoop() {
-            while (!_disposed) {
-                _workAvailable.Wait();
-                _workAvailable.Reset();
-
-                while (_loadQueue.TryDequeue(out int chunkIdx)) {
-                    if (_disposed) return;
-                    if (_window.IsLoaded(chunkIdx)) continue;
-                    if (chunkIdx < 0 || chunkIdx >= _timeline.Length) continue;
-
-                    try {
-                        LoadChunk(chunkIdx);
-                    } catch (Exception e) {
-                        Debug.LogError($"[StreamingReader] Error loading chunk {chunkIdx}: {e}");
-                    }
-                }
-            }
-        }
-
-        private void LoadChunk(int timelineIdx) {
-            var info = _timeline[timelineIdx];
-            var entry = _indexEntries[info.indexEntryIdx];
-
-            // Acquire read buffer
-            var buffer = _bufferPool.Acquire((int)entry.size);
-            int bytesRead;
-
+        
+        private byte[] ReadChunkBytes(ulong offset, uint size) {
+            var bytes = new byte[size];
             lock (_fileStream) {
-                _fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
-                bytesRead = _fileStream.Read(buffer, 0, (int)entry.size);
+                _fileStream.Seek((long)offset, SeekOrigin.Begin);
+                _fileStream.Read(bytes, 0, (int)size);
             }
-
-            var buf = new ByteBuffer(buffer, 0);
-
-            switch (entry.type) {
-                case ChunkType.FrameBatch:
-                    LoadFrameBatch(buf, info, timelineIdx);
-                    break;
-                case ChunkType.Audio:
-                    LoadAudioChunk(buf, info);
-                    break;
-            }
-
-            _bufferPool.Release(buffer);
-            _window.MarkLoaded(timelineIdx);
+            return bytes;
         }
-
-        private void LoadFrameBatch(ByteBuffer buf, ChunkInfo info, int timelineIdx) {
-            var fbBatch = FrameBatch.GetRootAsFrameBatch(buf);
-            int actualFrameCount = fbBatch.FramesLength;
-
-            // Commentary frames are loaded on-demand via ReadAnnotationData
-            if (info.isCommentary) {
-                return;
-            }
-
-            var decodedBatch = _batchPool.Acquire();
-            decodedBatch.GlobalStartFrameIndex = info.firstFrameIndex;
-            decodedBatch.FrameCount = actualFrameCount;
-
-            for (int i = 0; i < actualFrameCount; i++) {
-                var fbFrame = fbBatch.Frames(i);
-                if (fbFrame.HasValue && i < decodedBatch.Frames.Length) {
-                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.Frames[i]);
-                }
-            }
-
-            lock (_frameLock) {
-                // Correct the frame count for this chunk if our estimate was wrong
-                if (actualFrameCount != info.frameCount) {
-                    var corrected = info;
-                    corrected.frameCount = actualFrameCount;
-                    _timeline[timelineIdx] = corrected;
-                }
-
-                _loadedBatches[timelineIdx] = decodedBatch;
-            }
-        }
-
-        private void LoadAudioChunk(ByteBuffer buf, ChunkInfo info) {
-            var audioChunk = AudioChunk.GetRootAsAudioChunk(buf);
-            var audioData = audioChunk.GetDataArray();
-            string fileName = audioChunk.FileName;
-
-            lock (_audioLock) {
-                var existing = metadata.audioRecordings.Find(a => a.fileName == fileName);
-                if (existing != null) {
-                    if (existing.data == null) {
-                        existing.data = audioData;
-                    } else {
-                        // Concatenate
-                        var combined = new byte[existing.data.Length + audioData.Length];
-                        Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
-                        Buffer.BlockCopy(audioData, 0, combined, existing.data.Length, audioData.Length);
-                        existing.data = combined;
-                    }
-                    existing.durationInSeconds = audioChunk.DurationSeconds;
-                } else {
-                    metadata.audioRecordings.Add(new Core.AudioRecording {
-                        timestamp = audioChunk.Timestamp,
-                        durationInSeconds = audioChunk.DurationSeconds,
-                        fileName = fileName,
-                        data = audioData
-                    });
-                }
-            }
-        }
-
-        private (int count, float firstTimestamp) GetFrameBatchMetaData(ulong offset, uint size,
-            int firstFrameIndex = -1, List<(int frameIndex, List<Core.Event> events)> eventAccumulator = null) {
+        
+        private float GetAudioChunkTimestamp(ulong offset, uint size) {
             byte[] bytes = ReadChunkBytes(offset, size);
-            var buf = new ByteBuffer(bytes);
-            var batch = FrameBatch.GetRootAsFrameBatch(buf);
+            var audio = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(bytes));
+            return audio.Timestamp;
+        }
+        
+        private (int count, float ts) GetFrameBatchMetaData(ulong offset, uint size, int firstFrameIndex = -1, List<(int frameIndex, List<Core.Event> events)> eventAccumulator = null) {
+            byte[] bytes = ReadChunkBytes(offset, size);
+            var batch = FrameBatch.GetRootAsFrameBatch(new ByteBuffer(bytes));
             int count = batch.FramesLength;
-            float ts = 0;
-            if (count > 0) {
-                var f = batch.Frames(0);
-                if (f.HasValue) ts = f.Value.Timestamp;
-            }
+            float ts = count > 0 && batch.Frames(0).HasValue ? batch.Frames(0).Value.Timestamp : 0;
+            
             if (firstFrameIndex >= 0 && eventAccumulator != null) {
                 for (int i = 0; i < count; i++) {
                     var f = batch.Frames(i);
@@ -710,82 +386,155 @@ namespace VRRecorder.Binary {
             return (count, ts);
         }
 
-        private float GetAudioChunkTimestamp(ulong offset, uint size) {
-            byte[] bytes = ReadChunkBytes(offset, size);
-            var buf = new ByteBuffer(bytes);
-            var audio = AudioChunk.GetRootAsAudioChunk(buf);
-            return audio.Timestamp;
+        private void BuildPrimaryTimeline() {
+            var annotationChunkIds = new HashSet<ulong>();
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
+
+            var commentaryChunkSets = new Dictionary<string, HashSet<ulong>>();
+            foreach (var c in metadata.commentaries) {
+                commentaryChunkSets[c.fileName] = new HashSet<ulong>(c.chunkIds);
+            }
+
+            var timelineList = new List<PlaybackChunkInfo>();
+            int frameIndexCounter = 0;
+            var localEventIndex = new List<(int frameIndex, List<Core.Event> events)>();
+
+            for (int i = 0; i < _indexEntries.Count; i++) {
+                var entry = _indexEntries[i];
+                if (entry.type == ChunkType.Metadata || annotationChunkIds.Contains(entry.id)) continue;
+
+                float ts = 0; int count = 0;
+                string audioFile = null;
+
+                if (entry.type == ChunkType.FrameBatch) {
+                    (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size, frameIndexCounter, localEventIndex);
+                } else if (entry.type == ChunkType.Audio) {
+                    ts = GetAudioChunkTimestamp(entry.offset, entry.size);
+                    var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(ReadChunkBytes(entry.offset, entry.size)));
+                    audioFile = audioBuf.FileName;
+                } else { continue; }
+
+                timelineList.Add(new PlaybackChunkInfo {
+                    GlobalIndexEntryIdx = i,
+                    StartTimestamp = ts,
+                    Type = entry.type,
+                    IsCommentary = false,
+                    FirstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
+                    FrameCount = count,
+                    AudioFileName = audioFile
+                });
+                
+                if (entry.type == ChunkType.FrameBatch) frameIndexCounter += count;
+            }
+            
+            metadata.totalFrameCount = frameIndexCounter;
+
+            foreach (var commentary in metadata.commentaries) {
+                if (!commentaryChunkSets.ContainsKey(commentary.fileName)) continue;
+                var chunkIds = commentaryChunkSets[commentary.fileName];
+
+                float commStart = commentary.timestamp;
+                float commEnd = commentary.timestamp + commentary.durationInSeconds;
+                timelineList.RemoveAll(ci => ci.Type == ChunkType.Audio && !ci.IsCommentary && ci.StartTimestamp >= commStart && ci.StartTimestamp < commEnd);
+
+                int commFrameIdx = 0;
+                for (int i = 0; i < _indexEntries.Count; i++) {
+                    var entry = _indexEntries[i];
+                    if (!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
+
+                    float ts = commStart; int count = 0;
+                    string audioFile = null;
+
+                    if (entry.type == ChunkType.FrameBatch) {
+                        (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
+                    } else if (entry.type == ChunkType.Audio) {
+                        ts = GetAudioChunkTimestamp(entry.offset, entry.size);
+                        var chunkBytes = ReadChunkBytes(entry.offset, entry.size);
+                        var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(chunkBytes));
+                        audioFile = audioBuf.FileName;
+                        
+                        if (!AudioHeaders.ContainsKey(audioFile)) {
+                            CacheAudioHeader(audioFile, audioBuf.GetDataArray());
+                        }
+                    }
+
+                    timelineList.Add(new PlaybackChunkInfo {
+                        GlobalIndexEntryIdx = i,
+                        StartTimestamp = ts,
+                        Type = entry.type,
+                        IsCommentary = true,
+                        AnnotationName = commentary.fileName,
+                        FirstFrameIndex = entry.type == ChunkType.FrameBatch ? commFrameIdx : -1,
+                        FrameCount = count,
+                        AudioFileName = audioFile
+                    });
+                    
+                    if (entry.type == ChunkType.FrameBatch) commFrameIdx += count;
+                }
+            }
+
+            timelineList.Sort((a, b) => a.StartTimestamp.CompareTo(b.StartTimestamp));
+            Timeline.SetTimeline(timelineList.ToArray());
+            EventIndex = localEventIndex;
         }
 
-        #endregion
+        private void BuildAnnotationTimeline(PlaybackTimeline timeline, HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData) {
+            var timelineList = new List<PlaybackChunkInfo>();
+            int frameIndexCounter = 0;
 
-        #region Helpers
+            for (int i = 0; i < _indexEntries.Count; i++) {
+                var entry = _indexEntries[i];
+                if (!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
 
-        private byte[] ReadChunkBytes(ulong offset, uint size) {
-            var bytes = new byte[size];
-            lock (_fileStream) {
-                _fileStream.Seek((long)offset, SeekOrigin.Begin);
-                _fileStream.Read(bytes, 0, (int)size);
-            }
-            return bytes;
-        }
+                float ts = annotationStartTime; int count = 0;
+                string audioFile = null;
 
-        private int FindChunkForTime(float time) {
-            if (_chunkStartTimestamps == null || _chunkStartTimestamps.Length == 0) return 0;
-
-            int lo = 0, hi = _chunkStartTimestamps.Length - 1;
-            while (lo < hi) {
-                int mid = lo + (hi - lo) / 2;
-                if (_chunkStartTimestamps[mid] < time)
-                    lo = mid + 1;
-                else
-                    hi = mid;
-            }
-            // lo is the first chunk with timestamp >= time
-            // We want the chunk that contains this time, so go one back if needed
-            if (lo > 0 && _chunkStartTimestamps[lo] > time) {
-                lo--;
-            }
-            return lo;
-        }
-
-        private void EvictChunk(int timelineIdx) {
-            if (timelineIdx < 0 || timelineIdx >= _timeline.Length) return;
-            var info = _timeline[timelineIdx];
-
-            if (info.type == ChunkType.FrameBatch && !info.isCommentary) {
-                lock (_frameLock) {
-                    if (_loadedBatches.TryGetValue(timelineIdx, out var batch)) {
-                        _loadedBatches.Remove(timelineIdx);
-                        _batchPool.Release(batch);
+                if (entry.type == ChunkType.FrameBatch) {
+                    (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size);
+                } else if (entry.type == ChunkType.Audio) {
+                    ts = GetAudioChunkTimestamp(entry.offset, entry.size);
+                    var chunkBytes = ReadChunkBytes(entry.offset, entry.size);
+                    var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(chunkBytes));
+                    audioFile = audioBuf.FileName;
+                    
+                    if (!AudioHeaders.ContainsKey(audioFile)) {
+                        CacheAudioHeader(audioFile, audioBuf.GetDataArray());
                     }
                 }
+
+                timelineList.Add(new PlaybackChunkInfo {
+                    GlobalIndexEntryIdx = i,
+                    StartTimestamp = ts,
+                    Type = entry.type,
+                    IsCommentary = false,
+                    FirstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
+                    FrameCount = count,
+                    AudioFileName = audioFile
+                });
+                
+                if (entry.type == ChunkType.FrameBatch) frameIndexCounter += count;
             }
 
-            // Audio chunks: we don't evict audio data once loaded (keep in memory)
-            // This avoids reloading audio on small backward seeks.
-
-            _window.MarkEvicted(timelineIdx);
+            annotationData.totalFrameCount = frameIndexCounter;
+            timelineList.Sort((a, b) => a.StartTimestamp.CompareTo(b.StartTimestamp));
+            timeline.SetTimeline(timelineList.ToArray());
         }
 
-        private void ClearWindow() {
-            _window.Clear();
-            while (_loadQueue.TryDequeue(out _)) { }
-            lock (_frameLock) {
-                foreach (var batch in _loadedBatches.Values) {
-                    _batchPool.Release(batch);
-                }
-                _loadedBatches.Clear();
-            }
+        private void CacheAudioHeader(string fileName, byte[] data) {
+            var pooled = new AudioChunkData {
+                Buffer = new byte[data.Length],
+                Length = data.Length
+            };
+            Buffer.BlockCopy(data, 0, pooled.Buffer, 0, data.Length);
+            AudioHeaders[fileName] = pooled;
         }
-
-        #endregion
 
         public void Dispose() {
             if (_disposed) return;
             _disposed = true;
 
-            _workAvailable.Set(); // Wake up worker so it can exit
+            _workAvailable.Set();
             _workerThread?.Join(2000);
 
             _fileStream?.Dispose();
