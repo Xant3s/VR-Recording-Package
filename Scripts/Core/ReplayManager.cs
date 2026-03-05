@@ -137,15 +137,15 @@ namespace VRRecorder.Core {
         }
 
         private IEnumerator PrepareAndStartPlayback() {
-            foreach(var player in activePlayers) {
-                player.StartReplay(metadata);
-            }
-
             // Wait until the initial frame data is loaded
             if (Reader != null) {
                 while (!Reader.IsReadyForPlayback(currentFrameIndex, ReplayTimeInSeconds)) {
                     yield return null;
                 }
+            }
+
+            foreach(var player in activePlayers) {
+                player.StartReplay(metadata);
             }
 
             _playbackReady = true;

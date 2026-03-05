@@ -247,6 +247,7 @@ namespace VRRecorder.Binary {
         /// Returns true if all data needed to play from the given frame/time is loaded.
         /// </summary>
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
+            if (metadata != null && frameIndex >= metadata.totalFrameCount) return true;
             return IsFrameLoaded(frameIndex) && IsAudioLoadedForTime(timeInSeconds);
         }
 
@@ -484,29 +485,27 @@ namespace VRRecorder.Binary {
                     if (!chunkIds.Contains(entry.id)) continue;
                     if (entry.type == ChunkType.Metadata) continue;
 
-                    var info = new ChunkInfo {
-                        indexEntryIdx = i,
-                        startTimestamp = commStart, // Will be refined
-                        type = entry.type,
-                        isCommentary = true,
-                        annotationName = commentary.fileName,
-                        firstFrameIndex = commFrameIdx,
-                        frameCount = 0
-                    };
-
                     if (entry.type == ChunkType.Audio) {
+                        var info = new ChunkInfo {
+                            indexEntryIdx = i,
+                            startTimestamp = commStart, // Will be refined
+                            type = entry.type,
+                            isCommentary = true,
+                            annotationName = commentary.fileName,
+                            firstFrameIndex = commFrameIdx,
+                            frameCount = 0
+                        };
+
                         // Read timestamp from audio chunk
                         var bytes = ReadChunkBytes(entry.offset, entry.size);
                         var abuf = new ByteBuffer(bytes);
                         var aChunk = AudioChunk.GetRootAsAudioChunk(abuf);
                         info.startTimestamp = aChunk.Timestamp;
+                        timelineList.Add(info);
                     } else if (entry.type == ChunkType.FrameBatch) {
-                        info.startTimestamp = commStart + (float)commFrameIdx / metadata.framesPerSecond;
-                        // We don't know exact frame count without reading
-                        commFrameIdx += 100; // Estimate
+                        // Ignore commentary frame batches in the primary timeline
+                        // They are loaded on-demand by CommentaryReplay
                     }
-
-                    timelineList.Add(info);
                 }
             }
 
