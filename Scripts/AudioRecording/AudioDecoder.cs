@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using Concentus;
 using UnityEngine;
 
@@ -21,19 +22,38 @@ namespace VRRecorder.AudioRecording {
         private int _pcmReadPos;
         private int _pcmCount;
         private readonly object _decodeLock = new();
+        
+        private Thread _decodeThread;
+        private volatile bool _isRunning;
 
         public AudioDecoder(byte[] oggData, float seekTime) {
             _pcmBuffer = new float[PCM_BUFFER_SIZE];
             InitDecoder(oggData, seekTime);
+            
+            _isRunning = true;
+            
+            // Pre-fill buffer synchronously so AudioClip has immediate data to play
+            DecodeAhead(SAMPLE_RATE * 2);
+            
+            _decodeThread = new Thread(DecodeLoop);
+            _decodeThread.IsBackground = true;
+            _decodeThread.Start();
         }
 
         /// <summary>
-        /// Reads ahead to keep the buffer filled. Call this from a MonoBehaviour Update.
+        /// Background thread loop that keeps the PCM buffer filled.
         /// </summary>
-        public void Update() {
-            lock (_decodeLock) {
-                if (_pcmCount < PCM_BUFFER_SIZE / 2) {
-                    DecodeAhead(SAMPLE_RATE); // Decode 1 second ahead
+        private void DecodeLoop() {
+            while (_isRunning) {
+                bool needsData = false;
+                lock (_decodeLock) {
+                    needsData = _pcmCount < PCM_BUFFER_SIZE / 2;
+                }
+                
+                if (needsData && _oggStream != null) {
+                    DecodeAhead(SAMPLE_RATE); // Decode roughly 1 second in packets
+                } else {
+                    Thread.Sleep(20);
                 }
             }
         }
@@ -77,10 +97,17 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public void DecodeAhead(int samplesToDecode) {
+        private void DecodeAhead(int samplesToDecode) {
             if (_oggStream == null) return;
             int decoded = 0;
-            while (decoded < samplesToDecode && OggHasNextPacket() && _pcmCount < PCM_BUFFER_SIZE - 960) {
+            while (_isRunning && decoded < samplesToDecode && OggHasNextPacket()) {
+                bool hasSpace = false;
+                lock (_decodeLock) {
+                    // Max Opus packet is typically 2880 samples
+                    hasSpace = _pcmCount < PCM_BUFFER_SIZE - 2880;
+                }
+                if (!hasSpace) break;
+
                 short[] samples;
                 try {
                     samples = _oggStream.DecodeNextPacket();
@@ -89,10 +116,12 @@ namespace VRRecorder.AudioRecording {
                 }
                 if (samples == null) break;
 
-                for (int i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
-                    _pcmBuffer[_pcmWritePos] = samples[i] / 32768f;
-                    _pcmWritePos = (_pcmWritePos + 1) % PCM_BUFFER_SIZE;
-                    _pcmCount++;
+                lock (_decodeLock) {
+                    for (int i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
+                        _pcmBuffer[_pcmWritePos] = samples[i] / 32768f;
+                        _pcmWritePos = (_pcmWritePos + 1) % PCM_BUFFER_SIZE;
+                        _pcmCount++;
+                    }
                 }
                 decoded += samples.Length;
             }
@@ -107,13 +136,20 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void Dispose() {
-            _oggStream = null;
-            _dataStream?.Dispose();
-            _dataStream = null;
-            _decoder = null;
-            _pcmWritePos = 0;
-            _pcmReadPos = 0;
-            _pcmCount = 0;
+            _isRunning = false;
+            if (_decodeThread != null && _decodeThread.IsAlive) {
+                _decodeThread.Join(500);
+            }
+
+            lock (_decodeLock) {
+                _oggStream = null;
+                _dataStream?.Dispose();
+                _dataStream = null;
+                _decoder = null;
+                _pcmWritePos = 0;
+                _pcmReadPos = 0;
+                _pcmCount = 0;
+            }
         }
     }
 }

@@ -71,7 +71,6 @@ namespace VRRecorder.AudioRecording {
             _currentAudioRecording = recording;
 
             _audioDecoder = new AudioDecoder(recording.data, seekTime);
-            _audioDecoder.DecodeAhead(AudioDecoder.SAMPLE_RATE * 2);
 
             _clip = AudioClip.Create(
                 "StreamingAudio",
@@ -124,11 +123,6 @@ namespace VRRecorder.AudioRecording {
             if (motionData == null) return;
             var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
             JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
-        }
-
-        private void Update() {
-            if (!_isPlaying || _currentAudioRecording == null || _audioDecoder == null) return;
-            _audioDecoder.Update();
         }
 
         private void OnDestroy() {

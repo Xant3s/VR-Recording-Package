@@ -177,7 +177,6 @@ namespace CommentaryMode {
             StopCommentaryAudio();
             
             _commentaryDecoder = new AudioDecoder(recording.data, seekTime);
-            _commentaryDecoder.DecodeAhead(AudioDecoder.SAMPLE_RATE * 2);
 
             _commentaryClip = AudioClip.Create(
                 "CommentaryAudio",
@@ -210,11 +209,6 @@ namespace CommentaryMode {
                 _commentaryAudioSource.Pause();
             }
             _commentaryIsPlaying = false;
-        }
-
-        private void Update() {
-            if (!_commentaryIsPlaying || _commentaryDecoder == null) return;
-            _commentaryDecoder.Update();
         }
 
         #endregion
