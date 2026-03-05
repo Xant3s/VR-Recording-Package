@@ -65,6 +65,16 @@ namespace VRRecorder.AudioRecording {
             _isPlaying = false;
         }
 
+        /// <summary>
+        /// Mute/unmute the audio source without destroying the decoder.
+        /// Used to keep the primary decoder advancing during commentary playback.
+        /// </summary>
+        public void SetMuted(bool muted) {
+            if (audioSource != null) {
+                audioSource.mute = muted;
+            }
+        }
+
         public override void StopReplay() {
             _isPlaying = false;
             if (audioSource != null) {

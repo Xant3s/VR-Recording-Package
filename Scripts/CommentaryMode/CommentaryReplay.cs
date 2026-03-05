@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using Concentus;
+using Concentus.Structs;
 using Core;
 using UnityEngine;
 using VRRecorder.AudioRecording;
@@ -18,13 +20,37 @@ namespace CommentaryMode {
         private List<ReplayFrameBatch> _annotationBatches;
         private VRRecorder.Core.Annotation loadedCommentary;
 
+        // --- Dedicated commentary audio ---
+        private const int SAMPLE_RATE = 48000;
+        private const int CHANNELS = 1;
+        private const int PCM_BUFFER_SIZE = SAMPLE_RATE * 10;
+        private AudioSource _commentaryAudioSource;
+        private IOpusDecoder _commentaryDecoder;
+        private Concentus.Oggfile.OpusOggReadStream _commentaryOggStream;
+        private System.IO.MemoryStream _commentaryDataStream;
+        private AudioClip _commentaryClip;
+        private float[] _commentaryPcmBuffer;
+        private int _commentaryPcmWritePos;
+        private int _commentaryPcmReadPos;
+        private int _commentaryPcmCount;
+        private readonly object _commentaryDecodeLock = new();
+        private bool _commentaryIsPlaying;
+
+        private void Awake() {
+            _commentaryPcmBuffer = new float[PCM_BUFFER_SIZE];
+            _commentaryAudioSource = gameObject.AddComponent<AudioSource>();
+            _commentaryAudioSource.playOnAwake = false;
+            _commentaryAudioSource.loop = false;
+        }
+
         public override void StopReplay() {
-            audioReplay.StopReplay();
+            StopCommentaryAudio();
+            audioReplay.SetMuted(false);
             gestureReplay.StopReplay();
         }
 
         public override void Pause() {
-            audioReplay.Pause();
+            PauseCommentaryAudio();
             gestureReplay.Pause();
         }
 
@@ -74,7 +100,7 @@ namespace CommentaryMode {
                 var audioClipStartTime = targetTimestamp - loadedCommentary.timestamp;
                 gestureReplay.StartReplay(annotationMetadata);
                 PlayGestureFrame();
-                StartToPlayAudio(annotationMetadata, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
+                PlayCommentaryAudio(annotationMetadata, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
             }
         }
         
@@ -102,8 +128,9 @@ namespace CommentaryMode {
                 return;
             }
 
-            var audioRecording = commentaryData.audioRecordings[0];
-            audioReplay.PlayAudioRecording(audioRecording, audioClipStartTime, isPlaying);
+            // Mute primary audio and play commentary on the dedicated source
+            audioReplay.SetMuted(true);
+            PlayCommentaryAudio(commentaryData, audioClipStartTime, isPlaying);
         }
 
         private void PlayGestureFrame() {
@@ -147,12 +174,145 @@ namespace CommentaryMode {
         
         private void ResetPlayState(Metadata data, float timestamp) {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-            StopReplay();
+            StopReplay(); // Stops commentary audio and unmutes primary
             loadedCommentary = null;
             ReleaseAnnotationBatches();
             annotationMetadata = null;
-            // Restore original audio playback
-            audioReplay.JumpToTime(timestamp, data, GlobalStateMachine.Instance.IsPlaying);
         }
+
+        #region Commentary Audio Playback
+
+        private void PlayCommentaryAudio(Metadata commentaryData, float seekTime, bool play) {
+            if (commentaryData?.audioRecordings == null || commentaryData.audioRecordings.Count == 0) return;
+            var recording = commentaryData.audioRecordings[0];
+            if (recording?.data == null || recording.data.Length == 0) return;
+
+            StopCommentaryAudio();
+            InitCommentaryDecoder(recording.data, seekTime);
+            DecodeCommentaryAhead(SAMPLE_RATE * 2);
+
+            _commentaryClip = AudioClip.Create(
+                "CommentaryAudio",
+                (int)(recording.durationInSeconds * SAMPLE_RATE),
+                CHANNELS,
+                SAMPLE_RATE,
+                true,
+                OnCommentaryAudioRead
+            );
+
+            _commentaryAudioSource.clip = _commentaryClip;
+            if (play) {
+                _commentaryAudioSource.Play();
+                _commentaryIsPlaying = true;
+            }
+        }
+
+        private void StopCommentaryAudio() {
+            _commentaryIsPlaying = false;
+            if (_commentaryAudioSource != null) {
+                _commentaryAudioSource.Stop();
+                _commentaryAudioSource.clip = null;
+            }
+            CleanupCommentaryDecoder();
+        }
+
+        private void PauseCommentaryAudio() {
+            if (_commentaryAudioSource != null && _commentaryAudioSource.isPlaying) {
+                _commentaryAudioSource.Pause();
+            }
+            _commentaryIsPlaying = false;
+        }
+
+        private void Update() {
+            if (!_commentaryIsPlaying) return;
+            lock (_commentaryDecodeLock) {
+                if (_commentaryPcmCount < PCM_BUFFER_SIZE / 2) {
+                    DecodeCommentaryAhead(SAMPLE_RATE);
+                }
+            }
+        }
+
+        private void OnCommentaryAudioRead(float[] data) {
+            lock (_commentaryDecodeLock) {
+                for (int i = 0; i < data.Length; i++) {
+                    if (_commentaryPcmCount > 0) {
+                        data[i] = _commentaryPcmBuffer[_commentaryPcmReadPos];
+                        _commentaryPcmReadPos = (_commentaryPcmReadPos + 1) % PCM_BUFFER_SIZE;
+                        _commentaryPcmCount--;
+                    } else {
+                        data[i] = 0f;
+                    }
+                }
+            }
+        }
+
+        private void InitCommentaryDecoder(byte[] oggData, float seekTime) {
+            CleanupCommentaryDecoder();
+            _commentaryDecoder = OpusCodecFactory.CreateDecoder(SAMPLE_RATE, CHANNELS);
+            _commentaryDataStream = new System.IO.MemoryStream(oggData);
+
+            try {
+                _commentaryOggStream = new Concentus.Oggfile.OpusOggReadStream(_commentaryDecoder, _commentaryDataStream);
+            } catch (Exception e) {
+                Debug.LogError($"[CommentaryReplay] Failed to create Ogg stream: {e.Message}");
+                CleanupCommentaryDecoder();
+                return;
+            }
+
+            _commentaryPcmWritePos = 0;
+            _commentaryPcmReadPos = 0;
+            _commentaryPcmCount = 0;
+
+            if (seekTime > 0f) {
+                int samplesToSkip = (int)(seekTime * SAMPLE_RATE);
+                int skipped = 0;
+                while (skipped < samplesToSkip && _commentaryOggStream.HasNextPacket) {
+                    var samples = _commentaryOggStream.DecodeNextPacket();
+                    if (samples == null) break;
+                    skipped += samples.Length;
+                }
+            }
+        }
+
+        private void DecodeCommentaryAhead(int samplesToDecode) {
+            if (_commentaryOggStream == null) return;
+            int decoded = 0;
+            while (decoded < samplesToDecode && CommentaryOggHasNextPacket() && _commentaryPcmCount < PCM_BUFFER_SIZE - 960) {
+                short[] samples;
+                try {
+                    samples = _commentaryOggStream.DecodeNextPacket();
+                } catch {
+                    break;
+                }
+                if (samples == null) break;
+
+                for (int i = 0; i < samples.Length && _commentaryPcmCount < PCM_BUFFER_SIZE; i++) {
+                    _commentaryPcmBuffer[_commentaryPcmWritePos] = samples[i] / 32768f;
+                    _commentaryPcmWritePos = (_commentaryPcmWritePos + 1) % PCM_BUFFER_SIZE;
+                    _commentaryPcmCount++;
+                }
+                decoded += samples.Length;
+            }
+        }
+
+        private bool CommentaryOggHasNextPacket() {
+            try {
+                return _commentaryOggStream != null && _commentaryOggStream.HasNextPacket;
+            } catch {
+                return false;
+            }
+        }
+
+        private void CleanupCommentaryDecoder() {
+            _commentaryOggStream = null;
+            _commentaryDataStream?.Dispose();
+            _commentaryDataStream = null;
+            _commentaryDecoder = null;
+            _commentaryPcmWritePos = 0;
+            _commentaryPcmReadPos = 0;
+            _commentaryPcmCount = 0;
+        }
+
+        #endregion
     }
 }
