@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
@@ -138,7 +138,7 @@ namespace VRRecorder.Core {
         public void UserWantsToToggleReplayUI() {
             switch(State) {
                 case GlobalState.Idle:
-                    SetReplayUIStateBasedOnMotionData();
+                    SetReplayUIStateBasedOnMetadata();
                     EnableReplayMode();
                     break;
                 case GlobalState.PresentingReplayUI or GlobalState.PresentingReplayUIWithoutClip:
@@ -236,11 +236,11 @@ namespace VRRecorder.Core {
         public void UserChangedLoadedClip() {
             switch(State) {
                 case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
-                    SetReplayUIStateBasedOnMotionData();
+                    SetReplayUIStateBasedOnMetadata();
                     break;
                 case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
                     AnnotationHelper.Instance.CancelInsertion();
-                    SetReplayUIStateBasedOnMotionData();
+                    SetReplayUIStateBasedOnMetadata();
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
@@ -267,8 +267,8 @@ namespace VRRecorder.Core {
             }
         }
         
-        private void SetReplayUIStateBasedOnMotionData() {
-            if(replayManager.GetMotionData() != null)
+        private void SetReplayUIStateBasedOnMetadata() {
+            if(replayManager.GetMetadata() != null)
                 State = GlobalState.PresentingReplayUI;
             else
                 State = GlobalState.PresentingReplayUIWithoutClip;

@@ -44,8 +44,8 @@ namespace VRRecorder.Utils {
         }
 
         /// <summary>
-        /// Load MotionData from binary format (.rec file) using streaming reader.
-        /// Returns both the MotionData and the reader (which must be kept alive for streaming).
+        /// Load metadata from binary format (.rec file) using streaming reader.
+        /// Returns both the metadata and the reader (which must be kept alive for streaming).
         /// </summary>
         public static (Metadata, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
             var reader = new StreamingRecordingReader(filePath);
@@ -113,7 +113,7 @@ namespace VRRecorder.Utils {
 
         /// <summary>
         /// Loads a recording by name or path.
-        /// Returns MotionData, file path, and the StreamingRecordingReader for lazy audio loading.
+        /// Returns metadata, file path, and the StreamingRecordingReader for lazy audio loading.
         /// </summary>
         public static (Metadata, string, StreamingRecordingReader) LoadRecording(string clipNameOrPath) {
             var recordingsPath = GetRecordingsPath();

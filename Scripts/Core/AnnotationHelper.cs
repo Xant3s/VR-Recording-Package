@@ -40,11 +40,11 @@ namespace VRRecorder.Core {
             replayUI.updateTimeSlider = false;
             SelectInsertionInUI(insertion);
 
-            SaveLastLoadedData(replayManager.GetMotionData());
+            SaveLastLoadedData(replayManager.GetMetadata());
             var insertionData = replayManager.Reader.LoadAnnotation(insertion);
             var parentFilePath = replayManager.GetLoadedFilePath();
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            replayManager.SetMotionData(insertionData, parentFilePath);
+            replayManager.SetMetadata(insertionData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
         }
         
@@ -57,9 +57,9 @@ namespace VRRecorder.Core {
             }
             
             var currentTimestamp = replayManager.GetCurrentTimestamp();
-            var motionData = replayManager.GetMotionData();
+            var metadata = replayManager.GetMetadata();
             
-            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, currentTimestamp, true, out var targetTime)) {
+            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTimestamp, true, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
         }
@@ -73,29 +73,29 @@ namespace VRRecorder.Core {
             }
             
             var currentTimestamp = replayManager.GetCurrentTimestamp();
-            var motionData = replayManager.GetMotionData();
+            var metadata = replayManager.GetMetadata();
             var searchStartTime = currentTimestamp - 0.1f;
             
-            if(MotionDataUtils.TryFindAnnotationTimestamp(motionData, searchStartTime, false, out var targetTime)) {
+            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, false, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
         }
         
         public void AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
-            var motionData = replayManager.GetMotionData();
+            var metadata = replayManager.GetMetadata();
             if (isCommentary) {
-                motionData.commentaries.Add(annotation);
+                metadata.commentaries.Add(annotation);
             } else {
-                motionData.insertions.Add(annotation);
+                metadata.insertions.Add(annotation);
             }
             replayManager.RefreshMetadata();
-            replayUI.PopulateTimeline(motionData);
+            replayUI.PopulateTimeline(metadata);
         }
 
         public void ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             var (data, path, reader) = FileUtils.LoadRecording(loadedFilePath);
-            replayManager.SetMotionData(data, loadedFilePath, reader);
+            replayManager.SetMetadata(data, loadedFilePath, reader);
             replayUI.PopulateTimeline(data);
         }
         
@@ -108,15 +108,15 @@ namespace VRRecorder.Core {
             };
         }
         
-        internal void RestoreOriginalMotionData() {
+        internal void RestoreOriginalMetadata() {
             replayManager.Reader?.LoadPrimary();
-            replayManager.SetMotionData(lastLoadedData.metadata, lastLoadedData.filePath);
+            replayManager.SetMetadata(lastLoadedData.metadata, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
         
         internal void StopPlayingInsertion() {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-            RestoreOriginalMotionData();
+            RestoreOriginalMetadata();
             replayUI.updateTimeSlider = true;
             replayUI.UpdateTimeSlider();
             replayUI.Selection = null;
@@ -144,8 +144,8 @@ namespace VRRecorder.Core {
         }
 
         private void TryToPlayInsertion(float timestamp) {
-            var motionData = replayManager.GetMotionData();
-            var insertion = MotionDataUtils.TryGetInsertionThatStartsAtTimestamp(motionData, timestamp);
+            var metadata = replayManager.GetMetadata();
+            var insertion = MetadataUtils.TryGetInsertionThatStartsAtTimestamp(metadata, timestamp);
             if(insertion == null) return;
 
             GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);

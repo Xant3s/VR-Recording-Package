@@ -61,8 +61,8 @@ namespace VRRecorder.Core {
                 return;
             }
 
-            var originalMotionData = replayManager.GetMotionData();
-            var hasOverlap = MotionDataUtils.CheckHasOverlap(annotation, originalMotionData);
+            var originalMetadata = replayManager.GetMetadata();
+            var hasOverlap = MetadataUtils.CheckHasOverlap(annotation, originalMetadata);
 
             if(hasOverlap) {
                 fileOverwriteDialog.ShowDialog(resolution =>
@@ -78,13 +78,13 @@ namespace VRRecorder.Core {
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 var replayManager = Object.FindObjectOfType<ReplayManager>();
-                var originalMotionData = replayManager.GetMotionData();
+                var originalMetadata = replayManager.GetMetadata();
 
-                var overlapping = MotionDataUtils.GetOverlappingCommentaries(newAnnotation, originalMotionData);
+                var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, originalMetadata);
                 foreach(var overlappingFileName in overlapping) {
                     BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingFileName);
-                    var existing = originalMotionData.commentaries.Find(c => c.fileName == overlappingFileName);
-                    if(existing != null) originalMotionData.commentaries.Remove(existing);
+                    var existing = originalMetadata.commentaries.Find(c => c.fileName == overlappingFileName);
+                    if(existing != null) originalMetadata.commentaries.Remove(existing);
                 }
 
                 AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);

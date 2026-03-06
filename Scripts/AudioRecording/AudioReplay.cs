@@ -222,10 +222,10 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, Core.Frame?> getFrame) {
-            var motionData = _replayManager?.GetMotionData();
-            if (motionData == null) return;
-            var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
-            JumpToTime(targetTime, motionData, GlobalStateMachine.Instance.IsPlaying);
+            var metadata = _replayManager?.GetMetadata();
+            if (metadata == null) return;
+            var targetTime = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
+            JumpToTime(targetTime, metadata, GlobalStateMachine.Instance.IsPlaying);
         }
 
         private void OnDestroy() {

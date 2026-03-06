@@ -24,7 +24,7 @@ namespace VRRecorder.Commentary {
         }
         
         public void CreateAnnotations(Metadata metadata) {
-            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(metadata);
+            var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(metadata);
             foreach(var commentaryData in metadata.commentaries) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
                 

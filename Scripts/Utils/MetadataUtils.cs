@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
-    public static class MotionDataUtils {
+    public static class MetadataUtils {
         private const float epsilon = 0.0001f;
 
 

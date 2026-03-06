@@ -75,7 +75,7 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
 
-        public void SetMotionData(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
+        public void SetMetadata(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
             // Dispose old reader if we're getting a new one
             if (newReader != null && Reader != null && Reader != newReader) {
                 Reader.Dispose();
@@ -86,7 +86,7 @@ namespace VRRecorder.Core {
 
             metadata = data;
             loadedFilePath = filePath;
-            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(data);
+            ClipLengthInSeconds = MetadataUtils.GetEffectiveClipLength(data);
             eventReplay.SetReader(Reader);
             ResetReplayTime();
 
@@ -112,7 +112,7 @@ namespace VRRecorder.Core {
             
             Reader.RefreshMetadata();
             
-            ClipLengthInSeconds = MotionDataUtils.GetEffectiveClipLength(metadata);
+            ClipLengthInSeconds = MetadataUtils.GetEffectiveClipLength(metadata);
 
             foreach(var player in activePlayers) {
                 player.Init(metadata);
@@ -181,7 +181,7 @@ namespace VRRecorder.Core {
             }
         }
         
-        public Metadata GetMotionData() => metadata;
+        public Metadata GetMetadata() => metadata;
         
         public string GetLoadedFilePath() => loadedFilePath;
         
@@ -247,7 +247,7 @@ namespace VRRecorder.Core {
                 }
             }
 
-            ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(metadata, currentFrameIndex);
+            ReplayTimeInSeconds = MetadataUtils.GetTimestampForIndex(metadata, currentFrameIndex);
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
             Reader?.SetPlaybackPosition(ReplayTimeInSeconds);
             

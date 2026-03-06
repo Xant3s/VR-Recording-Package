@@ -31,14 +31,12 @@ namespace VRRecorder.Commentary {
         public void Init(Annotation commentaryData, Metadata originalMetadata) {
             this.commentaryData = commentaryData;
             this.originalMetadata = originalMetadata;
-            var effectiveClipLength = MotionDataUtils.GetEffectiveClipLength(originalMetadata);
+            var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(originalMetadata);
             normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
         }
 
         public void Delete() {
-            FileUtils.RemoveAnnotation(replayManager.GetMotionData(), commentaryData.fileName);
-            // FileUtils.SaveToBinaryFile(replayManager.GetMotionData(), replayManager.GetLoadedFilePath()); // REMOVED: Managed by RemoveAnnotation
-            
+            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.fileName);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);

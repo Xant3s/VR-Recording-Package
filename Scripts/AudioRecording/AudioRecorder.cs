@@ -118,7 +118,7 @@ namespace VRRecorder.AudioRecording {
                 try {
                     streamingEncoder.Finish();
 
-                    // Add entry to MotionData using the SAME fileName given to the encoder
+                    // Add entry to metadata using the SAME fileName given to the encoder
                     metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
                         durationInSeconds = streamingEncoder.TotalDurationSeconds,

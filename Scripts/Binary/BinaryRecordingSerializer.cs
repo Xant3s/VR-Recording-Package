@@ -8,7 +8,7 @@ using System.Text;
 namespace VRRecorder.Binary {
     
     /// <summary>
-    /// Serializes and deserializes MotionData to/from FlatBuffers binary format.
+    /// Serializes and deserializes metadata to/from FlatBuffers binary format.
     /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingSerializer {

@@ -46,11 +46,11 @@ namespace CommentaryMode {
 
         public override void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
-            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
+            var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             
             if(loadedCommentary != null && (commentaryToPlay == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
                 ResetPlayState(metadata, currentTimestamp);
-                commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
+                commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             }
 
             if(commentaryToPlay != null && (loadedCommentary == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
@@ -60,8 +60,8 @@ namespace CommentaryMode {
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = commentaryToPlay.timestamp,
                     clipLengthInSeconds = commentaryToPlay.durationInSeconds,
-                    framesPerSecond = replayManager.GetMotionData()?.framesPerSecond ?? 30,
-                    totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMotionData()?.framesPerSecond ?? 30))
+                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? 30,
+                    totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMetadata()?.framesPerSecond ?? 30))
                 };
                 
                 
@@ -77,9 +77,9 @@ namespace CommentaryMode {
         }
 
         public override void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {
-            var targetTimestamp = MotionDataUtils.GetTimestampForIndex(metadata, frameIndex);
-            var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
-            var isTargetFrameOutsideOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
+            var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, frameIndex);
+            var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
+            var isTargetFrameOutsideOfCommentary = !MetadataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
             var isTargetFrameInAnotherCommentary = (commentaryToPlay == null || (loadedCommentary != null && commentaryToPlay.fileName != loadedCommentary.fileName)) && loadedCommentary != null;
 
             if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
@@ -92,8 +92,8 @@ namespace CommentaryMode {
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = commentaryToPlay.timestamp,
                     clipLengthInSeconds = commentaryToPlay.durationInSeconds,
-                    framesPerSecond = replayManager.GetMotionData()?.framesPerSecond ?? 30,
-                    totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMotionData()?.framesPerSecond ?? 30))
+                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? 30,
+                    totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMetadata()?.framesPerSecond ?? 30))
                 };
                 
                 gestureReplay.StartReplay(mockMetadata);
@@ -103,16 +103,16 @@ namespace CommentaryMode {
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(loadedCommentary != null) {
-                var motionData = replayManager.GetMotionData();
+                var metadata = replayManager.GetMetadata();
                 
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = loadedCommentary.timestamp,
                     clipLengthInSeconds = loadedCommentary.durationInSeconds,
-                    framesPerSecond = motionData?.framesPerSecond ?? 30,
-                    totalFrameCount = Mathf.FloorToInt(loadedCommentary.durationInSeconds * (motionData?.framesPerSecond ?? 30))
+                    framesPerSecond = metadata?.framesPerSecond ?? 30,
+                    totalFrameCount = Mathf.FloorToInt(loadedCommentary.durationInSeconds * (metadata?.framesPerSecond ?? 30))
                 };
                 
-                var targetTimestamp = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);
+                var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
                 var audioClipStartTime = targetTimestamp - loadedCommentary.timestamp;
                 gestureReplay.StartReplay(mockMetadata);
                 PlayGestureFrame();
@@ -134,7 +134,7 @@ namespace CommentaryMode {
         private void PlayGestureFrame() {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
-            var fps = replayManager.GetMotionData()?.framesPerSecond ?? 30;
+            var fps = replayManager.GetMetadata()?.framesPerSecond ?? 30;
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * fps);
             
             // Look up the batch globally using the new timeline filter
