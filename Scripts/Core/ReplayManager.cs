@@ -121,6 +121,7 @@ namespace VRRecorder.Core {
 
         public void Play() {
             if (metadata == null) return;
+            Debug.Log($"[SYNC] ReplayManager.Play() called, t={Time.realtimeSinceStartup:F4}");
             var clipFinished = currentFrameIndex >= metadata.totalFrameCount;
             if(clipFinished) JumpToTime(0);
 
@@ -138,16 +139,21 @@ namespace VRRecorder.Core {
         }
 
         private IEnumerator PrepareAndStartPlayback() {
+            var t0 = Time.realtimeSinceStartup;
+            Debug.Log($"[SYNC] PrepareAndStartPlayback BEGIN t={t0:F4}");
+
             // Wait until the initial frame data is loaded
             if (Reader != null) {
                 while (!Reader.IsReadyForPlayback(currentFrameIndex, ReplayTimeInSeconds)) {
                     yield return null;
                 }
             }
-            
+            Debug.Log($"[SYNC] Reader ready, dt={Time.realtimeSinceStartup - t0:F4}s");
+
             foreach(var player in activePlayers) {
                 player.StartReplay(metadata);
             }
+            Debug.Log($"[SYNC] All StartReplay called, dt={Time.realtimeSinceStartup - t0:F4}s");
 
             // Wait for all players to be ready (e.g. audio buffering)
             float syncTimeout = 2f;
@@ -163,7 +169,13 @@ namespace VRRecorder.Core {
                 syncTimeout -= Time.deltaTime;
                 yield return null;
             }
+            Debug.Log($"[SYNC] All players ready (timeout remaining={syncTimeout:F2}), dt={Time.realtimeSinceStartup - t0:F4}s");
 
+            // Synchronized start: all players begin in the same frame
+            foreach (var player in activePlayers) {
+                player.BeginPlayback();
+            }
+            Debug.Log($"[SYNC] BeginPlayback called on all players, dt={Time.realtimeSinceStartup - t0:F4}s");
             _playbackReady = true;
             _prepareCoroutine = null;
         }
@@ -182,8 +194,13 @@ namespace VRRecorder.Core {
         
         public void ToggleIsLooping() => IsLooping = !IsLooping;
 
+        private bool _loggedFirstFrame;
         private void PlayNextFrame() {
             if (metadata == null) return;
+            if (!_loggedFirstFrame) {
+                _loggedFirstFrame = true;
+                Debug.Log($"[SYNC] PlayNextFrame: FIRST frame played, frameIdx={currentFrameIndex}, t={Time.realtimeSinceStartup:F4}");
+            }
 
             var isWithinOriginalFrames = currentFrameIndex < metadata.totalFrameCount;
             var isBeyondOriginalFrames = !isWithinOriginalFrames;
@@ -324,6 +341,7 @@ namespace VRRecorder.Core {
             ReplayTimeInSeconds = 0;
             NormalizedReplayTime = 0;
             _playbackReady = false;
+            _loggedFirstFrame = false;
         }
     }
 }

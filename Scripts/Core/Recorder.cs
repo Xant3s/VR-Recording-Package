@@ -26,6 +26,12 @@ namespace Core {
         
         public virtual void StartReplay(Metadata metadata) {}
 
+        /// <summary>
+        /// Called by ReplayManager in the exact frame all players are ready.
+        /// Override to perform synchronized start (e.g. AudioSource.Play).
+        /// </summary>
+        public virtual void BeginPlayback() {}
+
         public virtual void Pause() {}
         
         public virtual void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {}

@@ -162,7 +162,7 @@ namespace VRRecorder.Binary {
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
             if (metadata != null && frameIndex >= metadata.totalFrameCount) return true;
-            
+
             bool frameLoaded = GetFrame(frameIndex) != null;
             if (!frameLoaded) return false;
 

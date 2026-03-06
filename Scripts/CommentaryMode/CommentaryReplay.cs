@@ -26,7 +26,7 @@ namespace CommentaryMode {
         private int _receivedDataChunks;
         private Coroutine _playCoroutine;
 
-        public override bool IsReady => _commentaryDecoder == null || _commentaryDecoder.PCMCount >= AudioDecoder.SAMPLE_RATE / 5 || _commentaryDecoder.IsEOF;
+        public override bool IsReady => _commentaryDecoder == null || _commentaryDecoder.PCMCount >= AudioDecoder.SAMPLE_RATE || _commentaryDecoder.IsEOF;
 
         private void Awake() {
             _commentaryAudioSource = gameObject.AddComponent<AudioSource>();
@@ -191,25 +191,18 @@ namespace CommentaryMode {
                 replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
 
-            _commentaryClip = AudioClip.Create(
-                "CommentaryAudio",
-                (int)(commentary.durationInSeconds * AudioDecoder.SAMPLE_RATE),
-                AudioDecoder.CHANNELS,
-                AudioDecoder.SAMPLE_RATE,
-                true,
-                _commentaryDecoder.OnAudioRead
-            );
-
-            _commentaryAudioSource.clip = _commentaryClip;
+            _commentaryDuration = commentary.durationInSeconds;
             if (play) {
                 if (_playCoroutine != null) StopCoroutine(_playCoroutine);
                 _playCoroutine = StartCoroutine(WaitAndPlayCommentary());
             }
         }
 
+        private float _commentaryDuration;
+
         private System.Collections.IEnumerator WaitAndPlayCommentary() {
             float timeout = 2f;
-            while (_commentaryDecoder != null && _commentaryDecoder.PCMCount < AudioDecoder.SAMPLE_RATE / 5 && timeout > 0) {
+            while (_commentaryDecoder != null && _commentaryDecoder.PCMCount < AudioDecoder.SAMPLE_RATE && !_commentaryDecoder.IsEOF && timeout > 0) {
                 timeout -= Time.deltaTime;
                 yield return null;
             }
@@ -222,6 +215,15 @@ namespace CommentaryMode {
             if (_commentaryDecoder != null && _commentaryAudioSource != null) {
                 if (!_commentaryAudioSource.isPlaying) {
                     _commentaryDecoder.HasStartedPlayback = true;
+                    _commentaryClip = AudioClip.Create(
+                        "CommentaryAudio",
+                        (int)(_commentaryDuration * AudioDecoder.SAMPLE_RATE),
+                        AudioDecoder.CHANNELS,
+                        AudioDecoder.SAMPLE_RATE,
+                        true,
+                        _commentaryDecoder.OnAudioRead
+                    );
+                    _commentaryAudioSource.clip = _commentaryClip;
                     _commentaryAudioSource.Play();
                 }
             }
