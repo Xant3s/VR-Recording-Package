@@ -11,7 +11,7 @@ namespace VRRecorder.Binary {
 
         public FrameBatchPool(int initialSize, int framesPerBatch) {
             _framesPerBatch = framesPerBatch;
-            for (int i = 0; i < initialSize; i++) {
+            for (var i = 0; i < initialSize; i++) {
                 _available.Add(new ReplayFrameBatch(framesPerBatch));
             }
         }

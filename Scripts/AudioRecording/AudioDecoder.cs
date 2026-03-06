@@ -61,8 +61,8 @@ namespace VRRecorder.AudioRecording {
                 _oggStream = new Concentus.Oggfile.OpusOggReadStream(_decoder, _dataStream);
 
                 if (_seekTime > 0f) {
-                    int samplesToSkip = (int)(_seekTime * SAMPLE_RATE);
-                    int skipped = 0;
+                    var samplesToSkip = (int)(_seekTime * SAMPLE_RATE);
+                    var skipped = 0;
                     while (skipped < samplesToSkip && _isRunning) {
                         var samples = _oggStream.DecodeNextPacket();
                         if (samples == null) {
@@ -76,7 +76,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             while (_isRunning) {
-                bool needsData = false;
+                var needsData = false;
                 lock (_decodeLock) {
                     needsData = _pcmCount < PCM_BUFFER_SIZE / 2;
                 }
@@ -95,7 +95,7 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
             lock (_decodeLock) {
-                for (int i = 0; i < data.Length; i++) {
+                for (var i = 0; i < data.Length; i++) {
                     if (_pcmCount > 0) {
                         data[i] = _pcmBuffer[_pcmReadPos];
                         _pcmReadPos = (_pcmReadPos + 1) % PCM_BUFFER_SIZE;
@@ -109,9 +109,9 @@ namespace VRRecorder.AudioRecording {
 
         private void DecodeAhead(int samplesToDecode) {
             if (_oggStream == null) return;
-            int decodedInThisPass = 0;
+            var decodedInThisPass = 0;
             while (_isRunning && decodedInThisPass < samplesToDecode) {
-                bool hasSpace = false;
+                var hasSpace = false;
                 lock (_decodeLock) {
                     hasSpace = _pcmCount < PCM_BUFFER_SIZE - 2880;
                 }
@@ -133,7 +133,7 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 lock (_decodeLock) {
-                    for (int i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
+                    for (var i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
                         _pcmBuffer[_pcmWritePos] = samples[i] / 32768f;
                         _pcmWritePos = (_pcmWritePos + 1) % PCM_BUFFER_SIZE;
                         _pcmCount++;

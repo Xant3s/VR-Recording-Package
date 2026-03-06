@@ -47,7 +47,7 @@ namespace VRRecorder.Core {
         public void SetTimeline(PlaybackChunkInfo[] chunks) {
             _timeline = chunks;
             _chunkStartTimestamps = new float[chunks.Length];
-            for (int i = 0; i < chunks.Length; i++) {
+            for (var i = 0; i < chunks.Length; i++) {
                 _chunkStartTimestamps[i] = chunks[i].StartTimestamp;
                 chunks[i].TimelineIndex = i; // Ensure index matches
             }
@@ -75,26 +75,26 @@ namespace VRRecorder.Core {
 
             if (_timeline.Length == 0) return;
 
-            int currentChunkIdx = FindChunkForTime(timeInSeconds);
+            var currentChunkIdx = FindChunkForTime(timeInSeconds);
             
-            int newTail = Math.Max(0, currentChunkIdx - _keepBehindChunks);
-            int newHead = Math.Min(_timeline.Length - 1, currentChunkIdx + _lookAheadChunks);
+            var newTail = Math.Max(0, currentChunkIdx - _keepBehindChunks);
+            var newHead = Math.Min(_timeline.Length - 1, currentChunkIdx + _lookAheadChunks);
 
             // If window was uninitialized (first frame or after seek)
             if (_headIndex == -1) {
-                for (int i = newTail; i <= newHead; i++) {
+                for (var i = newTail; i <= newHead; i++) {
                     toLoad.Add(_timeline[i]);
                 }
             } else {
                 // Determine evicted: old chunks that are outside the new bounds
-                for(int i = _tailIndex; i <= _headIndex; i++) {
+                for(var i = _tailIndex; i <= _headIndex; i++) {
                     if (i < newTail || i > newHead) {
                         toEvict.Add(_timeline[i]);
                     }
                 }
                 
                 // Determine loaded: new chunks that were outside the old bounds
-                for (int i = newTail; i <= newHead; i++) {
+                for (var i = newTail; i <= newHead; i++) {
                     if (i < _tailIndex || i > _headIndex) {
                         toLoad.Add(_timeline[i]);
                     }
@@ -111,7 +111,7 @@ namespace VRRecorder.Core {
         public void EvictAll(List<PlaybackChunkInfo> toEvict) {
             toEvict.Clear();
             if (_headIndex != -1) {
-                for (int i = _tailIndex; i <= _headIndex; i++) {
+                for (var i = _tailIndex; i <= _headIndex; i++) {
                     toEvict.Add(_timeline[i]);
                 }
             }
@@ -124,7 +124,7 @@ namespace VRRecorder.Core {
             // Binary search
             int lo = 0, hi = _chunkStartTimestamps.Length - 1;
             while (lo < hi) {
-                int mid = lo + (hi - lo) / 2;
+                var mid = lo + (hi - lo) / 2;
                 if (_chunkStartTimestamps[mid] < time)
                     lo = mid + 1;
                 else

@@ -138,7 +138,7 @@ namespace CommentaryMode {
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * fps);
             
             // Look up the batch globally using the new timeline filter
-            int localIdx = -1;
+            var localIdx = -1;
             var batch = replayManager.Reader?.GetBatchForFrame(frameIndexInCommentary, loadedCommentary.fileName, out localIdx);
             
             if (batch != null) {
@@ -177,7 +177,7 @@ namespace CommentaryMode {
                     }
                 }
 
-                bool hasHeader = false;
+                var hasHeader = false;
                 if (!string.IsNullOrEmpty(_targetAudioFileName) && replayManager.Reader.AudioHeaders.TryGetValue(_targetAudioFileName, out var headerData)) {
                     _commentaryDecoder.PushChunk(headerData.Buffer, headerData.Length);
                     hasHeader = true;
@@ -200,7 +200,7 @@ namespace CommentaryMode {
         private float _commentaryDuration;
 
         private System.Collections.IEnumerator WaitAndPlayCommentary() {
-            float timeout = 2f;
+            var timeout = 2f;
             while (_commentaryDecoder != null && _commentaryDecoder.PCMCount < AudioDecoder.SAMPLE_RATE && !_commentaryDecoder.IsEOF && timeout > 0) {
                 timeout -= Time.deltaTime;
                 yield return null;
@@ -244,11 +244,11 @@ namespace CommentaryMode {
             if (chunks == null) {
                 return 0;
             }
-            int count = 0;
-            for (int i = 0; i < chunks.Length; i++) {
+            var count = 0;
+            for (var i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
                 if (c.Type == ChunkType.Audio) {
-                    bool match = (c.AnnotationName == annotationName);
+                    var match = (c.AnnotationName == annotationName);
                     if (match && !c.IsHeaderChunk) {
                         count++;
                     }

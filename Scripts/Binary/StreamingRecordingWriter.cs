@@ -140,7 +140,7 @@ namespace VRRecorder.Binary {
             if (_currentBatchFrames.Count == 0) return;
             
             FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
-            for (int i = _currentBatchFrames.Count - 1; i >= 0; i--) {
+            for (var i = _currentBatchFrames.Count - 1; i >= 0; i--) {
                 _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
             }
             var framesVector = _currentBuilder.EndVector();
@@ -155,8 +155,8 @@ namespace VRRecorder.Binary {
         }
 
         private void WriteChunkFromBuilder(FlatBufferBuilder builder, ChunkType type) {
-            byte[] bytes = builder.SizedByteArray();
-            long offset = _fileStream.Position;
+            var bytes = builder.SizedByteArray();
+            var offset = _fileStream.Position;
             _binaryWriter.Write(bytes);
             _chunkMetadata.Enqueue((_idCounter++, (ulong)offset, (uint)bytes.Length, type));
             _pool.Release(builder);
@@ -174,15 +174,15 @@ namespace VRRecorder.Binary {
                 allEntries.AddRange(_chunkMetadata);
                 var builder = new FlatBufferBuilder(1024 + allEntries.Count * 32);
                 var entryOffsets = new Offset<IndexEntry>[allEntries.Count];
-                for (int i = 0; i < allEntries.Count; i++) {
+                for (var i = 0; i < allEntries.Count; i++) {
                     var e = allEntries[i];
                     entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
                 }
                 var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
                 builder.Finish(IndexTable.CreateIndexTable(builder, entriesVector).Value);
 
-                byte[] indexBytes = builder.SizedByteArray();
-                long indexLocation = _fileStream.Position;
+                var indexBytes = builder.SizedByteArray();
+                var indexLocation = _fileStream.Position;
                 _binaryWriter.Write(indexBytes);
                 _fileStream.Position = 8; // magic(4) + version(4)
                 _binaryWriter.Write(indexLocation);

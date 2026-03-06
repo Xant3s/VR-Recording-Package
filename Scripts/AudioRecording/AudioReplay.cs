@@ -34,8 +34,8 @@ namespace VRRecorder.AudioRecording {
         public override bool IsReady {
             get {
                 if (_audioDecoder == null) return true;
-                int pcm = _audioDecoder.PCMCount;
-                bool eof = _audioDecoder.IsEOF;
+                var pcm = _audioDecoder.PCMCount;
+                var eof = _audioDecoder.IsEOF;
                 return pcm >= MIN_PREFILL_SAMPLES || eof;
             }
         }
@@ -55,7 +55,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StartReplay(Metadata metadata) {
-            float replayTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
+            var replayTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
             if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
 
             Core.AudioRecording target = null;
@@ -67,7 +67,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             if (target != null) {
-                float relativeSeek = replayTime - target.timestamp;
+                var relativeSeek = replayTime - target.timestamp;
                 PlayAudioRecording(target.fileName, target.durationInSeconds, relativeSeek);
             } else {
                 PlayAudioRecording(metadata.audioRecordings[0].fileName, metadata.audioRecordings[0].durationInSeconds, 0);
@@ -118,7 +118,7 @@ namespace VRRecorder.AudioRecording {
             if (_replayManager?.Reader != null) {
                 _expectedDataChunks = CountDataChunks(fileName);
 
-                bool hasHeader = false;
+                var hasHeader = false;
                 if (_replayManager.Reader.AudioHeaders.TryGetValue(fileName, out var headerData)) {
                     _audioDecoder.PushChunk(headerData.Buffer, headerData.Length);
                     hasHeader = true;
@@ -152,7 +152,7 @@ namespace VRRecorder.AudioRecording {
             audioSource.clip = _clip;
             audioSource.loop = false;
             audioSource.Play();
-            AudioSettings.GetDSPBufferSize(out int bufLen, out int numBuf);
+            AudioSettings.GetDSPBufferSize(out var bufLen, out var numBuf);
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
@@ -170,11 +170,11 @@ namespace VRRecorder.AudioRecording {
             if (chunks == null) {
                 return 0;
             }
-            int count = 0;
-            for (int i = 0; i < chunks.Length; i++) {
+            var count = 0;
+            for (var i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
                 if (c.Type == ChunkType.Audio) {
-                    bool match = (c.AudioFileName == fileName);
+                    var match = (c.AudioFileName == fileName);
                     if (match && !c.IsHeaderChunk) {
                         count++;
                     }
@@ -191,7 +191,7 @@ namespace VRRecorder.AudioRecording {
 
             Core.AudioRecording targetRecording = null;
             foreach (var audio in metadata.audioRecordings) {
-                float audioEnd = audio.timestamp + audio.durationInSeconds;
+                var audioEnd = audio.timestamp + audio.durationInSeconds;
                 if (timeInSeconds >= audio.timestamp && timeInSeconds < audioEnd) {
                     targetRecording = audio;
                     break;
@@ -203,7 +203,7 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
 
-            float seekIntoRecording = timeInSeconds - targetRecording.timestamp;
+            var seekIntoRecording = timeInSeconds - targetRecording.timestamp;
             PlayAudioRecording(targetRecording.fileName, targetRecording.durationInSeconds, seekIntoRecording);
             if (play) {
                 if (_seekCoroutine != null) StopCoroutine(_seekCoroutine);
@@ -212,7 +212,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         private System.Collections.IEnumerator WaitAndBeginPlayback() {
-            float timeout = 2f;
+            var timeout = 2f;
             while (!IsReady && timeout > 0) {
                 timeout -= Time.deltaTime;
                 yield return null;

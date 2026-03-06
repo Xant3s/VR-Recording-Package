@@ -48,7 +48,7 @@ namespace VRRecorder.Binary {
             if (_currentBatchFrames.Count == 0) return;
 
             FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
-            for (int i = _currentBatchFrames.Count - 1; i >= 0; i--) {
+            for (var i = _currentBatchFrames.Count - 1; i >= 0; i--) {
                 _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
             }
             var framesVector = _currentBuilder.EndVector();
@@ -66,8 +66,8 @@ namespace VRRecorder.Binary {
         }
 
         private void WriteChunk(FlatBufferBuilder builder, ChunkType type) {
-            byte[] chunkBytes = builder.SizedByteArray();
-            long offset = _stream.Position;
+            var chunkBytes = builder.SizedByteArray();
+            var offset = _stream.Position;
             
             _writer.Write(chunkBytes);
 
@@ -78,7 +78,7 @@ namespace VRRecorder.Binary {
              var builder = new FlatBufferBuilder(1024 + _indexEntries.Count * 32);
              var entryOffsets = new Offset<IndexEntry>[_indexEntries.Count];
              
-             for(int i=0; i<_indexEntries.Count; i++) {
+             for(var i=0; i<_indexEntries.Count; i++) {
                  var e = _indexEntries[i];
                  entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
              }
@@ -88,10 +88,10 @@ namespace VRRecorder.Binary {
              builder.Finish(indexOffset.Value);
              
              var chunkBytes = builder.SizedByteArray();
-             long finalIndexOffset = _stream.Position;
+             var finalIndexOffset = _stream.Position;
              _writer.Write(chunkBytes);
 
-             long currentPos = _stream.Position;
+             var currentPos = _stream.Position;
              _stream.Position = _headerPosition + 8;
              _writer.Write((long)finalIndexOffset);
              _stream.Position = currentPos;
@@ -114,7 +114,7 @@ namespace VRRecorder.Binary {
             VectorOffset bookmarksVector = default;
             if (data.bookmarks != null && data.bookmarks.Count > 0) {
                 var bookmarkOffsets = new Offset<Bookmark>[data.bookmarks.Count];
-                for (int i = 0; i < data.bookmarks.Count; i++) {
+                for (var i = 0; i < data.bookmarks.Count; i++) {
                     bookmarkOffsets[i] = Bookmark.CreateBookmark(builder, data.bookmarks[i].timestamp);
                 }
                 bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
@@ -124,7 +124,7 @@ namespace VRRecorder.Binary {
             VectorOffset commentariesVector = default;
             if (data.commentaries != null && data.commentaries.Count > 0) {
                 var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
-                for (int i = 0; i < data.commentaries.Count; i++) {
+                for (var i = 0; i < data.commentaries.Count; i++) {
                     var c = data.commentaries[i];
                     var fnOffset = builder.CreateString(c.fileName ?? "");
                     var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, c.chunkIds.ToArray());
@@ -137,7 +137,7 @@ namespace VRRecorder.Binary {
             VectorOffset insertionsVector = default;
             if (data.insertions != null && data.insertions.Count > 0) {
                 var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
-                for (int i = 0; i < data.insertions.Count; i++) {
+                for (var i = 0; i < data.insertions.Count; i++) {
                     var ins = data.insertions[i];
                     var fnOffset = builder.CreateString(ins.fileName ?? "");
                     var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, ins.chunkIds.ToArray());
@@ -178,12 +178,12 @@ namespace VRRecorder.Binary {
                 if (objectOffsetBuffer == null) objectOffsetBuffer = new List<Offset<ObjectData>>(32);
                 objectOffsetBuffer.Clear();
                 
-                for (int i = 0; i < frame.objects.Count; i++) {
+                for (var i = 0; i < frame.objects.Count; i++) {
                     objectOffsetBuffer.Add(CreateObjectData(builder, frame.objects[i]));
                 }
                 
                 Frame.StartObjectsVector(builder, objectOffsetBuffer.Count);
-                for (int i = objectOffsetBuffer.Count - 1; i >= 0; i--) {
+                for (var i = objectOffsetBuffer.Count - 1; i >= 0; i--) {
                     builder.AddOffset(objectOffsetBuffer[i].Value);
                 }
                 objectsVector = builder.EndVector();
@@ -195,12 +195,12 @@ namespace VRRecorder.Binary {
                 if (eventOffsetBuffer == null) eventOffsetBuffer = new List<Offset<EventData>>(16);
                 eventOffsetBuffer.Clear();
                 
-                for (int i = 0; i < frame.events.Count; i++) {
+                for (var i = 0; i < frame.events.Count; i++) {
                     eventOffsetBuffer.Add(CreateEventData(builder, frame.events[i]));
                 }
                 
                 Frame.StartEventsVector(builder, eventOffsetBuffer.Count);
-                for (int i = eventOffsetBuffer.Count - 1; i >= 0; i--) {
+                for (var i = eventOffsetBuffer.Count - 1; i >= 0; i--) {
                     builder.AddOffset(eventOffsetBuffer[i].Value);
                 }
                 eventsVector = builder.EndVector();
@@ -245,7 +245,7 @@ namespace VRRecorder.Binary {
             VectorOffset parametersVector = default;
             if (evt.parameters != null && evt.parameters.Count > 0) {
                 var paramStrings = new StringOffset[evt.parameters.Count];
-                for (int i = 0; i < evt.parameters.Count; i++) {
+                for (var i = 0; i < evt.parameters.Count; i++) {
                     paramStrings[i] = builder.CreateString(Convert.ToString(evt.parameters[i], System.Globalization.CultureInfo.InvariantCulture) ?? "");
                 }
                 parametersVector = EventData.CreateParametersVector(builder, paramStrings);

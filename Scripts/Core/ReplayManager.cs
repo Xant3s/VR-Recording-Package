@@ -151,9 +151,9 @@ namespace VRRecorder.Core {
             }
 
             // Wait for all players to be ready (e.g. audio buffering)
-            float syncTimeout = 2f;
+            var syncTimeout = 2f;
             while (syncTimeout > 0) {
-                bool allReady = true;
+                var allReady = true;
                 foreach (var player in activePlayers) {
                     if (!player.IsReady) {
                         allReady = false;
@@ -217,7 +217,7 @@ namespace VRRecorder.Core {
                     ReplayTimeInSeconds += frameDuration;
                     NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
                     
-                    int localIdx = -1;
+                    var localIdx = -1;
                     var batch = Reader?.GetBatchForFrame(lastFrameIndex, null, out localIdx);
                     
                     var tempCopyOfActivePlayers = new List<Player>(activePlayers);
@@ -233,7 +233,7 @@ namespace VRRecorder.Core {
                 }
             }
             
-            int currentLocalIdx = -1;
+            var currentLocalIdx = -1;
             var currentBatch = Reader?.GetBatchForFrame(currentFrameIndex, null, out currentLocalIdx);
             
             var tempCopyOfActivePlayersNormal = new List<Player>(activePlayers);

@@ -32,15 +32,15 @@ namespace VRRecorder.EventRecording {
 
             if(targetFrameIndex > frameIndexBeforeJumping) {
                 // Forward: play events in [frameIndexBeforeJumping, targetFrameIndex]
-                int start = LowerBound(eventIndex, frameIndexBeforeJumping);
-                for(int i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
+                var start = LowerBound(eventIndex, frameIndexBeforeJumping);
+                for(var i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
                 }
             } else {
                 // Backward: undo events in (targetFrameIndex, frameIndexBeforeJumping-1] in reverse
-                int end = UpperBound(eventIndex, frameIndexBeforeJumping - 1);
-                for(int i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
+                var end = UpperBound(eventIndex, frameIndexBeforeJumping - 1);
+                for(var i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters.ToArray());
                 }
@@ -50,7 +50,7 @@ namespace VRRecorder.EventRecording {
         private static int LowerBound(List<(int frameIndex, List<Event> events)> list, int value) {
             int lo = 0, hi = list.Count;
             while(lo < hi) {
-                int mid = (lo + hi) / 2;
+                var mid = (lo + hi) / 2;
                 if(list[mid].frameIndex < value) lo = mid + 1;
                 else hi = mid;
             }
@@ -60,7 +60,7 @@ namespace VRRecorder.EventRecording {
         private static int UpperBound(List<(int frameIndex, List<Event> events)> list, int value) {
             int lo = 0, hi = list.Count;
             while(lo < hi) {
-                int mid = (lo + hi) / 2;
+                var mid = (lo + hi) / 2;
                 if(list[mid].frameIndex <= value) lo = mid + 1;
                 else hi = mid;
             }

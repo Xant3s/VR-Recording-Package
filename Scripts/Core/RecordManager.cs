@@ -200,7 +200,7 @@ namespace VRRecorder.Core {
 
             var allEntries = streamingWriter.IndexEntries;
             var newChunkIds = new List<ulong>();
-            for(int i = startIndexCount; i < allEntries.Count; i++) {
+            for(var i = startIndexCount; i < allEntries.Count; i++) {
                 newChunkIds.Add(allEntries[i].id);
             }
 

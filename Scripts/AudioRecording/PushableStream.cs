@@ -27,7 +27,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void PushChunk(byte[] chunkBuffer, int length) {
-            byte[] copy = new byte[length];
+            var copy = new byte[length];
             Buffer.BlockCopy(chunkBuffer, 0, copy, 0, length);
             _chunks.Enqueue(copy);
             _dataAvailable.Set();
@@ -39,7 +39,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override int Read(byte[] buffer, int offset, int count) {
-            int totalRead = 0;
+            var totalRead = 0;
             while (totalRead < count) {
                 if (_currentChunk == null || _chunkPos >= _currentChunk.Length) {
                     if (!_chunks.TryDequeue(out _currentChunk)) {
@@ -51,7 +51,7 @@ namespace VRRecorder.AudioRecording {
                     _chunkPos = 0;
                 }
 
-                int toCopy = Math.Min(count - totalRead, _currentChunk.Length - _chunkPos);
+                var toCopy = Math.Min(count - totalRead, _currentChunk.Length - _chunkPos);
                 Buffer.BlockCopy(_currentChunk, _chunkPos, buffer, offset + totalRead, toCopy);
                 _chunkPos += toCopy;
                 totalRead += toCopy;

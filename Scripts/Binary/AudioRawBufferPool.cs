@@ -15,7 +15,7 @@ namespace VRRecorder.Binary {
             _maxBuffers = maxBuffers;
             _bufferSize = bufferSize;
             
-            for (int i = 0; i < maxBuffers; i++) {
+            for (var i = 0; i < maxBuffers; i++) {
                 _pool.Enqueue(new StreamingRecordingReader.AudioChunkData {
                     Buffer = new byte[bufferSize],
                     Length = 0
