@@ -179,8 +179,8 @@ namespace VRRecorder.Binary {
             if(existing != null) {
                 // Append to existing entry
                 var combined = new byte[existing.data.Length + audioData.Length];
-                System.Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
-                System.Buffer.BlockCopy(audioData, 0, combined, existing.data.Length, audioData.Length);
+                Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
+                Buffer.BlockCopy(audioData, 0, combined, existing.data.Length, audioData.Length);
                 existing.data = combined;
                 // Update duration to the latest value (streaming encoder updates it as it goes)
                 existing.durationInSeconds = audio.DurationSeconds;
@@ -205,7 +205,7 @@ namespace VRRecorder.Binary {
         }
 
         // Overload that takes an existing frame to populate (Pooling support)
-        internal static void ReadFrameInto(VRRecorder.Binary.Frame fbFrame, ref Core.Frame target) {
+        internal static void ReadFrameInto(Frame fbFrame, ref Core.Frame target) {
             target.timestamp = fbFrame.Timestamp;
 
             // Left hand
@@ -257,7 +257,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        internal static Core.Frame ReadFrame(VRRecorder.Binary.Frame frame) {
+        internal static Core.Frame ReadFrame(Frame frame) {
             var result = new Core.Frame(); 
             ReadFrameInto(frame, ref result);
             return result;
@@ -388,10 +388,6 @@ namespace VRRecorder.Binary {
             return md;
         }
 
-
-
-
-
         internal static string AnimationTypeToString(AnimationType type) {
             return type switch {
                 AnimationType.Fist => "fist",
@@ -399,7 +395,5 @@ namespace VRRecorder.Binary {
                 _ => "open"
             };
         }
-
-
     }
 }

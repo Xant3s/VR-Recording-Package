@@ -455,7 +455,7 @@ namespace VRRecorder.Binary {
                         isHeader = true;
                     }
 
-                    if (metadata.audioRecordings == null) metadata.audioRecordings = new System.Collections.Generic.List<Core.AudioRecording>();
+                    if (metadata.audioRecordings == null) metadata.audioRecordings = new List<Core.AudioRecording>();
                     var existingAudio = metadata.audioRecordings.Find(a => a.fileName == audioFile);
                     if (existingAudio == null) {
                         metadata.audioRecordings.Add(new Core.AudioRecording {
@@ -564,7 +564,7 @@ namespace VRRecorder.Binary {
                         isHeader = true;
                     }
 
-                    if (annotationData.audioRecordings == null) annotationData.audioRecordings = new System.Collections.Generic.List<Core.AudioRecording>();
+                    if (annotationData.audioRecordings == null) annotationData.audioRecordings = new List<Core.AudioRecording>();
                     var existingAudio = annotationData.audioRecordings.Find(a => a.fileName == audioFile);
                     if (existingAudio == null) {
                         annotationData.audioRecordings.Add(new Core.AudioRecording {

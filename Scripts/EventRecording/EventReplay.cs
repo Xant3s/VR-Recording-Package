@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using Core;
 using VRRecorder.Binary;
@@ -26,7 +26,7 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, Core.Frame?> getFrame) {
             var eventIndex = _reader?.EventIndex;
             if(eventIndex == null) return;
 

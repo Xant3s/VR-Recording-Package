@@ -28,7 +28,7 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
+        public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(cachedEvents.Count == 0) return;
             
             if (frame.events == null) {

@@ -7,7 +7,7 @@ namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : Recorder {
         public readonly Dictionary<string, Transform> recordTransforms = new();
         
-        public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
+        public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(recordTransforms == null || recordTransforms.Count == 0) return;
             
             if (frame.objects == null) {

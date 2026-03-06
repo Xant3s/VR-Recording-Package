@@ -206,7 +206,7 @@ namespace VRRecorder.Core {
 
             var fileName = FileUtils.GenerateFileName(state);
 
-            var newAnnotation = new Core.Annotation {
+            var newAnnotation = new Annotation {
                 timestamp = relativeStartTimestamp,
                 durationInSeconds = metadata.clipLengthInSeconds,
                 fileName = fileName, 

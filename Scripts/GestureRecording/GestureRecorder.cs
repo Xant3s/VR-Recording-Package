@@ -20,7 +20,7 @@ namespace VRRecorder.GestureRecording {
             rightFistAction.action.Enable();
         }
 
-        public override void RecordFrame(Metadata metadata, ref VRRecorder.Core.Frame frame, float timestamp) {
+        public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(leftHand) {
                 frame.leftHand = new HandData {
                     position = leftHand.position,

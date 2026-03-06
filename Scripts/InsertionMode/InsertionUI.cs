@@ -71,7 +71,7 @@ namespace VRRecorder.Insertion {
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Core.Annotation insertionData, Metadata metadata, float collapsedWidth = -1) {
+        public void CreateDiagonalLines(Transform annotationTransform, Annotation insertionData, Metadata metadata, float collapsedWidth = -1) {
             var normalizedStartTime = insertionData.timestamp / metadata.clipLengthInSeconds;
             var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) / metadata.clipLengthInSeconds;
             

@@ -10,7 +10,7 @@ namespace Core {
         /// <summary>
         /// Start recording with streaming support. Default forwards to non-streaming overload.
         /// </summary>
-        public virtual void StartRecording(Metadata metadata, VRRecorder.Binary.StreamingRecordingWriter writer) {
+        public virtual void StartRecording(Metadata metadata, StreamingRecordingWriter writer) {
             StartRecording(metadata);
         }
         

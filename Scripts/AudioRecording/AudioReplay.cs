@@ -173,7 +173,7 @@ namespace VRRecorder.AudioRecording {
             int count = 0;
             for (int i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
-                if (c.Type == Binary.ChunkType.Audio) {
+                if (c.Type == ChunkType.Audio) {
                     bool match = (c.AudioFileName == fileName);
                     if (match && !c.IsHeaderChunk) {
                         count++;
@@ -221,7 +221,7 @@ namespace VRRecorder.AudioRecording {
             _seekCoroutine = null;
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, Core.Frame?> getFrame) {
             var motionData = _replayManager?.GetMotionData();
             if (motionData == null) return;
             var targetTime = MotionDataUtils.GetTimestampForIndex(motionData, targetFrameIndex);

@@ -171,7 +171,7 @@ namespace CommentaryMode {
                 _targetAudioFileName = null;
                 var chunks = replayManager.Reader.Timeline.Chunks;
                 foreach(var c in chunks) {
-                    if (c.AnnotationName == _targetAnnotationName && c.Type == VRRecorder.Binary.ChunkType.Audio) {
+                    if (c.AnnotationName == _targetAnnotationName && c.Type == ChunkType.Audio) {
                         _targetAudioFileName = c.AudioFileName;
                         break;
                     }
@@ -247,7 +247,7 @@ namespace CommentaryMode {
             int count = 0;
             for (int i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
-                if (c.Type == VRRecorder.Binary.ChunkType.Audio) {
+                if (c.Type == ChunkType.Audio) {
                     bool match = (c.AnnotationName == annotationName);
                     if (match && !c.IsHeaderChunk) {
                         count++;
