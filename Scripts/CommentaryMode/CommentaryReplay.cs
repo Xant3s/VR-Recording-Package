@@ -21,6 +21,12 @@ namespace CommentaryMode {
         private AudioClip _commentaryClip;
         private AudioDecoder _commentaryDecoder;
         private string _targetAudioFileName;
+        private string _targetAnnotationName;
+        private int _expectedDataChunks;
+        private int _receivedDataChunks;
+        private Coroutine _playCoroutine;
+
+        public override bool IsReady => _commentaryDecoder == null || _commentaryDecoder.PCMCount >= AudioDecoder.SAMPLE_RATE / 5 || _commentaryDecoder.IsEOF;
 
         private void Awake() {
             _commentaryAudioSource = gameObject.AddComponent<AudioSource>();
@@ -43,12 +49,12 @@ namespace CommentaryMode {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             
-            if(loadedCommentary != null && commentaryToPlay != loadedCommentary) {
+            if(loadedCommentary != null && (commentaryToPlay == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
                 ResetPlayState(metadata, currentTimestamp);
                 commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             }
 
-            if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
+            if(commentaryToPlay != null && (loadedCommentary == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
                 LoadCommentary(commentaryToPlay);
                 
                 // Construct a mock Metadata object for GestureReplay which still requires one
@@ -59,8 +65,9 @@ namespace CommentaryMode {
                     totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMotionData()?.framesPerSecond ?? 30))
                 };
                 
+                
                 gestureReplay.StartReplay(mockMetadata);
-                StartToPlayAudio(commentaryToPlay, 0, true);
+                StartToPlayAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
             }
         }
 
@@ -74,14 +81,24 @@ namespace CommentaryMode {
             var targetTimestamp = MotionDataUtils.GetTimestampForIndex(metadata, frameIndex);
             var commentaryToPlay = MotionDataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
             var isTargetFrameOutsideOfCommentary = !MotionDataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
-            var isTargetFrameInAnotherCommentary = commentaryToPlay != loadedCommentary && loadedCommentary != null;
+            var isTargetFrameInAnotherCommentary = (commentaryToPlay == null || (loadedCommentary != null && commentaryToPlay.fileName != loadedCommentary.fileName)) && loadedCommentary != null;
 
             if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
                 ResetPlayState(metadata, targetTimestamp);
             }
             
-            if(commentaryToPlay != null && commentaryToPlay != loadedCommentary) {
+            if(commentaryToPlay != null && (loadedCommentary == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
                 LoadCommentary(commentaryToPlay);
+
+                var mockMetadata = new Metadata {
+                    firstFrameTimestamp = commentaryToPlay.timestamp,
+                    clipLengthInSeconds = commentaryToPlay.durationInSeconds,
+                    framesPerSecond = replayManager.GetMotionData()?.framesPerSecond ?? 30,
+                    totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds * (replayManager.GetMotionData()?.framesPerSecond ?? 30))
+                };
+                
+                gestureReplay.StartReplay(mockMetadata);
+                StartToPlayAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
             }
         }
 
@@ -139,18 +156,47 @@ namespace CommentaryMode {
         #region Commentary Audio Playback
 
         private void PlayCommentaryAudio(VRRecorder.Core.Annotation commentary, float seekTime, bool play) {
+            Debug.Log($"[CommentaryReplay] PlayCommentaryAudio called for '{commentary?.fileName}', seekTime: {seekTime}");
             if (string.IsNullOrEmpty(commentary?.fileName)) return;
 
             StopCommentaryAudio();
-            _targetAudioFileName = commentary.fileName;
+            _targetAnnotationName = commentary.fileName; // The .binrec name
+            _expectedDataChunks = 0;
+            _receivedDataChunks = 0;
 
             _commentaryDecoder = new AudioDecoder(seekTime);
-            
+
             if (replayManager?.Reader != null) {
-                if (replayManager.Reader.AudioHeaders.TryGetValue(commentary.fileName, out var headerData)) {
-                    _commentaryDecoder.PushChunk(headerData.Buffer, headerData.Length);
+                _expectedDataChunks = CountDataChunks(_targetAnnotationName);
+                Debug.Log($"[CommentaryReplay] Expected data chunks: {_expectedDataChunks}");
+
+                // Resolve the ACTUAL audio filename (.opus) from the timeline to find the header
+                _targetAudioFileName = null;
+                var chunks = replayManager.Reader.Timeline.Chunks;
+                foreach(var c in chunks) {
+                    if (c.AnnotationName == _targetAnnotationName && c.Type == VRRecorder.Binary.ChunkType.Audio) {
+                        _targetAudioFileName = c.AudioFileName;
+                        break;
+                    }
                 }
-                replayManager.Reader.OnAudioChunkLoaded += OnChunkLoaded;
+
+                bool hasHeader = false;
+                if (!string.IsNullOrEmpty(_targetAudioFileName) && replayManager.Reader.AudioHeaders.TryGetValue(_targetAudioFileName, out var headerData)) {
+                    Debug.Log($"[CommentaryReplay] Found header for {_targetAudioFileName}: {headerData.Length} bytes.");
+                    _commentaryDecoder.PushChunk(headerData.Buffer, headerData.Length);
+                    hasHeader = true;
+                } else {
+                    Debug.LogWarning($"[CommentaryReplay] NO HEADER found for {_targetAudioFileName} (annotation: {_targetAnnotationName})!");
+                }
+
+                if (_expectedDataChunks == 0 && hasHeader) {
+                    Debug.Log($"[CommentaryReplay] No data chunks expected and header pushed, marking stream complete.");
+                    _commentaryDecoder.MarkComplete();
+                } else if (_expectedDataChunks == 0 && !hasHeader) {
+                    Debug.LogWarning($"[CommentaryReplay] No data chunks expected and NO header found for annotation {_targetAnnotationName}. Stream may hang.");
+                }
+
+                replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
 
             _commentaryClip = AudioClip.Create(
@@ -164,23 +210,87 @@ namespace CommentaryMode {
 
             _commentaryAudioSource.clip = _commentaryClip;
             if (play) {
-                _commentaryAudioSource.Play();
+                if (_playCoroutine != null) StopCoroutine(_playCoroutine);
+                _playCoroutine = StartCoroutine(WaitAndPlayCommentary());
             }
+        }
+
+        private System.Collections.IEnumerator WaitAndPlayCommentary() {
+            float startTimeInReplay = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
+            Debug.Log($"[CommentaryReplay] WaitAndPlayCommentary started at {startTimeInReplay}s. Waiting for decoder buffer...");
+            float timeout = 2f;
+            while (_commentaryDecoder != null && _commentaryDecoder.PCMCount < AudioDecoder.SAMPLE_RATE / 5 && timeout > 0) {
+                timeout -= Time.deltaTime;
+                yield return null;
+            }
+
+            // --- CRITICAL SYNC ---
+            while (replayManager != null && !replayManager.IsPlaybackReady) {
+                yield return null;
+            }
+
+            if (_commentaryDecoder != null && _commentaryAudioSource != null) {
+                if (!_commentaryAudioSource.isPlaying) {
+                    _commentaryDecoder.HasStartedPlayback = true;
+                    _commentaryAudioSource.Play();
+                    Debug.Log($"[CommentaryReplay] Buffer ready ({_commentaryDecoder.PCMCount} samples). Started playback.");
+                }
+            } else {
+                Debug.LogWarning($"[CommentaryReplay] WaitAndPlayCommentary exited early (decoder null: {_commentaryDecoder == null}, source null: {_commentaryAudioSource == null})");
+            }
+            _playCoroutine = null;
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
-            if (info.AudioFileName == _targetAudioFileName) {
-                _commentaryDecoder?.PushChunk(data.Buffer, data.Length);
+            // Commentary chunks are identified by AnnotationName in the timeline
+            if (info.AnnotationName == _targetAnnotationName && info.Type == VRRecorder.Binary.ChunkType.Audio) {
+                if (info.IsHeaderChunk) {
+                    // Ignored
+                } else {
+                    Debug.Log($"[CommentaryReplay] Pushing data chunk to decoder: {data.Length} bytes. ({_receivedDataChunks + 1}/{_expectedDataChunks})");
+                    _commentaryDecoder?.PushChunk(data.Buffer, data.Length);
+                    _receivedDataChunks++;
+                    if (_receivedDataChunks >= _expectedDataChunks) {
+                        Debug.Log($"[CommentaryReplay] All data chunks received. Marking complete.");
+                        _commentaryDecoder?.MarkComplete();
+                    }
+                }
             }
         }
 
+        private int CountDataChunks(string annotationName) {
+            var chunks = replayManager.Reader.Timeline.Chunks;
+            if (chunks == null) {
+                Debug.LogWarning("[CommentaryReplay] Timeline chunks are null in CountDataChunks!");
+                return 0;
+            }
+            int count = 0;
+            for (int i = 0; i < chunks.Length; i++) {
+                var c = chunks[i];
+                if (c.Type == VRRecorder.Binary.ChunkType.Audio) {
+                    bool match = (c.AnnotationName == annotationName);
+                    // Debug.Log($"[CommentaryReplay] Checking Audio Chunk {i}: Annot={c.AnnotationName}, Header={c.IsHeaderChunk}, Match={match}");
+                    if (match && !c.IsHeaderChunk) {
+                        count++;
+                    }
+                }
+            }
+            Debug.Log($"[CommentaryReplay] Total expected audio data chunks for '{annotationName}': {count}");
+            return count;
+        }
+
         private void StopCommentaryAudio() {
+            Debug.Log("[CommentaryReplay] StopCommentaryAudio called.");
             if (_commentaryAudioSource != null) {
                 _commentaryAudioSource.Stop();
                 _commentaryAudioSource.clip = null;
             }
             if (replayManager?.Reader != null) {
-                replayManager.Reader.OnAudioChunkLoaded -= OnChunkLoaded;
+                replayManager.Reader.UnsubscribeFromAudioChunks(OnChunkLoaded);
+            }
+            if (_playCoroutine != null) {
+                StopCoroutine(_playCoroutine);
+                _playCoroutine = null;
             }
             _commentaryDecoder?.Dispose();
             _commentaryDecoder = null;

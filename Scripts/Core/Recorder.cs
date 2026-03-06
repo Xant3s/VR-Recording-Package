@@ -21,6 +21,7 @@ namespace Core {
     
 
     public abstract class Player : MonoBehaviour {
+        public virtual bool IsReady => true;
         public virtual void Init(Metadata data) {}
         
         public virtual void StartReplay(Metadata metadata) {}

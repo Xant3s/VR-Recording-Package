@@ -21,6 +21,7 @@ namespace VRRecorder.Core {
         
         // For Audio
         public string AudioFileName;
+        public bool IsHeaderChunk;
     }
 
     public class PlaybackTimeline {
@@ -85,14 +86,14 @@ namespace VRRecorder.Core {
                     toLoad.Add(_timeline[i]);
                 }
             } else {
-                // Determine evicted
+                // Determine evicted: old chunks that are outside the new bounds
                 for(int i = _tailIndex; i <= _headIndex; i++) {
                     if (i < newTail || i > newHead) {
                         toEvict.Add(_timeline[i]);
                     }
                 }
                 
-                // Determine loaded
+                // Determine loaded: new chunks that were outside the old bounds
                 for (int i = newTail; i <= newHead; i++) {
                     if (i < _tailIndex || i > _headIndex) {
                         toLoad.Add(_timeline[i]);

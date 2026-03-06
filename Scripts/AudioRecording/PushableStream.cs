@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.IO;
 using System.Threading;
+using UnityEngine;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
@@ -15,13 +16,14 @@ namespace VRRecorder.AudioRecording {
         private int _chunkPos;
         private readonly AutoResetEvent _dataAvailable = new(false);
         private volatile bool _closed;
+        private long _totalBytesRead;
 
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
+        public override long Length => _totalBytesRead; 
         public override long Position {
-            get => throw new NotSupportedException();
+            get => _totalBytesRead;
             set => throw new NotSupportedException();
         }
 
@@ -44,7 +46,9 @@ namespace VRRecorder.AudioRecording {
                     if (!_chunks.TryDequeue(out _currentChunk)) {
                         if (_closed) return totalRead;
                         // Block until data is pushed or stream closed
+                        // Debug.Log($"[PushableStream] Blocking for {count - totalRead} more bytes...");
                         _dataAvailable.WaitOne();
+                        // Debug.Log($"[PushableStream] Unblocked.");
                         continue;
                     }
                     _chunkPos = 0;
@@ -54,6 +58,12 @@ namespace VRRecorder.AudioRecording {
                 Buffer.BlockCopy(_currentChunk, _chunkPos, buffer, offset + totalRead, toCopy);
                 _chunkPos += toCopy;
                 totalRead += toCopy;
+                _totalBytesRead += toCopy;
+            }
+            if (count > 0 && totalRead > 0) {
+                // Debug.Log($"[PushableStream] Read {totalRead} bytes. Total Pos: {_totalBytesRead}");
+            } else if (count > 0 && totalRead == 0 && _closed) {
+                Debug.Log($"[PushableStream] Read returned 0 (EOF) at pos {_totalBytesRead}");
             }
             return totalRead;
         }

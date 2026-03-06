@@ -47,6 +47,7 @@ namespace VRRecorder.Core {
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private int currentFrameIndex;
+        public bool IsPlaybackReady => _playbackReady;
         private bool _playbackReady;
         private Coroutine _prepareCoroutine;
 
@@ -143,9 +144,33 @@ namespace VRRecorder.Core {
                     yield return null;
                 }
             }
+            
+            Debug.Log($"[ReplayManager] Reader ready for playback at frame {currentFrameIndex}. Starting {activePlayers.Count} players.");
 
             foreach(var player in activePlayers) {
+                Debug.Log($"[ReplayManager] Starting player: {player.GetType().Name} with metadata ({metadata.audioRecordings?.Count ?? 0} audio recordings)");
                 player.StartReplay(metadata);
+            }
+
+            // Wait for all players to be ready (e.g. audio buffering)
+            float syncTimeout = 2f;
+            while (syncTimeout > 0) {
+                bool allReady = true;
+                foreach (var player in activePlayers) {
+                    if (!player.IsReady) {
+                        allReady = false;
+                        break;
+                    }
+                }
+                if (allReady) break;
+                syncTimeout -= Time.deltaTime;
+                yield return null;
+            }
+
+            if (syncTimeout <= 0) {
+                Debug.LogWarning("[ReplayManager] Sync timeout waiting for players to be ready.");
+            } else {
+                Debug.Log($"[ReplayManager] All players ready at frame {currentFrameIndex}. Starting playback.");
             }
 
             _playbackReady = true;
@@ -228,6 +253,8 @@ namespace VRRecorder.Core {
 
             ReplayTimeInSeconds = MotionDataUtils.GetTimestampForIndex(metadata, currentFrameIndex);
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
+            Reader?.SetPlaybackPosition(ReplayTimeInSeconds);
+            
             currentFrameIndex++;
         }
 
@@ -244,6 +271,7 @@ namespace VRRecorder.Core {
 
             ReplayTimeInSeconds = (Reader?.GetFrame(currentFrameIndex))?.timestamp ?? currentFrameIndex / (float)metadata.framesPerSecond;
             NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
+            Reader?.SetPlaybackPosition(ReplayTimeInSeconds);
 
             // If streaming and target frame not loaded, pause until ready
             if (Reader != null && !Reader.IsReadyForPlayback(currentFrameIndex, ReplayTimeInSeconds)) {
