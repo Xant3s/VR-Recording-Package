@@ -1,10 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Google.FlatBuffers;
 using UnityEngine;
-using VRRecorder.Core;
 using System.Text;
 
 namespace VRRecorder.Binary {
@@ -16,10 +14,7 @@ namespace VRRecorder.Binary {
     public static class BinaryRecordingSerializer {
         private const string FILE_IDENTIFIER = "VRRC";
         private const int VERSION = 1;
-
-
-
-
+        
 
         public static (Core.Metadata motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
             var motionData = new Core.Metadata();
