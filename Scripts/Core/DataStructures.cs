@@ -20,6 +20,7 @@ namespace VRRecorder.Core {
     [Serializable]
     public struct Frame {
         public float timestamp;
+        public bool isKeyframe;
         public HandData? leftHand;
         public HandData? rightHand;
         public List<ObjectKeyframe> objects;

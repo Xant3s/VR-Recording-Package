@@ -206,6 +206,7 @@ namespace VRRecorder.Binary {
         // Overload that takes an existing frame to populate (Pooling support)
         internal static void ReadFrameInto(Frame fbFrame, ref Core.Frame target) {
             target.timestamp = fbFrame.Timestamp;
+            target.isKeyframe = fbFrame.IsKeyframe;
 
             // Left hand
             if(fbFrame.LeftHand.HasValue) {

@@ -48,30 +48,27 @@ namespace VRRecorder.GestureRecording {
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             var frame = batch.frames[localFrameIndex];
-
-            if(leftHandReplayTarget && frame.leftHand != null) {
-                leftHandReplayTarget.position = frame.leftHand.Value.position;
-                leftHandReplayTarget.rotation = frame.leftHand.Value.rotation;
-                leftHandReplayTarget.rotation *= Quaternion.Euler(leftRotationOffset);
-                leftHandReplayAnimator.SetFloat(triggerParam, frame.leftHand.Value.animationName == "pinch" ? 1 : 0);
-                leftHandReplayAnimator.SetFloat(gripParam, frame.leftHand.Value.animationName == "fist" ? 1 : 0);
-            }
-
-            if(rightHandReplayTarget && frame.rightHand != null) {
-                rightHandReplayTarget.position = frame.rightHand.Value.position;
-                rightHandReplayTarget.rotation = frame.rightHand.Value.rotation;
-                rightHandReplayTarget.rotation *= Quaternion.Euler(rightRotationOffset);
-                rightHandReplayAnimator.SetFloat(triggerParam, frame.rightHand.Value.animationName == "pinch" ? 1 : 0);
-                rightHandReplayAnimator.SetFloat(gripParam, frame.rightHand.Value.animationName == "fist" ? 1 : 0);
-            }
+            ApplyHandData(frame);
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
             Func<int, VRRecorder.Core.Frame?> getFrame) {
-            var maybeFrame = getFrame(targetFrameIndex);
-            if(!maybeFrame.HasValue) return;
-            var frame = maybeFrame.Value;
+            // Find the nearest keyframe at or before targetFrameIndex
+            var startIdx = targetFrameIndex;
+            while(startIdx > 0) {
+                var f = getFrame(startIdx);
+                if(f.HasValue && f.Value.isKeyframe) break;
+                startIdx--;
+            }
 
+            // Apply all frames from the keyframe to the target index
+            for(var i = startIdx; i <= targetFrameIndex; i++) {
+                var f = getFrame(i);
+                if(f.HasValue) ApplyHandData(f.Value);
+            }
+        }
+
+        private void ApplyHandData(VRRecorder.Core.Frame frame) {
             if(leftHandReplayTarget && frame.leftHand != null) {
                 leftHandReplayTarget.position = frame.leftHand.Value.position;
                 leftHandReplayTarget.rotation = frame.leftHand.Value.rotation;

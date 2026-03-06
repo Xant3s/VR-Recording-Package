@@ -216,6 +216,7 @@ namespace VRRecorder.Binary {
 
             Frame.StartFrame(builder);
             Frame.AddTimestamp(builder, frame.timestamp);
+            Frame.AddIsKeyframe(builder, frame.isKeyframe);
             if(leftHandOffset.HasValue) Frame.AddLeftHand(builder, leftHandOffset.Value);
             if(rightHandOffset.HasValue) Frame.AddRightHand(builder, rightHandOffset.Value);
             if(objectsVector.Value != 0) Frame.AddObjects(builder, objectsVector);

@@ -40,6 +40,7 @@ table EventData {
 
 table Frame {
   timestamp:float;
+  is_keyframe:bool;
   left_hand:HandData;
   right_hand:HandData;
   objects:[ObjectData];

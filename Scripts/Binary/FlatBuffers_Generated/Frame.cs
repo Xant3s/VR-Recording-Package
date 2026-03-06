@@ -20,39 +20,43 @@ public struct Frame : IFlatbufferObject
   public Frame __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
 
   public float Timestamp { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
-  public VRRecorder.Binary.HandData? LeftHand { get { int o = __p.__offset(6); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
-  public VRRecorder.Binary.HandData? RightHand { get { int o = __p.__offset(8); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
-  public VRRecorder.Binary.ObjectData? Objects(int j) { int o = __p.__offset(10); return o != 0 ? (VRRecorder.Binary.ObjectData?)(new VRRecorder.Binary.ObjectData()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
-  public int ObjectsLength { get { int o = __p.__offset(10); return o != 0 ? __p.__vector_len(o) : 0; } }
-  public VRRecorder.Binary.EventData? Events(int j) { int o = __p.__offset(12); return o != 0 ? (VRRecorder.Binary.EventData?)(new VRRecorder.Binary.EventData()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
-  public int EventsLength { get { int o = __p.__offset(12); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public bool IsKeyframe { get { int o = __p.__offset(6); return o != 0 ? 0 != __p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public VRRecorder.Binary.HandData? LeftHand { get { int o = __p.__offset(8); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+  public VRRecorder.Binary.HandData? RightHand { get { int o = __p.__offset(10); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
+  public VRRecorder.Binary.ObjectData? Objects(int j) { int o = __p.__offset(12); return o != 0 ? (VRRecorder.Binary.ObjectData?)(new VRRecorder.Binary.ObjectData()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int ObjectsLength { get { int o = __p.__offset(12); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public VRRecorder.Binary.EventData? Events(int j) { int o = __p.__offset(14); return o != 0 ? (VRRecorder.Binary.EventData?)(new VRRecorder.Binary.EventData()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int EventsLength { get { int o = __p.__offset(14); return o != 0 ? __p.__vector_len(o) : 0; } }
 
   public static Offset<VRRecorder.Binary.Frame> CreateFrame(FlatBufferBuilder builder,
       float timestamp = 0.0f,
+      bool is_keyframe = false,
       Offset<VRRecorder.Binary.HandData> left_handOffset = default(Offset<VRRecorder.Binary.HandData>),
       Offset<VRRecorder.Binary.HandData> right_handOffset = default(Offset<VRRecorder.Binary.HandData>),
       VectorOffset objectsOffset = default(VectorOffset),
       VectorOffset eventsOffset = default(VectorOffset)) {
-    builder.StartTable(5);
+    builder.StartTable(6);
     Frame.AddEvents(builder, eventsOffset);
     Frame.AddObjects(builder, objectsOffset);
     Frame.AddRightHand(builder, right_handOffset);
     Frame.AddLeftHand(builder, left_handOffset);
+    Frame.AddIsKeyframe(builder, is_keyframe);
     Frame.AddTimestamp(builder, timestamp);
     return Frame.EndFrame(builder);
   }
 
-  public static void StartFrame(FlatBufferBuilder builder) { builder.StartTable(5); }
+  public static void StartFrame(FlatBufferBuilder builder) { builder.StartTable(6); }
   public static void AddTimestamp(FlatBufferBuilder builder, float timestamp) { builder.AddFloat(0, timestamp, 0.0f); }
-  public static void AddLeftHand(FlatBufferBuilder builder, Offset<VRRecorder.Binary.HandData> leftHandOffset) { builder.AddOffset(1, leftHandOffset.Value, 0); }
-  public static void AddRightHand(FlatBufferBuilder builder, Offset<VRRecorder.Binary.HandData> rightHandOffset) { builder.AddOffset(2, rightHandOffset.Value, 0); }
-  public static void AddObjects(FlatBufferBuilder builder, VectorOffset objectsOffset) { builder.AddOffset(3, objectsOffset.Value, 0); }
+  public static void AddIsKeyframe(FlatBufferBuilder builder, bool isKeyframe) { builder.AddBool(1, isKeyframe, false); }
+  public static void AddLeftHand(FlatBufferBuilder builder, Offset<VRRecorder.Binary.HandData> leftHandOffset) { builder.AddOffset(2, leftHandOffset.Value, 0); }
+  public static void AddRightHand(FlatBufferBuilder builder, Offset<VRRecorder.Binary.HandData> rightHandOffset) { builder.AddOffset(3, rightHandOffset.Value, 0); }
+  public static void AddObjects(FlatBufferBuilder builder, VectorOffset objectsOffset) { builder.AddOffset(4, objectsOffset.Value, 0); }
   public static VectorOffset CreateObjectsVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.ObjectData>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
   public static VectorOffset CreateObjectsVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.ObjectData>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
   public static VectorOffset CreateObjectsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.ObjectData>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
   public static VectorOffset CreateObjectsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.ObjectData>>(dataPtr, sizeInBytes); return builder.EndVector(); }
   public static void StartObjectsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
-  public static void AddEvents(FlatBufferBuilder builder, VectorOffset eventsOffset) { builder.AddOffset(4, eventsOffset.Value, 0); }
+  public static void AddEvents(FlatBufferBuilder builder, VectorOffset eventsOffset) { builder.AddOffset(5, eventsOffset.Value, 0); }
   public static VectorOffset CreateEventsVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.EventData>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
   public static VectorOffset CreateEventsVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.EventData>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
   public static VectorOffset CreateEventsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.EventData>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
@@ -71,10 +75,11 @@ static public class FrameVerify
   {
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*Timestamp*/, 4 /*float*/, 4, false)
-      && verifier.VerifyTable(tablePos, 6 /*LeftHand*/, VRRecorder.Binary.HandDataVerify.Verify, false)
-      && verifier.VerifyTable(tablePos, 8 /*RightHand*/, VRRecorder.Binary.HandDataVerify.Verify, false)
-      && verifier.VerifyVectorOfTables(tablePos, 10 /*Objects*/, VRRecorder.Binary.ObjectDataVerify.Verify, false)
-      && verifier.VerifyVectorOfTables(tablePos, 12 /*Events*/, VRRecorder.Binary.EventDataVerify.Verify, false)
+      && verifier.VerifyField(tablePos, 6 /*IsKeyframe*/, 1 /*bool*/, 1, false)
+      && verifier.VerifyTable(tablePos, 8 /*LeftHand*/, VRRecorder.Binary.HandDataVerify.Verify, false)
+      && verifier.VerifyTable(tablePos, 10 /*RightHand*/, VRRecorder.Binary.HandDataVerify.Verify, false)
+      && verifier.VerifyVectorOfTables(tablePos, 12 /*Objects*/, VRRecorder.Binary.ObjectDataVerify.Verify, false)
+      && verifier.VerifyVectorOfTables(tablePos, 14 /*Events*/, VRRecorder.Binary.EventDataVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

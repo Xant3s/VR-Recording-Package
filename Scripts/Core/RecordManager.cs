@@ -239,6 +239,7 @@ namespace VRRecorder.Core {
     internal static class Extensions {
         public static void ClearValues(ref this Frame frame) {
             frame.timestamp = -1;
+            frame.isKeyframe = false;
             frame.leftHand = null;
             frame.rightHand = null;
             frame.objects?.Clear();

@@ -76,6 +76,8 @@ namespace VRRecorder.Binary {
         public void AddFrame(Core.Frame frame) {
             if(currentBuilder == null) currentBuilder = pool.Acquire();
 
+            if(currentBatchFrames.Count == 0) frame.isKeyframe = true;
+
             var frameOffset = VRRecordingWriter.CreateFrame(currentBuilder, frame);
             currentBatchFrames.Add(frameOffset);
 
