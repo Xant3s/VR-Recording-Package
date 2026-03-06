@@ -17,8 +17,6 @@ namespace VRRecorder.Binary {
     /// Supports both new recordings and append mode for annotations.
     /// </summary>
     public class StreamingRecordingWriter : IDisposable {
-        private const string FILE_IDENTIFIER = "VRRC";
-        private const int VERSION = 1;
         private const int TARGET_CHUNK_SIZE = 128 * 1024; // 128KB
         private const int FRAMES_PER_BATCH_LIMIT = 100;
         private const int POOL_SIZE = 8;
@@ -173,8 +171,8 @@ namespace VRRecorder.Binary {
         }
 
         private void WriteHeader() {
-            _binaryWriter.Write(Encoding.ASCII.GetBytes(FILE_IDENTIFIER));
-            _binaryWriter.Write(VERSION);
+            _binaryWriter.Write(Encoding.ASCII.GetBytes(BinaryFormatConstants.FILE_IDENTIFIER));
+            _binaryWriter.Write(BinaryFormatConstants.VERSION);
             _binaryWriter.Write((long)0); // Placeholder for Index Offset
         }
 

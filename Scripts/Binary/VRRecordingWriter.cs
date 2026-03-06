@@ -12,8 +12,6 @@ namespace VRRecorder.Binary {
         [ThreadStatic] private static List<Offset<ObjectData>> objectOffsetBuffer;
         [ThreadStatic] private static List<Offset<EventData>> eventOffsetBuffer;
 
-        private const string FILE_IDENTIFIER = "VRRC";
-        private const int VERSION = 1;
         private const int TARGET_CHUNK_SIZE = 128 * 1024; // 128KB target for frame batches
         private const int FRAMES_PER_BATCH_LIMIT = 100;   // Hard limit for frames per batch
 
@@ -41,9 +39,9 @@ namespace VRRecorder.Binary {
             
             if (!append) {
                 // Write Header
-                var magicBytes = Encoding.ASCII.GetBytes(FILE_IDENTIFIER);
+                var magicBytes = Encoding.ASCII.GetBytes(BinaryFormatConstants.FILE_IDENTIFIER);
                 _writer.Write(magicBytes);
-                _writer.Write(VERSION);
+                _writer.Write(BinaryFormatConstants.VERSION);
                 _writer.Write((long)0); // Placeholder for Index Offset
             } else {
                  // In append mode, we assume the file pointer is at the end (or where we want to write)

@@ -12,8 +12,6 @@ namespace VRRecorder.Binary {
     /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingSerializer {
-        private const string FILE_IDENTIFIER = "VRRC";
-        private const int VERSION = 1;
         
 
         public static (Core.Metadata motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
@@ -22,7 +20,7 @@ namespace VRRecorder.Binary {
             
             if (data.Length < 16) throw new Exception("Invalid file size");
             var magic = Encoding.ASCII.GetString(data, 0, 4);
-            if (magic != FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
+            if (magic != BinaryFormatConstants.FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
             long indexOffset = BitConverter.ToInt64(data, 8);
             
             var indexBuf = new ByteBuffer(data, (int)indexOffset);
