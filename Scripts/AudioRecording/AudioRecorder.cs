@@ -1,15 +1,8 @@
 ﻿using UnityEngine;
 using Adrenak.UniMic;
-using System.Collections.Generic;
-using System.IO;
 using System;
 using Core;
-using VRRecorder.Core;
-using VRRecorder.Utils;
 using VRRecorder.Binary;
-using Concentus.Structs;
-using Concentus.Oggfile;
-using Concentus.Enums;
 using Metadata = VRRecorder.Core.Metadata;
 
 

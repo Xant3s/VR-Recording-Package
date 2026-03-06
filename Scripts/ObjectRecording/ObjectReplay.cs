@@ -1,7 +1,6 @@
 ﻿using System;
 using Core;
 using VRRecorder.Binary;
-using VRRecorder.Core;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectReplay : Player {

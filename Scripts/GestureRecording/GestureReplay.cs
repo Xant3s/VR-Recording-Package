@@ -2,7 +2,6 @@
 using Core;
 using UnityEngine;
 using VRRecorder.Binary;
-using VRRecorder.Core;
 using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.GestureRecording {

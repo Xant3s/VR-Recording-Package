@@ -1,10 +1,8 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEngine;
 using VRRecorder.Binary;
-using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public class RecordingDebugger : MonoBehaviour {

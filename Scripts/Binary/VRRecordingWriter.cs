@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Google.FlatBuffers;
-using UnityEngine;
-using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     public class VRRecordingWriter : IDisposable {
