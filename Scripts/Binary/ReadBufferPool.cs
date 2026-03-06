@@ -6,12 +6,9 @@ namespace VRRecorder.Binary {
     /// Avoids dynamic allocation during streaming.
     /// </summary>
     public class ReadBufferPool {
-        private readonly ArrayPool<byte> _pool;
+        private readonly ArrayPool<byte> _pool = ArrayPool<byte>.Shared;
 
-        public ReadBufferPool() {
-            _pool = ArrayPool<byte>.Shared;
-        }
-
+        
         /// <summary>
         /// Rent a buffer of at least the given size.
         /// The returned buffer may be larger than requested.

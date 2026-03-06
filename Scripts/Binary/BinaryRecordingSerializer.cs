@@ -14,8 +14,8 @@ namespace VRRecorder.Binary {
     public static class BinaryRecordingSerializer {
         
 
-        public static (Core.Metadata motionData, List<Core.Frame> frames) Deserialize(byte[] data) {
-            var motionData = new Core.Metadata();
+        public static Core.Metadata Deserialize(byte[] data) {
+            var metadata = new Core.Metadata();
             var frames = new List<Core.Frame>();
             
             if (data.Length < 16) throw new Exception("Invalid file size");
@@ -34,10 +34,10 @@ namespace VRRecorder.Binary {
                 
                 var buf = new ByteBuffer(data, (int)entryOpt.Value.Offset);
                 var meta = Metadata.GetRootAsMetadata(buf);
-                ReadMetadata(meta, motionData);
+                ReadMetadata(meta, metadata);
                 
-                CollectAnnotationChunkIds(motionData.commentaries, annotationChunkIds);
-                CollectAnnotationChunkIds(motionData.insertions, annotationChunkIds);
+                CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
+                CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
             }
 
             // Pass 2: Read data chunks, skipping those that belong to annotations
@@ -52,7 +52,7 @@ namespace VRRecorder.Binary {
                 var buf = new ByteBuffer(data, (int)entry.Offset);
                 switch (entry.Type) {
                     case ChunkType.Audio:
-                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
+                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
                         break;
                     case ChunkType.FrameBatch:
                         ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
@@ -60,17 +60,17 @@ namespace VRRecorder.Binary {
                 }
             }
             
-            return (motionData, frames);
+            return metadata;
         }
 
         /// <summary>
         /// Extracts only the annotation's data (audio + frames) from the parent binary file
         /// using the chunk IDs stored in the annotation.
         /// </summary>
-        public static (Core.Metadata motionData, List<Core.Frame> frames) DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
-            var motionData = new Core.Metadata();
+        public static Core.Metadata DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
+            var metadata = new Core.Metadata();
             var frames = new List<Core.Frame>();
-            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return (motionData, frames);
+            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return metadata;
             
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
             
@@ -90,7 +90,7 @@ namespace VRRecorder.Binary {
                 var buf = new ByteBuffer(parentData, (int)entry.Offset);
                 switch (entry.Type) {
                     case ChunkType.Audio:
-                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), motionData);
+                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
                         break;
                     case ChunkType.FrameBatch:
                         ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
@@ -98,15 +98,15 @@ namespace VRRecorder.Binary {
                 }
             }
             
-            motionData.firstFrameTimestamp = annotation.timestamp;
-            motionData.clipLengthInSeconds = annotation.durationInSeconds;
-            motionData.framesPerSecond = 30;
+            metadata.firstFrameTimestamp = annotation.timestamp;
+            metadata.clipLengthInSeconds = annotation.durationInSeconds;
+            metadata.framesPerSecond = 30;
             if (frames.Count > 0) {
-                motionData.totalFrameCount = frames.Count;
-                motionData.lastFrameTimestamp = frames[^1].timestamp;
+                metadata.totalFrameCount = frames.Count;
+                metadata.lastFrameTimestamp = frames[^1].timestamp;
             }
             
-            return (motionData, frames);
+            return metadata;
         }
 
         internal static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {

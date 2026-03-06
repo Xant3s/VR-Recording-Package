@@ -28,12 +28,12 @@ namespace VRRecorder.Editor.Inspection {
 
             try {
                 byte[] data = File.ReadAllBytes(fullPath);
-                var (motionData, _) = BinaryRecordingSerializer.Deserialize(data);
+                var metadata = BinaryRecordingSerializer.Deserialize(data);
 
                 int count = 0;
 
                 // Extract main recording audio
-                foreach (var audio in motionData.audioRecordings) {
+                foreach (var audio in metadata.audioRecordings) {
                     if (audio.data == null || audio.data.Length == 0) {
                         Debug.LogWarning($"Audio entry '{audio.fileName}' has no data. Skipping.");
                         continue;
@@ -46,11 +46,11 @@ namespace VRRecorder.Editor.Inspection {
 
                 // Extract annotation audio (commentaries + insertions)
                 var allAnnotations = new System.Collections.Generic.List<VRRecorder.Core.Annotation>();
-                allAnnotations.AddRange(motionData.commentaries);
-                allAnnotations.AddRange(motionData.insertions);
+                allAnnotations.AddRange(metadata.commentaries);
+                allAnnotations.AddRange(metadata.insertions);
 
                 foreach (var annotation in allAnnotations) {
-                    var (annotationData, _) = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
+                    var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
                     foreach (var audio in annotationData.audioRecordings) {
                         if (audio.data == null || audio.data.Length == 0) continue;
                         string outPath = Path.Combine(directory, audio.fileName);

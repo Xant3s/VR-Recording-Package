@@ -41,41 +41,7 @@ namespace VRRecorder.Binary {
                 _writer.Write(magicBytes);
                 _writer.Write(BinaryFormatConstants.VERSION);
                 _writer.Write((long)0); // Placeholder for Index Offset
-            } else {
-                 // In append mode, we assume the file pointer is at the end (or where we want to write)
-                 // We don't write a header.
             }
-        }
-
-        public void LoadExistingIndex(List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
-            _indexEntries.AddRange(entries);
-            foreach(var e in entries) {
-                if (e.id >= _idCounter) _idCounter = e.id + 1;
-            }
-        }
-
-        public void AddMetadata(Core.Metadata data) {
-            var builder = new FlatBufferBuilder(1024);
-            var metaOffset = CreateMetadata(builder, data);
-            builder.Finish(metaOffset.Value); 
-            WriteChunk(builder, ChunkType.Metadata);
-        }
-
-        public void AddAudio(Core.AudioRecording audio) {
-            var builder = new FlatBufferBuilder(1024 * 1024); // 1MB initial for audio
-            var audioOffset = CreateAudioChunk(builder, audio);
-            builder.Finish(audioOffset.Value);
-            
-            WriteChunk(builder, ChunkType.Audio);
-        }
-
-        public void AddFrame(Core.Frame frame) {
-             var frameOffset = CreateFrame(_currentBuilder, frame);
-             _currentBatchFrames.Add(frameOffset);
-
-             if (_currentBatchFrames.Count >= FRAMES_PER_BATCH_LIMIT || _currentBuilder.Offset >= TARGET_CHUNK_SIZE) {
-                 FlushCurrentBatch();
-             }
         }
 
         private void FlushCurrentBatch() {
@@ -129,10 +95,6 @@ namespace VRRecorder.Binary {
              _stream.Position = _headerPosition + 8;
              _writer.Write((long)finalIndexOffset);
              _stream.Position = currentPos;
-        }
-
-        public void Flush() {
-             FlushCurrentBatch();
         }
 
         public void Dispose() {
@@ -195,17 +157,6 @@ namespace VRRecorder.Binary {
             if (commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
             if (insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
             return Metadata.EndMetadata(builder);
-        }
-
-        internal static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, Core.AudioRecording audio) {
-            var fileNameOffset = builder.CreateString(audio.fileName);
-            
-            VectorOffset dataOffset = default;
-            if(audio.data != null && audio.data.Length > 0) {
-                dataOffset = AudioChunk.CreateDataVector(builder, audio.data);
-            }
-
-            return AudioChunk.CreateAudioChunk(builder, dataOffset, audio.timestamp, audio.durationInSeconds, fileNameOffset);
         }
 
         internal static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {

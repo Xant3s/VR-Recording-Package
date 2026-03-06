@@ -10,11 +10,8 @@ namespace VRRecorder.Binary {
     public class ChunkPool {
         private readonly ConcurrentBag<FlatBufferBuilder> _available = new();
         private readonly int _builderCapacity;
-        public int PoolSize { get; }
-        public int Available => _available.Count;
 
         public ChunkPool(int poolSize, int builderCapacity) {
-            PoolSize = poolSize;
             _builderCapacity = builderCapacity;
 
             for (int i = 0; i < poolSize; i++) {

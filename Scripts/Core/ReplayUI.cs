@@ -85,7 +85,6 @@ namespace VRRecorder {
             timeText.text = "00:00:000";
             timeSlider.value = 0;
             
-            var recordingsFolderPath = FileUtils.GetRecordingsPath();
             var clipName = replayClipDropdown.options[index].text;
             var (data, filePath, reader) = FileUtils.LoadRecording(clipName);
             if(data == null) return;

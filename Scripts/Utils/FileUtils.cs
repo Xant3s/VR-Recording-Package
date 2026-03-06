@@ -96,13 +96,6 @@ namespace VRRecorder.Utils {
             return name;
         }
 
-        public static void RemoveCorrespondingAudioFiles(Metadata metadata) {
-            foreach(var audioRecording in metadata.audioRecordings) {
-                var audioPath = Path.Combine(GetRecordingsPath(), audioRecording.fileName);
-                if(File.Exists(audioPath)) File.Delete(audioPath);
-            }
-        }
-
         public static void RemoveAnnotation(Metadata originalMetadata, string annotation, bool isCommentary = true) {
             var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
             var targetFile = replayManager.GetLoadedFilePath();

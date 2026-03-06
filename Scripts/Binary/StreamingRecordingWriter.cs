@@ -109,12 +109,6 @@ namespace VRRecorder.Binary {
             await tcs.Task;
         }
 
-        public void Flush() {
-            var tcs = new TaskCompletionSource<bool>();
-            FlushSync(tcs);
-            tcs.Task.Wait();
-        }
-
         private void FlushSync(TaskCompletionSource<bool> tcs) {
             FlushCurrentBatch();
             _jobQueue.Add(new SyncJob { Tcs = tcs });

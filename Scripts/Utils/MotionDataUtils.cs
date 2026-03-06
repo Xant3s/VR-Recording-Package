@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using UnityEngine;
 using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
@@ -50,13 +49,6 @@ namespace VRRecorder.Utils {
             return overlappingCommentaries;
         }
 
-        public static Annotation TryGetCommentaryThatStartsAtTimestamp(Metadata metadata, float timestamp) {
-            if(metadata?.commentaries == null || metadata.commentaries.Count == 0) 
-                return null;
-            
-            return metadata.commentaries.Find(commentary => Math.Abs(commentary.timestamp - timestamp) < epsilon);
-        }
-        
         public static Annotation TryGetInsertionThatStartsAtTimestamp(Metadata metadata, float timestamp) {
             if(metadata?.insertions == null || metadata.insertions.Count == 0) 
                 return null;
@@ -83,11 +75,6 @@ namespace VRRecorder.Utils {
             return null;
         }
 
-        public static int GetIndexForTimestamp(Metadata metadata, float timestamp) {
-            if (metadata.framesPerSecond <= 0) return 0;
-            return Mathf.RoundToInt(timestamp * metadata.framesPerSecond);
-        }
-        
         public static float GetTimestampForIndex(Metadata metadata, int index) {
             if (metadata.framesPerSecond > 0)
                 return index / (float)metadata.framesPerSecond;

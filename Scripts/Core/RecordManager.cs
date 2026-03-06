@@ -91,7 +91,7 @@ namespace VRRecorder.Core {
                 audioRecorder.StopRecording(metadata);
         }
 
-        private int startIndexCount = 0;
+        private int startIndexCount;
         private Metadata existingMetadata;
 
         public void StartRecording(float startTimestamp = 0) {
@@ -231,7 +231,7 @@ namespace VRRecorder.Core {
     }
 
     
-    public static partial class Extensions {
+    internal static class Extensions {
         public static void ClearValues(ref this Frame frame) {
             frame.timestamp = -1;
             frame.leftHand = null;
