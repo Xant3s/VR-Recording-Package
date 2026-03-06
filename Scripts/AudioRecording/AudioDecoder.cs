@@ -55,12 +55,10 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void DecodeLoop() {
-            Debug.Log($"[SYNC] DecodeLoop: thread started, seekTime={_seekTime:F3}");
             try {
                 _decoder = OpusCodecFactory.CreateDecoder(SAMPLE_RATE, CHANNELS);
 
                 _oggStream = new Concentus.Oggfile.OpusOggReadStream(_decoder, _dataStream);
-                Debug.Log($"[SYNC] DecodeLoop: OggReadStream created (header parsed), streamBytes={_dataStream.Position}");
 
                 if (_seekTime > 0f) {
                     int samplesToSkip = (int)(_seekTime * SAMPLE_RATE);
@@ -72,14 +70,11 @@ namespace VRRecorder.AudioRecording {
                         }
                         skipped += samples.Length;
                     }
-                    Debug.Log($"[SYNC] DecodeLoop: seek done, skipped {skipped} samples");
                 }
             } catch (Exception e) {
-                Debug.LogError($"[SYNC] DecodeLoop: EXCEPTION during init: {e}");
                 return;
             }
 
-            bool loggedFirstDecode = false;
             while (_isRunning) {
                 bool needsData = false;
                 lock (_decodeLock) {
@@ -87,30 +82,19 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 if (needsData && _oggStream != null && !IsEOF) {
-                    int before = _totalDecodedSamples;
                     DecodeAhead(SAMPLE_RATE);
-                    if (!loggedFirstDecode && _totalDecodedSamples > 0) {
-                        loggedFirstDecode = true;
-                        Debug.Log($"[SYNC] DecodeLoop: first PCM decoded, total={_totalDecodedSamples}, pcmCount={PCMCount}");
-                    }
                 } else {
                     Thread.Sleep(20);
                 }
             }
         }
 
-        private bool _loggedFirstRealRead;
-        private int _silentReadCount;
-        private int _preStartReadCount;
-
         public void OnAudioRead(float[] data) {
             if (!HasStartedPlayback) {
-                _preStartReadCount++;
                 Array.Clear(data, 0, data.Length);
                 return;
             }
             lock (_decodeLock) {
-                int availableBefore = _pcmCount;
                 for (int i = 0; i < data.Length; i++) {
                     if (_pcmCount > 0) {
                         data[i] = _pcmBuffer[_pcmReadPos];
@@ -120,30 +104,9 @@ namespace VRRecorder.AudioRecording {
                         data[i] = 0;
                     }
                 }
-                if (availableBefore > 0 && !_loggedFirstRealRead) {
-                    _loggedFirstRealRead = true;
-                    Debug.Log($"[SYNC] OnAudioRead: FIRST real data, requested={data.Length}, had={availableBefore}, preStartReads={_preStartReadCount}, silentReads={_silentReadCount}");
-                } else if (availableBefore == 0) {
-                    _silentReadCount++;
-                    if (_silentReadCount <= 5 || _silentReadCount % 50 == 0) {
-                        Debug.Log($"[SYNC] OnAudioRead: UNDERRUN #{_silentReadCount}, requested={data.Length}, pcm=0, isEOF={IsEOF}");
-                    }
-                }
             }
         }
 
-        public void SkipSamples(int count) {
-            if (count <= 0) return;
-            lock (_decodeLock) {
-                int toSkip = Math.Min(count, _pcmCount);
-                if (toSkip > 0) {
-                    _pcmReadPos = (_pcmReadPos + toSkip) % PCM_BUFFER_SIZE;
-                    _pcmCount -= toSkip;
-                }
-            }
-        }
-
-        private int _totalDecodedSamples = 0;
         private void DecodeAhead(int samplesToDecode) {
             if (_oggStream == null) return;
             int decodedInThisPass = 0;
@@ -177,7 +140,6 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
                 decodedInThisPass += samples.Length;
-                _totalDecodedSamples += samples.Length;
             }
         }
 
