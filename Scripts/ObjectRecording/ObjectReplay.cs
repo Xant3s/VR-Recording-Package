@@ -13,7 +13,7 @@ namespace VRRecorder.ObjectRecording {
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             if(objectRecorder?.recordTransforms == null) return;
-            var frame = batch.Frames[localFrameIndex];
+            var frame = batch.frames[localFrameIndex];
             ApplyObjectsFromFrame(frame);
         }
 

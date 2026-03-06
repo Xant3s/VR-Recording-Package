@@ -8,14 +8,14 @@ namespace VRRecorder.Binary {
     /// Non-blocking: if pool is empty, creates a new builder.
     /// </summary>
     public class ChunkPool {
-        private readonly ConcurrentBag<FlatBufferBuilder> _available = new();
-        private readonly int _builderCapacity;
+        private readonly ConcurrentBag<FlatBufferBuilder> available = new();
+        private readonly int builderCapacity;
 
         public ChunkPool(int poolSize, int builderCapacity) {
-            _builderCapacity = builderCapacity;
+            this.builderCapacity = builderCapacity;
 
             for(var i = 0; i < poolSize; i++) {
-                _available.Add(new FlatBufferBuilder(builderCapacity));
+                available.Add(new FlatBufferBuilder(builderCapacity));
             }
         }
 
@@ -23,11 +23,11 @@ namespace VRRecorder.Binary {
         /// Acquire a builder from the pool. Creates a new one if pool is empty.
         /// </summary>
         public FlatBufferBuilder Acquire() {
-            if(_available.TryTake(out var builder)) {
+            if(available.TryTake(out var builder)) {
                 return builder;
             }
 
-            return new FlatBufferBuilder(_builderCapacity);
+            return new FlatBufferBuilder(builderCapacity);
         }
 
         /// <summary>
@@ -35,7 +35,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void Release(FlatBufferBuilder builder) {
             builder.Clear();
-            _available.Add(builder);
+            available.Add(builder);
         }
     }
 }

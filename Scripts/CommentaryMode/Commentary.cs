@@ -23,7 +23,7 @@ namespace VRRecorder.Commentary {
             replayManager = FindObjectOfType<ReplayManager>();
             replayUI = FindObjectOfType<ReplayUI>();
             image.color = regularColor;
-            replayUI.OnSelectionChanged.AddListener(DisableSelectionEffect);
+            replayUI.onSelectionChanged.AddListener(DisableSelectionEffect);
             var pointerUpHandler = GetComponentInChildren<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
         }
@@ -38,7 +38,7 @@ namespace VRRecorder.Commentary {
         public void Delete() {
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.fileName);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
-            replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
+            replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }
 

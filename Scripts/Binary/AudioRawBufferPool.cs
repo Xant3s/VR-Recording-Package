@@ -6,27 +6,27 @@ namespace VRRecorder.Binary {
     /// To support chunks of varying sizes, the underlying arrays are large (128KB by default).
     /// </summary>
     public class AudioRawBufferPool {
-        private readonly ConcurrentQueue<StreamingRecordingReader.AudioChunkData> _pool;
-        private readonly int _maxBuffers;
-        private readonly int _bufferSize;
+        private readonly ConcurrentQueue<StreamingRecordingReader.AudioChunkData> pool;
+        private readonly int maxBuffers;
+        private readonly int bufferSize;
 
         public AudioRawBufferPool(int maxBuffers, int bufferSize = 1024 * 128) {
-            _pool = new ConcurrentQueue<StreamingRecordingReader.AudioChunkData>();
-            _maxBuffers = maxBuffers;
-            _bufferSize = bufferSize;
+            pool = new ConcurrentQueue<StreamingRecordingReader.AudioChunkData>();
+            this.maxBuffers = maxBuffers;
+            this.bufferSize = bufferSize;
 
             for(var i = 0; i < maxBuffers; i++) {
-                _pool.Enqueue(new StreamingRecordingReader.AudioChunkData {
-                    Buffer = new byte[bufferSize],
-                    Length = 0
+                pool.Enqueue(new StreamingRecordingReader.AudioChunkData {
+                    buffer = new byte[bufferSize],
+                    length = 0
                 });
             }
         }
 
         public StreamingRecordingReader.AudioChunkData Acquire(int requiredSize) {
-            if(_pool.TryDequeue(out var buffer)) {
-                if(buffer.Buffer.Length < requiredSize) {
-                    buffer.Buffer = new byte[requiredSize]; // Expand if unexpectedly large
+            if(pool.TryDequeue(out var buffer)) {
+                if(buffer.buffer.Length < requiredSize) {
+                    buffer.buffer = new byte[requiredSize]; // Expand if unexpectedly large
                 }
 
                 return buffer;
@@ -34,14 +34,14 @@ namespace VRRecorder.Binary {
 
             // Pool exhausted, allocate new
             return new StreamingRecordingReader.AudioChunkData {
-                Buffer = new byte[requiredSize < _bufferSize ? _bufferSize : requiredSize],
-                Length = 0
+                buffer = new byte[requiredSize < bufferSize ? bufferSize : requiredSize],
+                length = 0
             };
         }
 
         public void Release(StreamingRecordingReader.AudioChunkData buffer) {
-            if(_pool.Count < _maxBuffers) {
-                _pool.Enqueue(buffer);
+            if(pool.Count < maxBuffers) {
+                pool.Enqueue(buffer);
             }
         }
     }

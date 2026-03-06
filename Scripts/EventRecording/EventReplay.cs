@@ -7,18 +7,18 @@ using VRRecorder.Core;
 namespace VRRecorder.EventRecording {
     public class EventReplay : Player {
         private EventRegistry eventRegistry;
-        private StreamingRecordingReader _reader;
+        private StreamingRecordingReader reader;
 
         private void Awake() {
             eventRegistry = FindObjectOfType<EventRegistry>();
         }
 
         public void SetReader(StreamingRecordingReader reader) {
-            _reader = reader;
+            this.reader = reader;
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
-            var frame = batch.Frames[localFrameIndex];
+            var frame = batch.frames[localFrameIndex];
             if(frame.events == null || frame.events.Count == 0) return;
 
             foreach(var e in frame.events) {
@@ -28,7 +28,7 @@ namespace VRRecorder.EventRecording {
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
             Func<int, Core.Frame?> getFrame) {
-            var eventIndex = _reader?.EventIndex;
+            var eventIndex = reader?.EventIndex;
             if(eventIndex == null) return;
 
             if(targetFrameIndex > frameIndexBeforeJumping) {

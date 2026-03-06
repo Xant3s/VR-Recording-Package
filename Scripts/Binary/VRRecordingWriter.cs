@@ -6,80 +6,80 @@ using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
     public class VRRecordingWriter : IDisposable {
-        [ThreadStatic] private static List<Offset<ObjectData>> objectOffsetBuffer;
-        [ThreadStatic] private static List<Offset<EventData>> eventOffsetBuffer;
+        [ThreadStatic] private static List<Offset<ObjectData>> ObjectOffsetBuffer;
+        [ThreadStatic] private static List<Offset<EventData>> EventOffsetBuffer;
 
-        private const int TARGET_CHUNK_SIZE = 128 * 1024; // 128KB target for frame batches
-        private const int FRAMES_PER_BATCH_LIMIT = 100; // Hard limit for frames per batch
+        private const int targetChunkSize = 128 * 1024; // 128KB target for frame batches
+        private const int framesPerBatchLimit = 100; // Hard limit for frames per batch
 
-        private readonly BinaryWriter _writer;
-        private readonly Stream _stream;
-        private readonly long _headerPosition;
+        private readonly BinaryWriter writer;
+        private readonly Stream stream;
+        private readonly long headerPosition;
 
         // State
-        private FlatBufferBuilder _currentBuilder;
-        private List<Offset<Frame>> _currentBatchFrames;
-        private ulong _idCounter = 1;
-        private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> _indexEntries;
-        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => _indexEntries;
+        private FlatBufferBuilder currentBuilder;
+        private List<Offset<Frame>> currentBatchFrames;
+        private ulong idCounter = 1;
+        private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> indexEntries;
+        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => indexEntries;
 
         public VRRecordingWriter(Stream stream, bool append = false) {
-            _stream = stream;
-            _writer = new BinaryWriter(_stream);
-            _indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
+            this.stream = stream;
+            writer = new BinaryWriter(this.stream);
+            indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
 
             // Initialize Builder
-            _currentBuilder = new FlatBufferBuilder(TARGET_CHUNK_SIZE);
-            _currentBatchFrames = new List<Offset<Frame>>();
+            currentBuilder = new FlatBufferBuilder(targetChunkSize);
+            currentBatchFrames = new List<Offset<Frame>>();
 
-            _headerPosition = 0; // standard header start
+            headerPosition = 0; // standard header start
 
             if(!append) {
                 // Write Header
-                var magicBytes = Encoding.ASCII.GetBytes(BinaryFormatConstants.FILE_IDENTIFIER);
-                _writer.Write(magicBytes);
-                _writer.Write(BinaryFormatConstants.VERSION);
-                _writer.Write((long)0); // Placeholder for Index Offset
+                var magicBytes = Encoding.ASCII.GetBytes(BinaryFormatConstants.fileIdentifier);
+                writer.Write(magicBytes);
+                writer.Write(BinaryFormatConstants.version);
+                writer.Write((long)0); // Placeholder for Index Offset
             }
         }
 
         private void FlushCurrentBatch() {
-            if(_currentBatchFrames.Count == 0) return;
+            if(currentBatchFrames.Count == 0) return;
 
-            FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
-            for(var i = _currentBatchFrames.Count - 1; i >= 0; i--) {
-                _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
+            FrameBatch.StartFramesVector(currentBuilder, currentBatchFrames.Count);
+            for(var i = currentBatchFrames.Count - 1; i >= 0; i--) {
+                currentBuilder.AddOffset(currentBatchFrames[i].Value);
             }
 
-            var framesVector = _currentBuilder.EndVector();
+            var framesVector = currentBuilder.EndVector();
 
-            FrameBatch.StartFrameBatch(_currentBuilder);
-            FrameBatch.AddFrames(_currentBuilder, framesVector);
-            var batchRoot = FrameBatch.EndFrameBatch(_currentBuilder);
+            FrameBatch.StartFrameBatch(currentBuilder);
+            FrameBatch.AddFrames(currentBuilder, framesVector);
+            var batchRoot = FrameBatch.EndFrameBatch(currentBuilder);
 
-            _currentBuilder.Finish(batchRoot.Value);
+            currentBuilder.Finish(batchRoot.Value);
 
-            WriteChunk(_currentBuilder, ChunkType.FrameBatch);
+            WriteChunk(currentBuilder, ChunkType.FrameBatch);
 
-            _currentBuilder.Clear();
-            _currentBatchFrames.Clear();
+            currentBuilder.Clear();
+            currentBatchFrames.Clear();
         }
 
         private void WriteChunk(FlatBufferBuilder builder, ChunkType type) {
             var chunkBytes = builder.SizedByteArray();
-            var offset = _stream.Position;
+            var offset = stream.Position;
 
-            _writer.Write(chunkBytes);
+            writer.Write(chunkBytes);
 
-            _indexEntries.Add((_idCounter++, (ulong)offset, (uint)chunkBytes.Length, type));
+            indexEntries.Add((idCounter++, (ulong)offset, (uint)chunkBytes.Length, type));
         }
 
         private void WriteIndexTable() {
-            var builder = new FlatBufferBuilder(1024 + _indexEntries.Count * 32);
-            var entryOffsets = new Offset<IndexEntry>[_indexEntries.Count];
+            var builder = new FlatBufferBuilder(1024 + indexEntries.Count * 32);
+            var entryOffsets = new Offset<IndexEntry>[indexEntries.Count];
 
-            for(var i = 0; i < _indexEntries.Count; i++) {
-                var e = _indexEntries[i];
+            for(var i = 0; i < indexEntries.Count; i++) {
+                var e = indexEntries[i];
                 entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
             }
 
@@ -88,22 +88,22 @@ namespace VRRecorder.Binary {
             builder.Finish(indexOffset.Value);
 
             var chunkBytes = builder.SizedByteArray();
-            var finalIndexOffset = _stream.Position;
-            _writer.Write(chunkBytes);
+            var finalIndexOffset = stream.Position;
+            writer.Write(chunkBytes);
 
-            var currentPos = _stream.Position;
-            _stream.Position = _headerPosition + 8;
-            _writer.Write((long)finalIndexOffset);
-            _stream.Position = currentPos;
+            var currentPos = stream.Position;
+            stream.Position = headerPosition + 8;
+            writer.Write((long)finalIndexOffset);
+            stream.Position = currentPos;
         }
 
         public void Dispose() {
-            if(_currentBatchFrames.Count > 0) {
+            if(currentBatchFrames.Count > 0) {
                 FlushCurrentBatch();
             }
 
             WriteIndexTable();
-            _writer.Flush();
+            writer.Flush();
         }
 
         #region Serialization Helpers
@@ -181,16 +181,16 @@ namespace VRRecorder.Binary {
             // Objects
             VectorOffset objectsVector = default;
             if(frame.objects != null && frame.objects.Count > 0) {
-                if(objectOffsetBuffer == null) objectOffsetBuffer = new List<Offset<ObjectData>>(32);
-                objectOffsetBuffer.Clear();
+                if(ObjectOffsetBuffer == null) ObjectOffsetBuffer = new List<Offset<ObjectData>>(32);
+                ObjectOffsetBuffer.Clear();
 
                 for(var i = 0; i < frame.objects.Count; i++) {
-                    objectOffsetBuffer.Add(CreateObjectData(builder, frame.objects[i]));
+                    ObjectOffsetBuffer.Add(CreateObjectData(builder, frame.objects[i]));
                 }
 
-                Frame.StartObjectsVector(builder, objectOffsetBuffer.Count);
-                for(var i = objectOffsetBuffer.Count - 1; i >= 0; i--) {
-                    builder.AddOffset(objectOffsetBuffer[i].Value);
+                Frame.StartObjectsVector(builder, ObjectOffsetBuffer.Count);
+                for(var i = ObjectOffsetBuffer.Count - 1; i >= 0; i--) {
+                    builder.AddOffset(ObjectOffsetBuffer[i].Value);
                 }
 
                 objectsVector = builder.EndVector();
@@ -199,16 +199,16 @@ namespace VRRecorder.Binary {
             // Events
             VectorOffset eventsVector = default;
             if(frame.events != null && frame.events.Count > 0) {
-                if(eventOffsetBuffer == null) eventOffsetBuffer = new List<Offset<EventData>>(16);
-                eventOffsetBuffer.Clear();
+                if(EventOffsetBuffer == null) EventOffsetBuffer = new List<Offset<EventData>>(16);
+                EventOffsetBuffer.Clear();
 
                 for(var i = 0; i < frame.events.Count; i++) {
-                    eventOffsetBuffer.Add(CreateEventData(builder, frame.events[i]));
+                    EventOffsetBuffer.Add(CreateEventData(builder, frame.events[i]));
                 }
 
-                Frame.StartEventsVector(builder, eventOffsetBuffer.Count);
-                for(var i = eventOffsetBuffer.Count - 1; i >= 0; i--) {
-                    builder.AddOffset(eventOffsetBuffer[i].Value);
+                Frame.StartEventsVector(builder, EventOffsetBuffer.Count);
+                for(var i = EventOffsetBuffer.Count - 1; i >= 0; i--) {
+                    builder.AddOffset(EventOffsetBuffer[i].Value);
                 }
 
                 eventsVector = builder.EndVector();

@@ -4,21 +4,21 @@ namespace VRRecorder.Binary {
     /// The Frame objects inside are pre-allocated and reused across loads.
     /// </summary>
     public class ReplayFrameBatch {
-        public VRRecorder.Core.Frame[] Frames;
-        public int GlobalStartFrameIndex;
-        public int FrameCount;
+        public VRRecorder.Core.Frame[] frames;
+        public int globalStartFrameIndex;
+        public int frameCount;
 
         public ReplayFrameBatch(int capacity) {
-            Frames = new VRRecorder.Core.Frame[capacity];
+            frames = new VRRecorder.Core.Frame[capacity];
             for(var i = 0; i < capacity; i++)
-                Frames[i] = new VRRecorder.Core.Frame();
-            GlobalStartFrameIndex = -1;
-            FrameCount = 0;
+                frames[i] = new VRRecorder.Core.Frame();
+            globalStartFrameIndex = -1;
+            frameCount = 0;
         }
 
         public void Clear() {
-            GlobalStartFrameIndex = -1;
-            FrameCount = 0;
+            globalStartFrameIndex = -1;
+            frameCount = 0;
         }
     }
 }

@@ -7,63 +7,63 @@ namespace VRRecorder.Core {
     /// Information about a chunk of data in the unified timeline.
     /// </summary>
     public struct PlaybackChunkInfo {
-        public int TimelineIndex; // Index in the sorted timeline array
-        public int GlobalIndexEntryIdx; // Index into the reader's raw index table
+        public int timelineIndex; // Index in the sorted timeline array
+        public int globalIndexEntryIdx; // Index into the reader's raw index table
 
-        public float StartTimestamp;
-        public ChunkType Type;
-        public bool IsCommentary;
-        public string AnnotationName;
+        public float startTimestamp;
+        public ChunkType type;
+        public bool isCommentary;
+        public string annotationName;
 
         // For FrameBatch
-        public int FirstFrameIndex;
-        public int FrameCount;
+        public int firstFrameIndex;
+        public int frameCount;
 
         // For Audio
-        public string AudioFileName;
-        public bool IsHeaderChunk;
+        public string audioFileName;
+        public bool isHeaderChunk;
     }
 
     public class PlaybackTimeline {
-        private PlaybackChunkInfo[] _timeline;
-        private float[] _chunkStartTimestamps;
+        private PlaybackChunkInfo[] timeline;
+        private float[] chunkStartTimestamps;
 
         // Sliding window state
-        private int _headIndex;
-        private int _tailIndex;
+        private int headIndex;
+        private int tailIndex;
 
-        private readonly int _lookAheadChunks = 10;
-        private readonly int _keepBehindChunks = 2;
+        private readonly int lookAheadChunks = 10;
+        private readonly int keepBehindChunks = 2;
 
-        public PlaybackChunkInfo[] Chunks => _timeline;
-        public int Count => _timeline?.Length ?? 0;
+        public PlaybackChunkInfo[] Chunks => timeline;
+        public int Count => timeline?.Length ?? 0;
 
         public PlaybackTimeline(int lookAhead = 10, int keepBehind = 2) {
-            _lookAheadChunks = lookAhead;
-            _keepBehindChunks = keepBehind;
+            lookAheadChunks = lookAhead;
+            keepBehindChunks = keepBehind;
             Clear();
         }
 
         public void SetTimeline(PlaybackChunkInfo[] chunks) {
-            _timeline = chunks;
-            _chunkStartTimestamps = new float[chunks.Length];
+            timeline = chunks;
+            chunkStartTimestamps = new float[chunks.Length];
             for(var i = 0; i < chunks.Length; i++) {
-                _chunkStartTimestamps[i] = chunks[i].StartTimestamp;
-                chunks[i].TimelineIndex = i; // Ensure index matches
+                chunkStartTimestamps[i] = chunks[i].startTimestamp;
+                chunks[i].timelineIndex = i; // Ensure index matches
             }
 
             ClearWindow();
         }
 
         public void Clear() {
-            _timeline = Array.Empty<PlaybackChunkInfo>();
-            _chunkStartTimestamps = Array.Empty<float>();
+            timeline = Array.Empty<PlaybackChunkInfo>();
+            chunkStartTimestamps = Array.Empty<float>();
             ClearWindow();
         }
 
         private void ClearWindow() {
-            _headIndex = -1;
-            _tailIndex = -1;
+            headIndex = -1;
+            tailIndex = -1;
         }
 
         /// <summary>
@@ -74,37 +74,37 @@ namespace VRRecorder.Core {
             toLoad.Clear();
             toEvict.Clear();
 
-            if(_timeline.Length == 0) return;
+            if(timeline.Length == 0) return;
 
             var currentChunkIdx = FindChunkForTime(timeInSeconds);
 
-            var newTail = Math.Max(0, currentChunkIdx - _keepBehindChunks);
-            var newHead = Math.Min(_timeline.Length - 1, currentChunkIdx + _lookAheadChunks);
+            var newTail = Math.Max(0, currentChunkIdx - keepBehindChunks);
+            var newHead = Math.Min(timeline.Length - 1, currentChunkIdx + lookAheadChunks);
 
             // If window was uninitialized (first frame or after seek)
-            if(_headIndex == -1) {
+            if(headIndex == -1) {
                 for(var i = newTail; i <= newHead; i++) {
-                    toLoad.Add(_timeline[i]);
+                    toLoad.Add(timeline[i]);
                 }
             }
             else {
                 // Determine evicted: old chunks that are outside the new bounds
-                for(var i = _tailIndex; i <= _headIndex; i++) {
+                for(var i = tailIndex; i <= headIndex; i++) {
                     if(i < newTail || i > newHead) {
-                        toEvict.Add(_timeline[i]);
+                        toEvict.Add(timeline[i]);
                     }
                 }
 
                 // Determine loaded: new chunks that were outside the old bounds
                 for(var i = newTail; i <= newHead; i++) {
-                    if(i < _tailIndex || i > _headIndex) {
-                        toLoad.Add(_timeline[i]);
+                    if(i < tailIndex || i > headIndex) {
+                        toLoad.Add(timeline[i]);
                     }
                 }
             }
 
-            _tailIndex = newTail;
-            _headIndex = newHead;
+            tailIndex = newTail;
+            headIndex = newHead;
         }
 
         /// <summary>
@@ -112,9 +112,9 @@ namespace VRRecorder.Core {
         /// </summary>
         public void EvictAll(List<PlaybackChunkInfo> toEvict) {
             toEvict.Clear();
-            if(_headIndex != -1) {
-                for(var i = _tailIndex; i <= _headIndex; i++) {
-                    toEvict.Add(_timeline[i]);
+            if(headIndex != -1) {
+                for(var i = tailIndex; i <= headIndex; i++) {
+                    toEvict.Add(timeline[i]);
                 }
             }
 
@@ -122,20 +122,20 @@ namespace VRRecorder.Core {
         }
 
         public int FindChunkForTime(float time) {
-            if(_chunkStartTimestamps.Length == 0) return 0;
+            if(chunkStartTimestamps.Length == 0) return 0;
 
             // Binary search
             int lo = 0,
-                hi = _chunkStartTimestamps.Length - 1;
+                hi = chunkStartTimestamps.Length - 1;
             while(lo < hi) {
                 var mid = lo + (hi - lo) / 2;
-                if(_chunkStartTimestamps[mid] < time)
+                if(chunkStartTimestamps[mid] < time)
                     lo = mid + 1;
                 else
                     hi = mid;
             }
 
-            if(lo > 0 && _chunkStartTimestamps[lo] > time) {
+            if(lo > 0 && chunkStartTimestamps[lo] > time) {
                 lo--;
             }
 

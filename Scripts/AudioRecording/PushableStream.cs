@@ -10,54 +10,54 @@ namespace VRRecorder.AudioRecording {
     /// Used to feed streaming Ogg chunks into Concentus.
     /// </summary>
     public class PushableStream : Stream {
-        private readonly ConcurrentQueue<byte[]> _chunks = new();
-        private byte[] _currentChunk;
-        private int _chunkPos;
-        private readonly AutoResetEvent _dataAvailable = new(false);
-        private volatile bool _closed;
-        private long _totalBytesRead;
+        private readonly ConcurrentQueue<byte[]> chunks = new();
+        private byte[] currentChunk;
+        private int chunkPos;
+        private readonly AutoResetEvent dataAvailable = new(false);
+        private volatile bool closed;
+        private long totalBytesRead;
 
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
-        public override long Length => _totalBytesRead;
+        public override long Length => totalBytesRead;
 
         public override long Position {
-            get => _totalBytesRead;
+            get => totalBytesRead;
             set => throw new NotSupportedException();
         }
 
         public void PushChunk(byte[] chunkBuffer, int length) {
             var copy = new byte[length];
             Buffer.BlockCopy(chunkBuffer, 0, copy, 0, length);
-            _chunks.Enqueue(copy);
-            _dataAvailable.Set();
+            chunks.Enqueue(copy);
+            dataAvailable.Set();
         }
 
         public void Complete() {
-            _closed = true;
-            _dataAvailable.Set();
+            closed = true;
+            dataAvailable.Set();
         }
 
         public override int Read(byte[] buffer, int offset, int count) {
             var totalRead = 0;
             while(totalRead < count) {
-                if(_currentChunk == null || _chunkPos >= _currentChunk.Length) {
-                    if(!_chunks.TryDequeue(out _currentChunk)) {
-                        if(_closed) return totalRead;
+                if(currentChunk == null || chunkPos >= currentChunk.Length) {
+                    if(!chunks.TryDequeue(out currentChunk)) {
+                        if(closed) return totalRead;
                         // Block until data is pushed or stream closed
-                        _dataAvailable.WaitOne();
+                        dataAvailable.WaitOne();
                         continue;
                     }
 
-                    _chunkPos = 0;
+                    chunkPos = 0;
                 }
 
-                var toCopy = Math.Min(count - totalRead, _currentChunk.Length - _chunkPos);
-                Buffer.BlockCopy(_currentChunk, _chunkPos, buffer, offset + totalRead, toCopy);
-                _chunkPos += toCopy;
+                var toCopy = Math.Min(count - totalRead, currentChunk.Length - chunkPos);
+                Buffer.BlockCopy(currentChunk, chunkPos, buffer, offset + totalRead, toCopy);
+                chunkPos += toCopy;
                 totalRead += toCopy;
-                _totalBytesRead += toCopy;
+                totalBytesRead += toCopy;
             }
 
             return totalRead;
@@ -70,7 +70,7 @@ namespace VRRecorder.AudioRecording {
 
         protected override void Dispose(bool disposing) {
             Complete();
-            _dataAvailable.Dispose();
+            dataAvailable.Dispose();
             base.Dispose(disposing);
         }
     }

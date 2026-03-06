@@ -1,6 +1,6 @@
 namespace VRRecorder.Binary {
     public static class BinaryFormatConstants {
-        public const string FILE_IDENTIFIER = "VRRC";
-        public const int VERSION = 1;
+        public const string fileIdentifier = "VRRC";
+        public const int version = 1;
     }
 }

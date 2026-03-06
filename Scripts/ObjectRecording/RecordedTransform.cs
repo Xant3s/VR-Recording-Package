@@ -8,7 +8,7 @@ namespace VRRecorder.ObjectRecording {
     public class RecordedTransform : MonoBehaviour {
         public string uuid;
 
-        private static HashSet<string> usedUuids = new();
+        private static HashSet<string> UsedUuids = new();
         private ObjectRecorder objectRecorder;
         private ReplayManager replayManager;
         private new Rigidbody rigidbody;
@@ -19,24 +19,24 @@ namespace VRRecorder.ObjectRecording {
             replayManager = FindObjectOfType<ReplayManager>();
             rigidbody = GetComponent<Rigidbody>();
 
-            if(string.IsNullOrEmpty(uuid) || usedUuids.Contains(uuid)) {
+            if(string.IsNullOrEmpty(uuid) || UsedUuids.Contains(uuid)) {
                 uuid = Guid.NewGuid().ToString();
             }
 
-            usedUuids.Add(uuid);
+            UsedUuids.Add(uuid);
 
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Add(uuid, transform);
             }
 
-            replayManager?.OnReplayStart?.AddListener(EnableKinematic);
-            replayManager?.OnReplayFinished?.AddListener(DisableKinematic);
+            replayManager?.onReplayStart?.AddListener(EnableKinematic);
+            replayManager?.onReplayFinished?.AddListener(DisableKinematic);
         }
 
         private void OnDestroy() {
-            replayManager?.OnReplayStart?.RemoveListener(EnableKinematic);
-            replayManager?.OnReplayFinished?.RemoveListener(DisableKinematic);
-            usedUuids.Remove(uuid);
+            replayManager?.onReplayStart?.RemoveListener(EnableKinematic);
+            replayManager?.onReplayFinished?.RemoveListener(DisableKinematic);
+            UsedUuids.Remove(uuid);
 
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Remove(uuid);

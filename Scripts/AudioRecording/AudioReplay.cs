@@ -15,28 +15,28 @@ namespace VRRecorder.AudioRecording {
     public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
 
-        private string _targetAudioFileName;
-        private AudioClip _clip;
-        private AudioDecoder _audioDecoder;
-        private ReplayManager _replayManager;
-        private int _expectedDataChunks;
-        private int _receivedDataChunks;
-        private float _clipDurationInSeconds;
-        private Coroutine _seekCoroutine;
+        private string targetAudioFileName;
+        private AudioClip clip;
+        private AudioDecoder audioDecoder;
+        private ReplayManager replayManager;
+        private int expectedDataChunks;
+        private int receivedDataChunks;
+        private float clipDurationInSeconds;
+        private Coroutine seekCoroutine;
 
         // Unity's AudioClip.Create with stream=true synchronously pre-fills an internal ring
         // buffer by calling OnAudioRead multiple times. We must have enough decoded PCM to
         // satisfy this pre-fill, otherwise silence gets baked into the buffer causing an
         // audible gap. Empirically ~8-9 reads of (DSP bufferSize * numBuffers) samples.
         // SAMPLE_RATE (48000 = 1s) is a safe minimum for any DSP configuration.
-        private static readonly int MIN_PREFILL_SAMPLES = AudioDecoder.SAMPLE_RATE;
+        private static readonly int minPrefillSamples = AudioDecoder.sampleRate;
 
         public override bool IsReady {
             get {
-                if(_audioDecoder == null) return true;
-                var pcm = _audioDecoder.PCMCount;
-                var eof = _audioDecoder.IsEOF;
-                return pcm >= MIN_PREFILL_SAMPLES || eof;
+                if(audioDecoder == null) return true;
+                var pcm = audioDecoder.PCMCount;
+                var eof = audioDecoder.IsEof;
+                return pcm >= minPrefillSamples || eof;
             }
         }
 
@@ -45,7 +45,7 @@ namespace VRRecorder.AudioRecording {
                 audioSource = GetComponent<AudioSource>();
             }
 
-            _replayManager = FindObjectOfType<ReplayManager>();
+            replayManager = FindObjectOfType<ReplayManager>();
         }
 
         public override void EvaluateNextKeyframe(Metadata metadata, int frameIndex) {
@@ -56,7 +56,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StartReplay(Metadata metadata) {
-            var replayTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
+            var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
             if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
 
             Core.AudioRecording target = null;
@@ -94,84 +94,84 @@ namespace VRRecorder.AudioRecording {
                 audioSource.clip = null;
             }
 
-            if(_replayManager?.Reader != null) {
-                _replayManager.Reader.UnsubscribeFromAudioChunks(OnChunkLoaded);
+            if(replayManager?.Reader != null) {
+                replayManager.Reader.UnsubscribeFromAudioChunks(OnChunkLoaded);
             }
 
-            if(_seekCoroutine != null) {
-                StopCoroutine(_seekCoroutine);
-                _seekCoroutine = null;
+            if(seekCoroutine != null) {
+                StopCoroutine(seekCoroutine);
+                seekCoroutine = null;
             }
 
-            _clip = null;
-            _audioDecoder?.Dispose();
-            _audioDecoder = null;
-            _targetAudioFileName = null;
+            clip = null;
+            audioDecoder?.Dispose();
+            audioDecoder = null;
+            targetAudioFileName = null;
         }
 
         public void PlayAudioRecording(string fileName, float durationInSeconds, float seekTime) {
             if(string.IsNullOrEmpty(fileName)) return;
 
             StopReplay();
-            _targetAudioFileName = fileName;
+            targetAudioFileName = fileName;
 
-            _audioDecoder = new AudioDecoder(seekTime);
-            _expectedDataChunks = 0;
-            _receivedDataChunks = 0;
+            audioDecoder = new AudioDecoder(seekTime);
+            expectedDataChunks = 0;
+            receivedDataChunks = 0;
 
             // Push header chunk if available and subscribe to future chunks
-            if(_replayManager?.Reader != null) {
-                _expectedDataChunks = CountDataChunks(fileName);
+            if(replayManager?.Reader != null) {
+                expectedDataChunks = CountDataChunks(fileName);
 
                 var hasHeader = false;
-                if(_replayManager.Reader.AudioHeaders.TryGetValue(fileName, out var headerData)) {
-                    _audioDecoder.PushChunk(headerData.Buffer, headerData.Length);
+                if(replayManager.Reader.AudioHeaders.TryGetValue(fileName, out var headerData)) {
+                    audioDecoder.PushChunk(headerData.buffer, headerData.length);
                     hasHeader = true;
                 }
 
-                if(_expectedDataChunks == 0 && hasHeader) {
-                    _audioDecoder.MarkComplete();
+                if(expectedDataChunks == 0 && hasHeader) {
+                    audioDecoder.MarkComplete();
                 }
 
-                _replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
+                replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
 
-            _clipDurationInSeconds = durationInSeconds;
+            clipDurationInSeconds = durationInSeconds;
         }
 
         public override void BeginPlayback() {
-            if(_audioDecoder == null || audioSource == null) return;
+            if(audioDecoder == null || audioSource == null) return;
 
             // Create the clip here — NOT earlier — so Unity's audio thread cannot
             // call OnAudioRead before we are ready, which would fill the clip's
             // internal ring buffer with silence.
-            _audioDecoder.HasStartedPlayback = true;
-            _clip = AudioClip.Create(
+            audioDecoder.HasStartedPlayback = true;
+            clip = AudioClip.Create(
                 "StreamingAudio",
-                (int)(_clipDurationInSeconds * AudioDecoder.SAMPLE_RATE),
-                AudioDecoder.CHANNELS,
-                AudioDecoder.SAMPLE_RATE,
+                (int)(clipDurationInSeconds * AudioDecoder.sampleRate),
+                AudioDecoder.channels,
+                AudioDecoder.sampleRate,
                 true,
-                _audioDecoder.OnAudioRead
+                audioDecoder.OnAudioRead
             );
-            audioSource.clip = _clip;
+            audioSource.clip = clip;
             audioSource.loop = false;
             audioSource.Play();
             AudioSettings.GetDSPBufferSize(out var bufLen, out var numBuf);
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
-            if(info.AudioFileName == _targetAudioFileName) {
-                _audioDecoder?.PushChunk(data.Buffer, data.Length);
-                _receivedDataChunks++;
-                if(_receivedDataChunks >= _expectedDataChunks) {
-                    _audioDecoder?.MarkComplete();
+            if(info.audioFileName == targetAudioFileName) {
+                audioDecoder?.PushChunk(data.buffer, data.length);
+                receivedDataChunks++;
+                if(receivedDataChunks >= expectedDataChunks) {
+                    audioDecoder?.MarkComplete();
                 }
             }
         }
 
         private int CountDataChunks(string fileName) {
-            var chunks = _replayManager.Reader.Timeline.Chunks;
+            var chunks = replayManager.Reader.Timeline.Chunks;
             if(chunks == null) {
                 return 0;
             }
@@ -179,9 +179,9 @@ namespace VRRecorder.AudioRecording {
             var count = 0;
             for(var i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
-                if(c.Type == ChunkType.Audio) {
-                    var match = (c.AudioFileName == fileName);
-                    if(match && !c.IsHeaderChunk) {
+                if(c.type == ChunkType.Audio) {
+                    var match = (c.audioFileName == fileName);
+                    if(match && !c.isHeaderChunk) {
                         count++;
                     }
                 }
@@ -213,8 +213,8 @@ namespace VRRecorder.AudioRecording {
             var seekIntoRecording = timeInSeconds - targetRecording.timestamp;
             PlayAudioRecording(targetRecording.fileName, targetRecording.durationInSeconds, seekIntoRecording);
             if(play) {
-                if(_seekCoroutine != null) StopCoroutine(_seekCoroutine);
-                _seekCoroutine = StartCoroutine(WaitAndBeginPlayback());
+                if(seekCoroutine != null) StopCoroutine(seekCoroutine);
+                seekCoroutine = StartCoroutine(WaitAndBeginPlayback());
             }
         }
 
@@ -226,12 +226,12 @@ namespace VRRecorder.AudioRecording {
             }
 
             BeginPlayback();
-            _seekCoroutine = null;
+            seekCoroutine = null;
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
             Func<int, Core.Frame?> getFrame) {
-            var metadata = _replayManager?.GetMetadata();
+            var metadata = replayManager?.GetMetadata();
             if(metadata == null) return;
             var targetTime = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
             JumpToTime(targetTime, metadata, GlobalStateMachine.Instance.IsPlaying);

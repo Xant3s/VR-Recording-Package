@@ -16,23 +16,23 @@ namespace CommentaryMode {
         private VRRecorder.Core.Annotation loadedCommentary;
 
         // --- Dedicated commentary audio ---
-        private AudioSource _commentaryAudioSource;
-        private AudioClip _commentaryClip;
-        private AudioDecoder _commentaryDecoder;
-        private string _targetAudioFileName;
-        private string _targetAnnotationName;
-        private int _expectedDataChunks;
-        private int _receivedDataChunks;
-        private Coroutine _playCoroutine;
+        private AudioSource commentaryAudioSource;
+        private AudioClip commentaryClip;
+        private AudioDecoder commentaryDecoder;
+        private string targetAudioFileName;
+        private string targetAnnotationName;
+        private int expectedDataChunks;
+        private int receivedDataChunks;
+        private Coroutine playCoroutine;
 
-        public override bool IsReady => _commentaryDecoder == null ||
-                                        _commentaryDecoder.PCMCount >= AudioDecoder.SAMPLE_RATE ||
-                                        _commentaryDecoder.IsEOF;
+        public override bool IsReady => commentaryDecoder == null ||
+                                        commentaryDecoder.PCMCount >= AudioDecoder.sampleRate ||
+                                        commentaryDecoder.IsEof;
 
         private void Awake() {
-            _commentaryAudioSource = gameObject.AddComponent<AudioSource>();
-            _commentaryAudioSource.playOnAwake = false;
-            _commentaryAudioSource.loop = false;
+            commentaryAudioSource = gameObject.AddComponent<AudioSource>();
+            commentaryAudioSource.playOnAwake = false;
+            commentaryAudioSource.loop = false;
         }
 
         public override void StopReplay() {
@@ -172,52 +172,52 @@ namespace CommentaryMode {
             if(string.IsNullOrEmpty(commentary?.fileName)) return;
 
             StopCommentaryAudio();
-            _targetAnnotationName = commentary.fileName; // The .binrec name
-            _expectedDataChunks = 0;
-            _receivedDataChunks = 0;
+            targetAnnotationName = commentary.fileName; // The .binrec name
+            expectedDataChunks = 0;
+            receivedDataChunks = 0;
 
-            _commentaryDecoder = new AudioDecoder(seekTime);
+            commentaryDecoder = new AudioDecoder(seekTime);
 
             if(replayManager?.Reader != null) {
-                _expectedDataChunks = CountDataChunks(_targetAnnotationName);
+                expectedDataChunks = CountDataChunks(targetAnnotationName);
 
                 // Resolve the ACTUAL audio filename (.opus) from the timeline to find the header
-                _targetAudioFileName = null;
+                targetAudioFileName = null;
                 var chunks = replayManager.Reader.Timeline.Chunks;
                 foreach(var c in chunks) {
-                    if(c.AnnotationName == _targetAnnotationName && c.Type == ChunkType.Audio) {
-                        _targetAudioFileName = c.AudioFileName;
+                    if(c.annotationName == targetAnnotationName && c.type == ChunkType.Audio) {
+                        targetAudioFileName = c.audioFileName;
                         break;
                     }
                 }
 
                 var hasHeader = false;
-                if(!string.IsNullOrEmpty(_targetAudioFileName) &&
-                   replayManager.Reader.AudioHeaders.TryGetValue(_targetAudioFileName, out var headerData)) {
-                    _commentaryDecoder.PushChunk(headerData.Buffer, headerData.Length);
+                if(!string.IsNullOrEmpty(targetAudioFileName) &&
+                   replayManager.Reader.AudioHeaders.TryGetValue(targetAudioFileName, out var headerData)) {
+                    commentaryDecoder.PushChunk(headerData.buffer, headerData.length);
                     hasHeader = true;
                 }
 
-                if(_expectedDataChunks == 0 && hasHeader) {
-                    _commentaryDecoder.MarkComplete();
+                if(expectedDataChunks == 0 && hasHeader) {
+                    commentaryDecoder.MarkComplete();
                 }
 
                 replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
 
-            _commentaryDuration = commentary.durationInSeconds;
+            commentaryDuration = commentary.durationInSeconds;
             if(play) {
-                if(_playCoroutine != null) StopCoroutine(_playCoroutine);
-                _playCoroutine = StartCoroutine(WaitAndPlayCommentary());
+                if(playCoroutine != null) StopCoroutine(playCoroutine);
+                playCoroutine = StartCoroutine(WaitAndPlayCommentary());
             }
         }
 
-        private float _commentaryDuration;
+        private float commentaryDuration;
 
         private System.Collections.IEnumerator WaitAndPlayCommentary() {
             var timeout = 2f;
-            while(_commentaryDecoder != null && _commentaryDecoder.PCMCount < AudioDecoder.SAMPLE_RATE &&
-                  !_commentaryDecoder.IsEOF && timeout > 0) {
+            while(commentaryDecoder != null && commentaryDecoder.PCMCount < AudioDecoder.sampleRate &&
+                  !commentaryDecoder.IsEof && timeout > 0) {
                 timeout -= Time.deltaTime;
                 yield return null;
             }
@@ -227,31 +227,31 @@ namespace CommentaryMode {
                 yield return null;
             }
 
-            if(_commentaryDecoder != null && _commentaryAudioSource != null) {
-                if(!_commentaryAudioSource.isPlaying) {
-                    _commentaryDecoder.HasStartedPlayback = true;
-                    _commentaryClip = AudioClip.Create(
+            if(commentaryDecoder != null && commentaryAudioSource != null) {
+                if(!commentaryAudioSource.isPlaying) {
+                    commentaryDecoder.HasStartedPlayback = true;
+                    commentaryClip = AudioClip.Create(
                         "CommentaryAudio",
-                        (int)(_commentaryDuration * AudioDecoder.SAMPLE_RATE),
-                        AudioDecoder.CHANNELS,
-                        AudioDecoder.SAMPLE_RATE,
+                        (int)(commentaryDuration * AudioDecoder.sampleRate),
+                        AudioDecoder.channels,
+                        AudioDecoder.sampleRate,
                         true,
-                        _commentaryDecoder.OnAudioRead
+                        commentaryDecoder.OnAudioRead
                     );
-                    _commentaryAudioSource.clip = _commentaryClip;
-                    _commentaryAudioSource.Play();
+                    commentaryAudioSource.clip = commentaryClip;
+                    commentaryAudioSource.Play();
                 }
             }
 
-            _playCoroutine = null;
+            playCoroutine = null;
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
-            if(info.AnnotationName == _targetAnnotationName && info.Type == ChunkType.Audio) {
-                _commentaryDecoder?.PushChunk(data.Buffer, data.Length);
-                _receivedDataChunks++;
-                if(_receivedDataChunks >= _expectedDataChunks) {
-                    _commentaryDecoder?.MarkComplete();
+            if(info.annotationName == targetAnnotationName && info.type == ChunkType.Audio) {
+                commentaryDecoder?.PushChunk(data.buffer, data.length);
+                receivedDataChunks++;
+                if(receivedDataChunks >= expectedDataChunks) {
+                    commentaryDecoder?.MarkComplete();
                 }
             }
         }
@@ -265,9 +265,9 @@ namespace CommentaryMode {
             var count = 0;
             for(var i = 0; i < chunks.Length; i++) {
                 var c = chunks[i];
-                if(c.Type == ChunkType.Audio) {
-                    var match = (c.AnnotationName == annotationName);
-                    if(match && !c.IsHeaderChunk) {
+                if(c.type == ChunkType.Audio) {
+                    var match = (c.annotationName == annotationName);
+                    if(match && !c.isHeaderChunk) {
                         count++;
                     }
                 }
@@ -277,28 +277,28 @@ namespace CommentaryMode {
         }
 
         private void StopCommentaryAudio() {
-            if(_commentaryAudioSource != null) {
-                _commentaryAudioSource.Stop();
-                _commentaryAudioSource.clip = null;
+            if(commentaryAudioSource != null) {
+                commentaryAudioSource.Stop();
+                commentaryAudioSource.clip = null;
             }
 
             if(replayManager?.Reader != null) {
                 replayManager.Reader.UnsubscribeFromAudioChunks(OnChunkLoaded);
             }
 
-            if(_playCoroutine != null) {
-                StopCoroutine(_playCoroutine);
-                _playCoroutine = null;
+            if(playCoroutine != null) {
+                StopCoroutine(playCoroutine);
+                playCoroutine = null;
             }
 
-            _commentaryDecoder?.Dispose();
-            _commentaryDecoder = null;
-            _targetAudioFileName = null;
+            commentaryDecoder?.Dispose();
+            commentaryDecoder = null;
+            targetAudioFileName = null;
         }
 
         private void PauseCommentaryAudio() {
-            if(_commentaryAudioSource != null && _commentaryAudioSource.isPlaying) {
-                _commentaryAudioSource.Pause();
+            if(commentaryAudioSource != null && commentaryAudioSource.isPlaying) {
+                commentaryAudioSource.Pause();
             }
         }
 

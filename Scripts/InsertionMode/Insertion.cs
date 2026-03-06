@@ -34,7 +34,7 @@ namespace VRRecorder.Insertion {
             });
             var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
-            replayUI.OnSelectionChanged.AddListener(HandleSelectionChanged);
+            replayUI.onSelectionChanged.AddListener(HandleSelectionChanged);
         }
 
         private void Update() {
@@ -66,7 +66,7 @@ namespace VRRecorder.Insertion {
         }
 
         public void Delete() {
-            replayUI.OnSelectionChanged.RemoveListener(HandleSelectionChanged);
+            replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.fileName, false);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();

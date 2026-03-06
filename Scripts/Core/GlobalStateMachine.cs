@@ -2,6 +2,7 @@
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
@@ -36,10 +37,10 @@ namespace VRRecorder.Core {
             }
         }
 
-        [HideInInspector] public UnityEvent OnStartRecording = new();
-        [HideInInspector] public UnityEvent OnStopRecording = new();
-        [HideInInspector] public UnityEvent OnEnableReplayMode = new();
-        [HideInInspector] public UnityEvent OnDisableReplayMode = new();
+        [FormerlySerializedAs("OnStartRecording")] [HideInInspector] public UnityEvent onStartRecording = new();
+        [FormerlySerializedAs("OnStopRecording")] [HideInInspector] public UnityEvent onStopRecording = new();
+        [FormerlySerializedAs("OnEnableReplayMode")] [HideInInspector] public UnityEvent onEnableReplayMode = new();
+        [FormerlySerializedAs("OnDisableReplayMode")] [HideInInspector] public UnityEvent onDisableReplayMode = new();
 
 
         private static GlobalStateMachine instance;
@@ -78,7 +79,7 @@ namespace VRRecorder.Core {
                     break;
                 }
                 case GlobalState.Recording: {
-                    OnStopRecording?.Invoke();
+                    onStopRecording?.Invoke();
                     StopRecording();
                     State = GlobalState.Idle;
                     break;
@@ -281,19 +282,19 @@ namespace VRRecorder.Core {
 
         private void EnableReplayMode() {
             recordingIndicatorUI.OnEnableReplayMode();
-            OnEnableReplayMode?.Invoke();
+            onEnableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(true);
         }
 
         private void DisableReplayMode() {
             recordingIndicatorUI.OnDisableReplayMode();
-            OnDisableReplayMode?.Invoke();
+            onDisableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(false);
         }
 
         private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0,
             bool fireEvent = true) {
-            if(fireEvent) OnStartRecording?.Invoke();
+            if(fireEvent) onStartRecording?.Invoke();
             recordManager.SetRecordingConfiguration(config);
             recordManager.StartRecording(relativeStartTimestamp);
             recordingIndicatorUI.OnStartRecording();

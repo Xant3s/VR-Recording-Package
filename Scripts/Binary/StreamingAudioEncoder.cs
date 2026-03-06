@@ -13,40 +13,40 @@ namespace VRRecorder.Binary {
     /// the complete Ogg file.
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
-        private readonly StreamingRecordingWriter _writer;
-        private readonly IOpusEncoder _encoder;
-        private readonly MemoryStream _oggStream;
-        private readonly OpusOggWriteStream _oggWriter;
-        private readonly int _sampleRate;
-        private readonly int _channels;
-        private readonly string _fileName;
-        private readonly float _timestamp;
+        private readonly StreamingRecordingWriter writer;
+        private readonly IOpusEncoder encoder;
+        private readonly MemoryStream oggStream;
+        private readonly OpusOggWriteStream oggWriter;
+        private readonly int sampleRate;
+        private readonly int channels;
+        private readonly string fileName;
+        private readonly float timestamp;
 
-        private long _lastFlushedPosition;
-        private float _totalDurationSeconds;
-        private int _totalSamplesEncoded;
-        private bool _finished;
+        private long lastFlushedPosition;
+        private float totalDurationSeconds;
+        private int totalSamplesEncoded;
+        private bool finished;
 
-        public float TotalDurationSeconds => _totalDurationSeconds;
+        public float TotalDurationSeconds => totalDurationSeconds;
 
-        private const int FLUSH_THRESHOLD_BYTES = 4 * 1024; // 4KB
+        private const int flushThresholdBytes = 4 * 1024; // 4KB
 
         public StreamingAudioEncoder(StreamingRecordingWriter writer, int sampleRate, int channels,
             float timestamp, string fileName) {
-            _writer = writer;
-            _sampleRate = sampleRate;
-            _channels = channels;
-            _timestamp = timestamp;
-            _fileName = fileName;
+            this.writer = writer;
+            this.sampleRate = sampleRate;
+            this.channels = channels;
+            this.timestamp = timestamp;
+            this.fileName = fileName;
 
-            _encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
-            _encoder.Bitrate = 64000;
+            encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
+            encoder.Bitrate = 64000;
 
-            _oggStream = new MemoryStream();
-            _oggWriter = new OpusOggWriteStream(_encoder, _oggStream);
-            _lastFlushedPosition = 0;
-            _totalSamplesEncoded = 0;
-            _finished = false;
+            oggStream = new MemoryStream();
+            oggWriter = new OpusOggWriteStream(encoder, oggStream);
+            lastFlushedPosition = 0;
+            totalSamplesEncoded = 0;
+            finished = false;
         }
 
         /// <summary>
@@ -55,10 +55,10 @@ namespace VRRecorder.Binary {
         /// Uses ArrayPool to avoid allocations.
         /// </summary>
         public void EncodeSamples(float[] samples, int count) {
-            if(_finished || samples == null || count <= 0) return;
+            if(finished || samples == null || count <= 0) return;
 
-            var frameSize = _sampleRate / 50; // 20ms frames
-            var samplesPerFrame = frameSize * _channels;
+            var frameSize = sampleRate / 50; // 20ms frames
+            var samplesPerFrame = frameSize * channels;
 
             var shortBuffer = System.Buffers.ArrayPool<short>.Shared.Rent(samplesPerFrame);
 
@@ -76,19 +76,19 @@ namespace VRRecorder.Binary {
                         shortBuffer[i] = 0;
                     }
 
-                    _oggWriter.WriteSamples(shortBuffer, 0, frameSize);
-                    _totalSamplesEncoded += frameSamples;
+                    oggWriter.WriteSamples(shortBuffer, 0, frameSize);
+                    totalSamplesEncoded += frameSamples;
                 }
             }
             finally {
                 System.Buffers.ArrayPool<short>.Shared.Return(shortBuffer);
             }
 
-            _totalDurationSeconds = (float)_totalSamplesEncoded / _sampleRate / _channels;
+            totalDurationSeconds = (float)totalSamplesEncoded / sampleRate / channels;
 
             // Periodically flush to disk
-            var newBytes = _oggStream.Length - _lastFlushedPosition;
-            if(newBytes >= FLUSH_THRESHOLD_BYTES) {
+            var newBytes = oggStream.Length - lastFlushedPosition;
+            if(newBytes >= flushThresholdBytes) {
                 FlushToWriter();
             }
         }
@@ -103,43 +103,43 @@ namespace VRRecorder.Binary {
         /// Finalize the encoder. Flushes remaining bytes as a final AudioChunk.
         /// </summary>
         public void Finish() {
-            _finished = true;
-            _oggWriter.Finish();
+            finished = true;
+            oggWriter.Finish();
 
             // _oggWriter.Finish() may close the underlying MemoryStream.
             // ToArray() works even after disposal, unlike Length/Position.
-            var allBytes = _oggStream.ToArray();
-            var remaining = allBytes.Length - _lastFlushedPosition;
+            var allBytes = oggStream.ToArray();
+            var remaining = allBytes.Length - lastFlushedPosition;
             if(remaining > 0) {
                 var chunk = new byte[remaining];
-                Buffer.BlockCopy(allBytes, (int)_lastFlushedPosition, chunk, 0, (int)remaining);
-                _lastFlushedPosition = allBytes.Length;
-                _writer.AddAudioChunk(chunk, _timestamp, _totalDurationSeconds, _fileName);
+                Buffer.BlockCopy(allBytes, (int)lastFlushedPosition, chunk, 0, (int)remaining);
+                lastFlushedPosition = allBytes.Length;
+                writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, fileName);
             }
         }
 
         public void Dispose() {
             try {
-                _oggStream?.Dispose();
+                oggStream?.Dispose();
             }
             catch {
             }
         }
 
         private void FlushToWriter() {
-            var newBytes = _oggStream.Length - _lastFlushedPosition;
+            var newBytes = oggStream.Length - lastFlushedPosition;
             if(newBytes <= 0) return;
 
             // Allocates a NEW array to pass to writer job.
             // Optimization for later: Update StreamingRecordingWriter to accept pooled arrays.
 
             var chunk = new byte[newBytes];
-            _oggStream.Position = _lastFlushedPosition;
-            _oggStream.Read(chunk, 0, (int)newBytes);
-            _lastFlushedPosition = _oggStream.Length;
-            _oggStream.Position = _oggStream.Length;
+            oggStream.Position = lastFlushedPosition;
+            oggStream.Read(chunk, 0, (int)newBytes);
+            lastFlushedPosition = oggStream.Length;
+            oggStream.Position = oggStream.Length;
 
-            _writer.AddAudioChunk(chunk, _timestamp, _totalDurationSeconds, _fileName);
+            writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, fileName);
         }
     }
 }

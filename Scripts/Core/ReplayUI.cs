@@ -3,6 +3,7 @@ using System.IO;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 using VRRecorder.Bookmarks;
 using VRRecorder.Commentary;
@@ -30,7 +31,7 @@ namespace VRRecorder {
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
 
-        [HideInInspector] public UnityEvent OnSelectionChanged = new();
+        [FormerlySerializedAs("OnSelectionChanged")] [HideInInspector] public UnityEvent onSelectionChanged = new();
         public Slider timeSlider;
 
         public bool updateTimeSlider =
@@ -42,7 +43,7 @@ namespace VRRecorder {
                 selection = value;
                 var insertion = selection?.GetComponent<Insertion.Insertion>();
                 timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
-                OnSelectionChanged?.Invoke();
+                onSelectionChanged?.Invoke();
             }
         }
 
@@ -50,11 +51,11 @@ namespace VRRecorder {
 
 
         private void Start() {
-            replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
-            replayManager.OnReplayPaused.AddListener(UpdateUIPaused);
-            replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
-            replayManager.OnJumpToTime.AddListener(UpdatePlayIcon);
-            replayManager.OnJumpToTime.AddListener(UpdateTimeLabel);
+            replayManager.onReplayStart.AddListener(UpdateUIPlaying);
+            replayManager.onReplayPaused.AddListener(UpdateUIPaused);
+            replayManager.onReplayFinished.AddListener(UpdateUIFinished);
+            replayManager.onJumpToTime.AddListener(UpdatePlayIcon);
+            replayManager.onJumpToTime.AddListener(UpdateTimeLabel);
 
             UpdatePlayIcon();
             timeText.text = "00:00:000";
