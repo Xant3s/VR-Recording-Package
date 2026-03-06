@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
@@ -25,6 +25,8 @@ namespace VRRecorder.Core {
                 return instance;
             }
         }
+
+        public static bool HasInstance => instance != null || FindObjectOfType<GlobalStateMachine>() != null;
 
         public GlobalState State {
             get => state;
