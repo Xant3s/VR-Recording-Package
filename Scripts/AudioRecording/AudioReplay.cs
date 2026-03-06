@@ -31,18 +31,12 @@ namespace VRRecorder.AudioRecording {
         // SAMPLE_RATE (48000 = 1s) is a safe minimum for any DSP configuration.
         private static readonly int MIN_PREFILL_SAMPLES = AudioDecoder.SAMPLE_RATE;
 
-        private bool _loggedReady;
         public override bool IsReady {
             get {
                 if (_audioDecoder == null) return true;
                 int pcm = _audioDecoder.PCMCount;
                 bool eof = _audioDecoder.IsEOF;
-                bool ready = pcm >= MIN_PREFILL_SAMPLES || eof;
-                if (ready && !_loggedReady) {
-                    _loggedReady = true;
-                    Debug.Log($"[SYNC] AudioReplay.IsReady=true, pcm={pcm}, eof={eof}, t={Time.realtimeSinceStartup:F4}");
-                }
-                return ready;
+                return pcm >= MIN_PREFILL_SAMPLES || eof;
             }
         }
 
@@ -115,7 +109,6 @@ namespace VRRecorder.AudioRecording {
 
             StopReplay();
             _targetAudioFileName = fileName;
-            _loggedReady = false;
 
             _audioDecoder = new AudioDecoder(seekTime);
             _expectedDataChunks = 0;
@@ -129,7 +122,6 @@ namespace VRRecorder.AudioRecording {
                 if (_replayManager.Reader.AudioHeaders.TryGetValue(fileName, out var headerData)) {
                     _audioDecoder.PushChunk(headerData.Buffer, headerData.Length);
                     hasHeader = true;
-                    Debug.Log($"[SYNC] AudioReplay: pushed header chunk, {headerData.Length} bytes");
                 }
 
                 if (_expectedDataChunks == 0 && hasHeader) {
@@ -137,11 +129,9 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 _replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
-                Debug.Log($"[SYNC] AudioReplay: subscribed, expectedDataChunks={_expectedDataChunks}, hasHeader={hasHeader}, PCM after subscribe={_audioDecoder.PCMCount}");
             }
 
             _clipDurationInSeconds = durationInSeconds;
-            Debug.Log($"[SYNC] AudioReplay: PlayAudioRecording done, file={fileName}, seek={seekTime:F3}, duration={durationInSeconds:F2}, t={Time.realtimeSinceStartup:F4}");
         }
 
         public override void BeginPlayback() {
@@ -163,17 +153,14 @@ namespace VRRecorder.AudioRecording {
             audioSource.loop = false;
             audioSource.Play();
             AudioSettings.GetDSPBufferSize(out int bufLen, out int numBuf);
-            Debug.Log($"[SYNC] AudioReplay: BeginPlayback, PCM={_audioDecoder.PCMCount}, isEOF={_audioDecoder.IsEOF}, DSP buffer={bufLen}x{numBuf}, t={Time.realtimeSinceStartup:F4}");
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
             if (info.AudioFileName == _targetAudioFileName) {
                 _audioDecoder?.PushChunk(data.Buffer, data.Length);
                 _receivedDataChunks++;
-                Debug.Log($"[SYNC] AudioReplay: chunk received #{_receivedDataChunks}/{_expectedDataChunks}, {data.Length} bytes, isHeader={info.IsHeaderChunk}, tlIdx={info.TimelineIndex}, t={Time.realtimeSinceStartup:F4}");
                 if (_receivedDataChunks >= _expectedDataChunks) {
                     _audioDecoder?.MarkComplete();
-                    Debug.Log($"[SYNC] AudioReplay: all chunks received, marked complete");
                 }
             }
         }
