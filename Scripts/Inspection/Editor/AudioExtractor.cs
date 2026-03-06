@@ -9,10 +9,10 @@ namespace VRRecorder.Editor.Inspection {
         [MenuItem("Assets/VR Recorder Inspection/Extract Audio Files", false, 1)]
         internal static void ExtractAudioFiles() {
             var selectedObject = Selection.activeObject;
-            if (selectedObject == null) return;
+            if(selectedObject == null) return;
 
             var path = AssetDatabase.GetAssetPath(selectedObject);
-            if (string.IsNullOrEmpty(path) || !path.EndsWith(".rec")) {
+            if(string.IsNullOrEmpty(path) || !path.EndsWith(".rec")) {
                 Debug.LogError("Selected file is not a .rec file.");
                 return;
             }
@@ -22,7 +22,7 @@ namespace VRRecorder.Editor.Inspection {
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
             string directory = Path.Combine(projectRoot, "inspection_results");
 
-            if (!Directory.Exists(directory)) {
+            if(!Directory.Exists(directory)) {
                 Directory.CreateDirectory(directory);
             }
 
@@ -33,11 +33,12 @@ namespace VRRecorder.Editor.Inspection {
                 int count = 0;
 
                 // Extract main recording audio
-                foreach (var audio in metadata.audioRecordings) {
-                    if (audio.data == null || audio.data.Length == 0) {
+                foreach(var audio in metadata.audioRecordings) {
+                    if(audio.data == null || audio.data.Length == 0) {
                         Debug.LogWarning($"Audio entry '{audio.fileName}' has no data. Skipping.");
                         continue;
                     }
+
                     string outPath = Path.Combine(directory, audio.fileName);
                     File.WriteAllBytes(outPath, audio.data);
                     count++;
@@ -49,10 +50,10 @@ namespace VRRecorder.Editor.Inspection {
                 allAnnotations.AddRange(metadata.commentaries);
                 allAnnotations.AddRange(metadata.insertions);
 
-                foreach (var annotation in allAnnotations) {
+                foreach(var annotation in allAnnotations) {
                     var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
-                    foreach (var audio in annotationData.audioRecordings) {
-                        if (audio.data == null || audio.data.Length == 0) continue;
+                    foreach(var audio in annotationData.audioRecordings) {
+                        if(audio.data == null || audio.data.Length == 0) continue;
                         string outPath = Path.Combine(directory, audio.fileName);
                         File.WriteAllBytes(outPath, audio.data);
                         count++;
@@ -60,15 +61,16 @@ namespace VRRecorder.Editor.Inspection {
                     }
                 }
 
-                if (count > 0) {
+                if(count > 0) {
                     Debug.Log($"Successfully extracted {count} audio files to {directory}");
                     AssetDatabase.Refresh();
                     Application.OpenURL($"file://{directory}");
-                } else {
+                }
+                else {
                     Debug.Log("No audio recordings found in this file.");
                 }
-
-            } catch (System.Exception ex) {
+            }
+            catch(System.Exception ex) {
                 Debug.LogError($"Failed to extract audio: {ex.Message}\n{ex.StackTrace}");
             }
         }
@@ -77,8 +79,8 @@ namespace VRRecorder.Editor.Inspection {
         [MenuItem("Assets/VR Recorder Inspection/Extract Audio Files", true, 1)]
         private static bool ExtractAudioFilesValidation() {
             var selected = Selection.activeObject;
-            if (selected == null) return false;
-            
+            if(selected == null) return false;
+
             var path = AssetDatabase.GetAssetPath(selected);
             return path != null && path.EndsWith(".rec");
         }

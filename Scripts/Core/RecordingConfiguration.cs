@@ -36,7 +36,8 @@ namespace VRRecorder.Core {
             saveStrategy = SaveAsInsertion
         };
 
-        private static void SaveAsNewRecording(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsNewRecording(Metadata metadata, float startTimeInReplayClip, string streamingFilePath,
+            Annotation annotation) {
             // File was already streamed to disk by StreamingRecordingWriter.
             // Nothing more to do.
             if(!string.IsNullOrEmpty(streamingFilePath) && File.Exists(streamingFilePath)) {
@@ -44,19 +45,21 @@ namespace VRRecorder.Core {
             }
         }
 
-        private static void SaveAsInsertion(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsInsertion(Metadata metadata, float startTimeInReplayClip, string streamingFilePath,
+            Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
-            if (annotation != null)
+            if(annotation != null)
                 AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, false);
             replayManager.RefreshMetadata();
         }
 
-        private static void SaveAsCommentary(Metadata metadata, float startTimeInReplayClip, string streamingFilePath, Annotation annotation) {
+        private static void SaveAsCommentary(Metadata metadata, float startTimeInReplayClip, string streamingFilePath,
+            Annotation annotation) {
             var replayManager = Object.FindObjectOfType<ReplayManager>();
             var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
             var targetFile = replayManager.GetLoadedFilePath();
 
-            if (annotation == null) {
+            if(annotation == null) {
                 replayManager.RefreshMetadata();
                 return;
             }
@@ -75,7 +78,8 @@ namespace VRRecorder.Core {
             replayManager.RefreshMetadata();
         }
 
-        private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
+        private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
+            Annotation newAnnotation) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 var replayManager = Object.FindObjectOfType<ReplayManager>();
                 var originalMetadata = replayManager.GetMetadata();

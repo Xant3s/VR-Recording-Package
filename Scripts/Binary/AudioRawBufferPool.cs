@@ -14,8 +14,8 @@ namespace VRRecorder.Binary {
             _pool = new ConcurrentQueue<StreamingRecordingReader.AudioChunkData>();
             _maxBuffers = maxBuffers;
             _bufferSize = bufferSize;
-            
-            for (var i = 0; i < maxBuffers; i++) {
+
+            for(var i = 0; i < maxBuffers; i++) {
                 _pool.Enqueue(new StreamingRecordingReader.AudioChunkData {
                     Buffer = new byte[bufferSize],
                     Length = 0
@@ -24,12 +24,14 @@ namespace VRRecorder.Binary {
         }
 
         public StreamingRecordingReader.AudioChunkData Acquire(int requiredSize) {
-            if (_pool.TryDequeue(out var buffer)) {
-                if (buffer.Buffer.Length < requiredSize) {
+            if(_pool.TryDequeue(out var buffer)) {
+                if(buffer.Buffer.Length < requiredSize) {
                     buffer.Buffer = new byte[requiredSize]; // Expand if unexpectedly large
                 }
+
                 return buffer;
             }
+
             // Pool exhausted, allocate new
             return new StreamingRecordingReader.AudioChunkData {
                 Buffer = new byte[requiredSize < _bufferSize ? _bufferSize : requiredSize],
@@ -38,7 +40,7 @@ namespace VRRecorder.Binary {
         }
 
         public void Release(StreamingRecordingReader.AudioChunkData buffer) {
-            if (_pool.Count < _maxBuffers) {
+            if(_pool.Count < _maxBuffers) {
                 _pool.Enqueue(buffer);
             }
         }

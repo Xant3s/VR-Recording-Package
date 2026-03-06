@@ -41,7 +41,7 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent OnEnableReplayMode = new();
         [HideInInspector] public UnityEvent OnDisableReplayMode = new();
 
-        
+
         private static GlobalStateMachine instance;
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
@@ -58,17 +58,17 @@ namespace VRRecorder.Core {
             annotationHelper.Init(replayManager, replayUI, insertionUI);
         }
 
-        public bool IsRecording => State is GlobalState.Recording 
-                                         or GlobalState.RecordingInsertion  
-                                         or GlobalState.RecordingCommentary;
-        
-        public bool IsPlaying => State is GlobalState.Playing 
-                                       or GlobalState.PlayingInsertion
-                                       or GlobalState.PlayingGuidanceClip
-                                       or GlobalState.RecordingCommentary;
-        
+        public bool IsRecording => State is GlobalState.Recording
+            or GlobalState.RecordingInsertion
+            or GlobalState.RecordingCommentary;
+
+        public bool IsPlaying => State is GlobalState.Playing
+            or GlobalState.PlayingInsertion
+            or GlobalState.PlayingGuidanceClip
+            or GlobalState.RecordingCommentary;
+
         public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
-                                               or GlobalState.PausedInsertion;
+            or GlobalState.PausedInsertion;
 
         public void UserWantsToToggleRecording() {
             switch(State) {
@@ -98,13 +98,15 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.PresentingReplayUI: {
                     State = GlobalState.RecordingInsertion;
-                    BeginRecording(RecordingConfiguration.InsertionConfiguration, replayManager.ReplayTimeInSeconds, false);
+                    BeginRecording(RecordingConfiguration.InsertionConfiguration, replayManager.ReplayTimeInSeconds,
+                        false);
                     replayModeManager.StartRecordInsertion();
                     break;
                 }
                 case GlobalState.Playing: {
                     State = GlobalState.RecordingCommentary;
-                    BeginRecording(RecordingConfiguration.CommentaryConfiguration, replayManager.ReplayTimeInSeconds, false);
+                    BeginRecording(RecordingConfiguration.CommentaryConfiguration, replayManager.ReplayTimeInSeconds,
+                        false);
                     replayModeManager.StartRecordCommentary();
                     break;
                 }
@@ -113,7 +115,8 @@ namespace VRRecorder.Core {
                     break;
                 }
                 default:
-                    throw new InvalidOperationException($"Invalid state: {State}");            }
+                    throw new InvalidOperationException($"Invalid state: {State}");
+            }
         }
 
         public void UserWantsToToggleRecordingAudio() {
@@ -132,7 +135,8 @@ namespace VRRecorder.Core {
                     BlockRecording();
                     break;
                 default:
-                    throw new InvalidOperationException($"Invalid state: {State}");            }
+                    throw new InvalidOperationException($"Invalid state: {State}");
+            }
         }
 
         public void UserWantsToToggleReplayUI() {
@@ -145,7 +149,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
-                default: 
+                default:
                     Debug.LogWarning($"Cannot toggle replay UI while in state {State}. Doing nothing.");
                     break;
             }
@@ -154,7 +158,7 @@ namespace VRRecorder.Core {
         public void UserWantsToToggleReplay() {
             switch(State) {
                 case GlobalState.PresentingReplayUI:
-                    State = GlobalState.Playing; 
+                    State = GlobalState.Playing;
                     break;
                 case GlobalState.Playing:
                     State = GlobalState.PresentingReplayUI;
@@ -172,7 +176,8 @@ namespace VRRecorder.Core {
                     State = GlobalState.PlayingInsertion;
                     break;
                 default:
-                    throw new InvalidOperationException($"Invalid state: {State}");            }
+                    throw new InvalidOperationException($"Invalid state: {State}");
+            }
 
             if(IsPlaying)
                 replayManager.Play();
@@ -195,7 +200,7 @@ namespace VRRecorder.Core {
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
-        
+
         public void UserWantsToPlayInsertion(Annotation insertion) {
             switch(State) {
                 case GlobalState.Playing:
@@ -246,7 +251,7 @@ namespace VRRecorder.Core {
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
-        
+
         internal void FinishedPlaying() {
             switch(State) {
                 case GlobalState.Playing:
@@ -266,34 +271,35 @@ namespace VRRecorder.Core {
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
-        
+
         private void SetReplayUIStateBasedOnMetadata() {
             if(replayManager.GetMetadata() != null)
                 State = GlobalState.PresentingReplayUI;
             else
                 State = GlobalState.PresentingReplayUIWithoutClip;
         }
-        
+
         private void EnableReplayMode() {
             recordingIndicatorUI.OnEnableReplayMode();
             OnEnableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(true);
         }
-        
+
         private void DisableReplayMode() {
             recordingIndicatorUI.OnDisableReplayMode();
             OnDisableReplayMode?.Invoke();
             replayModeManager.SetReplayModeEnabled(false);
         }
 
-        private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0, bool fireEvent = true) {
+        private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0,
+            bool fireEvent = true) {
             if(fireEvent) OnStartRecording?.Invoke();
             recordManager.SetRecordingConfiguration(config);
             recordManager.StartRecording(relativeStartTimestamp);
             recordingIndicatorUI.OnStartRecording();
             recordingSoundsEffects.PlayRecordStartSfx();
         }
-        
+
         private void StopRecording() {
             recordManager.StopRecording();
             recordManager.SetRecordingConfiguration(RecordingConfiguration.DefaultConfiguration);
@@ -301,7 +307,7 @@ namespace VRRecorder.Core {
             recordingIndicatorUI.OnStopRecording();
             recordingSoundsEffects.PlayRecordStopSfx();
         }
-        
+
         private void BlockRecording() {
             recordingIndicatorUI.OnBlockRecording();
             recordingSoundsEffects.PlayBlockedSfx();

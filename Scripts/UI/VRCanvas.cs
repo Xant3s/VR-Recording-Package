@@ -7,11 +7,13 @@ public class VRCanvas : MonoBehaviour {
     [SerializeField] private CarryCanvas carryCanvas;
     [SerializeField] public float distance = 1.5f;
     [SerializeField] public float speed = 10f;
-    [Tooltip("Minimum distance camera must move before HUD updates position.")] 
-    [SerializeField] private float minPositionDelta = 0.01f; 
-    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")]
-    [SerializeField] private float minRotationDelta = 1.0f;
-    
+
+    [Tooltip("Minimum distance camera must move before HUD updates position.")] [SerializeField]
+    private float minPositionDelta = 0.01f;
+
+    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")] [SerializeField]
+    private float minRotationDelta = 1.0f;
+
     private Transform cameraTransform;
     private bool isPinned;
 
@@ -26,7 +28,7 @@ public class VRCanvas : MonoBehaviour {
     private void Start() {
         var mainCamera = Camera.main;
         if(mainCamera != null) cameraTransform = mainCamera.transform;
-        
+
         transform.position = CalculatePosition();
     }
 
@@ -41,7 +43,7 @@ public class VRCanvas : MonoBehaviour {
         else {
             var targetPos = CalculatePosition();
             var posDiff = Vector3.Distance(transform.position, targetPos);
-            
+
             if(posDiff > minPositionDelta) {
                 MoveInFrontOfCamera(targetPos, posDiff);
             }
@@ -65,4 +67,3 @@ public class VRCanvas : MonoBehaviour {
         return cameraTransform.position + cameraTransform.forward * distance;
     }
 }
-

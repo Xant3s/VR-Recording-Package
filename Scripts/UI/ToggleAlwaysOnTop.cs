@@ -13,9 +13,10 @@ namespace VRRecorder.Utils {
             alwaysOnTopLayerId = LayerMask.NameToLayer("UI always on top");
 
             if(alwaysOnTopLayerId == -1) {
-                Debug.LogError($"LayerUtils: Layer '{alwaysOnTopLayerId}' not found. Please ensure it exists in Project Settings > Tags and Layers.");
+                Debug.LogError(
+                    $"LayerUtils: Layer '{alwaysOnTopLayerId}' not found. Please ensure it exists in Project Settings > Tags and Layers.");
             }
-            
+
             isAlwaysOnTop = container.layer == alwaysOnTopLayerId;
         }
 

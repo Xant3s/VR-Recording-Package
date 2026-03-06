@@ -14,7 +14,7 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
         private readonly StreamingRecordingWriter _writer;
-        private readonly  IOpusEncoder _encoder;
+        private readonly IOpusEncoder _encoder;
         private readonly MemoryStream _oggStream;
         private readonly OpusOggWriteStream _oggWriter;
         private readonly int _sampleRate;
@@ -55,23 +55,24 @@ namespace VRRecorder.Binary {
         /// Uses ArrayPool to avoid allocations.
         /// </summary>
         public void EncodeSamples(float[] samples, int count) {
-            if (_finished || samples == null || count <= 0) return;
+            if(_finished || samples == null || count <= 0) return;
 
             var frameSize = _sampleRate / 50; // 20ms frames
             var samplesPerFrame = frameSize * _channels;
-            
+
             var shortBuffer = System.Buffers.ArrayPool<short>.Shared.Rent(samplesPerFrame);
 
             try {
-                for (var offset = 0; offset < count; offset += samplesPerFrame) {
+                for(var offset = 0; offset < count; offset += samplesPerFrame) {
                     var remaining = count - offset;
                     var frameSamples = Math.Min(samplesPerFrame, remaining);
 
-                    for (var i = 0; i < frameSamples; i++) {
+                    for(var i = 0; i < frameSamples; i++) {
                         shortBuffer[i] = (short)(Mathf.Clamp(samples[offset + i], -1f, 1f) * short.MaxValue);
                     }
+
                     // Zero pad if needed
-                    for (var i = frameSamples; i < samplesPerFrame; i++) {
+                    for(var i = frameSamples; i < samplesPerFrame; i++) {
                         shortBuffer[i] = 0;
                     }
 
@@ -87,13 +88,13 @@ namespace VRRecorder.Binary {
 
             // Periodically flush to disk
             var newBytes = _oggStream.Length - _lastFlushedPosition;
-            if (newBytes >= FLUSH_THRESHOLD_BYTES) {
+            if(newBytes >= FLUSH_THRESHOLD_BYTES) {
                 FlushToWriter();
             }
         }
 
         public static void ApplyGain(float[] samples, int count, float gain) {
-            for (var i = 0; i < count; i++) {
+            for(var i = 0; i < count; i++) {
                 samples[i] = Mathf.Clamp(samples[i] * gain, -1f, 1f);
             }
         }
@@ -109,7 +110,7 @@ namespace VRRecorder.Binary {
             // ToArray() works even after disposal, unlike Length/Position.
             var allBytes = _oggStream.ToArray();
             var remaining = allBytes.Length - _lastFlushedPosition;
-            if (remaining > 0) {
+            if(remaining > 0) {
                 var chunk = new byte[remaining];
                 Buffer.BlockCopy(allBytes, (int)_lastFlushedPosition, chunk, 0, (int)remaining);
                 _lastFlushedPosition = allBytes.Length;
@@ -118,16 +119,20 @@ namespace VRRecorder.Binary {
         }
 
         public void Dispose() {
-            try { _oggStream?.Dispose(); } catch { }
+            try {
+                _oggStream?.Dispose();
+            }
+            catch {
+            }
         }
 
         private void FlushToWriter() {
             var newBytes = _oggStream.Length - _lastFlushedPosition;
-            if (newBytes <= 0) return;
+            if(newBytes <= 0) return;
 
             // Allocates a NEW array to pass to writer job.
             // Optimization for later: Update StreamingRecordingWriter to accept pooled arrays.
-            
+
             var chunk = new byte[newBytes];
             _oggStream.Position = _lastFlushedPosition;
             _oggStream.Read(chunk, 0, (int)newBytes);

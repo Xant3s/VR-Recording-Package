@@ -9,7 +9,7 @@ namespace VRRecorder.Insertion {
         [SerializeField] private Slider timeSlider;
         [SerializeField] private Color regularColor;
         [SerializeField] private Color selectedColor;
-        
+
         public float Timestamp { get; private set; }
 
         private ReplayManager replayManager;
@@ -39,12 +39,12 @@ namespace VRRecorder.Insertion {
 
         private void Update() {
             if(replayUI.Selection != gameObject) return;
-            
+
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
-        
+
         public void OnPointerEnter(PointerEventData eventData) {
-           if(replayUI.Selection == gameObject) return;
+            if(replayUI.Selection == gameObject) return;
             transform.SetAsLastSibling();
             const float increasePercent = 1.5f;
             transform.GetLastChild().localScale = Vector3.one * increasePercent;
@@ -60,7 +60,7 @@ namespace VRRecorder.Insertion {
             this.insertionUI = insertionUI;
             Timestamp = insertionData.timestamp;
         }
-        
+
         public void Select() {
             replayUI.Selection = gameObject;
         }
@@ -71,7 +71,7 @@ namespace VRRecorder.Insertion {
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.fileName, false);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
-        
+
         private void OnSelectAnnotation() {
             if(replayUI.Selection == gameObject) return;
 
@@ -80,7 +80,7 @@ namespace VRRecorder.Insertion {
             transform.SetAsLastSibling();
             transform.GetLastChild().localScale = Vector3.one;
         }
-        
+
         private void HandleSelectionChanged() {
             var isSelected = replayUI.Selection == gameObject;
             if(isSelected) {
@@ -98,15 +98,16 @@ namespace VRRecorder.Insertion {
             timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
                 insertionUI.TryClearDiagonalLines(transform);
-                collapseAnimator.Toggle(() => 
-                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata, collapseAnimator.collapsedWidth));
+                collapseAnimator.Toggle(() =>
+                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata,
+                        collapseAnimator.collapsedWidth));
             }
         }
 
         private void Expand() {
             if(!collapseAnimator.IsExpanded) {
                 insertionUI.TryClearDiagonalLines(transform);
-                collapseAnimator.Toggle(() => 
+                collapseAnimator.Toggle(() =>
                     insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata));
             }
         }

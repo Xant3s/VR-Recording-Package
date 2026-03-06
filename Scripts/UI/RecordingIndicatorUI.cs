@@ -13,15 +13,15 @@ namespace VRRecorder.Utils {
         [SerializeField] private TMP_Text blockedRecordingText;
         [SerializeField] private float startFadeAfter = 5f;
         [SerializeField] private float fadeEffectDuration = 1f;
-        
+
         private Coroutine fadeCoroutine;
 
-        
+
         public void OnStartRecording() {
             recordingIndicator.SetActive(true);
             touchIndicatorImage.sprite = touchEnabledSprite;
         }
-        
+
         public void OnStartCommentaryRecording() {
             recordingIndicator.SetActive(true);
             touchIndicatorImage.sprite = touchDisabledSprite;
@@ -41,7 +41,7 @@ namespace VRRecorder.Utils {
 
         public void OnBlockRecording() {
             blockedRecordingText.enabled = true;
-            if (fadeCoroutine != null) StopCoroutine(fadeCoroutine);
+            if(fadeCoroutine != null) StopCoroutine(fadeCoroutine);
 
             var color = blockedRecordingText.color;
             color.a = 1f;
@@ -56,7 +56,7 @@ namespace VRRecorder.Utils {
             var color = blockedRecordingText.color;
 
             yield return new WaitForSeconds(startFadeAfter);
-            
+
             while(elapsed < fadeEffectDuration) {
                 elapsed += Time.deltaTime;
                 color.a = Mathf.Lerp(1f, 0f, elapsed / fadeEffectDuration);

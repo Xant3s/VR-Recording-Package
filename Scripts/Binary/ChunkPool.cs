@@ -14,7 +14,7 @@ namespace VRRecorder.Binary {
         public ChunkPool(int poolSize, int builderCapacity) {
             _builderCapacity = builderCapacity;
 
-            for (var i = 0; i < poolSize; i++) {
+            for(var i = 0; i < poolSize; i++) {
                 _available.Add(new FlatBufferBuilder(builderCapacity));
             }
         }
@@ -23,9 +23,10 @@ namespace VRRecorder.Binary {
         /// Acquire a builder from the pool. Creates a new one if pool is empty.
         /// </summary>
         public FlatBufferBuilder Acquire() {
-            if (_available.TryTake(out var builder)) {
+            if(_available.TryTake(out var builder)) {
                 return builder;
             }
+
             return new FlatBufferBuilder(_builderCapacity);
         }
 

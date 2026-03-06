@@ -19,7 +19,7 @@ namespace VRRecorder.Utils {
                 AudioSource.PlayClipAtPoint(recordStopSfx, transform.position);
             }
         }
-        
+
         public void PlayBlockedSfx() {
             if(blockedSfx) {
                 AudioSource.PlayClipAtPoint(blockedSfx, transform.position);

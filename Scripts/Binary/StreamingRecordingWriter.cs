@@ -44,9 +44,9 @@ namespace VRRecorder.Binary {
             _fileStream = new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite);
             _binaryWriter = new BinaryWriter(_fileStream);
             _existingEntries = new List<(ulong, ulong, uint, ChunkType)>();
-            
+
             WriteHeader();
-            
+
             _pool = new ChunkPool(POOL_SIZE, TARGET_CHUNK_SIZE);
             _jobQueue = new BlockingCollection<IWriteJob>(POOL_SIZE);
             _chunkMetadata = new ConcurrentQueue<(ulong, ulong, uint, ChunkType)>();
@@ -54,13 +54,14 @@ namespace VRRecorder.Binary {
             _consumerTask = Task.Factory.StartNew(ConsumerLoop, TaskCreationOptions.LongRunning);
         }
 
-        public StreamingRecordingWriter(FileStream existingStream, List<(ulong id, ulong offset, uint size, ChunkType type)> existingEntries) {
+        public StreamingRecordingWriter(FileStream existingStream,
+            List<(ulong id, ulong offset, uint size, ChunkType type)> existingEntries) {
             _fileStream = existingStream;
             _binaryWriter = new BinaryWriter(_fileStream);
             _existingEntries = new List<(ulong, ulong, uint, ChunkType)>(existingEntries);
-            
-            foreach (var e in existingEntries) {
-                if (e.id >= _idCounter) _idCounter = e.id + 1;
+
+            foreach(var e in existingEntries) {
+                if(e.id >= _idCounter) _idCounter = e.id + 1;
             }
 
             _pool = new ChunkPool(POOL_SIZE, TARGET_CHUNK_SIZE);
@@ -73,12 +74,12 @@ namespace VRRecorder.Binary {
         #region Producer API
 
         public void AddFrame(Core.Frame frame) {
-            if (_currentBuilder == null) _currentBuilder = _pool.Acquire();
-            
+            if(_currentBuilder == null) _currentBuilder = _pool.Acquire();
+
             var frameOffset = VRRecordingWriter.CreateFrame(_currentBuilder, frame);
             _currentBatchFrames.Add(frameOffset);
 
-            if (_currentBatchFrames.Count >= FRAMES_PER_BATCH_LIMIT || _currentBuilder.Offset >= TARGET_CHUNK_SIZE) {
+            if(_currentBatchFrames.Count >= FRAMES_PER_BATCH_LIMIT || _currentBuilder.Offset >= TARGET_CHUNK_SIZE) {
                 FlushCurrentBatch();
             }
         }
@@ -122,29 +123,33 @@ namespace VRRecorder.Binary {
 
         private void ConsumerLoop() {
             try {
-                foreach (var job in _jobQueue.GetConsumingEnumerable()) {
-                    if (job is ChunkJob chunkJob) {
+                foreach(var job in _jobQueue.GetConsumingEnumerable()) {
+                    if(job is ChunkJob chunkJob) {
                         WriteChunkFromBuilder(chunkJob.Builder, chunkJob.Type);
-                    } else if (job is SyncJob syncJob) {
+                    }
+                    else if(job is SyncJob syncJob) {
                         syncJob.Tcs.SetResult(true);
                     }
                 }
-            } catch (Exception e) {
+            }
+            catch(Exception e) {
                 Debug.LogError($"[StreamingRecordingWriter] Consumer loop error: {e}");
-            } finally {
+            }
+            finally {
                 FinalizeFile();
             }
         }
 
         private void FlushCurrentBatch() {
-            if (_currentBatchFrames.Count == 0) return;
-            
+            if(_currentBatchFrames.Count == 0) return;
+
             FrameBatch.StartFramesVector(_currentBuilder, _currentBatchFrames.Count);
-            for (var i = _currentBatchFrames.Count - 1; i >= 0; i--) {
+            for(var i = _currentBatchFrames.Count - 1; i >= 0; i--) {
                 _currentBuilder.AddOffset(_currentBatchFrames[i].Value);
             }
+
             var framesVector = _currentBuilder.EndVector();
-            
+
             FrameBatch.StartFrameBatch(_currentBuilder);
             FrameBatch.AddFrames(_currentBuilder, framesVector);
             _currentBuilder.Finish(FrameBatch.EndFrameBatch(_currentBuilder).Value);
@@ -174,10 +179,11 @@ namespace VRRecorder.Binary {
                 allEntries.AddRange(_chunkMetadata);
                 var builder = new FlatBufferBuilder(1024 + allEntries.Count * 32);
                 var entryOffsets = new Offset<IndexEntry>[allEntries.Count];
-                for (var i = 0; i < allEntries.Count; i++) {
+                for(var i = 0; i < allEntries.Count; i++) {
                     var e = allEntries[i];
                     entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
                 }
+
                 var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
                 builder.Finish(IndexTable.CreateIndexTable(builder, entriesVector).Value);
 
@@ -187,7 +193,8 @@ namespace VRRecorder.Binary {
                 _fileStream.Position = 8; // magic(4) + version(4)
                 _binaryWriter.Write(indexLocation);
                 _binaryWriter.Flush();
-            } catch (Exception e) {
+            }
+            catch(Exception e) {
                 Debug.LogError($"[StreamingRecordingWriter] Finalize error: {e}");
             }
         }
@@ -197,10 +204,10 @@ namespace VRRecorder.Binary {
         #region Disposal
 
         private void InitiateShutdown() {
-            if (_disposed) return;
+            if(_disposed) return;
             _disposed = true;
-            if (_currentBatchFrames.Count > 0) FlushCurrentBatch();
-            else if (_currentBuilder != null) _pool.Release(_currentBuilder);
+            if(_currentBatchFrames.Count > 0) FlushCurrentBatch();
+            else if(_currentBuilder != null) _pool.Release(_currentBuilder);
             _jobQueue.CompleteAdding();
         }
 
@@ -220,8 +227,16 @@ namespace VRRecorder.Binary {
 
         #endregion
 
-        private interface IWriteJob { }
-        private class ChunkJob : IWriteJob { public FlatBufferBuilder Builder; public ChunkType Type; }
-        private class SyncJob : IWriteJob { public TaskCompletionSource<bool> Tcs; }
+        private interface IWriteJob {
+        }
+
+        private class ChunkJob : IWriteJob {
+            public FlatBufferBuilder Builder;
+            public ChunkType Type;
+        }
+
+        private class SyncJob : IWriteJob {
+            public TaskCompletionSource<bool> Tcs;
+        }
     }
 }

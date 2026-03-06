@@ -17,7 +17,7 @@ namespace VRRecorder.Utils {
             const string recordingFolderName = "Recordings";
 #if UNITY_EDITOR
             return Path.Combine(Application.dataPath, recordingFolderName);
-#elif UNITY_ANDROID    
+#elif UNITY_ANDROID
             // Retrieve the root of external storage (e.g., /storage/emulated/0)
             var environment = new AndroidJavaClass("android.os.Environment");
             var externalStorageDir = environment.CallStatic<AndroidJavaObject>("getExternalStorageDirectory");
@@ -29,7 +29,7 @@ namespace VRRecorder.Utils {
             return Path.Combine(Application.persistentDataPath, recordingFolderName);
 #endif
         }
-        
+
         #region Binary Format (.rec)
 
         /// <summary>
@@ -60,7 +60,7 @@ namespace VRRecorder.Utils {
                 Directory.CreateDirectory(path);
             }
         }
-        
+
         public static IEnumerator CopyFileFromStreamingAssets(string relativePath, string targetDirectoryAbsolutePath) {
             var sourcePath = Path.Combine(Application.streamingAssetsPath, relativePath);
             var fileName = Path.GetFileName(sourcePath);
@@ -71,7 +71,7 @@ namespace VRRecorder.Utils {
             var request = UnityWebRequest.Get(sourcePath);
             yield return request.SendWebRequest();
 
-            if (request.result != UnityWebRequest.Result.Success) {
+            if(request.result != UnityWebRequest.Result.Success) {
                 Debug.LogError($"Failed to read file: {request.error}");
             }
             else {
@@ -87,10 +87,10 @@ namespace VRRecorder.Utils {
             var state = stateOverride ?? GlobalStateMachine.Instance.State;
 
             var name = state switch {
-                GlobalState.Recording           => $"{currentSceneName}_{timestamp}.rec",
-                GlobalState.RecordingInsertion  => $"insertion_{timestamp}.rec",
+                GlobalState.Recording => $"{currentSceneName}_{timestamp}.rec",
+                GlobalState.RecordingInsertion => $"insertion_{timestamp}.rec",
                 GlobalState.RecordingCommentary => $"commentary_{timestamp}.rec",
-                _                               => throw new Exception("Cannot generate a filename for the current state: " + state)
+                _ => throw new Exception("Cannot generate a filename for the current state: " + state)
             };
 
             return name;
@@ -101,9 +101,9 @@ namespace VRRecorder.Utils {
             var targetFile = replayManager.GetLoadedFilePath();
 
             // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
-            var annotations = isCommentary? originalMetadata.commentaries : originalMetadata.insertions;
+            var annotations = isCommentary ? originalMetadata.commentaries : originalMetadata.insertions;
             var commentaryData = annotations.FirstOrDefault(c => c.fileName == annotation);
-            if (commentaryData != null) {
+            if(commentaryData != null) {
                 annotations.Remove(commentaryData);
             }
 
@@ -124,7 +124,8 @@ namespace VRRecorder.Utils {
                 binPath = Path.IsPathRooted(clipNameOrPath)
                     ? clipNameOrPath
                     : Path.Combine(recordingsPath, clipNameOrPath);
-            } else {
+            }
+            else {
                 // It's likely a clip name from the UI (no extension), just append .rec
                 // We avoid Path.ChangeExtension or AsBinaryPath logic because filenames may contain dots (e.g. timestamps)
                 binPath = Path.Combine(recordingsPath, $"{clipNameOrPath}.rec");
@@ -143,15 +144,14 @@ namespace VRRecorder.Utils {
             var recordingsPath = GetRecordingsPath();
             EnsureDirectoryExists(recordingsPath);
             var replayClipNames = new List<string>();
-            
+
             foreach(var file in Directory.GetFiles(recordingsPath)) {
                 if(file.EndsWith(".rec")) {
                     replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
                 }
             }
-            
+
             return replayClipNames;
         }
-
     }
 }

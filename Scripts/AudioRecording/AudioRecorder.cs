@@ -11,25 +11,25 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
-        
+
         public Mic.Device micDevice;
 
         [Tooltip("Sampling frequency to record at. Check device capabilities.")]
         public int recordingFrequency = 48000;
 
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
-        
+
         private int currentFrequency;
         private int currentChannels;
         private float localStartTime;
         private float startingTimestamp;
-        
+
         // Streaming
         private StreamingRecordingWriter streamingWriter;
         private StreamingAudioEncoder streamingEncoder;
         private string audioFileName;
 
-        
+
         private void Start() {
             Mic.Init();
 
@@ -46,11 +46,13 @@ namespace VRRecorder.AudioRecording {
             if(!micDevice.SupportsAnyFrequency &&
                (recordingFrequency < micDevice.MinFrequency ||
                 recordingFrequency > micDevice.MaxFrequency)) {
-                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is outside device limits ({micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz). Using device max: {micDevice.MaxFrequency}Hz.");
+                Debug.LogWarning(
+                    $"Requested frequency {recordingFrequency}Hz is outside device limits ({micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz). Using device max: {micDevice.MaxFrequency}Hz.");
                 recordingFrequency = micDevice.MaxFrequency;
             }
             else if(micDevice.SupportsAnyFrequency && recordingFrequency <= 0) {
-                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
+                Debug.LogWarning(
+                    $"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
                 recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
             }
         }
@@ -86,7 +88,7 @@ namespace VRRecorder.AudioRecording {
                 if(mutedIndicator) mutedIndicator.SetActive(false);
                 currentFrequency = micDevice.SamplingFrequency;
                 currentChannels = micDevice.ChannelCount;
-                
+
                 // Create streaming encoder if we have a writer
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
                     audioFileName = $"audio_{DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss")}.opus";
@@ -106,7 +108,7 @@ namespace VRRecorder.AudioRecording {
                 Debug.LogError("MicDevice became null during recording?");
                 return;
             }
-            
+
             if(microphoneIndicator) microphoneIndicator.SetActive(false);
             if(mutedIndicator) mutedIndicator.SetActive(true);
 
@@ -125,10 +127,11 @@ namespace VRRecorder.AudioRecording {
                         fileName = audioFileName,
                         data = null
                     });
-                } catch(Exception e) {
+                }
+                catch(Exception e) {
                     Debug.LogError($"Failed to finalize audio encoding: {e.Message}\n{e.StackTrace}");
                 }
-                
+
                 streamingEncoder.Dispose();
                 streamingEncoder = null;
             }
@@ -142,6 +145,7 @@ namespace VRRecorder.AudioRecording {
             if(currentChannels == 0 && channels > 0) {
                 currentChannels = channels;
             }
+
             if(currentFrequency == 0 && frequency > 0) {
                 currentFrequency = frequency;
             }
@@ -161,9 +165,6 @@ namespace VRRecorder.AudioRecording {
                 streamingEncoder.EncodeSamples(samples, samples.Length);
             }
         }
-
-
-
 
 
         private void OnDestroy() {

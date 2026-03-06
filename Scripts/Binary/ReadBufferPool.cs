@@ -8,7 +8,7 @@ namespace VRRecorder.Binary {
     public class ReadBufferPool {
         private readonly ArrayPool<byte> _pool = ArrayPool<byte>.Shared;
 
-        
+
         /// <summary>
         /// Rent a buffer of at least the given size.
         /// The returned buffer may be larger than requested.
@@ -21,7 +21,7 @@ namespace VRRecorder.Binary {
         /// Return a buffer to the pool.
         /// </summary>
         public void Release(byte[] buffer) {
-            if (buffer != null) {
+            if(buffer != null) {
                 _pool.Return(buffer);
             }
         }

@@ -5,10 +5,10 @@ using VRRecorder.Core;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Commentary {
-    public class Commentary: MonoBehaviour {
+    public class Commentary : MonoBehaviour {
         [SerializeField] private Color regularColor;
         [SerializeField] private Color selectedColor;
-        
+
         private ReplayManager replayManager;
         private ReplayUI replayUI;
         private Metadata originalMetadata;
@@ -41,7 +41,7 @@ namespace VRRecorder.Commentary {
             replayUI.OnSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }
-        
+
         private void OnSelectAnnotation() {
             if(GlobalStateMachine.Instance.IsInsertionLoaded)
                 GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
@@ -49,12 +49,12 @@ namespace VRRecorder.Commentary {
             Select();
             replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
-        
+
         private void Select() {
             replayUI.Selection = gameObject;
             image.color = selectedColor;
         }
-        
+
         private void DisableSelectionEffect() {
             if(replayUI.Selection != gameObject) image.color = regularColor;
         }

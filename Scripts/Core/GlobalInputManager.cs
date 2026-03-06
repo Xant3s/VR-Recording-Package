@@ -14,7 +14,8 @@ namespace VRRecorder.Core {
             toggleReplayModeButton.action.Enable();
 
             recordButton.action.performed += _ => GlobalStateMachine.Instance.UserWantsToToggleRecording();
-            toggleAudioRecordingButton.action.performed += _ => GlobalStateMachine.Instance.UserWantsToToggleRecordingAudio();
+            toggleAudioRecordingButton.action.performed +=
+                _ => GlobalStateMachine.Instance.UserWantsToToggleRecordingAudio();
             toggleReplayModeButton.action.performed += _ => GlobalStateMachine.Instance.UserWantsToToggleReplayUI();
         }
     }

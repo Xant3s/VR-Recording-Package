@@ -9,8 +9,8 @@ namespace VRRecorder.Core {
         public string filePath;
         public float normalizedReplayTime;
     }
-    
-    
+
+
     public class AnnotationHelper {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
@@ -21,13 +21,13 @@ namespace VRRecorder.Core {
 
         public static AnnotationHelper Instance {
             get {
-                if(instance == null) 
+                if(instance == null)
                     instance = new AnnotationHelper();
-            
-                return instance; 
+
+                return instance;
             }
         }
-        
+
         public void Init(ReplayManager manager, ReplayUI ui, InsertionUI insertionUI) {
             replayManager = manager;
             replayUI = ui;
@@ -47,18 +47,18 @@ namespace VRRecorder.Core {
             replayManager.SetMetadata(insertionData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
         }
-        
+
         public void JumpToNextAnnotation() {
             var stateMachine = GlobalStateMachine.Instance;
-            
+
             if(stateMachine.IsInsertionLoaded) {
                 stateMachine.UserWantsToStopPlayingInsertion();
                 return;
             }
-            
+
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var metadata = replayManager.GetMetadata();
-            
+
             if(MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTimestamp, true, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
@@ -71,23 +71,25 @@ namespace VRRecorder.Core {
                 stateMachine.UserWantsToStopPlayingInsertion();
                 return;
             }
-            
+
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var metadata = replayManager.GetMetadata();
             var searchStartTime = currentTimestamp - 0.1f;
-            
+
             if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, false, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
         }
-        
+
         public void AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
             var metadata = replayManager.GetMetadata();
-            if (isCommentary) {
+            if(isCommentary) {
                 metadata.commentaries.Add(annotation);
-            } else {
+            }
+            else {
                 metadata.insertions.Add(annotation);
             }
+
             replayManager.RefreshMetadata();
             replayUI.PopulateTimeline(metadata);
         }
@@ -98,7 +100,7 @@ namespace VRRecorder.Core {
             replayManager.SetMetadata(data, loadedFilePath, reader);
             replayUI.PopulateTimeline(data);
         }
-        
+
         public void SaveLastLoadedData(Metadata metadata) {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             lastLoadedData = new LastLoadedData {
@@ -107,13 +109,13 @@ namespace VRRecorder.Core {
                 normalizedReplayTime = replayManager.NormalizedReplayTime
             };
         }
-        
+
         internal void RestoreOriginalMetadata() {
             replayManager.Reader?.LoadPrimary();
             replayManager.SetMetadata(lastLoadedData.metadata, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
-        
+
         internal void StopPlayingInsertion() {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             RestoreOriginalMetadata();
@@ -132,7 +134,8 @@ namespace VRRecorder.Core {
 
         private void SelectInsertionInUI(Annotation insertion) {
             const float epsilon = 0.001f;
-            var correspondingAnnotation = insertionUI.insertions.First(annotation => Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
+            var correspondingAnnotation = insertionUI.insertions.First(annotation =>
+                Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
             correspondingAnnotation.Select();
             correspondingAnnotation.transform.SetAsLastSibling();
         }

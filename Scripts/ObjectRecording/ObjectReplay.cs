@@ -17,10 +17,11 @@ namespace VRRecorder.ObjectRecording {
             ApplyObjectsFromFrame(frame);
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
+            Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(objectRecorder?.recordTransforms == null) return;
             var frame = getFrame(targetFrameIndex);
-            if (!frame.HasValue) return;
+            if(!frame.HasValue) return;
             ApplyObjectsFromFrame(frame.Value);
         }
 

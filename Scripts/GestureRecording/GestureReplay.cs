@@ -16,7 +16,7 @@ namespace VRRecorder.GestureRecording {
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
 
-        
+
         private void Awake() {
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
@@ -32,7 +32,7 @@ namespace VRRecorder.GestureRecording {
         public override void StartReplay(Metadata metadata) {
             SetReplayHandsVisible(true);
         }
-        
+
         public override void StopReplay() {
             SetReplayHandsVisible(false);
         }
@@ -66,9 +66,10 @@ namespace VRRecorder.GestureRecording {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping, Func<int, VRRecorder.Core.Frame?> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
+            Func<int, VRRecorder.Core.Frame?> getFrame) {
             var maybeFrame = getFrame(targetFrameIndex);
-            if (!maybeFrame.HasValue) return;
+            if(!maybeFrame.HasValue) return;
             var frame = maybeFrame.Value;
 
             if(leftHandReplayTarget && frame.leftHand != null) {

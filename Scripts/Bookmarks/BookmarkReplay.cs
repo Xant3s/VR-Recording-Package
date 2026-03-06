@@ -22,7 +22,7 @@ namespace VRRecorder.Bookmarks {
             minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
         }
-        
+
         public void CreateBookmarks(Metadata metadata) {
             foreach(var bookmark in metadata.bookmarks) {
                 var normalizedTargetTime = bookmark.timestamp / metadata.clipLengthInSeconds;
@@ -39,6 +39,7 @@ namespace VRRecorder.Bookmarks {
                 rectTransform.anchoredPosition = new Vector2(xPos, rectTransform.anchoredPosition.y);
                 bookmarks.Add(bookmarkObject);
             }
+
             label.SetActive(metadata.bookmarks.Count > 0);
         }
 
@@ -46,6 +47,7 @@ namespace VRRecorder.Bookmarks {
             foreach(var bookmarkObject in bookmarks) {
                 Destroy(bookmarkObject);
             }
+
             bookmarks.Clear();
         }
     }

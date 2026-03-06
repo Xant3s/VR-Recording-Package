@@ -11,7 +11,7 @@ using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
-    public class ReplayUI: MonoBehaviour {
+    public class ReplayUI : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private CommentaryUI commentaryUI;
@@ -29,11 +29,13 @@ namespace VRRecorder {
         [SerializeField] private Sprite playIcon;
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
-        
+
         [HideInInspector] public UnityEvent OnSelectionChanged = new();
         public Slider timeSlider;
-        public bool updateTimeSlider = true;    // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
-        
+
+        public bool updateTimeSlider =
+            true; // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
+
         public GameObject Selection {
             get => selection;
             set {
@@ -43,10 +45,9 @@ namespace VRRecorder {
                 OnSelectionChanged?.Invoke();
             }
         }
-        
+
         private GameObject selection;
-        
-        
+
 
         private void Start() {
             replayManager.OnReplayStart.AddListener(UpdateUIPlaying);
@@ -54,13 +55,13 @@ namespace VRRecorder {
             replayManager.OnReplayFinished.AddListener(UpdateUIFinished);
             replayManager.OnJumpToTime.AddListener(UpdatePlayIcon);
             replayManager.OnJumpToTime.AddListener(UpdateTimeLabel);
-            
+
             UpdatePlayIcon();
             timeText.text = "00:00:000";
-            
+
             PopulateReplayClipDropdown();
             replayClipDropdown.onValueChanged.AddListener(ChangeReplayClip);
-            
+
             timeSlider.onValueChanged.AddListener(val => {
                 if(!GlobalStateMachine.Instance.IsInsertionLoaded)
                     replayManager.JumpToTime(val);
@@ -78,13 +79,13 @@ namespace VRRecorder {
                 replayManager.SetMetadata(null, null);
                 GlobalStateMachine.Instance.UserChangedLoadedClip();
                 return;
-            } 
-            
+            }
+
             noClipInfoBox.SetActive(false);
             replayControls.SetActive(true);
             timeText.text = "00:00:000";
             timeSlider.value = 0;
-            
+
             var clipName = replayClipDropdown.options[index].text;
             var (data, filePath, reader) = FileUtils.LoadRecording(clipName);
             if(data == null) return;
@@ -96,7 +97,7 @@ namespace VRRecorder {
         private void UpdatePlayIcon() {
             playButtonImage.sprite = GlobalStateMachine.Instance.IsPlaying ? pauseIcon : playIcon;
         }
-        
+
         private void UpdateTimeLabel() {
             var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
             timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
@@ -118,7 +119,7 @@ namespace VRRecorder {
             insertionUI.ClearAnnotations();
             insertionUI.CreateAnnotations(data);
         }
-        
+
         public void DeleteSelection() {
             var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
             var insertion = Selection?.GetComponent<Insertion.Insertion>();
@@ -141,7 +142,7 @@ namespace VRRecorder {
         public void UpdateTimeSlider() {
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
-        
+
         private void UnselectRecording() {
             replayClipDropdown.value = 0;
         }
@@ -169,6 +170,7 @@ namespace VRRecorder {
                 if(updateTimeSlider) {
                     UpdateTimeSlider();
                 }
+
                 UpdateTimeLabel();
             }
         }
@@ -179,7 +181,7 @@ namespace VRRecorder {
                 timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
             }
         }
-        
+
         public void JumpToPreviousAnnotation() {
             AnnotationHelper.Instance.JumpToPreviousAnnotation();
             if(updateTimeSlider) {

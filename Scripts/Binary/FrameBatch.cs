@@ -10,7 +10,7 @@ namespace VRRecorder.Binary {
 
         public ReplayFrameBatch(int capacity) {
             Frames = new VRRecorder.Core.Frame[capacity];
-            for (var i = 0; i < capacity; i++)
+            for(var i = 0; i < capacity; i++)
                 Frames[i] = new VRRecorder.Core.Frame();
             GlobalStartFrameIndex = -1;
             FrameCount = 0;

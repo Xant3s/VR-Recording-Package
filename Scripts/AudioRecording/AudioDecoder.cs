@@ -13,20 +13,26 @@ namespace VRRecorder.AudioRecording {
         public const int SAMPLE_RATE = 48000;
         public const int CHANNELS = 1;
         private const int PCM_BUFFER_SIZE = SAMPLE_RATE * 10; // 10 seconds buffer
-        
+
         private IOpusDecoder _decoder;
         private Concentus.Oggfile.OpusOggReadStream _oggStream;
         private PushableStream _dataStream;
-        
+
         private float[] _pcmBuffer;
         private int _pcmWritePos;
         private int _pcmReadPos;
         private int _pcmCount;
         private readonly object _decodeLock = new();
-        public int PCMCount { get { lock (_decodeLock) return _pcmCount; } }
+
+        public int PCMCount {
+            get {
+                lock(_decodeLock) return _pcmCount;
+            }
+        }
+
         public bool HasStartedPlayback { get; set; }
         public bool IsEOF { get; private set; }
-        
+
         private Thread _decodeThread;
         private volatile bool _isRunning;
         private float _seekTime;
@@ -35,9 +41,9 @@ namespace VRRecorder.AudioRecording {
             _pcmBuffer = new float[PCM_BUFFER_SIZE];
             _seekTime = seekTime;
             _dataStream = new PushableStream();
-            
+
             _isRunning = true;
-            
+
             _decodeThread = new Thread(DecodeLoop) {
                 IsBackground = true,
                 Name = "AudioDecodeThread",
@@ -60,47 +66,52 @@ namespace VRRecorder.AudioRecording {
 
                 _oggStream = new Concentus.Oggfile.OpusOggReadStream(_decoder, _dataStream);
 
-                if (_seekTime > 0f) {
+                if(_seekTime > 0f) {
                     var samplesToSkip = (int)(_seekTime * SAMPLE_RATE);
                     var skipped = 0;
-                    while (skipped < samplesToSkip && _isRunning) {
+                    while(skipped < samplesToSkip && _isRunning) {
                         var samples = _oggStream.DecodeNextPacket();
-                        if (samples == null) {
+                        if(samples == null) {
                             break;
                         }
+
                         skipped += samples.Length;
                     }
                 }
-            } catch (Exception e) {
+            }
+            catch(Exception e) {
                 return;
             }
 
-            while (_isRunning) {
+            while(_isRunning) {
                 var needsData = false;
-                lock (_decodeLock) {
+                lock(_decodeLock) {
                     needsData = _pcmCount < PCM_BUFFER_SIZE / 2;
                 }
 
-                if (needsData && _oggStream != null && !IsEOF) {
+                if(needsData && _oggStream != null && !IsEOF) {
                     DecodeAhead(SAMPLE_RATE);
-                } else {
+                }
+                else {
                     Thread.Sleep(20);
                 }
             }
         }
 
         public void OnAudioRead(float[] data) {
-            if (!HasStartedPlayback) {
+            if(!HasStartedPlayback) {
                 Array.Clear(data, 0, data.Length);
                 return;
             }
-            lock (_decodeLock) {
-                for (var i = 0; i < data.Length; i++) {
-                    if (_pcmCount > 0) {
+
+            lock(_decodeLock) {
+                for(var i = 0; i < data.Length; i++) {
+                    if(_pcmCount > 0) {
                         data[i] = _pcmBuffer[_pcmReadPos];
                         _pcmReadPos = (_pcmReadPos + 1) % PCM_BUFFER_SIZE;
                         _pcmCount--;
-                    } else {
+                    }
+                    else {
                         data[i] = 0;
                     }
                 }
@@ -108,52 +119,57 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void DecodeAhead(int samplesToDecode) {
-            if (_oggStream == null) return;
+            if(_oggStream == null) return;
             var decodedInThisPass = 0;
-            while (_isRunning && decodedInThisPass < samplesToDecode) {
+            while(_isRunning && decodedInThisPass < samplesToDecode) {
                 var hasSpace = false;
-                lock (_decodeLock) {
+                lock(_decodeLock) {
                     hasSpace = _pcmCount < PCM_BUFFER_SIZE - 2880;
                 }
-                if (!hasSpace) break;
+
+                if(!hasSpace) break;
 
                 short[] samples;
                 try {
                     samples = _oggStream.DecodeNextPacket();
-                } catch (Exception e) {
-                    Debug.LogError($"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+                }
+                catch(Exception e) {
+                    Debug.LogError(
+                        $"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
                     break;
                 }
 
-                if (samples == null) {
-                    if (!IsEOF) {
+                if(samples == null) {
+                    if(!IsEOF) {
                         IsEOF = true;
                     }
+
                     break;
                 }
 
-                lock (_decodeLock) {
-                    for (var i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
+                lock(_decodeLock) {
+                    for(var i = 0; i < samples.Length && _pcmCount < PCM_BUFFER_SIZE; i++) {
                         _pcmBuffer[_pcmWritePos] = samples[i] / 32768f;
                         _pcmWritePos = (_pcmWritePos + 1) % PCM_BUFFER_SIZE;
                         _pcmCount++;
                     }
                 }
+
                 decodedInThisPass += samples.Length;
             }
         }
 
         public void Dispose() {
             _isRunning = false;
-            
+
             // Unblock any pending Read() calls
             _dataStream?.Complete();
 
-            if (_decodeThread != null && _decodeThread.IsAlive) {
+            if(_decodeThread != null && _decodeThread.IsAlive) {
                 _decodeThread.Join(500);
             }
 
-            lock (_decodeLock) {
+            lock(_decodeLock) {
                 _oggStream = null;
                 _dataStream?.Dispose();
                 _dataStream = null;

@@ -9,11 +9,11 @@ namespace VRRecorder.Utils {
         public float expandedWidth = 50f;
 
         public bool IsExpanded { get; private set; }
-        
+
         private RectTransform rectTransform;
         private Coroutine runningCoroutine;
-        
-        
+
+
         public void Init() {
             rectTransform = GetComponent<RectTransform>();
             var originalAnchoredPosition = rectTransform.anchoredPosition;
@@ -21,7 +21,7 @@ namespace VRRecorder.Utils {
             var currentWidth = rectTransform.sizeDelta.x;
             var leftEdgeAnchoredX = originalAnchoredPosition.x - (originalPivot.x * currentWidth);
             rectTransform.pivot = new Vector2(0, originalPivot.y);
-            
+
             // Apply the new anchoredPosition.
             // Since pivot.x is now 0, anchoredPosition.x will directly correspond to the
             // anchored position of the left edge. We set it to the value calculated above
@@ -56,7 +56,7 @@ namespace VRRecorder.Utils {
                 rectTransform.sizeDelta = Vector2.Lerp(startSize, targetSize, t);
                 yield return null;
             }
-            
+
             rectTransform.sizeDelta = targetSize;
             IsExpanded = !IsExpanded;
             runningCoroutine = null;

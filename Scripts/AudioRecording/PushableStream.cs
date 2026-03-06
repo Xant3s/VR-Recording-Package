@@ -20,7 +20,8 @@ namespace VRRecorder.AudioRecording {
         public override bool CanRead => true;
         public override bool CanSeek => false;
         public override bool CanWrite => false;
-        public override long Length => _totalBytesRead; 
+        public override long Length => _totalBytesRead;
+
         public override long Position {
             get => _totalBytesRead;
             set => throw new NotSupportedException();
@@ -40,14 +41,15 @@ namespace VRRecorder.AudioRecording {
 
         public override int Read(byte[] buffer, int offset, int count) {
             var totalRead = 0;
-            while (totalRead < count) {
-                if (_currentChunk == null || _chunkPos >= _currentChunk.Length) {
-                    if (!_chunks.TryDequeue(out _currentChunk)) {
-                        if (_closed) return totalRead;
+            while(totalRead < count) {
+                if(_currentChunk == null || _chunkPos >= _currentChunk.Length) {
+                    if(!_chunks.TryDequeue(out _currentChunk)) {
+                        if(_closed) return totalRead;
                         // Block until data is pushed or stream closed
                         _dataAvailable.WaitOne();
                         continue;
                     }
+
                     _chunkPos = 0;
                 }
 
@@ -57,6 +59,7 @@ namespace VRRecorder.AudioRecording {
                 totalRead += toCopy;
                 _totalBytesRead += toCopy;
             }
+
             return totalRead;
         }
 

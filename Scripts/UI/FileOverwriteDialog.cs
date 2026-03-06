@@ -15,8 +15,10 @@ namespace VRRecorder.UI {
             SetDialogVisibility(true);
             keepExistingButton.onClick.RemoveAllListeners();
             deleteExistingButton.onClick.RemoveAllListeners();
-            keepExistingButton.onClick.AddListener(() => HandleDialogAnswer(callback, OverwriteResolution.KeepExisting));
-            deleteExistingButton.onClick.AddListener(() => HandleDialogAnswer(callback, OverwriteResolution.OverwriteExisting));
+            keepExistingButton.onClick.AddListener(() =>
+                HandleDialogAnswer(callback, OverwriteResolution.KeepExisting));
+            deleteExistingButton.onClick.AddListener(() =>
+                HandleDialogAnswer(callback, OverwriteResolution.OverwriteExisting));
         }
 
         private void HandleDialogAnswer(Action<OverwriteResolution> callback, OverwriteResolution answer) {

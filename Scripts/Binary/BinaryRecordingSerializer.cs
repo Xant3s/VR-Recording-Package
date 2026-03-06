@@ -6,51 +6,48 @@ using UnityEngine;
 using System.Text;
 
 namespace VRRecorder.Binary {
-    
     /// <summary>
     /// Serializes and deserializes metadata to/from FlatBuffers binary format.
     /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingSerializer {
-        
-
         public static Core.Metadata Deserialize(byte[] data) {
             var metadata = new Core.Metadata();
             var frames = new List<Core.Frame>();
-            
-            if (data.Length < 16) throw new Exception("Invalid file size");
+
+            if(data.Length < 16) throw new Exception("Invalid file size");
             var magic = Encoding.ASCII.GetString(data, 0, 4);
-            if (magic != BinaryFormatConstants.FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
+            if(magic != BinaryFormatConstants.FILE_IDENTIFIER) throw new Exception("Invalid file identifier");
             var indexOffset = BitConverter.ToInt64(data, 8);
-            
+
             var indexBuf = new ByteBuffer(data, (int)indexOffset);
             var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
 
             // Pass 1: Read metadata to collect annotation chunk IDs
             var annotationChunkIds = new HashSet<ulong>();
-            for (var i = 0; i < indexTable.EntriesLength; i++) {
+            for(var i = 0; i < indexTable.EntriesLength; i++) {
                 var entryOpt = indexTable.Entries(i);
-                if (!entryOpt.HasValue || entryOpt.Value.Type != ChunkType.Metadata) continue;
-                
+                if(!entryOpt.HasValue || entryOpt.Value.Type != ChunkType.Metadata) continue;
+
                 var buf = new ByteBuffer(data, (int)entryOpt.Value.Offset);
                 var meta = Metadata.GetRootAsMetadata(buf);
                 ReadMetadata(meta, metadata);
-                
+
                 CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
                 CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
             }
 
             // Pass 2: Read data chunks, skipping those that belong to annotations
-            for (var i = 0; i < indexTable.EntriesLength; i++) {
+            for(var i = 0; i < indexTable.EntriesLength; i++) {
                 var entryOpt = indexTable.Entries(i);
-                if (!entryOpt.HasValue) continue;
+                if(!entryOpt.HasValue) continue;
                 var entry = entryOpt.Value;
-                
-                if (entry.Type == ChunkType.Metadata) continue;
-                if (annotationChunkIds.Contains(entry.Id)) continue;
-                
+
+                if(entry.Type == ChunkType.Metadata) continue;
+                if(annotationChunkIds.Contains(entry.Id)) continue;
+
                 var buf = new ByteBuffer(data, (int)entry.Offset);
-                switch (entry.Type) {
+                switch(entry.Type) {
                     case ChunkType.Audio:
                         ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
                         break;
@@ -59,7 +56,7 @@ namespace VRRecorder.Binary {
                         break;
                 }
             }
-            
+
             return metadata;
         }
 
@@ -70,25 +67,25 @@ namespace VRRecorder.Binary {
         public static Core.Metadata DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
             var metadata = new Core.Metadata();
             var frames = new List<Core.Frame>();
-            if (annotation.chunkIds == null || annotation.chunkIds.Count == 0) return metadata;
-            
+            if(annotation.chunkIds == null || annotation.chunkIds.Count == 0) return metadata;
+
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
-            
-            if (parentData.Length < 16) throw new Exception("Invalid file size");
+
+            if(parentData.Length < 16) throw new Exception("Invalid file size");
             var indexOffset = BitConverter.ToInt64(parentData, 8);
-            
+
             var indexBuf = new ByteBuffer(parentData, (int)indexOffset);
             var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
 
-            for (var i = 0; i < indexTable.EntriesLength; i++) {
+            for(var i = 0; i < indexTable.EntriesLength; i++) {
                 var entryOpt = indexTable.Entries(i);
-                if (!entryOpt.HasValue) continue;
+                if(!entryOpt.HasValue) continue;
                 var entry = entryOpt.Value;
-                
-                if (!targetIds.Contains(entry.Id)) continue;
-                
+
+                if(!targetIds.Contains(entry.Id)) continue;
+
                 var buf = new ByteBuffer(parentData, (int)entry.Offset);
-                switch (entry.Type) {
+                switch(entry.Type) {
                     case ChunkType.Audio:
                         ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
                         break;
@@ -97,21 +94,21 @@ namespace VRRecorder.Binary {
                         break;
                 }
             }
-            
+
             metadata.firstFrameTimestamp = annotation.timestamp;
             metadata.clipLengthInSeconds = annotation.durationInSeconds;
             metadata.framesPerSecond = 30;
-            if (frames.Count > 0) {
+            if(frames.Count > 0) {
                 metadata.totalFrameCount = frames.Count;
                 metadata.lastFrameTimestamp = frames[^1].timestamp;
             }
-            
+
             return metadata;
         }
 
         internal static void CollectAnnotationChunkIds(List<Core.Annotation> annotations, HashSet<ulong> target) {
-            foreach (var a in annotations) {
-                foreach (var id in a.chunkIds) {
+            foreach(var a in annotations) {
+                foreach(var id in a.chunkIds) {
                     target.Add(id);
                 }
             }
@@ -130,41 +127,43 @@ namespace VRRecorder.Binary {
             metadata.insertions.Clear();
 
             // Bookmarks
-            for (var i = 0; i < meta.BookmarksLength; i++) {
+            for(var i = 0; i < meta.BookmarksLength; i++) {
                 var b = meta.Bookmarks(i);
-                if (b.HasValue) {
+                if(b.HasValue) {
                     metadata.bookmarks.Add(new Core.Bookmark { timestamp = b.Value.Timestamp });
                 }
             }
 
             // Commentaries
-            for (var i = 0; i < meta.CommentariesLength; i++) {
+            for(var i = 0; i < meta.CommentariesLength; i++) {
                 var c = meta.Commentaries(i);
-                if (c.HasValue) {
+                if(c.HasValue) {
                     var annotation = new Core.Annotation {
                         timestamp = c.Value.Timestamp,
                         durationInSeconds = c.Value.DurationSeconds,
                         fileName = c.Value.FileName
                     };
-                    for(var j=0; j<c.Value.ChunkIdsLength; j++) {
+                    for(var j = 0; j < c.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(c.Value.ChunkIds(j));
                     }
+
                     metadata.commentaries.Add(annotation);
                 }
             }
 
             // Insertions
-            for (var i = 0; i < meta.InsertionsLength; i++) {
+            for(var i = 0; i < meta.InsertionsLength; i++) {
                 var ins = meta.Insertions(i);
-                if (ins.HasValue) {
+                if(ins.HasValue) {
                     var annotation = new Core.Annotation {
                         timestamp = ins.Value.Timestamp,
                         durationInSeconds = ins.Value.DurationSeconds,
                         fileName = ins.Value.FileName
                     };
-                    for(var j=0; j<ins.Value.ChunkIdsLength; j++) {
+                    for(var j = 0; j < ins.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(ins.Value.ChunkIds(j));
                     }
+
                     metadata.insertions.Add(annotation);
                 }
             }
@@ -194,11 +193,11 @@ namespace VRRecorder.Binary {
                 });
             }
         }
-        
+
         internal static void ReadFrameBatch(FrameBatch batch, List<Core.Frame> frames) {
-            for (var i = 0; i < batch.FramesLength; i++) {
+            for(var i = 0; i < batch.FramesLength; i++) {
                 var frame = batch.Frames(i);
-                if (frame.HasValue) {
+                if(frame.HasValue) {
                     frames.Add(ReadFrame(frame.Value));
                 }
             }
@@ -209,56 +208,60 @@ namespace VRRecorder.Binary {
             target.timestamp = fbFrame.Timestamp;
 
             // Left hand
-            if (fbFrame.LeftHand.HasValue) {
+            if(fbFrame.LeftHand.HasValue) {
                 target.leftHand = ReadHandData(fbFrame.LeftHand.Value);
-            } else {
+            }
+            else {
                 target.leftHand = null;
             }
 
             // Right hand
-            if (fbFrame.RightHand.HasValue) {
+            if(fbFrame.RightHand.HasValue) {
                 target.rightHand = ReadHandData(fbFrame.RightHand.Value);
-            } else {
+            }
+            else {
                 target.rightHand = null;
             }
 
             // Objects
-            if (fbFrame.ObjectsLength > 0) {
-                if (target.objects == null) target.objects = new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
+            if(fbFrame.ObjectsLength > 0) {
+                if(target.objects == null) target.objects = new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
                 else target.objects.Clear();
-                
+
                 // Note: Better pooling requires ObjectPool<ObjectKeyframe>
                 // We will create new ones for simplicity or reuse existing if list is large enough?
                 // For now, simpler list reuse.
-                
-                for (var i = 0; i < fbFrame.ObjectsLength; i++) {
+
+                for(var i = 0; i < fbFrame.ObjectsLength; i++) {
                     var obj = fbFrame.Objects(i);
-                    if (obj.HasValue) {
+                    if(obj.HasValue) {
                         target.objects.Add(ReadObjectData(obj.Value));
                     }
                 }
-            } else {
+            }
+            else {
                 target.objects?.Clear();
             }
 
             // Events
-            if (fbFrame.EventsLength > 0) {
-                if (target.events == null) target.events = new List<Core.Event>(fbFrame.EventsLength);
+            if(fbFrame.EventsLength > 0) {
+                if(target.events == null) target.events = new List<Core.Event>(fbFrame.EventsLength);
                 else target.events.Clear();
-                
-                for (var i = 0; i < fbFrame.EventsLength; i++) {
+
+                for(var i = 0; i < fbFrame.EventsLength; i++) {
                     var evt = fbFrame.Events(i);
-                    if (evt.HasValue) {
+                    if(evt.HasValue) {
                         target.events.Add(ReadEventData(evt.Value));
                     }
                 }
-            } else {
+            }
+            else {
                 target.events?.Clear();
             }
         }
 
         internal static Core.Frame ReadFrame(Frame frame) {
-            var result = new Core.Frame(); 
+            var result = new Core.Frame();
             ReadFrameInto(frame, ref result);
             return result;
         }
@@ -266,7 +269,7 @@ namespace VRRecorder.Binary {
         internal static Core.HandData ReadHandData(HandData fbHand) {
             var pos = fbHand.Position ?? default(Vec3);
             var rot = fbHand.Rotation ?? default(Quat);
-            
+
             return new Core.HandData {
                 position = new Vector3(pos.X, pos.Y, pos.Z),
                 rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
@@ -290,7 +293,7 @@ namespace VRRecorder.Binary {
                 parameters = new List<object>()
             };
 
-            for (var i = 0; i < evt.ParametersLength; i++) {
+            for(var i = 0; i < evt.ParametersLength; i++) {
                 result.parameters.Add(evt.Parameters(i));
             }
 
@@ -298,34 +301,32 @@ namespace VRRecorder.Binary {
         }
 
 
-
-
-        
         public static void RemoveAnnotation(string filePath, string annotationName) {
-            if (!File.Exists(filePath)) throw new FileNotFoundException(filePath);
+            if(!File.Exists(filePath)) throw new FileNotFoundException(filePath);
 
             var indexEntries = ReadIndexTable(filePath, out var originalIndexOffset);
             var existingMeta = ReadMetadataOnly(filePath, indexEntries);
-            if (existingMeta == null) return;
+            if(existingMeta == null) return;
 
             // Collect chunk IDs owned by the annotation being removed
             var orphanedChunkIds = new HashSet<ulong>();
-            foreach (var c in existingMeta.commentaries) {
-                if (c.fileName == annotationName) {
-                    foreach (var id in c.chunkIds) orphanedChunkIds.Add(id);
+            foreach(var c in existingMeta.commentaries) {
+                if(c.fileName == annotationName) {
+                    foreach(var id in c.chunkIds) orphanedChunkIds.Add(id);
                 }
             }
-            foreach (var ins in existingMeta.insertions) {
-                if (ins.fileName == annotationName) {
-                    foreach (var id in ins.chunkIds) orphanedChunkIds.Add(id);
+
+            foreach(var ins in existingMeta.insertions) {
+                if(ins.fileName == annotationName) {
+                    foreach(var id in ins.chunkIds) orphanedChunkIds.Add(id);
                 }
             }
 
             var removed = false;
-            if (existingMeta.commentaries.RemoveAll(c => c.fileName == annotationName) > 0) removed = true;
-            if (existingMeta.insertions.RemoveAll(i => i.fileName == annotationName) > 0) removed = true;
+            if(existingMeta.commentaries.RemoveAll(c => c.fileName == annotationName) > 0) removed = true;
+            if(existingMeta.insertions.RemoveAll(i => i.fileName == annotationName) > 0) removed = true;
 
-            if (!removed) return;
+            if(!removed) return;
 
             // Remove old metadata AND orphaned annotation chunks from the index
             // (append-only: chunks remain in file but are no longer referenced)
@@ -335,54 +336,57 @@ namespace VRRecorder.Binary {
             var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
 
-            using (var writer = new StreamingRecordingWriter(stream, indexEntries)) {
+            using(var writer = new StreamingRecordingWriter(stream, indexEntries)) {
                 writer.AddMetadata(existingMeta);
                 // Dispose writes new index table without orphaned entries
             }
         }
-        
-        public static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath, out long indexOffset) {
+
+        public static List<(ulong id, ulong offset, uint size, ChunkType type)> ReadIndexTable(string filePath,
+            out long indexOffset) {
             using var fs = File.OpenRead(filePath);
             var buffer = new byte[16];
             fs.Read(buffer, 0, 16);
             indexOffset = BitConverter.ToInt64(buffer, 8);
-            
+
             var entries = new List<(ulong, ulong, uint, ChunkType)>();
-            
+
             // Read Index
             var fileSize = new FileInfo(filePath).Length;
             var indexSize = (int)(fileSize - indexOffset); // Estimate
-            if (indexSize <= 0) return entries;
+            if(indexSize <= 0) return entries;
 
             var indexBytes = new byte[indexSize];
             fs.Seek(indexOffset, SeekOrigin.Begin);
             fs.Read(indexBytes, 0, indexSize);
-            
+
             var buf = new ByteBuffer(indexBytes);
             var table = IndexTable.GetRootAsIndexTable(buf);
-            
-            for(var i=0; i<table.EntriesLength; i++) {
-                 var e = table.Entries(i);
-                 if(e.HasValue) {
-                     entries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
-                 }
+
+            for(var i = 0; i < table.EntriesLength; i++) {
+                var e = table.Entries(i);
+                if(e.HasValue) {
+                    entries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                }
             }
+
             return entries;
         }
 
-        public static Core.Metadata ReadMetadataOnly(string filePath, List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
+        public static Core.Metadata ReadMetadataOnly(string filePath,
+            List<(ulong id, ulong offset, uint size, ChunkType type)> entries) {
             // Find Metadata Entry
             var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata); // Last one wins
-            if (metaEntry.offset == 0) return null;
+            if(metaEntry.offset == 0) return null;
 
             using var fs = File.OpenRead(filePath);
             var bytes = new byte[metaEntry.size];
             fs.Seek((long)metaEntry.offset, SeekOrigin.Begin);
             fs.Read(bytes, 0, (int)metaEntry.size);
-            
+
             var buf = new ByteBuffer(bytes);
             var meta = Metadata.GetRootAsMetadata(buf);
-            
+
             var md = new Core.Metadata();
             ReadMetadata(meta, md);
             return md;
@@ -390,9 +394,9 @@ namespace VRRecorder.Binary {
 
         internal static string AnimationTypeToString(AnimationType type) {
             return type switch {
-                AnimationType.Fist => "fist",
+                AnimationType.Fist  => "fist",
                 AnimationType.Pinch => "pinch",
-                _ => "open"
+                _                   => "open"
             };
         }
     }

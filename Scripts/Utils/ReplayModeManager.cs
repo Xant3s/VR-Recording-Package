@@ -13,13 +13,13 @@ namespace VRRecorder.Utils {
             SetReplayUiPanelVisible(value);
             SetInteractionsAllowed(!value);
         }
-        
+
         public void StartRecordInsertion() {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(true);
         }
-        
+
         public void StopRecordInsertion() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
@@ -31,19 +31,19 @@ namespace VRRecorder.Utils {
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(false);
         }
-        
+
         public void StopRecordCommentary() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
         }
-        
+
         public void SetInteractionsAllowed(bool value) {
             foreach(var controller in XRInteractionControllers) {
                 controller.enableInputActions = value;
             }
         }
-        
+
         public void SetReplayUiPanelVisible(bool isVisible) {
             replayUiPanel.SetActive(isVisible);
         }

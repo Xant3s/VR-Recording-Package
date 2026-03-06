@@ -8,13 +8,13 @@ namespace VRRecorder.Bookmarks {
         private GlobalStateMachine globalStateMachine;
         private RecordManager recordingManager;
         private readonly List<float> cachedTimestamps = new();
-        
-        
+
+
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
         }
-        
+
         public void AddBookmark() {
             if(RecordingIsActive()) {
                 cachedTimestamps.Add(Time.time);
@@ -28,12 +28,13 @@ namespace VRRecorder.Bookmarks {
                 };
                 metadata.bookmarks.Add(bookmark);
             }
+
             cachedTimestamps.Clear();
         }
-        
-        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordBookmarks 
-                                            && globalStateMachine.State is GlobalState.Recording 
-                                                or GlobalState.RecordingInsertion 
+
+        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordBookmarks
+                                            && globalStateMachine.State is GlobalState.Recording
+                                                or GlobalState.RecordingInsertion
                                                 or GlobalState.RecordingCommentary;
     }
 }

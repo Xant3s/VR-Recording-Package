@@ -10,15 +10,15 @@ namespace VRRecorder.EventRecording {
         private RecordManager recordingManager;
         private readonly List<Event> cachedEvents = new();
 
-        
+
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
         }
-        
+
         public void CacheEvent(string id) {
             if(RecordingIsActive()) {
-                cachedEvents.Add(new Event {eventID = id});
+                cachedEvents.Add(new Event { eventID = id });
             }
         }
 
@@ -30,18 +30,18 @@ namespace VRRecorder.EventRecording {
 
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(cachedEvents.Count == 0) return;
-            
-            if (frame.events == null) {
+
+            if(frame.events == null) {
                 frame.events = new List<Event>(cachedEvents.Count);
             }
-            
+
             frame.events.AddRange(cachedEvents);
             cachedEvents.Clear();
         }
 
-        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordEvents 
-                                            && globalStateMachine.State is GlobalState.Recording 
-                                                                        or GlobalState.RecordingInsertion 
-                                                                        or GlobalState.RecordingCommentary;
+        private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordEvents
+                                            && globalStateMachine.State is GlobalState.Recording
+                                                or GlobalState.RecordingInsertion
+                                                or GlobalState.RecordingCommentary;
     }
 }

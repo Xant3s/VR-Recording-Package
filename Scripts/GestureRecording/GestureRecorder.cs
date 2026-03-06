@@ -11,8 +11,8 @@ namespace VRRecorder.GestureRecording {
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
-        
-        
+
+
         private void Start() {
             leftPinchAction.action.Enable();
             rightPinchAction.action.Enable();
@@ -27,7 +27,8 @@ namespace VRRecorder.GestureRecording {
                     rotation = leftHand.rotation,
                     animationName = GetHandState(leftPinchAction, leftFistAction)
                 };
-            }     
+            }
+
             if(rightHand) {
                 frame.rightHand = new HandData {
                     position = rightHand.position,
@@ -36,7 +37,7 @@ namespace VRRecorder.GestureRecording {
                 };
             }
         }
-        
+
         private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
             if(pinchAction.action.IsPressed())
                 return "pinch";

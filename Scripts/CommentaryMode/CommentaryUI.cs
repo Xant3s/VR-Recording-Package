@@ -10,52 +10,56 @@ namespace VRRecorder.Commentary {
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
-        
+
         private readonly List<Commentary> commentaries = new();
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
-        
-        
+
+
         private void Awake() {
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
             minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
         }
-        
+
         public void CreateAnnotations(Metadata metadata) {
             var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(metadata);
             foreach(var commentaryData in metadata.commentaries) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
-                
+
                 var normalizedStartTime = commentaryData.timestamp / effectiveClipLength;
-                var normalizedEndTime = (commentaryData.timestamp + commentaryData.durationInSeconds) / effectiveClipLength;
-                
+                var normalizedEndTime =
+                    (commentaryData.timestamp + commentaryData.durationInSeconds) / effectiveClipLength;
+
                 SetAnnotationPosition(annotationObject, normalizedStartTime, normalizedEndTime);
 
                 var commentary = annotationObject.GetComponent<Commentary>();
                 commentary.Init(commentaryData, metadata);
                 commentaries.Add(commentary);
-                
+
                 AddVerticalBars(commentary, normalizedStartTime, normalizedEndTime);
             }
-            
+
             label.SetActive(metadata.commentaries.Count > 0);
         }
-        
+
         public void ClearAnnotations() {
             foreach(var commentary in commentaries) {
                 if(commentary)
                     Destroy(commentary.gameObject);
             }
+
             foreach(var verticalBar in verticalBars) {
                 Destroy(verticalBar);
             }
+
             commentaries.Clear();
             verticalBars.Clear();
         }
-        
-        private void SetAnnotationPosition(GameObject annotationObject, float normalizedStartTime, float normalizedEndTime) {
+
+        private void SetAnnotationPosition(GameObject annotationObject, float normalizedStartTime,
+            float normalizedEndTime) {
             var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
             var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
             var rectTransform = annotationObject.GetComponent<RectTransform>();
@@ -68,18 +72,19 @@ namespace VRRecorder.Commentary {
         private void AddVerticalBars(Commentary commentary, float normalizedStartTime, float normalizedEndTime) {
             var startBarObject = Instantiate(verticalBarPrefab, transform);
             var endBarObject = Instantiate(verticalBarPrefab, transform);
-            
+
             var startBarRectTransform = startBarObject.GetComponent<RectTransform>();
             var endBarRectTransform = endBarObject.GetComponent<RectTransform>();
-            
+
             var startBarXPosition = Mathf.Lerp(minX, maxX, normalizedStartTime) + startBarRectTransform.rect.width / 2;
-            startBarRectTransform.anchoredPosition = new Vector2(startBarXPosition, startBarRectTransform.anchoredPosition.y);
+            startBarRectTransform.anchoredPosition =
+                new Vector2(startBarXPosition, startBarRectTransform.anchoredPosition.y);
             var endBarXPosition = Mathf.Lerp(minX, maxX, normalizedEndTime) - endBarRectTransform.rect.width / 2;
             endBarRectTransform.anchoredPosition = new Vector2(endBarXPosition, endBarRectTransform.anchoredPosition.y);
-            
+
             startBarObject.transform.SetParent(commentary.transform);
             endBarObject.transform.SetParent(commentary.transform);
-            
+
             verticalBars.Add(startBarObject);
             verticalBars.Add(endBarObject);
         }
