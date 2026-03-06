@@ -115,7 +115,6 @@ namespace VRRecorder.Binary {
                 bool addedWork = false;
                 foreach (var chunk in _toLoad) {
                     if (!_loadingOrLoadedChunks.Contains(chunk.TimelineIndex)) {
-                        Debug.Log($"[StreamingReader] Queueing chunk {chunk.TimelineIndex} for load.");
                         _loadingOrLoadedChunks.Add(chunk.TimelineIndex);
                         _loadQueue.Enqueue(chunk);
                         addedWork = true;
@@ -252,7 +251,6 @@ namespace VRRecorder.Binary {
                     LoadFrameBatch(buf, info);
                     break;
                 case ChunkType.Audio:
-                    Debug.Log($"[StreamingReader] Worker loading Audio Chunk {info.TimelineIndex}.");
                     LoadAudioChunk(buf, info);
                     break;
             }
@@ -297,13 +295,11 @@ namespace VRRecorder.Binary {
                 if (_loadingOrLoadedChunks.Contains(info.TimelineIndex)) {
                     _loadedAudio[info.TimelineIndex] = pooledData;
                 } else {
-                    Debug.LogWarning($"[StreamingReader] Audio Chunk {info.TimelineIndex} loaded but immediately evicted!");
                     _audioPool.Release(pooledData);
                     return; // Evicted
                 }
                 
                 // Notify listeners while holding state lock to serialize with SubscribeToAudioChunks
-                Debug.Log($"[StreamingReader] Firing OnAudioChunkLoaded for {info.TimelineIndex}.");
                 OnAudioChunkLoaded?.Invoke(info, pooledData);
             }
         }
@@ -537,12 +533,6 @@ namespace VRRecorder.Binary {
             for (int j = 0; j < finalChunks.Length; j++) finalChunks[j].TimelineIndex = j;
             Timeline.SetTimeline(finalChunks);
             EventIndex = localEventIndex;
-
-            Debug.Log($"[StreamingReader] Primary timeline built with {finalChunks.Length} chunks.");
-            foreach (var c in finalChunks) {
-                if (c.Type == ChunkType.Audio)
-                    Debug.Log($"  [Timeline] Chunk {c.TimelineIndex}: Audio, File={c.AudioFileName}, IsHeader={c.IsHeaderChunk}, Comm={c.IsCommentary}, Annot={c.AnnotationName}");
-            }
         }
 
         private void BuildAnnotationTimeline(PlaybackTimeline timeline, HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData, string annotationFileName) {
@@ -609,12 +599,6 @@ namespace VRRecorder.Binary {
             var finalChunks = timelineList.ToArray();
             for (int j = 0; j < finalChunks.Length; j++) finalChunks[j].TimelineIndex = j;
             timeline.SetTimeline(finalChunks);
-
-            Debug.Log($"[StreamingReader] Annotation timeline built for {annotationFileName} with {finalChunks.Length} chunks.");
-            foreach (var c in finalChunks) {
-                if (c.Type == ChunkType.Audio)
-                    Debug.Log($"  [Timeline] Chunk {c.TimelineIndex}: Audio, File={c.AudioFileName}, IsHeader={c.IsHeaderChunk}, Comm={c.IsCommentary}, Annot={c.AnnotationName}");
-            }
         }
 
         private void CacheAudioHeader(string fileName, byte[] data) {

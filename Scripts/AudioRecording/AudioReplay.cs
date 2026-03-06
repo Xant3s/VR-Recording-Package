@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using UnityEngine;
 using VRRecorder.Core;
 using System;
@@ -44,7 +44,6 @@ namespace VRRecorder.AudioRecording {
 
         public override void StartReplay(Metadata metadata) {
             float replayTime = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
-            Debug.Log($"[AudioReplay] StartReplay called. ReplayTime: {replayTime}, Meta recordings: {metadata?.audioRecordings?.Count ?? 0}");
             if (metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
 
             Core.AudioRecording target = null;
@@ -94,7 +93,6 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void PlayAudioRecording(string fileName, float durationInSeconds, float seekTime, bool play) {
-            Debug.Log($"[AudioReplay] PlayAudioRecording called for '{fileName}', duration: {durationInSeconds}, seekTime: {seekTime}");
             if (string.IsNullOrEmpty(fileName)) return;
 
             StopReplay();
@@ -110,21 +108,14 @@ namespace VRRecorder.AudioRecording {
 
                 bool hasHeader = false;
                 if (_replayManager.Reader.AudioHeaders.TryGetValue(fileName, out var headerData)) {
-                    Debug.Log($"[AudioReplay] Found cached header. Pushing {headerData.Length} bytes.");
                     _audioDecoder.PushChunk(headerData.Buffer, headerData.Length);
                     hasHeader = true;
-                } else {
-                    Debug.LogWarning($"[AudioReplay] No cached header found for {fileName}!");
                 }
 
                 if (_expectedDataChunks == 0 && hasHeader) {
-                    Debug.Log($"[AudioReplay] No data chunks expected and header pushed, marking stream complete.");
                     _audioDecoder.MarkComplete();
-                } else if (_expectedDataChunks == 0 && !hasHeader) {
-                    Debug.LogWarning($"[AudioReplay] No data chunks expected and NO header found. Stream may hang.");
                 }
 
-                Debug.Log($"[AudioReplay] Subscribing to stream chunks...");
                 _replayManager.Reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
 
@@ -147,8 +138,6 @@ namespace VRRecorder.AudioRecording {
         }
 
         private System.Collections.IEnumerator WaitAndPlay() {
-            float startTimeInReplay = _replayManager != null ? _replayManager.ReplayTimeInSeconds : 0f;
-            Debug.Log($"[AudioReplay] WaitAndPlay started at {startTimeInReplay}s. Waiting for decoder buffer... (Target: {AudioDecoder.SAMPLE_RATE / 5})");
             float timeout = 2f;
             while (_audioDecoder != null && _audioDecoder.PCMCount < AudioDecoder.SAMPLE_RATE / 5 && timeout > 0) {
                 timeout -= Time.deltaTime;
@@ -165,26 +154,17 @@ namespace VRRecorder.AudioRecording {
                 if (!audioSource.isPlaying) {
                     _audioDecoder.HasStartedPlayback = true;
                     audioSource.Play();
-                    Debug.Log($"[AudioReplay] Buffer ready ({_audioDecoder.PCMCount} samples). Started playback.");
                 }
-            } else {
-                Debug.LogWarning($"[AudioReplay] WaitAndPlay exited early (decoder null: {_audioDecoder == null}, source null: {audioSource == null})");
             }
             _playCoroutine = null;
         }
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
             if (info.AudioFileName == _targetAudioFileName) {
-                if (info.IsHeaderChunk) {
-                    Debug.Log($"[AudioReplay] Ignored streaming chunk because it is the header chunk (already pushed).");
-                } else {
-                    Debug.Log($"[AudioReplay] Received valid streaming audio chunk. Pushing {data.Length} bytes. ({_receivedDataChunks + 1}/{_expectedDataChunks})");
-                    _audioDecoder?.PushChunk(data.Buffer, data.Length);
-                    _receivedDataChunks++;
-                    if (_receivedDataChunks >= _expectedDataChunks) {
-                        Debug.Log($"[AudioReplay] All audio data chunks received, marking stream complete.");
-                        _audioDecoder?.MarkComplete();
-                    }
+                _audioDecoder?.PushChunk(data.Buffer, data.Length);
+                _receivedDataChunks++;
+                if (_receivedDataChunks >= _expectedDataChunks) {
+                    _audioDecoder?.MarkComplete();
                 }
             }
         }
@@ -192,7 +172,6 @@ namespace VRRecorder.AudioRecording {
         private int CountDataChunks(string fileName) {
             var chunks = _replayManager.Reader.Timeline.Chunks;
             if (chunks == null) {
-                Debug.LogWarning("[AudioReplay] Timeline chunks are null in CountDataChunks!");
                 return 0;
             }
             int count = 0;
@@ -200,14 +179,11 @@ namespace VRRecorder.AudioRecording {
                 var c = chunks[i];
                 if (c.Type == Binary.ChunkType.Audio) {
                     bool match = (c.AudioFileName == fileName);
-                    // Debug.Log($"[AudioReplay] Checking Audio Chunk {i}: File={c.AudioFileName}, Header={c.IsHeaderChunk}, Match={match}");
                     if (match && !c.IsHeaderChunk) {
                         count++;
-                        // Debug.Log($"[AudioReplay] Found data chunk for {fileName} at timeline index {i}");
                     }
                 }
             }
-            Debug.Log($"[AudioReplay] Total expected audio data chunks for '{fileName}': {count}");
             return count;
         }
 

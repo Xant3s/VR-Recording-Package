@@ -46,9 +46,7 @@ namespace VRRecorder.AudioRecording {
                     if (!_chunks.TryDequeue(out _currentChunk)) {
                         if (_closed) return totalRead;
                         // Block until data is pushed or stream closed
-                        // Debug.Log($"[PushableStream] Blocking for {count - totalRead} more bytes...");
                         _dataAvailable.WaitOne();
-                        // Debug.Log($"[PushableStream] Unblocked.");
                         continue;
                     }
                     _chunkPos = 0;
@@ -59,11 +57,6 @@ namespace VRRecorder.AudioRecording {
                 _chunkPos += toCopy;
                 totalRead += toCopy;
                 _totalBytesRead += toCopy;
-            }
-            if (count > 0 && totalRead > 0) {
-                // Debug.Log($"[PushableStream] Read {totalRead} bytes. Total Pos: {_totalBytesRead}");
-            } else if (count > 0 && totalRead == 0 && _closed) {
-                Debug.Log($"[PushableStream] Read returned 0 (EOF) at pos {_totalBytesRead}");
             }
             return totalRead;
         }

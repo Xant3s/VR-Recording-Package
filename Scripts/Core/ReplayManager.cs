@@ -145,10 +145,7 @@ namespace VRRecorder.Core {
                 }
             }
             
-            Debug.Log($"[ReplayManager] Reader ready for playback at frame {currentFrameIndex}. Starting {activePlayers.Count} players.");
-
             foreach(var player in activePlayers) {
-                Debug.Log($"[ReplayManager] Starting player: {player.GetType().Name} with metadata ({metadata.audioRecordings?.Count ?? 0} audio recordings)");
                 player.StartReplay(metadata);
             }
 
@@ -165,12 +162,6 @@ namespace VRRecorder.Core {
                 if (allReady) break;
                 syncTimeout -= Time.deltaTime;
                 yield return null;
-            }
-
-            if (syncTimeout <= 0) {
-                Debug.LogWarning("[ReplayManager] Sync timeout waiting for players to be ready.");
-            } else {
-                Debug.Log($"[ReplayManager] All players ready at frame {currentFrameIndex}. Starting playback.");
             }
 
             _playbackReady = true;
