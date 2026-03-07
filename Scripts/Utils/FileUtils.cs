@@ -79,21 +79,27 @@ namespace VRRecorder.Utils {
             }
         }
 
-        public static string GenerateFileName(GlobalState? stateOverride = null) {
+        private static string GenerateFileName(GlobalState? stateOverride = null) {
+            var state = stateOverride ?? GlobalStateMachine.Instance.State;
+
+            return state switch {
+                GlobalState.Recording => GenerateRecordingFileName(),
+                GlobalState.RecordingInsertion => GenerateAnnotationFileName("insertion"),
+                GlobalState.RecordingCommentary => GenerateAnnotationFileName("commentary"),
+                _ => throw new Exception("Cannot generate a filename for the current state: " + state)
+            };
+        }
+
+        private static string GenerateRecordingFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
+            return $"{currentSceneName}_{timestamp}.rec";
+        }
 
-            var state = stateOverride ?? GlobalStateMachine.Instance.State;
-
-            var name = state switch {
-                GlobalState.Recording => $"{currentSceneName}_{timestamp}.rec",
-                GlobalState.RecordingInsertion => $"insertion_{timestamp}.rec",
-                GlobalState.RecordingCommentary => $"commentary_{timestamp}.rec",
-                _ => throw new Exception("Cannot generate a filename for the current state: " + state)
-            };
-
-            return name;
+        public static string GenerateAnnotationFileName(string prefix) {
+            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+            return $"{prefix}_{timestamp}.rec";
         }
 
         public static void RemoveAnnotation(Metadata originalMetadata, string annotation, bool isCommentary = true) {

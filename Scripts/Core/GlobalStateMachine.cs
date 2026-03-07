@@ -75,7 +75,7 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Idle: {
                     State = GlobalState.Recording;
-                    BeginRecording(RecordingConfiguration.DefaultConfiguration);
+                    BeginRecording(new NewRecordingStrategy());
                     break;
                 }
                 case GlobalState.Recording: {
@@ -99,14 +99,14 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.PresentingReplayUI: {
                     State = GlobalState.RecordingInsertion;
-                    BeginRecording(RecordingConfiguration.InsertionConfiguration, replayManager.ReplayTimeInSeconds,
+                    BeginRecording(new InsertionStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     replayModeManager.StartRecordInsertion();
                     break;
                 }
                 case GlobalState.Playing: {
                     State = GlobalState.RecordingCommentary;
-                    BeginRecording(RecordingConfiguration.CommentaryConfiguration, replayManager.ReplayTimeInSeconds,
+                    BeginRecording(new CommentaryStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     replayModeManager.StartRecordCommentary();
                     break;
@@ -124,9 +124,9 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Idle:
                     State = GlobalState.Recording;
-                    var config = RecordingConfiguration.DefaultConfiguration;
+                    var config = RecordingConfiguration.Default;
                     config.recordAudio = true;
-                    BeginRecording(config, 0, true);
+                    BeginRecording(new NewRecordingStrategy(config), 0, true);
                     break;
                 case GlobalState.Recording:
                     Debug.Log($"State {State} (unchanged): toggle audio recording");
@@ -292,18 +292,16 @@ namespace VRRecorder.Core {
             replayModeManager.SetReplayModeEnabled(false);
         }
 
-        private void BeginRecording(RecordingConfiguration config, float relativeStartTimestamp = 0,
+        private void BeginRecording(IRecordingStrategy strategy, float relativeStartTimestamp = 0,
             bool fireEvent = true) {
             if(fireEvent) onStartRecording?.Invoke();
-            recordManager.SetRecordingConfiguration(config);
-            recordManager.StartRecording(relativeStartTimestamp);
+            recordManager.StartRecording(strategy, relativeStartTimestamp);
             recordingIndicatorUI.OnStartRecording();
             recordingSoundsEffects.PlayRecordStartSfx();
         }
 
         private void StopRecording() {
             recordManager.StopRecording();
-            recordManager.SetRecordingConfiguration(RecordingConfiguration.DefaultConfiguration);
             replayUI.PopulateReplayClipDropdown();
             recordingIndicatorUI.OnStopRecording();
             recordingSoundsEffects.PlayRecordStopSfx();
