@@ -31,7 +31,7 @@ namespace VRRecorder {
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
 
-        [FormerlySerializedAs("OnSelectionChanged")] [HideInInspector] public UnityEvent onSelectionChanged = new();
+        [HideInInspector] public UnityEvent onSelectionChanged = new();
         public Slider timeSlider;
 
         public bool updateTimeSlider =

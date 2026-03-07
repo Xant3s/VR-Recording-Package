@@ -37,10 +37,10 @@ namespace VRRecorder.Core {
             }
         }
 
-        [FormerlySerializedAs("OnStartRecording")] [HideInInspector] public UnityEvent onStartRecording = new();
-        [FormerlySerializedAs("OnStopRecording")] [HideInInspector] public UnityEvent onStopRecording = new();
-        [FormerlySerializedAs("OnEnableReplayMode")] [HideInInspector] public UnityEvent onEnableReplayMode = new();
-        [FormerlySerializedAs("OnDisableReplayMode")] [HideInInspector] public UnityEvent onDisableReplayMode = new();
+        [HideInInspector] public UnityEvent onStartRecording = new();
+        [HideInInspector] public UnityEvent onStopRecording = new();
+        [HideInInspector] public UnityEvent onEnableReplayMode = new();
+        [HideInInspector] public UnityEvent onDisableReplayMode = new();
 
 
         private static GlobalStateMachine instance;

@@ -4,7 +4,7 @@ using UnityEngine.XR.Interaction.Toolkit;
 
 namespace VRRecorder.Utils {
     public class ReplayModeManager : MonoBehaviour {
-        [FormerlySerializedAs("XRInteractionControllers")] [SerializeField] private ActionBasedController[] xrInteractionControllers;
+        [SerializeField] private ActionBasedController[] xrInteractionControllers;
         [SerializeField] private GameObject replayUiPanel;
         [SerializeField] private RecordingIconSwitcher recordingIconSwitcher;
         [SerializeField] private AudioSource originalAudioSource;
