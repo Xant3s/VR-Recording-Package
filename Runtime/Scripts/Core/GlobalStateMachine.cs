@@ -2,7 +2,6 @@
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
-using UnityEngine.Serialization;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
