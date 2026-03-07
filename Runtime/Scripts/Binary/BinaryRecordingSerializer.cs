@@ -116,6 +116,8 @@ namespace VRRecorder.Binary {
         }
 
         internal static void ReadMetadata(Metadata meta, Core.Metadata metadata) {
+            metadata.Reset();
+
             metadata.savegameId = meta.SavegameId;
             metadata.framesPerSecond = meta.FramesPerSecond;
             metadata.totalFrameCount = meta.TotalFrameCount;
@@ -123,7 +125,6 @@ namespace VRRecorder.Binary {
             metadata.firstFrameTimestamp = meta.FirstFrameTimestamp;
             metadata.lastFrameTimestamp = meta.LastFrameTimestamp;
 
-            metadata.Reset();
 
             // Bookmarks
             for(var i = 0; i < meta.BookmarksLength; i++) {
