@@ -57,11 +57,6 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        public void StartRecording(Metadata metadata, float startingTimestamp) {
-            this.startingTimestamp = startingTimestamp;
-            StartRecording(metadata);
-        }
-
         public void StartRecording(Metadata metadata, StreamingRecordingWriter writer, float startingTimestamp) {
             streamingWriter = writer;
             this.startingTimestamp = startingTimestamp;

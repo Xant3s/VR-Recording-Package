@@ -79,7 +79,8 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
             }
-            catch(Exception) {
+            catch(Exception e) {
+                Debug.LogError($"[AudioDecoder] Failed to initialize Opus decoder: {e}");
                 return;
             }
 
@@ -140,10 +141,7 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 if(samples == null) {
-                    if(!IsEof) {
-                        IsEof = true;
-                    }
-
+                    IsEof = true;
                     break;
                 }
 
