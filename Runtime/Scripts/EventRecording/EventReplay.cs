@@ -26,22 +26,22 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
             Func<int, Core.Frame?> getFrame) {
             var eventIndex = reader?.EventIndex;
             if(eventIndex == null) return;
 
-            if(targetFrameIndex > frameIndexBeforeJumping) {
-                // Forward: play events in [frameIndexBeforeJumping, targetFrameIndex]
-                var start = LowerBound(eventIndex, frameIndexBeforeJumping);
+            if(targetFrameIndex > frameIndexBeforeSeek) {
+                // Forward: play events in [frameIndexBeforeSeek, targetFrameIndex]
+                var start = LowerBound(eventIndex, frameIndexBeforeSeek);
                 for(var i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
                 }
             }
             else {
-                // Backward: undo events in (targetFrameIndex, frameIndexBeforeJumping-1] in reverse
-                var end = UpperBound(eventIndex, frameIndexBeforeJumping - 1);
+                // Backward: undo events in (targetFrameIndex, frameIndexBeforeSeek-1] in reverse
+                var end = UpperBound(eventIndex, frameIndexBeforeSeek - 1);
                 for(var i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters.ToArray());

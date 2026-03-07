@@ -28,39 +28,28 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent onReplayFinished = new();
         [HideInInspector] public UnityEvent onJumpToTime = new();
 
-        public ReplayConfiguration ReplayConfiguration { get; private set; } =
-            ReplayConfiguration.DefaultConfiguration();
-
-        public bool IsLooping {
-            get => clock.IsLooping;
-            protected set => clock.IsLooping = value;
-        }
-
         public float NormalizedReplayTime => clock.NormalizedReplayTime;
         public float ReplayTimeInSeconds => clock.ReplayTimeInSeconds;
         public float ClipLengthInSeconds => clock.ClipLengthInSeconds;
 
         public StreamingRecordingReader Reader { get; private set; }
+        public bool IsPlaybackReady { get; private set; }
+        private ReplayConfiguration ReplayConfiguration { get; set; } = ReplayConfiguration.DefaultConfiguration();
 
         private readonly PlaybackClock clock = new();
         private readonly List<Player> activePlayers = new();
         private Metadata metadata;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
-        public bool IsPlaybackReady => playbackReady;
-        private bool playbackReady;
         private Coroutine prepareCoroutine;
 
+        
         private void Start() {
             UpdateActivePlayers();
         }
 
         private void Update() {
-            if(Reader != null && metadata != null) {
-                Reader.SetPlaybackPosition(clock.ReplayTimeInSeconds);
-            }
-
-            if(GlobalStateMachine.Instance.IsPlaying && playbackReady) {
+            if(GlobalStateMachine.Instance.IsPlaying && IsPlaybackReady) {
                 fixedFrameTime.Update();
             }
         }
@@ -86,9 +75,9 @@ namespace VRRecorder.Core {
 
             metadata = data;
             loadedFilePath = filePath;
-            clock.SetMetadata(data, Reader);
+            clock.SetMetadata(data);
             eventReplay.SetReader(Reader);
-            playbackReady = false;
+            IsPlaybackReady = false;
 
             if(data == null) {
                 fixedFrameTime = null;
@@ -107,7 +96,7 @@ namespace VRRecorder.Core {
             if(Reader == null || metadata == null) return;
 
             Reader.RefreshMetadata();
-            clock.SetMetadata(metadata, Reader);
+            clock.SetMetadata(metadata);
 
             foreach(var player in activePlayers) {
                 player.Init(metadata);
@@ -126,7 +115,7 @@ namespace VRRecorder.Core {
                 onReplayStart.Invoke();
 
                 if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
-                playbackReady = false;
+                IsPlaybackReady = false;
                 prepareCoroutine = StartCoroutine(PrepareAndStartPlayback());
             });
         }
@@ -161,7 +150,7 @@ namespace VRRecorder.Core {
                 player.BeginPlayback();
             }
 
-            playbackReady = true;
+            IsPlaybackReady = true;
             prepareCoroutine = null;
         }
 
@@ -182,12 +171,16 @@ namespace VRRecorder.Core {
         private void PlayNextFrame() {
             var result = clock.AdvanceFrame();
 
+            if(result is FrameAdvanceResult.Normal or FrameAdvanceResult.HoldLastFrame) {
+                Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
+            }
+
             switch(result) {
                 case FrameAdvanceResult.Normal:
                     DispatchFrameToPlayers(clock.CurrentFrameIndex - 1);
                     break;
                 case FrameAdvanceResult.HoldLastFrame:
-                    DispatchFrameToPlayers(clock.GetLastFrameIndex());
+                    DispatchFrameToPlayers(clock.LastFrameIndex);
                     break;
                 case FrameAdvanceResult.Looped:
                     JumpToTime(0);
@@ -206,27 +199,31 @@ namespace VRRecorder.Core {
             var seekResult = clock.Seek(normalizedTargetTime);
             if(!seekResult.changed) return;
 
+            Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
+
             var targetFrameIndex = clock.CurrentFrameIndex - 1;
 
             if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
-                playbackReady = false;
+                IsPlaybackReady = false;
                 if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
                 prepareCoroutine = StartCoroutine(WaitForSeekReady());
             }
 
-            var tempCopyOfActivePlayers = new List<Player>(activePlayers);
-            foreach(var player in tempCopyOfActivePlayers) {
+            // Evaluate pass — may modify activePlayers (e.g., CommentaryReplay)
+            var playersSnapshot = new List<Player>(activePlayers);
+            foreach(var player in playersSnapshot) {
                 player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex);
             }
 
+            // Apply pass — uses potentially updated activePlayers
             Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
             foreach(var player in activePlayers) {
-                player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeJumping, getFrame);
+                player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame);
             }
 
             onJumpToTime?.Invoke();
 
-            if(seekResult.jumpedToEnd && !clock.IsLooping) {
+            if(seekResult.seekedToEnd && !clock.IsLooping) {
                 onReplayFinished?.Invoke();
 
                 foreach(var player in activePlayers) {
@@ -240,24 +237,28 @@ namespace VRRecorder.Core {
                 yield return null;
             }
 
-            playbackReady = true;
+            IsPlaybackReady = true;
             prepareCoroutine = null;
         }
 
-        public float GetCurrentTimestamp() => clock.GetCurrentTimestamp();
+        public float GetCurrentTimestamp() {
+            return clock.ReplayTimeInSeconds;
+        }
 
         private void DispatchFrameToPlayers(int frameIndex) {
-            var localIdx = -1;
-            var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIdx);
+            var localIndex = -1;
+            var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            var tempCopyOfActivePlayers = new List<Player>(activePlayers);
-            foreach(var player in tempCopyOfActivePlayers) {
+            // Evaluate pass — may modify activePlayers (e.g., CommentaryReplay)
+            var playersSnapshot = new List<Player>(activePlayers);
+            foreach(var player in playersSnapshot) {
                 player.EvaluateNextKeyframe(metadata, frameIndex);
             }
 
+            // Apply pass — uses potentially updated activePlayers
             if(batch != null) {
                 foreach(var player in activePlayers) {
-                    player.PlayNextKeyframe(batch, localIdx);
+                    player.PlayNextKeyframe(batch, localIndex);
                 }
             }
         }

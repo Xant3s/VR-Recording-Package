@@ -112,7 +112,7 @@ namespace CommentaryMode {
             }
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeJumping,
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
             Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(loadedCommentary != null) {
                 var metadata = replayManager.GetMetadata();

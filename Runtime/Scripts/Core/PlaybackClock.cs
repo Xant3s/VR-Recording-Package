@@ -1,5 +1,4 @@
 using UnityEngine;
-using VRRecorder.Binary;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -13,23 +12,23 @@ namespace VRRecorder.Core {
 
     public struct SeekResult {
         public bool changed;
-        public int frameIndexBeforeJumping;
-        public bool jumpedToEnd;
+        public int frameIndexBeforeSeek;
+        public bool seekedToEnd;
     }
 
     public class PlaybackClock {
         public int CurrentFrameIndex { get; private set; }
+        public int LastFrameIndex => metadata == null ? 0 : metadata.totalFrameCount - 1;
         public float ReplayTimeInSeconds { get; private set; }
         public float NormalizedReplayTime { get; private set; }
         public float ClipLengthInSeconds { get; private set; }
         public bool IsLooping { get; set; }
 
         private Metadata metadata;
-        private StreamingRecordingReader reader;
 
-        public void SetMetadata(Metadata data, StreamingRecordingReader newReader) {
+        
+        public void SetMetadata(Metadata data) {
             metadata = data;
-            reader = newReader;
             ClipLengthInSeconds = MetadataUtils.GetEffectiveClipLength(data);
             Reset();
         }
@@ -43,70 +42,52 @@ namespace VRRecorder.Core {
         public FrameAdvanceResult AdvanceFrame() {
             if(metadata == null) return FrameAdvanceResult.Stalled;
 
-            var isWithinOriginalFrames = CurrentFrameIndex < metadata.totalFrameCount;
-
-            if(isWithinOriginalFrames) {
+            if(CurrentFrameIndex < metadata.totalFrameCount) {
                 ReplayTimeInSeconds = MetadataUtils.GetTimestampForIndex(metadata, CurrentFrameIndex);
-                NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
-                reader?.SetPlaybackPosition(ReplayTimeInSeconds);
+                NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
                 CurrentFrameIndex++;
                 return FrameAdvanceResult.Normal;
             }
 
-            // Beyond original frames
             if(IsLooping) {
                 return FrameAdvanceResult.Looped;
             }
 
-            var isBeyondEffectiveClipLength = ReplayTimeInSeconds >= ClipLengthInSeconds;
-            if(isBeyondEffectiveClipLength) {
+            if(ReplayTimeInSeconds >= ClipLengthInSeconds) {
                 return FrameAdvanceResult.Finished;
             }
 
-            // Still within effective clip length (e.g. commentary extends past original frames)
+            // Still within effective clip length (e.g., commentary extends past original frames)
             var frameDuration = 1f / metadata.framesPerSecond;
             ReplayTimeInSeconds += frameDuration;
-            NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
+            NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
             return FrameAdvanceResult.HoldLastFrame;
-        }
-
-        public int GetLastFrameIndex() {
-            if(metadata == null) return 0;
-            return metadata.totalFrameCount - 1;
         }
 
         public SeekResult Seek(float normalizedTargetTime) {
             var result = new SeekResult();
             if(metadata == null) return result;
 
-            result.frameIndexBeforeJumping = CurrentFrameIndex;
+            result.frameIndexBeforeSeek = CurrentFrameIndex;
 
             var targetTime = normalizedTargetTime * ClipLengthInSeconds;
-            CurrentFrameIndex =
-                Mathf.Clamp((int)(targetTime * metadata.framesPerSecond), 0, metadata.totalFrameCount - 1);
+            var targetFrame = Mathf.Clamp((int)(targetTime * metadata.framesPerSecond), 0, metadata.totalFrameCount - 1);
 
-            if(CurrentFrameIndex == result.frameIndexBeforeJumping) {
+            if(targetFrame == CurrentFrameIndex) {
                 return result;
             }
 
             result.changed = true;
+            CurrentFrameIndex = targetFrame;
+            ReplayTimeInSeconds = CurrentFrameIndex / (float)metadata.framesPerSecond;
+            NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
+            result.seekedToEnd = CurrentFrameIndex >= metadata.totalFrameCount - 1;
 
-            ReplayTimeInSeconds = reader?.GetFrame(CurrentFrameIndex)?.timestamp ??
-                                  CurrentFrameIndex / (float)metadata.framesPerSecond;
-            NormalizedReplayTime = ReplayTimeInSeconds / ClipLengthInSeconds;
-            reader?.SetPlaybackPosition(ReplayTimeInSeconds);
-
-            result.jumpedToEnd = CurrentFrameIndex >= metadata.totalFrameCount - 1;
+            // Advance past the seek target so the next AdvanceFrame starts from the following frame.
+            // Callers that need the seek target frame index should use (CurrentFrameIndex - 1).
             CurrentFrameIndex++;
 
             return result;
-        }
-
-        public float GetCurrentTimestamp() {
-            if(metadata == null) return 0;
-            var clampedFrameIndex = Mathf.Clamp(CurrentFrameIndex - 1, 0, metadata.totalFrameCount - 1);
-            return reader?.GetFrame(clampedFrameIndex)?.timestamp ??
-                   clampedFrameIndex / (float)metadata.framesPerSecond;
         }
 
         public bool IsClipFinished() {
