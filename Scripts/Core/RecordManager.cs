@@ -44,7 +44,7 @@ namespace VRRecorder.Core {
         private StreamingRecordingWriter streamingWriter;
         private string streamingFilePath;
         private int startIndexCount;
-        private Metadata existingMetadata;
+        private Metadata existingMetadata = new();
 
 
         private void Awake() {
@@ -95,10 +95,10 @@ namespace VRRecorder.Core {
         public void StartRecording(float startTimestamp = 0) {
             relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
-            metadata = new Metadata();
+            metadata.Reset();
             if(savegameManager) metadata.savegameId = savegameManager.CreateSavegame();
 
-            existingMetadata = null; // Reset
+            existingMetadata.Reset();
 
             // Determine if we are in an annotation mode where we should append to an existing file
             var isAnnotation = globalStateMachine.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary;
@@ -108,19 +108,13 @@ namespace VRRecorder.Core {
                 if(File.Exists(targetFile)) {
                     streamingFilePath = targetFile;
 
-                    // Prepare for Append Mode by loading index (we don't load full metadata yet, just index to init writer)
-                    long indexOffset;
-                    var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out indexOffset);
-
-                    // Store existing metadata to update it later in StopRecording
+                    var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out _);
                     existingMetadata = BinaryRecordingSerializer.ReadMetadataOnly(targetFile, indexEntries);
 
                     if(existingMetadata != null) {
-                        // Remove old metadata chunk from index so it doesn't get written back by Writer
                         indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
 
-                        var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite,
-                            FileShare.ReadWrite);
+                        var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
                         stream.Seek(0, SeekOrigin.End);
 
                         streamingWriter = new StreamingRecordingWriter(stream, indexEntries);
@@ -157,9 +151,7 @@ namespace VRRecorder.Core {
                 recorder.RecordFrame(metadata, ref currentFrame, timestamp);
             }
 
-            if(streamingWriter != null) {
-                streamingWriter.AddFrame(currentFrame);
-            }
+            streamingWriter?.AddFrame(currentFrame);
         }
 
         public async void StopRecording() {
@@ -179,11 +171,9 @@ namespace VRRecorder.Core {
 
             if(streamingWriter != null) {
                 if(startIndexCount > 0 && existingMetadata != null) {
-                    // Append Mode Finalization
                     annotation = await FinalizeAppendRecordingAsync(recordingState);
                 }
                 else {
-                    // New Recording Finalization
                     streamingWriter.AddMetadata(metadata);
                     await streamingWriter.DisposeAsync();
                 }
