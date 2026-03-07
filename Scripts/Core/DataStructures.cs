@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -15,6 +15,20 @@ namespace VRRecorder.Core {
         public float lastFrameTimestamp;
         public int framesPerSecond;
         public int totalFrameCount;
+
+        
+        public void Reset() {
+            bookmarks.Clear();
+            audioRecordings.Clear();
+            commentaries.Clear();
+            insertions.Clear();
+            savegameId = null;
+            clipLengthInSeconds = 0;
+            firstFrameTimestamp = -1;
+            lastFrameTimestamp = 0;
+            framesPerSecond = 0;
+            totalFrameCount = 0;
+        }
     }
 
     [Serializable]
@@ -25,6 +39,16 @@ namespace VRRecorder.Core {
         public HandData? rightHand;
         public List<ObjectKeyframe> objects;
         public List<Event> events;
+
+        
+        public void Clear() {
+            timestamp = -1;
+            isKeyframe = false;
+            leftHand = null;
+            rightHand = null;
+            objects?.Clear();
+            events?.Clear();
+        }
     }
 
     [Serializable]

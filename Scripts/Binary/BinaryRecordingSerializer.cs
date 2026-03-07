@@ -122,9 +122,7 @@ namespace VRRecorder.Binary {
             metadata.firstFrameTimestamp = meta.FirstFrameTimestamp;
             metadata.lastFrameTimestamp = meta.LastFrameTimestamp;
 
-            metadata.bookmarks.Clear();
-            metadata.commentaries.Clear();
-            metadata.insertions.Clear();
+            metadata.Reset();
 
             // Bookmarks
             for(var i = 0; i < meta.BookmarksLength; i++) {
@@ -205,6 +203,8 @@ namespace VRRecorder.Binary {
 
         // Overload that takes an existing frame to populate (Pooling support)
         internal static void ReadFrameInto(Frame fbFrame, ref Core.Frame target) {
+            target.Clear();
+
             target.timestamp = fbFrame.Timestamp;
             target.isKeyframe = fbFrame.IsKeyframe;
 
@@ -227,7 +227,6 @@ namespace VRRecorder.Binary {
             // Objects
             if(fbFrame.ObjectsLength > 0) {
                 if(target.objects == null) target.objects = new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
-                else target.objects.Clear();
 
                 // Note: Better pooling requires ObjectPool<ObjectKeyframe>
                 // We will create new ones for simplicity or reuse existing if list is large enough?
@@ -240,14 +239,10 @@ namespace VRRecorder.Binary {
                     }
                 }
             }
-            else {
-                target.objects?.Clear();
-            }
 
             // Events
             if(fbFrame.EventsLength > 0) {
                 if(target.events == null) target.events = new List<Core.Event>(fbFrame.EventsLength);
-                else target.events.Clear();
 
                 for(var i = 0; i < fbFrame.EventsLength; i++) {
                     var evt = fbFrame.Events(i);
@@ -255,9 +250,6 @@ namespace VRRecorder.Binary {
                         target.events.Add(ReadEventData(evt.Value));
                     }
                 }
-            }
-            else {
-                target.events?.Clear();
             }
         }
 

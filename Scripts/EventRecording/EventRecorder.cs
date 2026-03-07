@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Core;
 using VRRecorder.Core;
 using Event = VRRecorder.Core.Event;
@@ -14,6 +14,10 @@ namespace VRRecorder.EventRecording {
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
+        }
+
+        public override void StartRecording(Metadata metadata) {
+            cachedEvents.Clear();
         }
 
         public void CacheEvent(string id) {

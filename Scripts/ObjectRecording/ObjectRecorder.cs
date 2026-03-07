@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Core;
 using UnityEngine;
 using VRRecorder.Core;
@@ -10,6 +10,10 @@ namespace VRRecorder.ObjectRecording {
         private const float positionThreshold = 0.001f;
         private const float rotationThreshold = 0.01f;
         
+
+        public override void StartRecording(Metadata metadata) {
+            lastStates.Clear();
+        }
 
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(recordTransforms == null || recordTransforms.Count == 0) return;

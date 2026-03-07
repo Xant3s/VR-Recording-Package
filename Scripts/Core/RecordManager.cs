@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Core;
@@ -26,8 +26,7 @@ namespace VRRecorder.Core {
     public class RecordManager : MonoBehaviour {
         [SerializeField] private SavegameManagerAdapter savegameManager;
 
-        public RecordingConfiguration RecordingConfiguration { get; private set; } =
-            RecordingConfiguration.DefaultConfiguration;
+        public RecordingConfiguration RecordingConfiguration { get; private set; } = RecordingConfiguration.DefaultConfiguration;
 
         private GlobalStateMachine globalStateMachine;
         private AudioRecorder audioRecorder;
@@ -35,7 +34,6 @@ namespace VRRecorder.Core {
         private EventRecorder eventRecorder;
         private GestureRecorder gestureRecorder;
         private ObjectRecorder objectRecorder;
-
         private FixedFrameTime fixedFrameTime;
         private Metadata metadata = new();
         private readonly List<Recorder> activeRecorders = new();
@@ -45,6 +43,8 @@ namespace VRRecorder.Core {
         private Frame currentFrame;
         private StreamingRecordingWriter streamingWriter;
         private string streamingFilePath;
+        private int startIndexCount;
+        private Metadata existingMetadata;
 
 
         private void Awake() {
@@ -92,9 +92,6 @@ namespace VRRecorder.Core {
                 audioRecorder.StopRecording(metadata);
         }
 
-        private int startIndexCount;
-        private Metadata existingMetadata;
-
         public void StartRecording(float startTimestamp = 0) {
             relativeStartTimestamp = startTimestamp;
             startTime = Time.time;
@@ -104,8 +101,7 @@ namespace VRRecorder.Core {
             existingMetadata = null; // Reset
 
             // Determine if we are in an annotation mode where we should append to an existing file
-            var isAnnotation =
-                globalStateMachine.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary;
+            var isAnnotation = globalStateMachine.State is GlobalState.RecordingInsertion or GlobalState.RecordingCommentary;
             if(isAnnotation) {
                 var replayManager = FindObjectOfType<ReplayManager>();
                 var targetFile = replayManager.GetLoadedFilePath();
@@ -155,7 +151,7 @@ namespace VRRecorder.Core {
             metadata.lastFrameTimestamp = timestamp;
             metadata.totalFrameCount++;
 
-            currentFrame.ClearValues();
+            currentFrame.Clear();
 
             foreach(var recorder in activeRecorders) {
                 recorder.RecordFrame(metadata, ref currentFrame, timestamp);
@@ -233,17 +229,5 @@ namespace VRRecorder.Core {
         }
 
         private bool IsFirstFrame => Mathf.Approximately(metadata.firstFrameTimestamp, -1);
-    }
-
-
-    internal static class Extensions {
-        public static void ClearValues(ref this Frame frame) {
-            frame.timestamp = -1;
-            frame.isKeyframe = false;
-            frame.leftHand = null;
-            frame.rightHand = null;
-            frame.objects?.Clear();
-            frame.events?.Clear();
-        }
     }
 }

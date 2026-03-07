@@ -1,4 +1,4 @@
-﻿using Core;
+using Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;
@@ -24,6 +24,11 @@ namespace VRRecorder.GestureRecording {
         private HandData? lastRightHand;
         private const float positionThreshold = 0.001f;
         private const float rotationThreshold = 0.01f;
+
+        public override void StartRecording(Metadata metadata) {
+            lastLeftHand = null;
+            lastRightHand = null;
+        }
 
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(leftHand) {
