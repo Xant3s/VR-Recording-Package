@@ -36,6 +36,7 @@ namespace VRRecorder.Core {
             Metadata.totalFrameCount++;
 
             currentFrame.Clear();
+            currentFrame.timestamp = timestamp;
 
             foreach(var recorder in activeRecorders) {
                 recorder.RecordFrame(Metadata, ref currentFrame, timestamp);
