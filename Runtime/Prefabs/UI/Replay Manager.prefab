@@ -3408,7 +3408,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
-  m_Color: {r: 0.3207547, g: 0.3207547, b: 0.3207547, a: 0.392}
+  m_Color: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 0.6666667}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -3438,8 +3438,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   image: {fileID: 5338598078082325098}
-  normalColor: {r: 0.32156864, g: 0.32156864, b: 0.32156864, a: 0.39215687}
-  highlightColor: {r: 0.16981131, g: 0.16901031, b: 0.16901031, a: 0.5882353}
+  normalColor: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 0.6666667}
+  highlightColor: {r: 0.32156864, g: 0.32156864, b: 0.32156864, a: 0.5882353}
   leftHand: {fileID: 0}
   rightHand: {fileID: 0}
 --- !u!1 &5913147938678363314
@@ -4923,20 +4923,20 @@ MonoBehaviour:
   gestureReplay: {fileID: 3449662440836325940}
   insertionGestureReplay: {fileID: 2429315379370030622}
   objectReplay: {fileID: 4803979368855589135}
-  audioReplay: {fileID: 510622197862249051}
   eventReplay: {fileID: 6556389055835372131}
   commentaryReplay: {fileID: 9098687078479781}
+  audioReplay: {fileID: 510622197862249051}
   recordingIndicatorUI: {fileID: 0}
-  OnReplayStart:
+  onReplayStart:
     m_PersistentCalls:
       m_Calls: []
-  OnReplayPaused:
+  onReplayPaused:
     m_PersistentCalls:
       m_Calls: []
-  OnReplayFinished:
+  onReplayFinished:
     m_PersistentCalls:
       m_Calls: []
-  OnJumpToTime:
+  onJumpToTime:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &3449662440836325940
@@ -5242,7 +5242,7 @@ MonoBehaviour:
   playIcon: {fileID: 21300000, guid: 91c8118ae51f6e54d8b82f8dd19a7036, type: 3}
   pauseIcon: {fileID: 21300000, guid: 8303dd28c8c5be44a871042424eadb31, type: 3}
   replayIcon: {fileID: 21300000, guid: 0f5dbeaed9d43bd4a91939f8573df76f, type: 3}
-  OnSelectionChanged:
+  onSelectionChanged:
     m_PersistentCalls:
       m_Calls: []
   timeSlider: {fileID: 8141182292219831269}
@@ -5263,6 +5263,8 @@ MonoBehaviour:
   carryCanvas: {fileID: 7649007604912174114}
   distance: 4
   speed: 10
+  minPositionDelta: 0.01
+  minRotationDelta: 1
 --- !u!114 &8306345090914914757
 MonoBehaviour:
   m_ObjectHideFlags: 0
