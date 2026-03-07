@@ -64,9 +64,9 @@ namespace CommentaryMode {
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = commentaryToPlay.timestamp,
                     clipLengthInSeconds = commentaryToPlay.durationInSeconds,
-                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? 30,
+                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond,
                     totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds *
-                                                       (replayManager.GetMetadata()?.framesPerSecond ?? 30))
+                                                       (replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond))
                 };
 
 
@@ -102,9 +102,9 @@ namespace CommentaryMode {
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = commentaryToPlay.timestamp,
                     clipLengthInSeconds = commentaryToPlay.durationInSeconds,
-                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? 30,
+                    framesPerSecond = replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond,
                     totalFrameCount = Mathf.FloorToInt(commentaryToPlay.durationInSeconds *
-                                                       (replayManager.GetMetadata()?.framesPerSecond ?? 30))
+                                                       (replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond))
                 };
 
                 gestureReplay.StartReplay(mockMetadata);
@@ -120,9 +120,9 @@ namespace CommentaryMode {
                 var mockMetadata = new Metadata {
                     firstFrameTimestamp = loadedCommentary.timestamp,
                     clipLengthInSeconds = loadedCommentary.durationInSeconds,
-                    framesPerSecond = metadata?.framesPerSecond ?? 30,
+                    framesPerSecond = metadata?.framesPerSecond ?? RecordingConfiguration.framesPerSecond,
                     totalFrameCount =
-                        Mathf.FloorToInt(loadedCommentary.durationInSeconds * (metadata?.framesPerSecond ?? 30))
+                        Mathf.FloorToInt(loadedCommentary.durationInSeconds * (metadata?.framesPerSecond ?? RecordingConfiguration.framesPerSecond))
                 };
 
                 var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
@@ -147,7 +147,7 @@ namespace CommentaryMode {
         private void PlayGestureFrame() {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
-            var fps = replayManager.GetMetadata()?.framesPerSecond ?? 30;
+            var fps = replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond;
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * fps);
 
             // Look up the batch globally using the new timeline filter

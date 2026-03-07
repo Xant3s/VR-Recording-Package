@@ -15,7 +15,7 @@ namespace VRRecorder.Core {
 
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
 
-        private const int framesPerSecond = 30;
+        private const int framesPerSecond = RecordingConfiguration.framesPerSecond;
         private GlobalStateMachine globalStateMachine;
         private List<Recorder> allRecorders = new();
         private readonly List<Recorder> activeRecorders = new();

@@ -1,5 +1,7 @@
 namespace VRRecorder.Core {
     public class RecordingConfiguration {
+        public const int framesPerSecond = 30;
+
         public bool recordObjects = true;
         public bool recordGestures = true;
         public bool recordAudio = false;

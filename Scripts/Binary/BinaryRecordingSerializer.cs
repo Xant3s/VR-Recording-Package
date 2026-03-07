@@ -4,6 +4,7 @@ using System.IO;
 using Google.FlatBuffers;
 using UnityEngine;
 using System.Text;
+using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -97,7 +98,7 @@ namespace VRRecorder.Binary {
 
             metadata.firstFrameTimestamp = annotation.timestamp;
             metadata.clipLengthInSeconds = annotation.durationInSeconds;
-            metadata.framesPerSecond = 30;
+            metadata.framesPerSecond = RecordingConfiguration.framesPerSecond;
             if(frames.Count > 0) {
                 metadata.totalFrameCount = frames.Count;
                 metadata.lastFrameTimestamp = frames[^1].timestamp;
