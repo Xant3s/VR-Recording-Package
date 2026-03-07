@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CommentaryMode;
 using Core;
 using VRRecorder.AudioRecording;
@@ -38,12 +39,12 @@ namespace VRRecorder.Core {
 
         private readonly PlaybackClock clock = new();
         private readonly List<Player> activePlayers = new();
+        private readonly List<Player> playerSnapshot = new();
         private Metadata metadata;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
         private Coroutine prepareCoroutine;
 
-        
         private void Start() {
             UpdateActivePlayers();
         }
@@ -58,6 +59,11 @@ namespace VRRecorder.Core {
             Reader?.Dispose();
             Reader = null;
         }
+
+        public Metadata GetMetadata() => metadata;
+        public string GetLoadedFilePath() => loadedFilePath;
+        public float GetCurrentTimestamp() => clock.ReplayTimeInSeconds;
+        public void ToggleIsLooping() => clock.ToggleIsLooping();
 
         public void SetReplayConfiguration(ReplayConfiguration newConfig) {
             ReplayConfiguration = newConfig;
@@ -86,10 +92,7 @@ namespace VRRecorder.Core {
 
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
-
-            foreach(var player in activePlayers) {
-                player.Init(data);
-            }
+            ForEachPlayer(p => p.Init(data));
         }
 
         public void RefreshMetadata() {
@@ -97,10 +100,7 @@ namespace VRRecorder.Core {
 
             Reader.RefreshMetadata();
             clock.SetMetadata(metadata);
-
-            foreach(var player in activePlayers) {
-                player.Init(metadata);
-            }
+            ForEachPlayer(p => p.Init(metadata));
         }
 
         public void Play() {
@@ -113,60 +113,40 @@ namespace VRRecorder.Core {
                 clock.Reset();
                 JumpToTime(targetNormalizedReplayTime);
                 onReplayStart.Invoke();
-
-                if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
-                IsPlaybackReady = false;
-                prepareCoroutine = StartCoroutine(PrepareAndStartPlayback());
+                StartPrepareCoroutine(PrepareAndStartPlayback());
             });
-        }
-
-        private IEnumerator PrepareAndStartPlayback() {
-            if(Reader != null) {
-                while(!Reader.IsReadyForPlayback(clock.CurrentFrameIndex, clock.ReplayTimeInSeconds)) {
-                    yield return null;
-                }
-            }
-
-            foreach(var player in activePlayers) {
-                player.StartReplay(metadata);
-            }
-
-            var syncTimeout = 2f;
-            while(syncTimeout > 0) {
-                var allReady = true;
-                foreach(var player in activePlayers) {
-                    if(!player.IsReady) {
-                        allReady = false;
-                        break;
-                    }
-                }
-
-                if(allReady) break;
-                syncTimeout -= Time.deltaTime;
-                yield return null;
-            }
-
-            foreach(var player in activePlayers) {
-                player.BeginPlayback();
-            }
-
-            IsPlaybackReady = true;
-            prepareCoroutine = null;
         }
 
         public void Pause() {
             onReplayPaused.Invoke();
-
-            foreach(var player in activePlayers) {
-                player.Pause();
-            }
+            ForEachPlayer(p => p.Pause());
         }
 
-        public Metadata GetMetadata() => metadata;
+        public void JumpToTime(float normalizedTargetTime) {
+            var seekResult = clock.Seek(normalizedTargetTime);
+            if(!seekResult.changed) return;
 
-        public string GetLoadedFilePath() => loadedFilePath;
+            Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
 
-        public void ToggleIsLooping() => clock.ToggleIsLooping();
+            var targetFrameIndex = clock.CurrentFrameIndex - 1;
+
+            if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
+                StartPrepareCoroutine(WaitForSeekReady());
+            }
+
+            // Evaluate pass — snapshot because CommentaryReplay may modify activePlayers
+            ForEachPlayerSnapshot(p => p.EvaluateKeyframeAtIndex(metadata, targetFrameIndex));
+
+            // Apply pass — uses potentially updated activePlayers
+            Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
+            ForEachPlayer(p => p.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
+
+            onJumpToTime?.Invoke();
+
+            if(seekResult.seekedToEnd && !clock.IsLooping) {
+                StopAllPlayers();
+            }
+        }
 
         private void PlayNextFrame() {
             var result = clock.AdvanceFrame();
@@ -186,72 +166,22 @@ namespace VRRecorder.Core {
                     JumpToTime(0);
                     break;
                 case FrameAdvanceResult.Finished:
-                    if(GlobalStateMachine.Instance.State == GlobalState.RecordingCommentary)
-                        break;
-                    FinishPlayback();
+                    if(GlobalStateMachine.Instance.State is not GlobalState.RecordingCommentary) {
+                        FinishPlayback();
+                    }
                     break;
                 case FrameAdvanceResult.Stalled:
                     break;
             }
         }
 
-        public void JumpToTime(float normalizedTargetTime) {
-            var seekResult = clock.Seek(normalizedTargetTime);
-            if(!seekResult.changed) return;
-
-            Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
-
-            var targetFrameIndex = clock.CurrentFrameIndex - 1;
-
-            if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
-                IsPlaybackReady = false;
-                if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
-                prepareCoroutine = StartCoroutine(WaitForSeekReady());
-            }
-
-            // Evaluate pass — may modify activePlayers (e.g., CommentaryReplay)
-            var playersSnapshot = new List<Player>(activePlayers);
-            foreach(var player in playersSnapshot) {
-                player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex);
-            }
-
-            // Apply pass — uses potentially updated activePlayers
-            Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
-            foreach(var player in activePlayers) {
-                player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame);
-            }
-
-            onJumpToTime?.Invoke();
-
-            if(seekResult.seekedToEnd && !clock.IsLooping) {
-                onReplayFinished?.Invoke();
-
-                foreach(var player in activePlayers) {
-                    player.StopReplay();
-                }
-            }
-        }
-
-        private IEnumerator WaitForSeekReady() {
-            while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
-                yield return null;
-            }
-
-            IsPlaybackReady = true;
-            prepareCoroutine = null;
-        }
-
-        public float GetCurrentTimestamp() {
-            return clock.ReplayTimeInSeconds;
-        }
-
         private void DispatchFrameToPlayers(int frameIndex) {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            // Evaluate pass — may modify activePlayers (e.g., CommentaryReplay)
-            var playersSnapshot = new List<Player>(activePlayers);
-            foreach(var player in playersSnapshot) {
+            // Evaluate pass — snapshot because CommentaryReplay may modify activePlayers
+            TakePlayerSnapshot();
+            foreach(var player in playerSnapshot) {
                 player.EvaluateNextKeyframe(metadata, frameIndex);
             }
 
@@ -264,13 +194,66 @@ namespace VRRecorder.Core {
         }
 
         private void FinishPlayback() {
-            onReplayFinished?.Invoke();
+            StopAllPlayers();
+            GlobalStateMachine.Instance.FinishedPlaying();
+        }
 
-            foreach(var player in activePlayers) {
-                player.StopReplay();
+        private void StopAllPlayers() {
+            onReplayFinished?.Invoke();
+            ForEachPlayer(p => p.StopReplay());
+        }
+
+        private IEnumerator PrepareAndStartPlayback() {
+            if(Reader != null) {
+                while(!Reader.IsReadyForPlayback(clock.CurrentFrameIndex, clock.ReplayTimeInSeconds)) {
+                    yield return null;
+                }
             }
 
-            GlobalStateMachine.Instance.FinishedPlaying();
+            ForEachPlayer(p => p.StartReplay(metadata));
+
+            var syncTimeout = 2f;
+            while(syncTimeout > 0 && !activePlayers.All(p => p.IsReady)) {
+                syncTimeout -= Time.deltaTime;
+                yield return null;
+            }
+
+            ForEachPlayer(p => p.BeginPlayback());
+            IsPlaybackReady = true;
+            prepareCoroutine = null;
+        }
+
+        private IEnumerator WaitForSeekReady() {
+            while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
+                yield return null;
+            }
+
+            IsPlaybackReady = true;
+            prepareCoroutine = null;
+        }
+
+        private void StartPrepareCoroutine(IEnumerator routine) {
+            if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
+            IsPlaybackReady = false;
+            prepareCoroutine = StartCoroutine(routine);
+        }
+
+        private void ForEachPlayer(Action<Player> action) {
+            foreach(var player in activePlayers) {
+                action(player);
+            }
+        }
+
+        private void ForEachPlayerSnapshot(Action<Player> action) {
+            TakePlayerSnapshot();
+            foreach(var player in playerSnapshot) {
+                action(player);
+            }
+        }
+
+        private void TakePlayerSnapshot() {
+            playerSnapshot.Clear();
+            playerSnapshot.AddRange(activePlayers);
         }
 
         private void UpdateActivePlayers() {
