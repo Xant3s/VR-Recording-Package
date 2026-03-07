@@ -73,7 +73,7 @@ namespace VRRecorder.Core {
         private Annotation CreateAnnotation(RecordingSession session) {
             if(existingMetadata == null || startIndexCount == 0) return null;
 
-            var allEntries = session.Writer.IndexEntries;
+            var allEntries = session.Writer.GetAllIndexEntries();
             var newChunkIds = new List<ulong>();
             for(var i = startIndexCount; i < allEntries.Count; i++) {
                 newChunkIds.Add(allEntries[i].id);
