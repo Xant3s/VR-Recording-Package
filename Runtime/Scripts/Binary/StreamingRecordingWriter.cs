@@ -23,7 +23,7 @@ namespace VRRecorder.Binary {
         private readonly BinaryWriter binaryWriter;
         private readonly ChunkPool pool;
         private readonly BlockingCollection<WriteJob> jobQueue;
-        private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> allEntries;
+        private readonly List<ChunkEntry> allEntries;
         private readonly Task consumerTask;
 
         private FlatBufferBuilder currentBuilder;
@@ -32,25 +32,21 @@ namespace VRRecorder.Binary {
         private bool disposed;
 
         public StreamingRecordingWriter(string filePath)
-            : this(new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite),null, true) {
+            : this(new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite), null) {
         }
 
-        public StreamingRecordingWriter(FileStream existingStream, List<(ulong id, ulong offset, uint size, ChunkType type)> existingEntries)
-            : this(existingStream, existingEntries, true) {
-        }
-
-        private StreamingRecordingWriter(FileStream stream, List<(ulong id, ulong offset, uint size, ChunkType type)> existingEntries, bool _) {
-            fileStream = stream;
+        public StreamingRecordingWriter(FileStream existingStream, List<ChunkEntry> existingEntries) {
+            fileStream = existingStream;
             binaryWriter = new BinaryWriter(fileStream);
 
             if(existingEntries != null) {
-                allEntries = new List<(ulong, ulong, uint, ChunkType)>(existingEntries);
+                allEntries = new List<ChunkEntry>(existingEntries);
                 foreach(var e in existingEntries) {
                     if(e.id >= idCounter) idCounter = e.id + 1;
                 }
             }
             else {
-                allEntries = new List<(ulong, ulong, uint, ChunkType)>();
+                allEntries = new List<ChunkEntry>();
                 WriteHeader();
             }
 
@@ -63,7 +59,7 @@ namespace VRRecorder.Binary {
         #region Producer API
 
         public void AddFrame(Core.Frame frame) {
-            if(currentBuilder == null) currentBuilder = pool.Acquire();
+            currentBuilder ??= pool.Acquire();
 
             if(currentBatchFrames.Count == 0) frame.isKeyframe = true;
 
@@ -104,7 +100,7 @@ namespace VRRecorder.Binary {
 
         public int GetCurrentEntryCount() => allEntries.Count;
 
-        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> GetAllIndexEntries() {
+        public IReadOnlyList<ChunkEntry> GetAllIndexEntries() {
             return allEntries;
         }
 
@@ -154,7 +150,7 @@ namespace VRRecorder.Binary {
             var bytes = builder.SizedByteArray();
             var offset = fileStream.Position;
             binaryWriter.Write(bytes);
-            allEntries.Add((idCounter++, (ulong)offset, (uint)bytes.Length, type));
+            allEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)bytes.Length, type));
             pool.Release(builder);
         }
 
@@ -203,8 +199,8 @@ namespace VRRecorder.Binary {
         public async Task DisposeAsync() {
             InitiateShutdown();
             await consumerTask;
-            binaryWriter.Dispose();
-            fileStream.Dispose();
+            await binaryWriter.DisposeAsync();
+            await fileStream.DisposeAsync();
         }
 
         public void Dispose() {

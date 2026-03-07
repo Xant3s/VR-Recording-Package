@@ -20,13 +20,13 @@ namespace VRRecorder.Binary {
         private FlatBufferBuilder currentBuilder;
         private List<Offset<Frame>> currentBatchFrames;
         private ulong idCounter = 1;
-        private readonly List<(ulong id, ulong offset, uint size, ChunkType type)> indexEntries;
-        public IReadOnlyList<(ulong id, ulong offset, uint size, ChunkType type)> IndexEntries => indexEntries;
+        private readonly List<ChunkEntry> indexEntries;
+        public IReadOnlyList<ChunkEntry> IndexEntries => indexEntries;
 
         public VRRecordingWriter(Stream stream, bool append = false) {
             this.stream = stream;
             writer = new BinaryWriter(this.stream);
-            indexEntries = new List<(ulong id, ulong offset, uint size, ChunkType type)>();
+            indexEntries = new List<ChunkEntry>();
 
             // Initialize Builder
             currentBuilder = new FlatBufferBuilder(targetChunkSize);
@@ -71,7 +71,7 @@ namespace VRRecorder.Binary {
 
             writer.Write(chunkBytes);
 
-            indexEntries.Add((idCounter++, (ulong)offset, (uint)chunkBytes.Length, type));
+            indexEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)chunkBytes.Length, type));
         }
 
         private void WriteIndexTable() {

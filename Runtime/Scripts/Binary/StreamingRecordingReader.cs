@@ -16,7 +16,7 @@ namespace VRRecorder.Binary {
         // --- File state ---
         private FileStream fileStream;
         private readonly string filePath;
-        private List<(ulong id, ulong offset, uint size, ChunkType type)> indexEntries;
+        private List<ChunkEntry> indexEntries;
 
         // --- Timeline ---
         public PlaybackTimeline Timeline { get; private set; }
@@ -370,15 +370,15 @@ namespace VRRecorder.Binary {
             var indexBuf = new ByteBuffer(indexBytes);
             var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
 
-            indexEntries = new List<(ulong, ulong, uint, ChunkType)>();
+            indexEntries = new List<ChunkEntry>();
             for(var i = 0; i < indexTable.EntriesLength; i++) {
                 var e = indexTable.Entries(i);
-                if(e.HasValue) indexEntries.Add((e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                if(e.HasValue) indexEntries.Add(new ChunkEntry(e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
             }
         }
 
         private void ReadMetadataChunk(Core.Metadata target) {
-            (ulong id, ulong offset, uint size, ChunkType type) metaEntry = default;
+            ChunkEntry metaEntry = default;
             for(var i = indexEntries.Count - 1; i >= 0; i--) {
                 if(indexEntries[i].type == ChunkType.Metadata) {
                     metaEntry = indexEntries[i];
