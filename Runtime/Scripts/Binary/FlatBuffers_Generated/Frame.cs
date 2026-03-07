@@ -20,7 +20,7 @@ public struct Frame : IFlatbufferObject
   public Frame __assign(int _i, ByteBuffer _bb) { __init(_i, _bb); return this; }
 
   public float Timestamp { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
-  public bool IsKeyframe { get { int o = __p.__offset(6); return o != 0 ? 0 != __p.bb.Get(o + __p.bb_pos) : (bool)false; } }
+  public bool IsKeyframe { get { int o = __p.__offset(6); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
   public VRRecorder.Binary.HandData? LeftHand { get { int o = __p.__offset(8); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public VRRecorder.Binary.HandData? RightHand { get { int o = __p.__offset(10); return o != 0 ? (VRRecorder.Binary.HandData?)(new VRRecorder.Binary.HandData()).__assign(__p.__indirect(o + __p.bb_pos), __p.bb) : null; } }
   public VRRecorder.Binary.ObjectData? Objects(int j) { int o = __p.__offset(12); return o != 0 ? (VRRecorder.Binary.ObjectData?)(new VRRecorder.Binary.ObjectData()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
@@ -40,8 +40,8 @@ public struct Frame : IFlatbufferObject
     Frame.AddObjects(builder, objectsOffset);
     Frame.AddRightHand(builder, right_handOffset);
     Frame.AddLeftHand(builder, left_handOffset);
-    Frame.AddIsKeyframe(builder, is_keyframe);
     Frame.AddTimestamp(builder, timestamp);
+    Frame.AddIsKeyframe(builder, is_keyframe);
     return Frame.EndFrame(builder);
   }
 
