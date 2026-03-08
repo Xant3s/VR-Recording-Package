@@ -58,6 +58,7 @@ namespace VRRecorder.Binary {
         // Cached headers for Ogg stream seeks
         public Dictionary<string, AudioChunkData> AudioHeaders { get; private set; } = new();
 
+        public bool IsRefreshing { get; private set; }
         public Core.Metadata Metadata => metadata;
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
 
@@ -96,10 +97,36 @@ namespace VRRecorder.Binary {
         }
 
         public void RefreshMetadata() {
-            timelineReady = false;
-            ReadHeaderAndIndex();
-            ReadMetadataChunk(metadata);
-            System.Threading.Tasks.Task.Run(InitializeTimeline);
+            if(IsRefreshing) return;
+            IsRefreshing = true;
+
+            System.Threading.Tasks.Task.Run(() => {
+                try {
+                    var newIndex = ReadIndexTableInternal();
+                    var newMetadata = new Core.Metadata();
+                    ReadMetadataChunkInternal(newIndex, newMetadata);
+
+                    var newTimeline = new PlaybackTimeline();
+                    var newEventIndex = BuildPrimaryTimelineInternal(newIndex, newMetadata, newTimeline);
+
+                    lock(stateLock) {
+                        ClearWindow();
+                        indexEntries = newIndex;
+                        metadata = newMetadata;
+                        Timeline = newTimeline;
+                        EventIndex = newEventIndex;
+                        primaryMetadata = metadata;
+                        primaryTimeline = Timeline;
+                        timelineReady = true;
+                    }
+                }
+                catch(Exception e) {
+                    Debug.LogError($"[StreamingReader] Failed to refresh metadata: {e}");
+                }
+                finally {
+                    IsRefreshing = false;
+                }
+            });
         }
 
         // Sets position, calculates chunks to load/evict, and queues loading
@@ -357,34 +384,48 @@ namespace VRRecorder.Binary {
 
         // --- Builders & I/O Setup (Same as before, modified to output PlaybackChunkInfo) ---
         private void ReadHeaderAndIndex() {
-            fileStream.Seek(0, SeekOrigin.Begin);
-            var header = new byte[16];
-            fileStream.Read(header, 0, 16);
-            var indexOffset = BitConverter.ToInt64(header, 8);
+            indexEntries = ReadIndexTableInternal();
+        }
 
-            fileStream.Seek(indexOffset, SeekOrigin.Begin);
-            var indexSize = (int)(fileStream.Length - indexOffset);
-            var indexBytes = new byte[indexSize];
-            fileStream.Read(indexBytes, 0, indexSize);
+        private List<ChunkEntry> ReadIndexTableInternal() {
+            lock(fileStream) {
+                fileStream.Seek(0, SeekOrigin.Begin);
+                var header = new byte[16];
+                fileStream.Read(header, 0, 16);
+                var indexOffset = BitConverter.ToInt64(header, 8);
 
-            var indexBuf = new ByteBuffer(indexBytes);
-            var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
+                fileStream.Seek(indexOffset, SeekOrigin.Begin);
+                var indexSize = (int)(fileStream.Length - indexOffset);
+                var indexBytes = new byte[indexSize];
+                fileStream.Read(indexBytes, 0, indexSize);
 
-            indexEntries = new List<ChunkEntry>();
-            for(var i = 0; i < indexTable.EntriesLength; i++) {
-                var e = indexTable.Entries(i);
-                if(e.HasValue) indexEntries.Add(new ChunkEntry(e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                var indexBuf = new ByteBuffer(indexBytes);
+                var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
+
+                var entries = new List<ChunkEntry>();
+                for(var i = 0; i < indexTable.EntriesLength; i++) {
+                    var e = indexTable.Entries(i);
+                    if(e.HasValue) entries.Add(new ChunkEntry(e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                }
+
+                return entries;
             }
         }
 
         private void ReadMetadataChunk(Core.Metadata target) {
+            ReadMetadataChunkInternal(indexEntries, target);
+        }
+
+        private void ReadMetadataChunkInternal(List<ChunkEntry> entries, Core.Metadata target) {
             ChunkEntry metaEntry = default;
-            for(var i = indexEntries.Count - 1; i >= 0; i--) {
-                if(indexEntries[i].type == ChunkType.Metadata) {
-                    metaEntry = indexEntries[i];
+            for(var i = entries.Count - 1; i >= 0; i--) {
+                if(entries[i].type == ChunkType.Metadata) {
+                    metaEntry = entries[i];
                     break;
                 }
             }
+
+            if(metaEntry.size == 0) return;
 
             var bytes = ReadChunkBytes(metaEntry.offset, metaEntry.size);
             var meta = Binary.Metadata.GetRootAsMetadata(new ByteBuffer(bytes));
@@ -426,12 +467,17 @@ namespace VRRecorder.Binary {
         }
 
         private void BuildPrimaryTimeline() {
+            EventIndex = BuildPrimaryTimelineInternal(indexEntries, metadata, Timeline);
+        }
+
+        private List<(int frameIndex, List<Core.Event> events)> BuildPrimaryTimelineInternal(
+            List<ChunkEntry> entries, Core.Metadata meta, PlaybackTimeline timeline) {
             var annotationChunkIds = new HashSet<ulong>();
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(meta.commentaries, annotationChunkIds);
+            BinaryRecordingSerializer.CollectAnnotationChunkIds(meta.insertions, annotationChunkIds);
 
             var commentaryChunkSets = new Dictionary<string, HashSet<ulong>>();
-            foreach(var c in metadata.commentaries) {
+            foreach(var c in meta.commentaries) {
                 commentaryChunkSets[c.fileName] = new HashSet<ulong>(c.chunkIds);
             }
 
@@ -440,8 +486,8 @@ namespace VRRecorder.Binary {
             var localEventIndex = new List<(int frameIndex, List<Core.Event> events)>();
 
             var seenHeaders = new HashSet<string>();
-            for(var i = 0; i < indexEntries.Count; i++) {
-                var entry = indexEntries[i];
+            for(var i = 0; i < entries.Count; i++) {
+                var entry = entries[i];
                 if(entry.type == ChunkType.Metadata || annotationChunkIds.Contains(entry.id)) continue;
 
                 float ts = 0;
@@ -453,7 +499,7 @@ namespace VRRecorder.Binary {
                     (count, ts) = GetFrameBatchMetaData(entry.offset, entry.size, frameIndexCounter, localEventIndex);
                 }
                 else if(entry.type == ChunkType.Audio) {
-                    var result = ProcessAudioEntry(entry, metadata, seenHeaders, 0);
+                    var result = ProcessAudioEntry(entry, meta, seenHeaders, 0);
                     ts = result.timestamp;
                     audioFile = result.audioFileName;
                     isHeader = result.isHeader;
@@ -476,15 +522,15 @@ namespace VRRecorder.Binary {
                 if(entry.type == ChunkType.FrameBatch) frameIndexCounter += count;
             }
 
-            metadata.totalFrameCount = frameIndexCounter;
+            meta.totalFrameCount = frameIndexCounter;
 
-            foreach(var commentary in metadata.commentaries) {
+            foreach(var commentary in meta.commentaries) {
                 if(!commentaryChunkSets.ContainsKey(commentary.fileName)) continue;
                 var chunkIds = commentaryChunkSets[commentary.fileName];
 
                 var commFrameIdx = 0;
-                for(var i = 0; i < indexEntries.Count; i++) {
-                    var entry = indexEntries[i];
+                for(var i = 0; i < entries.Count; i++) {
+                    var entry = entries[i];
                     if(!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
 
                     var ts = commentary.timestamp;
@@ -518,8 +564,8 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            FinalizeTimeline(Timeline, timelineList);
-            EventIndex = localEventIndex;
+            FinalizeTimeline(timeline, timelineList);
+            return localEventIndex;
         }
 
         private void BuildAnnotationTimeline(PlaybackTimeline timeline, HashSet<ulong> chunkIds,

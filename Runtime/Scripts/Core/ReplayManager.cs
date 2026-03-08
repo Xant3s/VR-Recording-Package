@@ -99,8 +99,17 @@ namespace VRRecorder.Core {
             if(Reader == null || metadata == null) return;
 
             Reader.RefreshMetadata();
+            StartCoroutine(RefreshMetadataRoutine());
+        }
+
+        private IEnumerator RefreshMetadataRoutine() {
+            IsPlaybackReady = false;
+            yield return new WaitUntil(() => !Reader.IsRefreshing);
+
+            metadata = Reader.Metadata;
             clock.SetMetadata(metadata);
             ForEachPlayer(p => p.Init(metadata));
+            IsPlaybackReady = true;
         }
 
         public void Play() {
