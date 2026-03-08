@@ -21,7 +21,7 @@ namespace VRRecorder.Core {
         public int LastFrameIndex => metadata == null ? 0 : metadata.totalFrameCount - 1;
         public float ReplayTimeInSeconds { get; private set; }
         public float NormalizedReplayTime { get; private set; }
-        public float ClipLengthInSeconds { get; private set; }
+        public float ClipLengthInSeconds => MetadataUtils.GetEffectiveClipLength(metadata);
         public bool IsLooping { get; set; }
 
         private Metadata metadata;
@@ -29,7 +29,6 @@ namespace VRRecorder.Core {
         
         public void SetMetadata(Metadata data) {
             metadata = data;
-            ClipLengthInSeconds = MetadataUtils.GetEffectiveClipLength(data);
             Reset();
         }
 
