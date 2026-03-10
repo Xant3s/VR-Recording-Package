@@ -39,7 +39,7 @@ namespace VRRecorder.Core {
 
         private readonly PlaybackClock clock = new();
         private readonly List<Player> activePlayers = new();
-        private readonly List<Player> playerSnapshot = new();
+        private readonly List<Player> playersCopyForEvaluation = new();
         private Metadata metadata;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
@@ -143,8 +143,8 @@ namespace VRRecorder.Core {
                 StartPrepareCoroutine(WaitForSeekReady());
             }
 
-            // Evaluate pass — snapshot because CommentaryReplay may modify activePlayers
-            ForEachPlayerSnapshot(p => p.EvaluateKeyframeAtIndex(metadata, targetFrameIndex));
+            // Evaluate pass — use copy because CommentaryReplay may modify activePlayers
+            ForEachPlayerUsingStableCopy(p => p.EvaluateKeyframeAtIndex(metadata, targetFrameIndex));
 
             // Apply pass — uses potentially updated activePlayers
             Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
@@ -188,9 +188,9 @@ namespace VRRecorder.Core {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            // Evaluate pass — snapshot because CommentaryReplay may modify activePlayers
-            TakePlayerSnapshot();
-            foreach(var player in playerSnapshot) {
+            // Evaluate pass — use copy because CommentaryReplay may modify activePlayers
+            CopyActivePlayersForSafeIteration();
+            foreach(var player in playersCopyForEvaluation) {
                 player.EvaluateNextKeyframe(metadata, frameIndex);
             }
 
@@ -253,16 +253,16 @@ namespace VRRecorder.Core {
             }
         }
 
-        private void ForEachPlayerSnapshot(Action<Player> action) {
-            TakePlayerSnapshot();
-            foreach(var player in playerSnapshot) {
+        private void ForEachPlayerUsingStableCopy(Action<Player> action) {
+            CopyActivePlayersForSafeIteration();
+            foreach(var player in playersCopyForEvaluation) {
                 action(player);
             }
         }
 
-        private void TakePlayerSnapshot() {
-            playerSnapshot.Clear();
-            playerSnapshot.AddRange(activePlayers);
+        private void CopyActivePlayersForSafeIteration() {
+            playersCopyForEvaluation.Clear();
+            playersCopyForEvaluation.AddRange(activePlayers);
         }
 
         private void UpdateActivePlayers() {
