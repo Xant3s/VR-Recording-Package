@@ -15,7 +15,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
-        [SerializeField] private SavegameManagerAdapter savegameManager;
+        public SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private GestureReplay insertionGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;

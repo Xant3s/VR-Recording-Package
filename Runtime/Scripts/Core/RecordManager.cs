@@ -11,7 +11,7 @@ namespace VRRecorder.Core {
     }
 
     public class RecordManager : MonoBehaviour {
-        [SerializeField] private SavegameManagerAdapter savegameManager;
+        public SavegameManagerAdapter savegameManager;
 
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
 
