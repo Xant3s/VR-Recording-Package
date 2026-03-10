@@ -20,16 +20,8 @@ namespace VRRecorder.Core {
 
         public (string filePath, StreamingRecordingWriter writer) SetupWriter() {
             var targetFile = replayManager.GetLoadedFilePath();
-
-            if(!File.Exists(targetFile))
-                return CreateFallbackWriter();
-
             var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out _);
             existingMetadata = BinaryRecordingSerializer.ReadMetadataOnly(targetFile, indexEntries);
-
-            if(existingMetadata == null)
-                return CreateFallbackWriter();
-
             indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
             var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
@@ -105,12 +97,6 @@ namespace VRRecorder.Core {
             else {
                 BinaryRecordingSerializer.RemoveAnnotation(targetFile, newAnnotation.fileName);
             }
-        }
-
-        private static (string filePath, StreamingRecordingWriter writer) CreateFallbackWriter() {
-            var filePath = FileUtils.CreateStreamingFilePath();
-            var writer = new StreamingRecordingWriter(filePath);
-            return (filePath, writer);
         }
     }
 }
