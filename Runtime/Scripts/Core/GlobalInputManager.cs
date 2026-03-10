@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace VRRecorder.Core {
@@ -17,6 +17,12 @@ namespace VRRecorder.Core {
             toggleAudioRecordingButton.action.performed +=
                 _ => GlobalStateMachine.Instance.UserWantsToToggleRecordingAudio();
             toggleReplayModeButton.action.performed += _ => GlobalStateMachine.Instance.UserWantsToToggleReplayUI();
+        }
+
+        private void OnDisable() {
+            recordButton.action.Disable();
+            toggleAudioRecordingButton.action.Disable();
+            toggleReplayModeButton.action.Disable();
         }
     }
 }
