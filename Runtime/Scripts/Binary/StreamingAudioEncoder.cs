@@ -9,7 +9,7 @@ namespace VRRecorder.Binary {
     /// <summary>
     /// Live Ogg Opus encoder that streams encoded audio to disk via a StreamingRecordingWriter.
     /// Periodically flushes accumulated Ogg bytes as AudioChunk entries.
-    /// On deserialization, chunks with the same fileName are concatenated to reconstruct
+    /// On deserialization, chunks with the same streamId are concatenated to reconstruct
     /// the complete Ogg file.
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
@@ -19,7 +19,7 @@ namespace VRRecorder.Binary {
         private readonly OpusOggWriteStream oggWriter;
         private readonly int sampleRate;
         private readonly int channels;
-        private readonly string fileName;
+        private readonly string streamId;
         private readonly float timestamp;
 
         private long lastFlushedPosition;
@@ -32,12 +32,12 @@ namespace VRRecorder.Binary {
         private const int flushThresholdBytes = 4 * 1024; // 4KB
 
         public StreamingAudioEncoder(StreamingRecordingWriter writer, int sampleRate, int channels,
-            float timestamp, string fileName) {
+            float timestamp, string streamId) {
             this.writer = writer;
             this.sampleRate = sampleRate;
             this.channels = channels;
             this.timestamp = timestamp;
-            this.fileName = fileName;
+            this.streamId = streamId;
 
             encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
             encoder.Bitrate = 64000;
@@ -114,7 +114,7 @@ namespace VRRecorder.Binary {
                 var chunk = new byte[remaining];
                 Buffer.BlockCopy(allBytes, (int)lastFlushedPosition, chunk, 0, (int)remaining);
                 lastFlushedPosition = allBytes.Length;
-                writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, fileName);
+                writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, streamId);
             }
         }
 
@@ -139,7 +139,7 @@ namespace VRRecorder.Binary {
             lastFlushedPosition = oggStream.Length;
             oggStream.Position = oggStream.Length;
 
-            writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, fileName);
+            writer.AddAudioChunk(chunk, timestamp, totalDurationSeconds, streamId);
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -79,42 +79,26 @@ namespace VRRecorder.Utils {
             }
         }
 
-        private static string GenerateFileName(GlobalState? stateOverride = null) {
-            var state = stateOverride ?? GlobalStateMachine.Instance.State;
-
-            return state switch {
-                GlobalState.Recording => GenerateRecordingFileName(),
-                GlobalState.RecordingInsertion => GenerateAnnotationFileName("insertion"),
-                GlobalState.RecordingCommentary => GenerateAnnotationFileName("commentary"),
-                _ => throw new Exception("Cannot generate a filename for the current state: " + state)
-            };
-        }
-
-        private static string GenerateRecordingFileName() {
+        private static string GenerateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
             return $"{currentSceneName}_{timestamp}.rec";
         }
 
-        public static string GenerateAnnotationFileName(string prefix) {
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            return $"{prefix}_{timestamp}.rec";
-        }
-
-        public static void RemoveAnnotation(Metadata originalMetadata, string annotation, bool isCommentary = true) {
+        public static void RemoveAnnotation(Metadata originalMetadata, string streamId, bool isCommentary = true) {
             var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
             var targetFile = replayManager.GetLoadedFilePath();
 
             // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
             var annotations = isCommentary ? originalMetadata.commentaries : originalMetadata.insertions;
-            var commentaryData = annotations.FirstOrDefault(c => c.fileName == annotation);
+            var commentaryData = annotations.FirstOrDefault(c => c.streamId == streamId);
             if(commentaryData != null) {
                 annotations.Remove(commentaryData);
             }
 
             // 2. Update Disk File (Append-Only Removal)
-            BinaryRecordingSerializer.RemoveAnnotation(targetFile, annotation);
+            BinaryRecordingSerializer.RemoveAnnotation(targetFile, streamId);
         }
 
         /// <summary>

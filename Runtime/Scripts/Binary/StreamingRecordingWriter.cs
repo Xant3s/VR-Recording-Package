@@ -71,15 +71,15 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public void AddAudioChunk(byte[] oggData, float timestamp, float durationSeconds, string fileName) {
+        public void AddAudioChunk(byte[] oggData, float timestamp, float durationSeconds, string streamId) {
             var fbb = pool.Acquire();
             var dataOffset = AudioChunk.CreateDataVector(fbb, oggData);
-            var fileNameOffset = fbb.CreateString(fileName ?? "");
+            var streamIdOffset = fbb.CreateString(streamId ?? "");
             AudioChunk.StartAudioChunk(fbb);
             AudioChunk.AddData(fbb, dataOffset);
             AudioChunk.AddTimestamp(fbb, timestamp);
             AudioChunk.AddDurationSeconds(fbb, durationSeconds);
-            AudioChunk.AddFileName(fbb, fileNameOffset);
+            AudioChunk.AddStreamId(fbb, streamIdOffset);
             fbb.Finish(AudioChunk.EndAudioChunk(fbb).Value);
 
             jobQueue.Add(new WriteJob(fbb, ChunkType.Audio));

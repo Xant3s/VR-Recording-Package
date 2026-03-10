@@ -20,7 +20,7 @@ namespace VRRecorder.Core {
         public int frameCount;
 
         // For Audio
-        public string audioFileName;
+        public string audioStreamId;
         public bool isHeaderChunk;
     }
 

@@ -141,7 +141,7 @@ namespace VRRecorder.Binary {
                     var annotation = new Core.Annotation {
                         timestamp = c.Value.Timestamp,
                         durationInSeconds = c.Value.DurationSeconds,
-                        fileName = c.Value.FileName
+                        streamId = c.Value.StreamId
                     };
                     for(var j = 0; j < c.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(c.Value.ChunkIds(j));
@@ -158,7 +158,7 @@ namespace VRRecorder.Binary {
                     var annotation = new Core.Annotation {
                         timestamp = ins.Value.Timestamp,
                         durationInSeconds = ins.Value.DurationSeconds,
-                        fileName = ins.Value.FileName
+                        streamId = ins.Value.StreamId
                     };
                     for(var j = 0; j < ins.Value.ChunkIdsLength; j++) {
                         annotation.chunkIds.Add(ins.Value.ChunkIds(j));
@@ -173,8 +173,8 @@ namespace VRRecorder.Binary {
             var audioData = audio.GetDataArray();
 
             // Streaming writes produce multiple chunks per audio file.
-            // Concatenate chunks with the same fileName to reconstruct the complete Ogg data.
-            var existing = metadata.audioRecordings.Find(a => a.fileName == audio.FileName);
+            // Concatenate chunks with the same ID to reconstruct the complete Ogg data.
+            var existing = metadata.audioRecordings.Find(a => a.streamId == audio.StreamId);
             if(existing != null) {
                 // Append to existing entry
                 var combined = new byte[existing.data.Length + audioData.Length];
@@ -188,7 +188,7 @@ namespace VRRecorder.Binary {
                 metadata.audioRecordings.Add(new Core.AudioRecording {
                     timestamp = audio.Timestamp,
                     durationInSeconds = audio.DurationSeconds,
-                    fileName = audio.FileName,
+                    streamId = audio.StreamId,
                     data = audioData
                 });
             }
@@ -296,7 +296,7 @@ namespace VRRecorder.Binary {
         }
 
 
-        public static void RemoveAnnotation(string filePath, string annotationName) {
+        public static void RemoveAnnotation(string filePath, string streamId) {
             if(!File.Exists(filePath)) throw new FileNotFoundException(filePath);
 
             var indexEntries = ReadIndexTable(filePath, out var originalIndexOffset);
@@ -306,20 +306,20 @@ namespace VRRecorder.Binary {
             // Collect chunk IDs owned by the annotation being removed
             var orphanedChunkIds = new HashSet<ulong>();
             foreach(var c in existingMeta.commentaries) {
-                if(c.fileName == annotationName) {
+                if(c.streamId == streamId) {
                     foreach(var id in c.chunkIds) orphanedChunkIds.Add(id);
                 }
             }
 
             foreach(var ins in existingMeta.insertions) {
-                if(ins.fileName == annotationName) {
+                if(ins.streamId == streamId) {
                     foreach(var id in ins.chunkIds) orphanedChunkIds.Add(id);
                 }
             }
 
             var removed = false;
-            if(existingMeta.commentaries.RemoveAll(c => c.fileName == annotationName) > 0) removed = true;
-            if(existingMeta.insertions.RemoveAll(i => i.fileName == annotationName) > 0) removed = true;
+            if(existingMeta.commentaries.RemoveAll(c => c.streamId == streamId) > 0) removed = true;
+            if(existingMeta.insertions.RemoveAll(i => i.streamId == streamId) > 0) removed = true;
 
             if(!removed) return;
 

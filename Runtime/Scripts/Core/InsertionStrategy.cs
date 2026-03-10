@@ -56,7 +56,7 @@ namespace VRRecorder.Core {
             return new Annotation {
                 timestamp = session.RelativeStartTimestamp,
                 durationInSeconds = session.Metadata.clipLengthInSeconds,
-                fileName = FileUtils.GenerateAnnotationFileName("insertion"),
+                streamId = $"insertion_{existingMetadata.insertions.Count + 1}",
                 chunkIds = newChunkIds
             };
         }

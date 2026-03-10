@@ -128,10 +128,10 @@ namespace VRRecorder.Binary {
                 var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
                 for(var i = 0; i < data.commentaries.Count; i++) {
                     var c = data.commentaries[i];
-                    var fnOffset = builder.CreateString(c.fileName ?? "");
+                    var streamIdOffset = builder.CreateString(c.streamId ?? "");
                     var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, c.chunkIds.ToArray());
                     annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds,
-                        fnOffset, chunkIdsVector);
+                        streamIdOffset, chunkIdsVector);
                 }
 
                 commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
@@ -143,10 +143,10 @@ namespace VRRecorder.Binary {
                 var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
                 for(var i = 0; i < data.insertions.Count; i++) {
                     var ins = data.insertions[i];
-                    var fnOffset = builder.CreateString(ins.fileName ?? "");
+                    var streamIdOffset = builder.CreateString(ins.streamId ?? "");
                     var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, ins.chunkIds.ToArray());
                     annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds,
-                        fnOffset, chunkIdsVector);
+                        streamIdOffset, chunkIdsVector);
                 }
 
                 insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);

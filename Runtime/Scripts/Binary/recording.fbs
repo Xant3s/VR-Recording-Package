@@ -55,7 +55,7 @@ table AudioChunk {
   data:[ubyte];
   timestamp:float;
   duration_seconds:float;
-  file_name:string;
+  stream_id:string;
 }
 
 table Bookmark {
@@ -65,7 +65,7 @@ table Bookmark {
 table Annotation {
   timestamp:float;
   duration_seconds:float;
-  file_name:string;
+  stream_id:string;
   chunk_ids:[ulong];
 }
 

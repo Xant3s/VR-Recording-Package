@@ -44,13 +44,13 @@ namespace CommentaryMode {
             var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
 
             if(loadedCommentary != null &&
-               (commentaryToPlay == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
+               (commentaryToPlay == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
                 ResetPlayState(metadata, currentTimestamp);
                 commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             }
 
             if(commentaryToPlay != null &&
-               (loadedCommentary == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
+               (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
                 LoadCommentary(commentaryToPlay);
                 gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
                 StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
@@ -70,7 +70,7 @@ namespace CommentaryMode {
                 !MetadataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
             var isTargetFrameInAnotherCommentary =
                 (commentaryToPlay == null ||
-                 (loadedCommentary != null && commentaryToPlay.fileName != loadedCommentary.fileName)) &&
+                 (loadedCommentary != null && commentaryToPlay.streamId != loadedCommentary.streamId)) &&
                 loadedCommentary != null;
 
             if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
@@ -78,7 +78,7 @@ namespace CommentaryMode {
             }
 
             if(commentaryToPlay != null &&
-               (loadedCommentary == null || commentaryToPlay.fileName != loadedCommentary.fileName)) {
+               (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
                 LoadCommentary(commentaryToPlay);
                 gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
                 StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
@@ -126,7 +126,7 @@ namespace CommentaryMode {
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * fps);
 
             var localIdx = -1;
-            var batch = replayManager.Reader?.GetBatchForFrame(frameIndexInCommentary, loadedCommentary.fileName,
+            var batch = replayManager.Reader?.GetBatchForFrame(frameIndexInCommentary, loadedCommentary.streamId,
                 out localIdx);
 
             if(batch != null) {
@@ -143,25 +143,25 @@ namespace CommentaryMode {
         #region Commentary Audio Playback
 
         private void PlayCommentaryAudio(VRRecorder.Core.Annotation commentary, float seekTime, bool play) {
-            if(string.IsNullOrEmpty(commentary?.fileName)) return;
+            if(string.IsNullOrEmpty(commentary?.streamId)) return;
 
             var reader = replayManager?.Reader;
-            var annotationName = commentary.fileName;
+            var annotationId = commentary.streamId;
 
-            // Resolve the actual audio fileName from the timeline to find the header
+            // Resolve the actual audio streamId from the timeline to find the header
             string headerKey = null;
             if(reader != null) {
                 var chunks = reader.Timeline.Chunks;
                 foreach(var c in chunks) {
-                    if(c.annotationName == annotationName && c.type == ChunkType.Audio) {
-                        headerKey = c.audioFileName;
+                    if(c.annotationName == annotationId && c.type == ChunkType.Audio) {
+                        headerKey = c.audioStreamId;
                         break;
                     }
                 }
             }
 
             commentaryPlayback.Setup(reader, headerKey, commentary.durationInSeconds, seekTime,
-                info => info.annotationName == annotationName && info.type == ChunkType.Audio);
+                info => info.annotationName == annotationId && info.type == ChunkType.Audio);
 
             if(play) {
                 StopPlayCoroutine();

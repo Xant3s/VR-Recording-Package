@@ -39,10 +39,10 @@ namespace VRRecorder.AudioRecording {
             }
 
             if(target != null) {
-                PlayAudioRecording(target.fileName, target.durationInSeconds, replayTime - target.timestamp);
+                PlayAudioRecording(target.streamId, target.durationInSeconds, replayTime - target.timestamp);
             }
             else {
-                PlayAudioRecording(metadata.audioRecordings[0].fileName,
+                PlayAudioRecording(metadata.audioRecordings[0].streamId,
                     metadata.audioRecordings[0].durationInSeconds, 0);
             }
         }
@@ -66,12 +66,12 @@ namespace VRRecorder.AudioRecording {
             playback?.Stop();
         }
 
-        public void PlayAudioRecording(string fileName, float durationInSeconds, float seekTime) {
-            if(string.IsNullOrEmpty(fileName)) return;
+        public void PlayAudioRecording(string streamId, float durationInSeconds, float seekTime) {
+            if(string.IsNullOrEmpty(streamId)) return;
 
             var reader = replayManager?.Reader;
-            playback.Setup(reader, fileName, durationInSeconds, seekTime,
-                info => info.audioFileName == fileName);
+            playback.Setup(reader, streamId, durationInSeconds, seekTime,
+                info => info.audioStreamId == streamId);
         }
 
         public void JumpToTime(float timeInSeconds, Metadata metadata, bool play) {
@@ -95,7 +95,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             var seekIntoRecording = timeInSeconds - targetRecording.timestamp;
-            PlayAudioRecording(targetRecording.fileName, targetRecording.durationInSeconds, seekIntoRecording);
+            PlayAudioRecording(targetRecording.streamId, targetRecording.durationInSeconds, seekIntoRecording);
             if(play) {
                 StopSeekCoroutine();
                 seekCoroutine = StartCoroutine(WaitAndBeginPlayback());

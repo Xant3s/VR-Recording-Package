@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using Adrenak.UniMic;
 using System;
 using Core;
@@ -27,7 +27,8 @@ namespace VRRecorder.AudioRecording {
         // Streaming
         private StreamingRecordingWriter streamingWriter;
         private StreamingAudioEncoder streamingEncoder;
-        private string audioFileName;
+        private string audioId;
+        private Metadata currentMetadata;
 
 
         private void Start() {
@@ -77,6 +78,7 @@ namespace VRRecorder.AudioRecording {
             micDevice.OnFrameCollected += HandleFrameData;
             micDevice.StartRecording(recordingFrequency, frameDurationMS);
             localStartTime = Time.time;
+            currentMetadata = metadata;
 
             if(micDevice.IsRecording) {
                 if(microphoneIndicator) microphoneIndicator.SetActive(true);
@@ -86,10 +88,10 @@ namespace VRRecorder.AudioRecording {
 
                 // Create streaming encoder if we have a writer
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
-                    audioFileName = $"audio_{DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss")}.opus";
+                    audioId = $"audio_{metadata.audioRecordings.Count + 1}";
                     streamingEncoder = new StreamingAudioEncoder(
                         streamingWriter, currentFrequency, currentChannels,
-                        startingTimestamp, audioFileName);
+                        startingTimestamp, audioId);
                 }
             }
             else {
@@ -115,11 +117,11 @@ namespace VRRecorder.AudioRecording {
                 try {
                     streamingEncoder.Finish();
 
-                    // Add entry to metadata using the SAME fileName given to the encoder
+                    // Add entry to metadata using the SAME ID given to the encoder
                     metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
                         durationInSeconds = streamingEncoder.TotalDurationSeconds,
-                        fileName = audioFileName,
+                        streamId = audioId,
                         data = null
                     });
                 }
@@ -133,6 +135,7 @@ namespace VRRecorder.AudioRecording {
 
             streamingWriter = null;
             startingTimestamp = 0f;
+            currentMetadata = null;
         }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {
@@ -146,12 +149,12 @@ namespace VRRecorder.AudioRecording {
             }
 
             // Create encoder lazily if we didn't have channel info at start
-            if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
-                var ts = DateTime.Now.ToString("yyyy-MM-dd_HH.mm.ss");
-                var fn = $"audio_{ts}.opus";
+            if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0 &&
+               currentMetadata != null) {
+                audioId = $"audio_{currentMetadata.audioRecordings.Count + 1}";
                 streamingEncoder = new StreamingAudioEncoder(
                     streamingWriter, currentFrequency, currentChannels,
-                    startingTimestamp, fn);
+                    startingTimestamp, audioId);
             }
 
             // Encode live

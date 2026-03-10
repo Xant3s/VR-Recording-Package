@@ -72,9 +72,9 @@ namespace VRRecorder.Core {
             }
 
             return new Annotation {
+                streamId = $"commentary_{existingMetadata.commentaries.Count + 1}",
                 timestamp = session.RelativeStartTimestamp,
                 durationInSeconds = session.Metadata.clipLengthInSeconds,
-                fileName = FileUtils.GenerateAnnotationFileName("commentary"),
                 chunkIds = newChunkIds
             };
         }
@@ -86,16 +86,16 @@ namespace VRRecorder.Core {
                 var originalMetadata = replayManager.GetMetadata();
 
                 var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, originalMetadata);
-                foreach(var overlappingFileName in overlapping) {
-                    BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingFileName);
-                    var existing = originalMetadata.commentaries.Find(c => c.fileName == overlappingFileName);
+                foreach(var overlappingId in overlapping) {
+                    BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingId);
+                    var existing = originalMetadata.commentaries.Find(c => c.streamId == overlappingId);
                     if(existing != null) originalMetadata.commentaries.Remove(existing);
                 }
 
                 AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }
             else {
-                BinaryRecordingSerializer.RemoveAnnotation(targetFile, newAnnotation.fileName);
+                BinaryRecordingSerializer.RemoveAnnotation(targetFile, newAnnotation.streamId);
             }
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -36,7 +36,7 @@ namespace VRRecorder.Commentary {
         }
 
         public void Delete() {
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.fileName);
+            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.streamId);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);

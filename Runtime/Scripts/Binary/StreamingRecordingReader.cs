@@ -222,7 +222,7 @@ namespace VRRecorder.Binary {
 
             var newTimeline = new PlaybackTimeline();
             var chunkIds = new HashSet<ulong>(annotation.chunkIds);
-            BuildAnnotationTimeline(newTimeline, chunkIds, annotation.timestamp, annotationData, annotation.fileName);
+            BuildAnnotationTimeline(newTimeline, chunkIds, annotation.timestamp, annotationData, annotation.streamId);
 
             metadata = annotationData;
             Timeline = newTimeline;
@@ -478,7 +478,7 @@ namespace VRRecorder.Binary {
 
             var commentaryChunkSets = new Dictionary<string, HashSet<ulong>>();
             foreach(var c in meta.commentaries) {
-                commentaryChunkSets[c.fileName] = new HashSet<ulong>(c.chunkIds);
+                commentaryChunkSets[c.streamId] = new HashSet<ulong>(c.chunkIds);
             }
 
             var timelineList = new List<PlaybackChunkInfo>();
@@ -501,7 +501,7 @@ namespace VRRecorder.Binary {
                 else if(entry.type == ChunkType.Audio) {
                     var result = ProcessAudioEntry(entry, meta, seenHeaders, 0);
                     ts = result.timestamp;
-                    audioFile = result.audioFileName;
+                    audioFile = result.audioStreamId;
                     isHeader = result.isHeader;
                 }
                 else {
@@ -516,7 +516,7 @@ namespace VRRecorder.Binary {
                     isHeaderChunk = isHeader,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
                     frameCount = count,
-                    audioFileName = audioFile
+                    audioStreamId = audioFile
                 });
 
                 if(entry.type == ChunkType.FrameBatch) frameIndexCounter += count;
@@ -525,8 +525,8 @@ namespace VRRecorder.Binary {
             meta.totalFrameCount = frameIndexCounter;
 
             foreach(var commentary in meta.commentaries) {
-                if(!commentaryChunkSets.ContainsKey(commentary.fileName)) continue;
-                var chunkIds = commentaryChunkSets[commentary.fileName];
+                if(!commentaryChunkSets.ContainsKey(commentary.streamId)) continue;
+                var chunkIds = commentaryChunkSets[commentary.streamId];
 
                 var commFrameIdx = 0;
                 for(var i = 0; i < entries.Count; i++) {
@@ -544,7 +544,7 @@ namespace VRRecorder.Binary {
                     else if(entry.type == ChunkType.Audio) {
                         var result = ProcessAudioEntry(entry, null, null, commentary.timestamp);
                         ts = result.timestamp;
-                        audioFile = result.audioFileName;
+                        audioFile = result.audioStreamId;
                         isHeader = result.isHeader;
                     }
 
@@ -553,11 +553,11 @@ namespace VRRecorder.Binary {
                         startTimestamp = ts,
                         type = entry.type,
                         isCommentary = true,
-                        annotationName = commentary.fileName,
+                        annotationName = commentary.streamId,
                         isHeaderChunk = isHeader,
                         firstFrameIndex = entry.type == ChunkType.FrameBatch ? commFrameIdx : -1,
                         frameCount = count,
-                        audioFileName = audioFile
+                        audioStreamId = audioFile
                     });
 
                     if(entry.type == ChunkType.FrameBatch) commFrameIdx += count;
@@ -569,7 +569,7 @@ namespace VRRecorder.Binary {
         }
 
         private void BuildAnnotationTimeline(PlaybackTimeline timeline, HashSet<ulong> chunkIds,
-            float annotationStartTime, Core.Metadata annotationData, string annotationFileName) {
+            float annotationStartTime, Core.Metadata annotationData, string annotationStreamId) {
             var timelineList = new List<PlaybackChunkInfo>();
             var frameIndexCounter = 0;
 
@@ -589,7 +589,7 @@ namespace VRRecorder.Binary {
                 else if(entry.type == ChunkType.Audio) {
                     var result = ProcessAudioEntry(entry, annotationData, seenHeaders, -annotationStartTime);
                     ts = result.timestamp;
-                    audioFile = result.audioFileName;
+                    audioFile = result.audioStreamId;
                     isHeader = result.isHeader;
                 }
 
@@ -598,11 +598,11 @@ namespace VRRecorder.Binary {
                     startTimestamp = ts - annotationStartTime,
                     type = entry.type,
                     isCommentary = false,
-                    annotationName = annotationFileName,
+                    annotationName = annotationStreamId,
                     isHeaderChunk = isHeader,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
                     frameCount = count,
-                    audioFileName = audioFile
+                    audioStreamId = audioFile
                 });
 
                 if(entry.type == ChunkType.FrameBatch) frameIndexCounter += count;
@@ -621,7 +621,7 @@ namespace VRRecorder.Binary {
         }
 
         private struct AudioEntryResult {
-            public string audioFileName;
+            public string audioStreamId;
             public bool isHeader;
             public float timestamp;
         }
@@ -630,31 +630,31 @@ namespace VRRecorder.Binary {
             HashSet<string> seenHeaders, float timestampOffset) {
             var chunkBytes = ReadChunkBytes(entry.offset, entry.size);
             var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(chunkBytes));
-            var audioFile = audioBuf.FileName;
+            var audioStreamId = audioBuf.StreamId;
             var ts = audioBuf.Timestamp;
 
             var isHeader = false;
-            if(seenHeaders != null && !seenHeaders.Contains(audioFile)) {
-                seenHeaders.Add(audioFile);
-                if(!AudioHeaders.ContainsKey(audioFile)) {
-                    CacheAudioHeader(audioFile, audioBuf.GetDataArray());
+            if(seenHeaders != null && !seenHeaders.Contains(audioStreamId)) {
+                seenHeaders.Add(audioStreamId);
+                if(!AudioHeaders.ContainsKey(audioStreamId)) {
+                    CacheAudioHeader(audioStreamId, audioBuf.GetDataArray());
                 }
 
                 isHeader = true;
             }
-            else if(seenHeaders == null && !AudioHeaders.ContainsKey(audioFile)) {
-                CacheAudioHeader(audioFile, audioBuf.GetDataArray());
+            else if(seenHeaders == null && !AudioHeaders.ContainsKey(audioStreamId)) {
+                CacheAudioHeader(audioStreamId, audioBuf.GetDataArray());
                 isHeader = true;
             }
 
             if(targetMetadata != null) {
                 targetMetadata.audioRecordings ??= new List<Core.AudioRecording>();
-                var existingAudio = targetMetadata.audioRecordings.Find(a => a.fileName == audioFile);
+                var existingAudio = targetMetadata.audioRecordings.Find(a => a.streamId == audioStreamId);
                 if(existingAudio == null) {
                     targetMetadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = ts + timestampOffset,
                         durationInSeconds = audioBuf.DurationSeconds,
-                        fileName = audioFile,
+                        streamId = audioStreamId,
                         data = null
                     });
                 }
@@ -664,19 +664,19 @@ namespace VRRecorder.Binary {
             }
 
             return new AudioEntryResult {
-                audioFileName = audioFile,
+                audioStreamId = audioStreamId,
                 isHeader = isHeader,
                 timestamp = ts
             };
         }
 
-        private void CacheAudioHeader(string fileName, byte[] data) {
+        private void CacheAudioHeader(string streamId, byte[] data) {
             var pooled = new AudioChunkData {
                 buffer = new byte[data.Length],
                 length = data.Length
             };
             Buffer.BlockCopy(data, 0, pooled.buffer, 0, data.Length);
-            AudioHeaders[fileName] = pooled;
+            AudioHeaders[streamId] = pooled;
         }
 
         public void Dispose() {

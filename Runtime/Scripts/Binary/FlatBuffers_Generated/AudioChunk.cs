@@ -29,21 +29,21 @@ public struct AudioChunk : IFlatbufferObject
   public byte[] GetDataArray() { return __p.__vector_as_array<byte>(4); }
   public float Timestamp { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
   public float DurationSeconds { get { int o = __p.__offset(8); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
-  public string FileName { get { int o = __p.__offset(10); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+  public string StreamId { get { int o = __p.__offset(10); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
 #if ENABLE_SPAN_T
-  public Span<byte> GetFileNameBytes() { return __p.__vector_as_span<byte>(10, 1); }
+  public Span<byte> GetStreamIdBytes() { return __p.__vector_as_span<byte>(10, 1); }
 #else
-  public ArraySegment<byte>? GetFileNameBytes() { return __p.__vector_as_arraysegment(10); }
+  public ArraySegment<byte>? GetStreamIdBytes() { return __p.__vector_as_arraysegment(10); }
 #endif
-  public byte[] GetFileNameArray() { return __p.__vector_as_array<byte>(10); }
+  public byte[] GetStreamIdArray() { return __p.__vector_as_array<byte>(10); }
 
   public static Offset<VRRecorder.Binary.AudioChunk> CreateAudioChunk(FlatBufferBuilder builder,
       VectorOffset dataOffset = default(VectorOffset),
       float timestamp = 0.0f,
       float duration_seconds = 0.0f,
-      StringOffset file_nameOffset = default(StringOffset)) {
+      StringOffset stream_idOffset = default(StringOffset)) {
     builder.StartTable(4);
-    AudioChunk.AddFileName(builder, file_nameOffset);
+    AudioChunk.AddStreamId(builder, stream_idOffset);
     AudioChunk.AddDurationSeconds(builder, duration_seconds);
     AudioChunk.AddTimestamp(builder, timestamp);
     AudioChunk.AddData(builder, dataOffset);
@@ -59,7 +59,7 @@ public struct AudioChunk : IFlatbufferObject
   public static void StartDataVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(1, numElems, 1); }
   public static void AddTimestamp(FlatBufferBuilder builder, float timestamp) { builder.AddFloat(1, timestamp, 0.0f); }
   public static void AddDurationSeconds(FlatBufferBuilder builder, float durationSeconds) { builder.AddFloat(2, durationSeconds, 0.0f); }
-  public static void AddFileName(FlatBufferBuilder builder, StringOffset fileNameOffset) { builder.AddOffset(3, fileNameOffset.Value, 0); }
+  public static void AddStreamId(FlatBufferBuilder builder, StringOffset streamIdOffset) { builder.AddOffset(3, streamIdOffset.Value, 0); }
   public static Offset<VRRecorder.Binary.AudioChunk> EndAudioChunk(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<VRRecorder.Binary.AudioChunk>(o);
@@ -75,7 +75,7 @@ static public class AudioChunkVerify
       && verifier.VerifyVectorOfData(tablePos, 4 /*Data*/, 1 /*byte*/, false)
       && verifier.VerifyField(tablePos, 6 /*Timestamp*/, 4 /*float*/, 4, false)
       && verifier.VerifyField(tablePos, 8 /*DurationSeconds*/, 4 /*float*/, 4, false)
-      && verifier.VerifyString(tablePos, 10 /*FileName*/, false)
+      && verifier.VerifyString(tablePos, 10 /*StreamId*/, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

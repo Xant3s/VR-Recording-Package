@@ -21,13 +21,13 @@ public struct Annotation : IFlatbufferObject
 
   public float Timestamp { get { int o = __p.__offset(4); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
   public float DurationSeconds { get { int o = __p.__offset(6); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
-  public string FileName { get { int o = __p.__offset(8); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
+  public string StreamId { get { int o = __p.__offset(8); return o != 0 ? __p.__string(o + __p.bb_pos) : null; } }
 #if ENABLE_SPAN_T
-  public Span<byte> GetFileNameBytes() { return __p.__vector_as_span<byte>(8, 1); }
+  public Span<byte> GetStreamIdBytes() { return __p.__vector_as_span<byte>(8, 1); }
 #else
-  public ArraySegment<byte>? GetFileNameBytes() { return __p.__vector_as_arraysegment(8); }
+  public ArraySegment<byte>? GetStreamIdBytes() { return __p.__vector_as_arraysegment(8); }
 #endif
-  public byte[] GetFileNameArray() { return __p.__vector_as_array<byte>(8); }
+  public byte[] GetStreamIdArray() { return __p.__vector_as_array<byte>(8); }
   public ulong ChunkIds(int j) { int o = __p.__offset(10); return o != 0 ? __p.bb.GetUlong(__p.__vector(o) + j * 8) : (ulong)0; }
   public int ChunkIdsLength { get { int o = __p.__offset(10); return o != 0 ? __p.__vector_len(o) : 0; } }
 #if ENABLE_SPAN_T
@@ -40,11 +40,11 @@ public struct Annotation : IFlatbufferObject
   public static Offset<VRRecorder.Binary.Annotation> CreateAnnotation(FlatBufferBuilder builder,
       float timestamp = 0.0f,
       float duration_seconds = 0.0f,
-      StringOffset file_nameOffset = default(StringOffset),
+      StringOffset stream_idOffset = default(StringOffset),
       VectorOffset chunk_idsOffset = default(VectorOffset)) {
     builder.StartTable(4);
     Annotation.AddChunkIds(builder, chunk_idsOffset);
-    Annotation.AddFileName(builder, file_nameOffset);
+    Annotation.AddStreamId(builder, stream_idOffset);
     Annotation.AddDurationSeconds(builder, duration_seconds);
     Annotation.AddTimestamp(builder, timestamp);
     return Annotation.EndAnnotation(builder);
@@ -53,7 +53,7 @@ public struct Annotation : IFlatbufferObject
   public static void StartAnnotation(FlatBufferBuilder builder) { builder.StartTable(4); }
   public static void AddTimestamp(FlatBufferBuilder builder, float timestamp) { builder.AddFloat(0, timestamp, 0.0f); }
   public static void AddDurationSeconds(FlatBufferBuilder builder, float durationSeconds) { builder.AddFloat(1, durationSeconds, 0.0f); }
-  public static void AddFileName(FlatBufferBuilder builder, StringOffset fileNameOffset) { builder.AddOffset(2, fileNameOffset.Value, 0); }
+  public static void AddStreamId(FlatBufferBuilder builder, StringOffset streamIdOffset) { builder.AddOffset(2, streamIdOffset.Value, 0); }
   public static void AddChunkIds(FlatBufferBuilder builder, VectorOffset chunkIdsOffset) { builder.AddOffset(3, chunkIdsOffset.Value, 0); }
   public static VectorOffset CreateChunkIdsVector(FlatBufferBuilder builder, ulong[] data) { builder.StartVector(8, data.Length, 8); for (int i = data.Length - 1; i >= 0; i--) builder.AddUlong(data[i]); return builder.EndVector(); }
   public static VectorOffset CreateChunkIdsVectorBlock(FlatBufferBuilder builder, ulong[] data) { builder.StartVector(8, data.Length, 8); builder.Add(data); return builder.EndVector(); }
@@ -74,7 +74,7 @@ static public class AnnotationVerify
     return verifier.VerifyTableStart(tablePos)
       && verifier.VerifyField(tablePos, 4 /*Timestamp*/, 4 /*float*/, 4, false)
       && verifier.VerifyField(tablePos, 6 /*DurationSeconds*/, 4 /*float*/, 4, false)
-      && verifier.VerifyString(tablePos, 8 /*FileName*/, false)
+      && verifier.VerifyString(tablePos, 8 /*StreamId*/, false)
       && verifier.VerifyVectorOfData(tablePos, 10 /*ChunkIds*/, 8 /*ulong*/, false)
       && verifier.VerifyTableEnd(tablePos);
   }

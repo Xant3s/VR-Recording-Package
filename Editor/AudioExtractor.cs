@@ -35,14 +35,14 @@ namespace VRRecorder.Editor.Inspection {
                 // Extract main recording audio
                 foreach(var audio in metadata.audioRecordings) {
                     if(audio.data == null || audio.data.Length == 0) {
-                        Debug.LogWarning($"Audio entry '{audio.fileName}' has no data. Skipping.");
+                        Debug.LogWarning($"Audio entry '{audio.streamId}' has no data. Skipping.");
                         continue;
                     }
 
-                    string outPath = Path.Combine(directory, audio.fileName);
+                    string outPath = Path.Combine(directory, audio.streamId + ".opus");
                     File.WriteAllBytes(outPath, audio.data);
                     count++;
-                    Debug.Log($"Extracted: {audio.fileName} ({audio.data.Length} bytes)");
+                    Debug.Log($"Extracted: {audio.streamId} ({audio.data.Length} bytes)");
                 }
 
                 // Extract annotation audio (commentaries + insertions)
@@ -54,10 +54,10 @@ namespace VRRecorder.Editor.Inspection {
                     var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
                     foreach(var audio in annotationData.audioRecordings) {
                         if(audio.data == null || audio.data.Length == 0) continue;
-                        string outPath = Path.Combine(directory, audio.fileName);
+                        string outPath = Path.Combine(directory, audio.streamId + ".opus");
                         File.WriteAllBytes(outPath, audio.data);
                         count++;
-                        Debug.Log($"Extracted (annotation): {audio.fileName} ({audio.data.Length} bytes)");
+                        Debug.Log($"Extracted (annotation): {audio.streamId} ({audio.data.Length} bytes)");
                     }
                 }
 

@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -68,7 +68,7 @@ namespace VRRecorder.Insertion {
         public void Delete() {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.fileName, false);
+            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.streamId, false);
             AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
 

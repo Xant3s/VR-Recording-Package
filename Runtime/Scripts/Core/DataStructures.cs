@@ -80,7 +80,7 @@ namespace VRRecorder.Core {
     public class AudioRecording {
         public float timestamp;
         public float durationInSeconds;
-        public string fileName;
+        public string streamId;
         public byte[] data;
     }
 
@@ -88,7 +88,7 @@ namespace VRRecorder.Core {
     public class Annotation {
         public float timestamp;
         public float durationInSeconds;
-        public string fileName;
+        public string streamId;
         public List<ulong> chunkIds = new();
     }
 }

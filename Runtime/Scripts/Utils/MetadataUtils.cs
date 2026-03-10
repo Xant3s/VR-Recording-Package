@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using VRRecorder.Core;
 
@@ -44,7 +44,7 @@ namespace VRRecorder.Utils {
                 if(newCommentaryStart > existingCommentaryEnd || newCommentaryEnd < existingCommentaryStart)
                     continue; // No overlap
 
-                overlappingCommentaries.Add(commentary.fileName);
+                overlappingCommentaries.Add(commentary.streamId);
             }
 
             return overlappingCommentaries;
