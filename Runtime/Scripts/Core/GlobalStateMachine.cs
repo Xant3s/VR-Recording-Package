@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
@@ -97,6 +97,11 @@ namespace VRRecorder.Core {
                     break;
                 }
                 case GlobalState.PresentingReplayUI: {
+                    var metadata = replayManager.GetMetadata();
+                    if(metadata != null && replayManager.ReplayTimeInSeconds > metadata.clipLengthInSeconds) {
+                        BlockRecording();
+                        return;
+                    }
                     State = GlobalState.RecordingInsertion;
                     BeginRecording(new InsertionStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
@@ -104,6 +109,11 @@ namespace VRRecorder.Core {
                     break;
                 }
                 case GlobalState.Playing: {
+                    var metadata = replayManager.GetMetadata();
+                    if(metadata != null && replayManager.ReplayTimeInSeconds > metadata.clipLengthInSeconds) {
+                        BlockRecording();
+                        return;
+                    }
                     State = GlobalState.RecordingCommentary;
                     BeginRecording(new CommentaryStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
