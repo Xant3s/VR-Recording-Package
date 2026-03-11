@@ -1,51 +1,24 @@
-using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.UI;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class CommentaryStrategy : IRecordingStrategy {
-        public RecordingConfiguration Configuration { get; } = RecordingConfiguration.Commentary;
+    public class CommentaryStrategy : AppendedRecordingStrategy {
+        public override RecordingConfiguration Configuration { get; } = RecordingConfiguration.Commentary;
 
-        private readonly ReplayManager replayManager;
-        private Metadata existingMetadata;
-        private int startIndexCount;
-
-        
-        public CommentaryStrategy(ReplayManager replayManager) {
-            this.replayManager = replayManager;
+        public CommentaryStrategy(ReplayManager replayManager) : base(replayManager) {
         }
 
-        public (string filePath, StreamingRecordingWriter writer) SetupWriter() {
-            var targetFile = replayManager.GetLoadedFilePath();
-            var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out _);
-            existingMetadata = BinaryRecordingSerializer.ReadMetadataOnly(targetFile, indexEntries);
-            indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
-            var stream = new FileStream(targetFile, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
-            stream.Seek(0, SeekOrigin.End);
-            var writer = new StreamingRecordingWriter(stream, indexEntries);
-            startIndexCount = writer.GetCurrentEntryCount();
-            return (targetFile, writer);
+        protected override void ApplyAnnotation(Metadata metadata, Annotation annotation) {
+            metadata.commentaries.Add(annotation);
         }
 
-        public async void Finalize(RecordingSession session) {
-            var annotation = CreateAnnotation(session);
+        protected override string GetStreamId(Metadata metadata) {
+            return $"commentary_{metadata.commentaries.Count + 1}";
+        }
 
-            if(annotation == null) {
-                if(session.Writer != null) {
-                    session.Writer.AddMetadata(session.Metadata);
-                    await session.Writer.DisposeAsync();
-                }
-                replayManager.RefreshMetadata();
-                return;
-            }
-
-            existingMetadata.commentaries.Add(annotation);
-            session.Writer.AddMetadata(existingMetadata);
-            await session.Writer.DisposeAsync();
-
+        protected override void OnFinalizeComplete(Annotation annotation) {
             var targetFile = replayManager.GetLoadedFilePath();
             var originalMetadata = replayManager.GetMetadata();
             var hasOverlap = MetadataUtils.CheckHasOverlap(annotation, originalMetadata);
@@ -60,23 +33,6 @@ namespace VRRecorder.Core {
             }
 
             replayManager.RefreshMetadata();
-        }
-
-        private Annotation CreateAnnotation(RecordingSession session) {
-            if(existingMetadata == null || startIndexCount == 0) return null;
-
-            var allEntries = session.Writer.GetAllIndexEntries();
-            var newChunkIds = new List<ulong>();
-            for(var i = startIndexCount; i < allEntries.Count; i++) {
-                newChunkIds.Add(allEntries[i].id);
-            }
-
-            return new Annotation {
-                streamId = $"commentary_{existingMetadata.commentaries.Count + 1}",
-                timestamp = session.RelativeStartTimestamp,
-                durationInSeconds = session.Metadata.clipLengthInSeconds,
-                chunkIds = newChunkIds
-            };
         }
 
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
