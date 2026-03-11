@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommentaryMode;
 using Core;
 using VRRecorder.AudioRecording;
@@ -95,16 +96,11 @@ namespace VRRecorder.Core {
             ForEachPlayer(p => p.Init(data));
         }
 
-        public void RefreshMetadata() {
+        public async Task RefreshMetadata() {
             if(Reader == null || metadata == null) return;
 
-            Reader.RefreshMetadata();
-            StartCoroutine(RefreshMetadataRoutine());
-        }
-
-        private IEnumerator RefreshMetadataRoutine() {
             IsPlaybackReady = false;
-            yield return new WaitUntil(() => !Reader.IsRefreshing);
+            await Reader.RefreshMetadata();
 
             metadata = Reader.Metadata;
             clock.SetMetadata(metadata);

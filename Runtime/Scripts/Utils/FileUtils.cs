@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
@@ -47,9 +48,9 @@ namespace VRRecorder.Utils {
         /// Load metadata from binary format (.rec file) using streaming reader.
         /// Returns both the metadata and the reader (which must be kept alive for streaming).
         /// </summary>
-        public static (Metadata, StreamingRecordingReader) LoadFromBinaryFile(string filePath) {
+        public static async Task<(Metadata, StreamingRecordingReader)> LoadFromBinaryFile(string filePath) {
             var reader = new StreamingRecordingReader(filePath);
-            var data = reader.Open();
+            var data = await reader.Open();
             return (data, reader);
         }
 
@@ -105,7 +106,7 @@ namespace VRRecorder.Utils {
         /// Loads a recording by name or path.
         /// Returns metadata, file path, and the StreamingRecordingReader for lazy audio loading.
         /// </summary>
-        public static (Metadata, string, StreamingRecordingReader) LoadRecording(string clipNameOrPath) {
+        public static async Task<(Metadata, string, StreamingRecordingReader)> LoadRecording(string clipNameOrPath) {
             var recordingsPath = GetRecordingsPath();
             string binPath;
 
@@ -122,7 +123,7 @@ namespace VRRecorder.Utils {
             }
 
             if(File.Exists(binPath)) {
-                var (data, reader) = LoadFromBinaryFile(binPath);
+                var (data, reader) = await LoadFromBinaryFile(binPath);
                 return (data, binPath, reader);
             }
 

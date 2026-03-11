@@ -35,9 +35,9 @@ namespace VRRecorder.Commentary {
             normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
         }
 
-        public void Delete() {
+        public async void Delete() {
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.streamId);
-            AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+            await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);
         }

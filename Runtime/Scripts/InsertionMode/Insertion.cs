@@ -65,11 +65,11 @@ namespace VRRecorder.Insertion {
             replayUI.Selection = gameObject;
         }
 
-        public void Delete() {
+        public async void Delete() {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.streamId, false);
-            AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+            await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
         }
 
         private void OnSelectAnnotation() {

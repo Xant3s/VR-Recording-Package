@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using TMPro;
 using UnityEngine;
@@ -73,7 +73,7 @@ namespace VRRecorder {
             });
         }
 
-        private void ChangeReplayClip(int index) {
+        private async void ChangeReplayClip(int index) {
             if(index == 0) {
                 noClipInfoBox.SetActive(true);
                 replayControls.SetActive(false);
@@ -88,7 +88,7 @@ namespace VRRecorder {
             timeSlider.value = 0;
 
             var clipName = replayClipDropdown.options[index].text;
-            var (data, filePath, reader) = FileUtils.LoadRecording(clipName);
+            var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
             if(data == null) return;
             replayManager.SetMetadata(data, filePath, reader);
             PopulateTimeline(data);

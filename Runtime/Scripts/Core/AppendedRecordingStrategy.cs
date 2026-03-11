@@ -39,7 +39,7 @@ namespace VRRecorder.Core {
                 session.Writer.AddMetadata(existingMetadata);
                 await session.Writer.DisposeAsync();
 
-                OnFinalizeComplete(annotation);
+                await OnFinalizeComplete(annotation);
             }
             else if(session.Writer != null) {
                 session.Writer.AddMetadata(session.Metadata);
@@ -49,9 +49,9 @@ namespace VRRecorder.Core {
 
         protected abstract void ApplyAnnotation(Metadata metadata, Annotation annotation);
 
-        protected virtual void OnFinalizeComplete(Annotation annotation) {
-            AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, false);
-            replayManager.RefreshMetadata();
+        protected virtual async Task OnFinalizeComplete(Annotation annotation) {
+            await AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, false);
+            await replayManager.RefreshMetadata();
         }
 
         protected virtual Annotation CreateAnnotation(RecordingSession session) {

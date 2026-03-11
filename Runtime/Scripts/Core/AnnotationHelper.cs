@@ -1,5 +1,6 @@
-﻿using System;
+using System;
 using System.Linq;
+using System.Threading.Tasks;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
@@ -81,7 +82,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
+        public async Task AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
             var metadata = replayManager.GetMetadata();
             if(isCommentary) {
                 metadata.commentaries.Add(annotation);
@@ -90,13 +91,13 @@ namespace VRRecorder.Core {
                 metadata.insertions.Add(annotation);
             }
 
-            replayManager.RefreshMetadata();
+            await replayManager.RefreshMetadata();
             replayUI.PopulateTimeline(metadata);
         }
 
-        public void ReloadAfterAnnotationChange() {
+        public async Task ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
-            var (data, path, reader) = FileUtils.LoadRecording(loadedFilePath);
+            var (data, path, reader) = await FileUtils.LoadRecording(loadedFilePath);
             replayManager.SetMetadata(data, loadedFilePath, reader);
             replayUI.PopulateTimeline(data);
         }

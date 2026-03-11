@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
+using System.Threading.Tasks;
 using Google.FlatBuffers;
 using UnityEngine;
 using VRRecorder.Core;
@@ -70,7 +71,7 @@ namespace VRRecorder.Binary {
             Timeline = new PlaybackTimeline();
         }
 
-        public Core.Metadata Open() {
+        public async Task<Core.Metadata> Open() {
             fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             ReadHeaderAndIndex();
             metadata = new Core.Metadata();
@@ -83,24 +84,26 @@ namespace VRRecorder.Binary {
             };
             workerThread.Start();
 
-            System.Threading.Tasks.Task.Run(InitializeTimeline);
+            await InitializeTimeline();
             return metadata;
         }
 
-        private void InitializeTimeline() {
-            BuildPrimaryTimeline();
-            primaryMetadata = metadata;
-            primaryTimeline = Timeline;
-            ClearWindow();
+        private async Task InitializeTimeline() {
+            await Task.Run(() => {
+                BuildPrimaryTimeline();
+                primaryMetadata = metadata;
+                primaryTimeline = Timeline;
+                ClearWindow();
+            });
             timelineReady = true;
             SetPlaybackPosition(0f);
         }
 
-        public void RefreshMetadata() {
+        public async Task RefreshMetadata() {
             if(IsRefreshing) return;
             IsRefreshing = true;
 
-            System.Threading.Tasks.Task.Run(() => {
+            await Task.Run(() => {
                 try {
                     var newIndex = ReadIndexTableInternal();
                     var newMetadata = new Core.Metadata();

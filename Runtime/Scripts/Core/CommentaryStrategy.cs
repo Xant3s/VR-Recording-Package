@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.UI;
@@ -18,7 +19,7 @@ namespace VRRecorder.Core {
             return $"commentary_{metadata.commentaries.Count + 1}";
         }
 
-        protected override void OnFinalizeComplete(Annotation annotation) {
+        protected override async Task OnFinalizeComplete(Annotation annotation) {
             var targetFile = replayManager.GetLoadedFilePath();
             var originalMetadata = replayManager.GetMetadata();
             var hasOverlap = MetadataUtils.CheckHasOverlap(annotation, originalMetadata);
@@ -29,10 +30,10 @@ namespace VRRecorder.Core {
                     HandleCommentaryOverwrite(resolution, targetFile, annotation));
             }
             else {
-                AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
+                await AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
             }
 
-            replayManager.RefreshMetadata();
+            await replayManager.RefreshMetadata();
         }
 
         private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
