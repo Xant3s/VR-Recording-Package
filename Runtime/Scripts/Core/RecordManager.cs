@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Core;
 using UnityEngine;
 using VRRecorder.AudioRecording;
@@ -74,11 +75,11 @@ namespace VRRecorder.Core {
             currentSession?.RecordFrame(activeRecorders);
         }
 
-        public async void StopRecording() {
+        public async Task StopRecording() {
             if(currentSession == null) return;
 
             await currentSession.StopAsync(activeRecorders);
-            currentStrategy.Finalize(currentSession);
+            await currentStrategy.Finalize(currentSession);
 
             currentSession = null;
             currentStrategy = null;

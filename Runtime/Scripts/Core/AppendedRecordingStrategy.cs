@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 using VRRecorder.Binary;
 
 namespace VRRecorder.Core {
@@ -30,7 +31,7 @@ namespace VRRecorder.Core {
             return (targetFile, writer);
         }
 
-        public virtual async void Finalize(RecordingSession session) {
+        public virtual async Task Finalize(RecordingSession session) {
             var annotation = CreateAnnotation(session);
 
             if(annotation != null && existingMetadata != null) {

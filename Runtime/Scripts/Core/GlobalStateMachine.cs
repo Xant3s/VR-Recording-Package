@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
@@ -70,7 +71,7 @@ namespace VRRecorder.Core {
         public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
             or GlobalState.PausedInsertion;
 
-        public void UserWantsToToggleRecording() {
+        public async void UserWantsToToggleRecording() {
             switch(State) {
                 case GlobalState.Idle: {
                     State = GlobalState.Recording;
@@ -79,18 +80,18 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.Recording: {
                     onStopRecording?.Invoke();
-                    StopRecording();
+                    await StopRecording();
                     State = GlobalState.Idle;
                     break;
                 }
                 case GlobalState.RecordingInsertion: {
-                    StopRecording();
+                    await StopRecording();
                     replayModeManager.StopRecordInsertion();
                     State = GlobalState.PresentingReplayUI;
                     break;
                 }
                 case GlobalState.RecordingCommentary: {
-                    StopRecording();
+                    await StopRecording();
                     replayModeManager.StopRecordCommentary();
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
@@ -309,8 +310,8 @@ namespace VRRecorder.Core {
             recordingSoundsEffects.PlayRecordStartSfx();
         }
 
-        private void StopRecording() {
-            recordManager.StopRecording();
+        private async Task StopRecording() {
+            await recordManager.StopRecording();
             replayUI.PopulateReplayClipDropdown();
             recordingIndicatorUI.OnStopRecording();
             recordingSoundsEffects.PlayRecordStopSfx();

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using VRRecorder.Binary;
 
 namespace VRRecorder.Core {
@@ -6,6 +7,6 @@ namespace VRRecorder.Core {
         
         (string filePath, StreamingRecordingWriter writer) SetupWriter();
         
-        void Finalize(RecordingSession session);
+        Task Finalize(RecordingSession session);
     }
 }

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading.Tasks;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.Utils;
@@ -17,7 +18,7 @@ namespace VRRecorder.Core {
             return (filePath, writer);
         }
 
-        public async void Finalize(RecordingSession session) {
+        public async Task Finalize(RecordingSession session) {
             if(session.Writer != null) {
                 session.Writer.AddMetadata(session.Metadata);
                 await session.Writer.DisposeAsync();
