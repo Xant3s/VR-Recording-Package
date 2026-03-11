@@ -12,50 +12,24 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
 
-        public Mic.Device micDevice;
-
         [Tooltip("Sampling frequency to record at. Check device capabilities.")]
         public int recordingFrequency = 48000;
 
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
-
-        private int currentFrequency;
-        private int currentChannels;
-        private float localStartTime;
-        private float startingTimestamp;
-
-        // Streaming
+        private Mic.Device micDevice;
         private StreamingRecordingWriter streamingWriter;
         private StreamingAudioEncoder streamingEncoder;
-        private string audioId;
         private Metadata currentMetadata;
+        private string audioId;
+        private float startingTimestamp;
+        private int currentFrequency;
+        private int currentChannels;
 
 
         private void Start() {
             Mic.Init();
-
-            // Auto-select the first available device if none is assigned
-            if(micDevice == null && Mic.AvailableDevices.Count > 0) {
-                micDevice = Mic.AvailableDevices[0];
-            }
-            else if(micDevice == null) {
-                Debug.LogError("No microphone device found or assigned!");
-                return;
-            }
-
-            // Validate chosen frequency if the device has limits
-            if(!micDevice.SupportsAnyFrequency &&
-               (recordingFrequency < micDevice.MinFrequency ||
-                recordingFrequency > micDevice.MaxFrequency)) {
-                Debug.LogWarning(
-                    $"Requested frequency {recordingFrequency}Hz is outside device limits ({micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz). Using device max: {micDevice.MaxFrequency}Hz.");
-                recordingFrequency = micDevice.MaxFrequency;
-            }
-            else if(micDevice.SupportsAnyFrequency && recordingFrequency <= 0) {
-                Debug.LogWarning(
-                    $"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
-                recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
-            }
+            AutoSelectFirstAvailableMic();
+            EnsureValidFrequency();
         }
 
         public void StartRecording(Metadata metadata, StreamingRecordingWriter writer, float startingTimestamp) {
@@ -71,13 +45,12 @@ namespace VRRecorder.AudioRecording {
 
         public override void StartRecording(Metadata metadata) {
             if(micDevice == null) {
-                Debug.LogError("Cannot start recording: No Mic.Device selected.");
+                Debug.LogError("Cannot start recording: No microphone availabe.");
                 return;
             }
 
             micDevice.OnFrameCollected += HandleFrameData;
             micDevice.StartRecording(recordingFrequency, frameDurationMS);
-            localStartTime = Time.time;
             currentMetadata = metadata;
 
             if(micDevice.IsRecording) {
@@ -86,12 +59,9 @@ namespace VRRecorder.AudioRecording {
                 currentFrequency = micDevice.SamplingFrequency;
                 currentChannels = micDevice.ChannelCount;
 
-                // Create streaming encoder if we have a writer
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
                     audioId = $"audio_{metadata.audioRecordings.Count + 1}";
-                    streamingEncoder = new StreamingAudioEncoder(
-                        streamingWriter, currentFrequency, currentChannels,
-                        startingTimestamp, audioId);
+                    streamingEncoder = new StreamingAudioEncoder(streamingWriter, currentFrequency, currentChannels, startingTimestamp, audioId);
                 }
             }
             else {
@@ -112,12 +82,10 @@ namespace VRRecorder.AudioRecording {
             micDevice.StopRecording();
             micDevice.OnFrameCollected -= HandleFrameData;
 
-            // Finalize streaming encoder
             if(streamingEncoder != null) {
                 try {
                     streamingEncoder.Finish();
 
-                    // Add entry to metadata using the SAME ID given to the encoder
                     metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
                         durationInSeconds = streamingEncoder.TotalDurationSeconds,
@@ -137,9 +105,28 @@ namespace VRRecorder.AudioRecording {
             startingTimestamp = 0f;
             currentMetadata = null;
         }
+        
+        private void AutoSelectFirstAvailableMic() {
+            if(Mic.AvailableDevices.Count > 0) {
+                micDevice = Mic.AvailableDevices[0];
+            }
+        }
+        
+        private void EnsureValidFrequency() {
+            if(micDevice == null) return;
+            if(!micDevice.SupportsAnyFrequency &&
+               (recordingFrequency < micDevice.MinFrequency ||
+                recordingFrequency > micDevice.MaxFrequency)) {
+                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is outside device limits ({micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz). Using device max: {micDevice.MaxFrequency}Hz.");
+                recordingFrequency = micDevice.MaxFrequency;
+            }
+            else if(micDevice.SupportsAnyFrequency && recordingFrequency <= 0) {
+                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
+                recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
+            }
+        }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {
-            // Update frequency and channels if they change
             if(currentChannels == 0 && channels > 0) {
                 currentChannels = channels;
             }
@@ -148,7 +135,6 @@ namespace VRRecorder.AudioRecording {
                 currentFrequency = frequency;
             }
 
-            // Create encoder lazily if we didn't have channel info at start
             if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0 &&
                currentMetadata != null) {
                 audioId = $"audio_{currentMetadata.audioRecordings.Count + 1}";
@@ -157,7 +143,6 @@ namespace VRRecorder.AudioRecording {
                     startingTimestamp, audioId);
             }
 
-            // Encode live
             if(streamingEncoder != null) {
                 StreamingAudioEncoder.ApplyGain(samples, samples.Length, microphoneGain);
                 streamingEncoder.EncodeSamples(samples, samples.Length);
@@ -167,7 +152,6 @@ namespace VRRecorder.AudioRecording {
 
         private void OnDestroy() {
             if(micDevice != null && micDevice.IsRecording) {
-                Debug.LogWarning("Recorder destroyed while recording. Stopping recording.");
                 micDevice.StopRecording();
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
