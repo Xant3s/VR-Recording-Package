@@ -109,7 +109,7 @@ namespace VRRecorder.Core {
 
         public void Play() {
             if(metadata == null) return;
-            if(clock.IsClipFinished()) JumpToTime(0);
+            if(clock.IsFinished) JumpToTime(0);
 
             var targetNormalizedReplayTime = clock.NormalizedReplayTime;
 

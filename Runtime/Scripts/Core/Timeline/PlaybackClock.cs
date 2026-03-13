@@ -22,11 +22,11 @@ namespace VRRecorder.Core {
         public float ReplayTimeInSeconds { get; private set; }
         public float NormalizedReplayTime { get; private set; }
         public float ClipLengthInSeconds => MetadataUtils.GetEffectiveClipLength(metadata);
-        public bool IsLooping { get; set; }
+        public bool IsLooping { get; private set; }
+        public bool IsFinished => metadata != null && CurrentFrameIndex >= metadata.totalFrameCount;
 
         private Metadata metadata;
 
-        
         public void SetMetadata(Metadata data) {
             metadata = data;
             Reset();
@@ -34,16 +34,14 @@ namespace VRRecorder.Core {
 
         public void Reset() {
             CurrentFrameIndex = 0;
-            ReplayTimeInSeconds = 0;
-            NormalizedReplayTime = 0;
+            UpdateDerivedProperties();
         }
 
         public FrameAdvanceResult AdvanceFrame() {
             if(metadata == null) return FrameAdvanceResult.Stalled;
 
             if(CurrentFrameIndex < metadata.totalFrameCount) {
-                ReplayTimeInSeconds = MetadataUtils.GetTimestampForIndex(metadata, CurrentFrameIndex);
-                NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
+                UpdateDerivedProperties();
                 CurrentFrameIndex++;
                 return FrameAdvanceResult.Normal;
             }
@@ -59,7 +57,7 @@ namespace VRRecorder.Core {
             // Still within effective clip length (e.g., commentary extends past original frames)
             var frameDuration = 1f / metadata.framesPerSecond;
             ReplayTimeInSeconds += frameDuration;
-            NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
+            UpdateNormalizedReplayTime();
             return FrameAdvanceResult.HoldLastFrame;
         }
 
@@ -78,20 +76,23 @@ namespace VRRecorder.Core {
 
             result.changed = true;
             CurrentFrameIndex = targetFrame;
-            ReplayTimeInSeconds = CurrentFrameIndex / (float)metadata.framesPerSecond;
-            NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
+            UpdateDerivedProperties();
             result.seekedToEnd = CurrentFrameIndex >= metadata.totalFrameCount - 1;
 
             // Advance past the seek target so the next AdvanceFrame starts from the following frame.
-            // Callers that need the seek target frame index should use (CurrentFrameIndex - 1).
             CurrentFrameIndex++;
 
             return result;
         }
 
-        public bool IsClipFinished() {
-            if(metadata == null) return false;
-            return CurrentFrameIndex >= metadata.totalFrameCount;
+        private void UpdateDerivedProperties() {
+            if(metadata == null) return;
+            ReplayTimeInSeconds = MetadataUtils.GetTimestampForIndex(metadata, CurrentFrameIndex);
+            UpdateNormalizedReplayTime();
+        }
+
+        private void UpdateNormalizedReplayTime() {
+            NormalizedReplayTime = ClipLengthInSeconds > 0 ? ReplayTimeInSeconds / ClipLengthInSeconds : 0;
         }
 
         public void ToggleIsLooping() => IsLooping = !IsLooping;
