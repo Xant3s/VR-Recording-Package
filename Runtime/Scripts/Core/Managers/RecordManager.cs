@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class RecordManager : MonoBehaviour {
