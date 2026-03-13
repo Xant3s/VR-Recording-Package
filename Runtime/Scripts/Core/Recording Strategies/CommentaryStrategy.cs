@@ -26,9 +26,8 @@ namespace VRRecorder.Core {
 
             if(hasOverlap) {
                 var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
-                fileOverwriteDialog.ShowDialog(async (resolution) => {
-                    await HandleCommentaryOverwriteAsync(resolution, targetFile, annotation);
-                });
+                var resolution = await fileOverwriteDialog.ShowDialogAsync();
+                await HandleCommentaryOverwrite(resolution, targetFile, annotation);
             }
             else {
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
@@ -37,19 +36,11 @@ namespace VRRecorder.Core {
             await replayManager.RefreshMetadata();
         }
 
-        private static async Task HandleCommentaryOverwriteAsync(OverwriteResolution resolution, string targetFile,
-            Annotation newAnnotation) {
+        private async Task HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
-                var replayManager = Object.FindObjectOfType<ReplayManager>();
-                var originalMetadata = replayManager.GetMetadata();
-
-                var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, originalMetadata);
-                foreach(var overlappingId in overlapping) {
-                    AnnotationRemover.RemoveAnnotation(targetFile, overlappingId);
-                    var existing = originalMetadata.commentaries.Find(c => c.streamId == overlappingId);
-                    if(existing != null) originalMetadata.commentaries.Remove(existing);
-                }
-
+                var metadata = replayManager.GetMetadata();
+                var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, metadata);
+                AnnotationRemover.RemoveAnnotations(targetFile, overlapping);
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }
             else {

@@ -8,25 +8,33 @@ namespace VRRecorder.Binary {
     /// </summary>
     public static class AnnotationRemover {
         public static void RemoveAnnotation(string filePath, string streamId) {
-            if(!File.Exists(filePath)) 
+            RemoveAnnotations(filePath, new[] { streamId });
+        }
+
+        public static void RemoveAnnotations(string filePath, IEnumerable<string> streamIds) {
+            if(!File.Exists(filePath))
                 throw new FileNotFoundException(filePath);
 
             var indexEntries = BinaryFileIO.ReadIndexTable(filePath, out _);
             var metadata = BinaryFileIO.ReadMetadataOnly(filePath, indexEntries);
             if(metadata == null) return;
 
-            var orphanedChunkIds = CollectChunkIds(streamId, metadata);
-            if(!RemoveStreamFromMetadata(metadata, streamId)) return;
+            var orphanedChunkIds = new HashSet<ulong>();
+            var anyRemoved = false;
+            foreach(var streamId in streamIds) {
+                CollectChunkIds(orphanedChunkIds, streamId, metadata);
+                anyRemoved |= RemoveStreamFromMetadata(metadata, streamId);
+            }
+
+            if(!anyRemoved) return;
 
             PurgeIndex(indexEntries, orphanedChunkIds);
             WriteUpdatedMetadataAndIndex(filePath, indexEntries, metadata);
         }
 
-        private static HashSet<ulong> CollectChunkIds(string streamId, Core.Metadata metadata) {
-            var ids = new HashSet<ulong>();
+        private static void CollectChunkIds(HashSet<ulong> ids, string streamId, Core.Metadata metadata) {
             AddChunkIds(ids, metadata.commentaries, streamId);
             AddChunkIds(ids, metadata.insertions, streamId);
-            return ids;
         }
 
         private static void AddChunkIds(HashSet<ulong> idCollection, List<Core.Annotation> annotations, string streamId) {

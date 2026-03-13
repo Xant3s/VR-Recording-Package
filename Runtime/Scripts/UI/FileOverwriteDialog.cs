@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -11,14 +12,18 @@ namespace VRRecorder.UI {
         [SerializeField] private Button deleteExistingButton;
 
 
-        public void ShowDialog(Action<OverwriteResolution> callback) {
+        public Task<OverwriteResolution> ShowDialogAsync() {
+            var tcs = new TaskCompletionSource<OverwriteResolution>();
+            ShowDialog(resolution => tcs.TrySetResult(resolution));
+            return tcs.Task;
+        }
+        
+        private void ShowDialog(Action<OverwriteResolution> callback) {
             SetDialogVisibility(true);
             keepExistingButton.onClick.RemoveAllListeners();
             deleteExistingButton.onClick.RemoveAllListeners();
-            keepExistingButton.onClick.AddListener(() =>
-                HandleDialogAnswer(callback, OverwriteResolution.KeepExisting));
-            deleteExistingButton.onClick.AddListener(() =>
-                HandleDialogAnswer(callback, OverwriteResolution.OverwriteExisting));
+            keepExistingButton.onClick.AddListener(() => HandleDialogAnswer(callback, OverwriteResolution.KeepExisting));
+            deleteExistingButton.onClick.AddListener(() => HandleDialogAnswer(callback, OverwriteResolution.OverwriteExisting));
         }
 
         private void HandleDialogAnswer(Action<OverwriteResolution> callback, OverwriteResolution answer) {
