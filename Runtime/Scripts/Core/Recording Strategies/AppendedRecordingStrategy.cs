@@ -15,7 +15,7 @@ namespace VRRecorder.Core {
             this.replayManager = replayManager;
         }
 
-        public virtual (string filePath, StreamingRecordingWriter writer) SetupWriter() {
+        public virtual StreamingRecordingWriter SetupWriter() {
             var targetFile = replayManager.GetLoadedFilePath();
             var indexEntries = BinaryFileIO.ReadIndexTable(targetFile, out _);
             existingMetadata = BinaryFileIO.ReadMetadataOnly(targetFile, indexEntries);
@@ -28,7 +28,7 @@ namespace VRRecorder.Core {
             var writer = new StreamingRecordingWriter(stream, indexEntries);
             startIndexCount = writer.GetCurrentEntryCount();
 
-            return (targetFile, writer);
+            return writer;
         }
 
         public virtual async Task Finalize(RecordingSession session) {

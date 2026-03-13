@@ -53,8 +53,8 @@ namespace VRRecorder.Core {
             currentStrategy = strategy;
             UpdateActiveRecorders(strategy.Configuration);
 
-            var (filePath, writer) = strategy.SetupWriter();
-            currentSession = new RecordingSession(filePath, writer, startTimestamp, RecordingConfiguration.framesPerSecond);
+            var writer = strategy.SetupWriter();
+            currentSession = new RecordingSession(writer, startTimestamp, RecordingConfiguration.framesPerSecond);
 
             if(savegameManager) currentSession.Metadata.savegameId = savegameManager.CreateSavegame();
 
@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
         public async Task StopRecording() {
             if(currentSession == null) return;
 
-            await currentSession.StopAsync(activeRecorders);
+            await currentSession.StopRecording(activeRecorders);
             await currentStrategy.Finalize(currentSession);
 
             currentSession = null;

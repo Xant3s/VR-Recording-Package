@@ -7,15 +7,13 @@ namespace VRRecorder.Core {
     public class RecordingSession {
         public StreamingRecordingWriter Writer { get; }
         public Metadata Metadata { get; } = new();
-        public string FilePath { get; }
         public float RelativeStartTimestamp { get; }
 
         private Frame currentFrame;
         private readonly int framesPerSecond;
         private float sessionStartTime;
 
-        public RecordingSession(string filePath, StreamingRecordingWriter writer, float relativeStartTimestamp, int framesPerSecond) {
-            FilePath = filePath;
+        public RecordingSession(StreamingRecordingWriter writer, float relativeStartTimestamp, int framesPerSecond) {
             Writer = writer;
             RelativeStartTimestamp = relativeStartTimestamp;
             this.framesPerSecond = framesPerSecond;
@@ -44,7 +42,7 @@ namespace VRRecorder.Core {
             Writer?.AddFrame(currentFrame);
         }
 
-        public async Task StopAsync(List<Recorder> activeRecorders) {
+        public async Task StopRecording(List<Recorder> activeRecorders) {
             Metadata.framesPerSecond = framesPerSecond;
             Metadata.clipLengthInSeconds = Metadata.totalFrameCount / (float)framesPerSecond;
 

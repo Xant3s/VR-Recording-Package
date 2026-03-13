@@ -10,10 +10,10 @@ namespace VRRecorder.Core {
             Configuration = configuration ?? RecordingConfiguration.Default;
         }
 
-        public (string filePath, StreamingRecordingWriter writer) SetupWriter() {
+        public StreamingRecordingWriter SetupWriter() {
             var filePath = FileUtils.CreateStreamingFilePath();
             var writer = new StreamingRecordingWriter(filePath);
-            return (filePath, writer);
+            return writer;
         }
 
         public async Task Finalize(RecordingSession session) {
