@@ -70,7 +70,7 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
 
-        public void SetMetadata(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
+        public void LoadRecording(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
             if(newReader != null && Reader != null && Reader != newReader) {
                 Reader.Dispose();
             }
@@ -123,7 +123,7 @@ namespace VRRecorder.Core {
 
         public void Pause() {
             onReplayPaused.Invoke();
-            ForEachPlayer(p => p.Pause());
+            ForEachPlayer(player => player.Pause());
         }
 
         public void JumpToTime(float normalizedTargetTime) {
@@ -134,16 +134,15 @@ namespace VRRecorder.Core {
 
             var targetFrameIndex = clock.CurrentFrameIndex - 1;
 
+            // Pause playback until surrounding chunks are loaded.
             if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
                 StartPrepareCoroutine(WaitForSeekReady());
             }
 
-            // Evaluate pass — use copy because CommentaryReplay may modify activePlayers
-            ForEachPlayerUsingStableCopy(p => p.EvaluateKeyframeAtIndex(metadata, targetFrameIndex));
-
-            // Apply pass — uses potentially updated activePlayers
             Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
-            ForEachPlayer(p => p.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
+            EvaluateThenApply(
+                player => player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex),
+                player => player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
 
             onJumpToTime?.Invoke();
 
@@ -183,18 +182,9 @@ namespace VRRecorder.Core {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            // Evaluate pass — use copy because CommentaryReplay may modify activePlayers
-            CopyActivePlayersForSafeIteration();
-            foreach(var player in playersCopyForEvaluation) {
-                player.EvaluateNextKeyframe(metadata, frameIndex);
-            }
-
-            // Apply pass — uses potentially updated activePlayers
-            if(batch != null) {
-                foreach(var player in activePlayers) {
-                    player.PlayNextKeyframe(batch, localIndex);
-                }
-            }
+            EvaluateThenApply(
+                player => player.EvaluateNextKeyframe(metadata, frameIndex),
+                player => { if(batch != null) player.PlayNextKeyframe(batch, localIndex); });
         }
 
         private void FinishPlayback() {
@@ -204,7 +194,7 @@ namespace VRRecorder.Core {
 
         private void StopAllPlayers() {
             onReplayFinished?.Invoke();
-            ForEachPlayer(p => p.StopReplay());
+            ForEachPlayer(player => player.StopReplay());
         }
 
         private IEnumerator PrepareAndStartPlayback() {
@@ -214,7 +204,7 @@ namespace VRRecorder.Core {
                 }
             }
 
-            ForEachPlayer(p => p.StartReplay(metadata));
+            ForEachPlayer(player => player.StartReplay(metadata));
 
             var syncTimeout = 2f;
             while(syncTimeout > 0 && !activePlayers.All(p => p.IsReady)) {
@@ -222,7 +212,7 @@ namespace VRRecorder.Core {
                 yield return null;
             }
 
-            ForEachPlayer(p => p.BeginPlayback());
+            ForEachPlayer(player => player.BeginPlayback());
             IsPlaybackReady = true;
             prepareCoroutine = null;
         }
@@ -248,16 +238,17 @@ namespace VRRecorder.Core {
             }
         }
 
-        private void ForEachPlayerUsingStableCopy(Action<Player> action) {
-            CopyActivePlayersForSafeIteration();
-            foreach(var player in playersCopyForEvaluation) {
-                action(player);
-            }
-        }
-
-        private void CopyActivePlayersForSafeIteration() {
+        /// <summary>
+        /// Two-pass dispatch: evaluates on a stable copy (CommentaryReplay may mutate activePlayers),
+        /// then applies on the potentially updated activePlayers list.
+        /// </summary>
+        private void EvaluateThenApply(Action<Player> evaluate, Action<Player> apply) {
             playersCopyForEvaluation.Clear();
             playersCopyForEvaluation.AddRange(activePlayers);
+            foreach(var player in playersCopyForEvaluation) 
+                evaluate(player);
+            foreach(var player in activePlayers) 
+                apply(player);
         }
 
         private void UpdateActivePlayers() {

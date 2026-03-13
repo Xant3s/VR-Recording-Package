@@ -45,7 +45,7 @@ namespace VRRecorder.Core {
             var insertionData = replayManager.Reader.LoadAnnotation(insertion);
             var parentFilePath = replayManager.GetLoadedFilePath();
             replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            replayManager.SetMetadata(insertionData, parentFilePath);
+            replayManager.LoadRecording(insertionData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
         }
 
@@ -98,7 +98,7 @@ namespace VRRecorder.Core {
         public async Task ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             var (data, path, reader) = await FileUtils.LoadRecording(loadedFilePath);
-            replayManager.SetMetadata(data, loadedFilePath, reader);
+            replayManager.LoadRecording(data, loadedFilePath, reader);
             replayUI.PopulateTimeline(data);
         }
 
@@ -113,7 +113,7 @@ namespace VRRecorder.Core {
 
         internal void RestoreOriginalMetadata() {
             replayManager.Reader?.LoadPrimary();
-            replayManager.SetMetadata(lastLoadedData.metadata, lastLoadedData.filePath);
+            replayManager.LoadRecording(lastLoadedData.metadata, lastLoadedData.filePath);
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
 

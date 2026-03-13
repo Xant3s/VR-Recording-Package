@@ -76,7 +76,7 @@ namespace VRRecorder {
             if(index == 0) {
                 noClipInfoBox.SetActive(true);
                 replayControls.SetActive(false);
-                replayManager.SetMetadata(null, null);
+                replayManager.LoadRecording(null, null);
                 GlobalStateMachine.Instance.UserChangedLoadedClip();
                 return;
             }
@@ -89,7 +89,7 @@ namespace VRRecorder {
             var clipName = replayClipDropdown.options[index].text;
             var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
             if(data == null) return;
-            replayManager.SetMetadata(data, filePath, reader);
+            replayManager.LoadRecording(data, filePath, reader);
             PopulateTimeline(data);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
         }
@@ -132,7 +132,7 @@ namespace VRRecorder {
             if(insertion) await insertion.DeleteAsync();
             if(!commentary && !insertion) {
                 var filePath = replayManager.GetLoadedFilePath();
-                replayManager.SetMetadata(null, null);
+                replayManager.LoadRecording(null, null);
 
                 if(!string.IsNullOrEmpty(filePath)) {
                     if(File.Exists(filePath)) File.Delete(filePath);
