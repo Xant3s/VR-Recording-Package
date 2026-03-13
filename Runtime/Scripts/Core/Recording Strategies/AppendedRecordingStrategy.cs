@@ -54,7 +54,7 @@ namespace VRRecorder.Core {
             await replayManager.RefreshMetadata();
         }
 
-        protected virtual Annotation CreateAnnotation(RecordingSession session) {
+        private Annotation CreateAnnotation(RecordingSession session) {
             if(existingMetadata == null || startIndexCount == 0) return null;
 
             var allEntries = session.Writer.GetAllIndexEntries();
