@@ -50,7 +50,7 @@ namespace VRRecorder.Binary {
             var meta = Metadata.GetRootAsMetadata(buf);
 
             var md = new Core.Metadata();
-            BinaryRecordingSerializer.ReadMetadata(meta, md);
+            BinaryRecordingParser.ReadMetadata(meta, md);
             return md;
         }
     }

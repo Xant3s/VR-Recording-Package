@@ -240,7 +240,7 @@ namespace VRRecorder.Binary {
             for(var i = 0; i < count; i++) {
                 var fbFrame = fbBatch.Frames(i);
                 if(fbFrame.HasValue && i < decodedBatch.frames.Length) {
-                    BinaryRecordingSerializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.frames[i]);
+                    BinaryRecordingParser.ReadFrameInto(fbFrame.Value, ref decodedBatch.frames[i]);
                 }
             }
 
@@ -309,7 +309,7 @@ namespace VRRecorder.Binary {
 
             var bytes = ReadChunkBytes(metaEntry.offset, metaEntry.size);
             var meta = Binary.Metadata.GetRootAsMetadata(new ByteBuffer(bytes));
-            BinaryRecordingSerializer.ReadMetadata(meta, target);
+            BinaryRecordingParser.ReadMetadata(meta, target);
         }
 
         private byte[] ReadChunkBytes(ulong offset, uint size) {

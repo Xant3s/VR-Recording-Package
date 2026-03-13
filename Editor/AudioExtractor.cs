@@ -28,7 +28,7 @@ namespace VRRecorder.Editor.Inspection {
 
             try {
                 byte[] data = File.ReadAllBytes(fullPath);
-                var metadata = BinaryRecordingSerializer.Deserialize(data);
+                var metadata = BinaryRecordingParser.Deserialize(data);
 
                 int count = 0;
 
@@ -51,7 +51,7 @@ namespace VRRecorder.Editor.Inspection {
                 allAnnotations.AddRange(metadata.insertions);
 
                 foreach(var annotation in allAnnotations) {
-                    var annotationData = BinaryRecordingSerializer.DeserializeAnnotation(data, annotation);
+                    var annotationData = BinaryRecordingParser.DeserializeAnnotation(data, annotation);
                     foreach(var audio in annotationData.audioRecordings) {
                         if(audio.data == null || audio.data.Length == 0) continue;
                         string outPath = Path.Combine(directory, audio.streamId + ".opus");

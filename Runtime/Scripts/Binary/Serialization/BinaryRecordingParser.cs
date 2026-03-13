@@ -10,7 +10,7 @@ namespace VRRecorder.Binary {
     /// Serializes and deserializes metadata to/from FlatBuffers binary format.
     /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
-    public static class BinaryRecordingSerializer {
+    public static class BinaryRecordingParser {
         public static Core.Metadata Deserialize(byte[] data) {
             var metadata = new Core.Metadata();
             var frames = new List<Core.Frame>();

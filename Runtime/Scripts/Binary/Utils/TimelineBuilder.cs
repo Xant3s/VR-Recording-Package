@@ -160,7 +160,7 @@ namespace VRRecorder.Binary {
                 var events = new List<Event>(f.Value.EventsLength);
                 for(var j = 0; j < f.Value.EventsLength; j++) {
                     var evt = f.Value.Events(j);
-                    if(evt.HasValue) events.Add(BinaryRecordingSerializer.ReadEventData(evt.Value));
+                    if(evt.HasValue) events.Add(BinaryRecordingParser.ReadEventData(evt.Value));
                 }
 
                 if(events.Count > 0) eventIndex.Add((firstFrameIndex + i, events));
@@ -218,8 +218,8 @@ namespace VRRecorder.Binary {
 
         private static HashSet<ulong> CollectAllAnnotationChunkIds(Core.Metadata meta) {
             var ids = new HashSet<ulong>();
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(meta.commentaries, ids);
-            BinaryRecordingSerializer.CollectAnnotationChunkIds(meta.insertions, ids);
+            BinaryRecordingParser.CollectAnnotationChunkIds(meta.commentaries, ids);
+            BinaryRecordingParser.CollectAnnotationChunkIds(meta.insertions, ids);
             return ids;
         }
 
