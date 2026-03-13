@@ -15,10 +15,6 @@ namespace VRRecorder.Binary {
     /// Supports both new recordings and append mode for annotations.
     /// </summary>
     public class StreamingRecordingWriter : IDisposable {
-        private const int targetChunkSize = 128 * 1024; // 128KB
-        private const int framesPerBatchLimit = 100;
-        private const int poolSize = 8;
-
         private readonly FileStream fileStream;
         private readonly BinaryWriter binaryWriter;
         private readonly ChunkPool pool;
@@ -50,8 +46,9 @@ namespace VRRecorder.Binary {
                 WriteHeader();
             }
 
-            pool = new ChunkPool(poolSize, targetChunkSize);
-            jobQueue = new BlockingCollection<WriteJob>(poolSize);
+            var settings = StreamingSettings.Instance;
+            pool = new ChunkPool(settings.writerPoolSize, settings.targetChunkSize);
+            jobQueue = new BlockingCollection<WriteJob>(settings.writerPoolSize);
             currentBuilder = pool.Acquire();
             consumerTask = Task.Factory.StartNew(ConsumerLoop, TaskCreationOptions.LongRunning);
         }
@@ -66,7 +63,7 @@ namespace VRRecorder.Binary {
             var frameOffset = FlatBufferSerializer.CreateFrame(currentBuilder, frame);
             currentBatchFrames.Add(frameOffset);
 
-            if(currentBatchFrames.Count >= framesPerBatchLimit || currentBuilder.Offset >= targetChunkSize) {
+            if(currentBatchFrames.Count >= StreamingSettings.Instance.framesPerBatchLimit || currentBuilder.Offset >= StreamingSettings.Instance.targetChunkSize) {
                 FlushCurrentBatch();
             }
         }

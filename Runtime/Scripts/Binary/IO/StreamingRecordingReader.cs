@@ -57,11 +57,12 @@ namespace VRRecorder.Binary {
         public Core.Metadata Metadata => metadata;
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
 
-        public StreamingRecordingReader(string filePath, int batchPoolSize = 40, int framesPerBatch = 150) {
+        public StreamingRecordingReader(string filePath) {
             this.filePath = filePath;
+            var settings = StreamingSettings.Instance;
             bufferPool = new ReadBufferPool();
-            batchPool = new FrameBatchPool(batchPoolSize, framesPerBatch);
-            audioPool = new AudioRawBufferPool(40, 1024 * 128);
+            batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
+            audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
             cache = new ChunkCache(batchPool, audioPool);
             Timeline = new PlaybackTimeline();
             timelineBuilder = new TimelineBuilder(ReadChunkBytes);
