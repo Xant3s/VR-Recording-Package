@@ -30,13 +30,11 @@ namespace VRRecorder.Binary {
             var audioHeaders = new Dictionary<string, StreamingRecordingReader.AudioChunkData>();
             var audioRecordings = new List<Core.AudioRecording>();
 
-            var frameCount = ScanPrimaryEntries(entries, annotationChunkIds, timelineList,
-                eventIndex, audioHeaders, audioRecordings);
+            var frameCount = ScanPrimaryEntries(entries, annotationChunkIds, timelineList, eventIndex, audioHeaders, audioRecordings);
 
             foreach(var commentary in meta.commentaries) {
                 var chunkIds = new HashSet<ulong>(commentary.chunkIds);
-                ScanAnnotationEntries(entries, chunkIds, commentary.streamId,
-                    isCommentary: true, timestampOffset: 0, timelineList, audioHeaders, audioRecordings);
+                ScanAnnotationEntries(entries, chunkIds, commentary.streamId, isCommentary: true, timestampOffset: 0, timelineList, audioHeaders, audioRecordings);
             }
 
             return new TimelineBuildResult {
@@ -48,15 +46,13 @@ namespace VRRecorder.Binary {
             };
         }
 
-        public TimelineBuildResult BuildAnnotation(List<ChunkEntry> entries,
-            HashSet<ulong> chunkIds, float annotationStartTime, string annotationStreamId) {
+        public TimelineBuildResult BuildAnnotation(List<ChunkEntry> entries, HashSet<ulong> chunkIds, float annotationStartTime, string annotationStreamId) {
             var timelineList = new List<PlaybackChunkInfo>();
             var audioHeaders = new Dictionary<string, StreamingRecordingReader.AudioChunkData>();
             var audioRecordings = new List<Core.AudioRecording>();
 
-            var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId,
-                isCommentary: false, timestampOffset: -annotationStartTime,
-                timelineList, audioHeaders, audioRecordings);
+            var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId, isCommentary: false, 
+                timestampOffset: -annotationStartTime, timelineList, audioHeaders, audioRecordings);
 
             return new TimelineBuildResult {
                 timeline = FinalizeTimeline(timelineList),
@@ -68,9 +64,8 @@ namespace VRRecorder.Binary {
 
         // --- Scanning ---
 
-        private int ScanPrimaryEntries(List<ChunkEntry> entries, HashSet<ulong> annotationChunkIds,
-            List<PlaybackChunkInfo> timelineList, List<(int frameIndex, List<Event> events)> eventIndex,
-            Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders,
+        private int ScanPrimaryEntries(List<ChunkEntry> entries, HashSet<ulong> annotationChunkIds, List<PlaybackChunkInfo> timelineList, 
+            List<(int frameIndex, List<Event> events)> eventIndex, Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders,
             List<Core.AudioRecording> audioRecordings) {
             var frameIndexCounter = 0;
 
@@ -214,8 +209,7 @@ namespace VRRecorder.Binary {
             return true;
         }
 
-        private static void RegisterAudioRecording(List<Core.AudioRecording> recordings, string streamId,
-            float timestamp, float duration) {
+        private static void RegisterAudioRecording(List<Core.AudioRecording> recordings, string streamId, float timestamp, float duration) {
             var existing = recordings.Find(a => a.streamId == streamId);
             if(existing == null) {
                 recordings.Add(new Core.AudioRecording {

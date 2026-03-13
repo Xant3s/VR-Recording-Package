@@ -17,7 +17,7 @@ namespace VRRecorder.Core {
 
         public void SetTimeline(PlaybackTimeline newTimeline) {
             Timeline = newTimeline;
-            ResetWindow();
+            ResetIndices();
         }
 
         /// <summary>
@@ -54,10 +54,10 @@ namespace VRRecorder.Core {
                 CollectRange(activeChunkIndex, lookAheadEndIndex, toEvict);
             }
 
-            ResetWindow();
+            ResetIndices();
         }
 
-        private void ResetWindow() {
+        private void ResetIndices() {
             activeChunkIndex = -1;
             lookAheadEndIndex = -1;
         }
@@ -70,8 +70,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        private void CollectChunksOutsideRange(int scanFrom, int scanTo, int excludeFrom, int excludeTo,
-            List<PlaybackChunkInfo> result) {
+        private void CollectChunksOutsideRange(int scanFrom, int scanTo, int excludeFrom, int excludeTo, List<PlaybackChunkInfo> result) {
             for(var i = scanFrom; i <= scanTo; i++) {
                 if(i < excludeFrom || i > excludeTo) {
                     result.Add(Timeline.Chunks[i]);
