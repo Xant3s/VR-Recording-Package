@@ -258,7 +258,7 @@ namespace VRRecorder.Binary {
         }
 
         private void ClearWindow() {
-            cache.EvictAll(Timeline, toEvict, loadQueue);
+            cache.Reset(Timeline, toEvict, loadQueue);
         }
 
         // --- File I/O ---

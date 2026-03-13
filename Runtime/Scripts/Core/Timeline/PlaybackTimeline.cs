@@ -17,7 +17,6 @@ namespace VRRecorder.Core {
 
         // For FrameBatch
         public int firstFrameIndex;
-        public int frameCount;
 
         // For Audio
         public string audioStreamId;
@@ -25,38 +24,35 @@ namespace VRRecorder.Core {
     }
 
     public class PlaybackTimeline {
-        private PlaybackChunkInfo[] timeline;
         private float[] chunkStartTimestamps;
 
         // Sliding window state
+        private readonly StreamingSettings settings;
         private int headIndex;
         private int tailIndex;
 
-        private readonly int lookAheadChunks = 10;
-        private readonly int keepBehindChunks = 2;
+        public PlaybackChunkInfo[] Chunks { get; private set; }
 
-        public PlaybackChunkInfo[] Chunks => timeline;
-        public int Count => timeline?.Length ?? 0;
+        public int Count => Chunks?.Length ?? 0;
 
-        public PlaybackTimeline(int lookAhead = 10, int keepBehind = 2) {
-            lookAheadChunks = lookAhead;
-            keepBehindChunks = keepBehind;
+        public PlaybackTimeline() {
+            settings = StreamingSettings.Instance;
             Clear();
         }
 
         public void SetTimeline(PlaybackChunkInfo[] chunks) {
-            timeline = chunks;
+            Chunks = chunks;
             chunkStartTimestamps = new float[chunks.Length];
             for(var i = 0; i < chunks.Length; i++) {
                 chunkStartTimestamps[i] = chunks[i].startTimestamp;
-                chunks[i].timelineIndex = i; // Ensure index matches
+                chunks[i].timelineIndex = i;
             }
 
             ClearWindow();
         }
 
-        public void Clear() {
-            timeline = Array.Empty<PlaybackChunkInfo>();
+        private void Clear() {
+            Chunks = Array.Empty<PlaybackChunkInfo>();
             chunkStartTimestamps = Array.Empty<float>();
             ClearWindow();
         }
@@ -74,36 +70,35 @@ namespace VRRecorder.Core {
             toLoad.Clear();
             toEvict.Clear();
 
-            if(timeline.Length == 0) return;
+            if(Chunks.Length == 0) return;
 
             var currentChunkIdx = FindChunkForTime(timeInSeconds);
 
-            var newTail = Math.Max(0, currentChunkIdx - keepBehindChunks);
-            var newHead = Math.Min(timeline.Length - 1, currentChunkIdx + lookAheadChunks);
+            var newHead = Math.Min(Chunks.Length - 1, currentChunkIdx + settings.lookAheadChunks);
 
             // If window was uninitialized (first frame or after seek)
             if(headIndex == -1) {
-                for(var i = newTail; i <= newHead; i++) {
-                    toLoad.Add(timeline[i]);
+                for(var i = currentChunkIdx; i <= newHead; i++) {
+                    toLoad.Add(Chunks[i]);
                 }
             }
             else {
                 // Determine evicted: old chunks that are outside the new bounds
                 for(var i = tailIndex; i <= headIndex; i++) {
-                    if(i < newTail || i > newHead) {
-                        toEvict.Add(timeline[i]);
+                    if(i < currentChunkIdx || i > newHead) {
+                        toEvict.Add(Chunks[i]);
                     }
                 }
 
                 // Determine loaded: new chunks that were outside the old bounds
-                for(var i = newTail; i <= newHead; i++) {
+                for(var i = currentChunkIdx; i <= newHead; i++) {
                     if(i < tailIndex || i > headIndex) {
-                        toLoad.Add(timeline[i]);
+                        toLoad.Add(Chunks[i]);
                     }
                 }
             }
 
-            tailIndex = newTail;
+            tailIndex = currentChunkIdx;
             headIndex = newHead;
         }
 
@@ -114,7 +109,7 @@ namespace VRRecorder.Core {
             toEvict.Clear();
             if(headIndex != -1) {
                 for(var i = tailIndex; i <= headIndex; i++) {
-                    toEvict.Add(timeline[i]);
+                    toEvict.Add(Chunks[i]);
                 }
             }
 

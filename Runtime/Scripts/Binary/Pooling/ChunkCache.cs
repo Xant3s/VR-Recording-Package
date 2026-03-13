@@ -5,32 +5,31 @@ using System.Threading;
 using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
+    using AudioChunkAction = Action<PlaybackChunkInfo, StreamingRecordingReader.AudioChunkData>;
+
     /// <summary>
     /// Thread-safe cache of loaded frame batches and audio chunks.
     /// Owns the stateLock and all eviction/query logic.
     /// </summary>
     public class ChunkCache {
         private readonly object stateLock = new();
-
         private readonly FrameBatchPool batchPool;
         private readonly AudioRawBufferPool audioPool;
-
         private readonly Dictionary<int, ReplayFrameBatch> loadedBatches = new();
         private readonly Dictionary<int, StreamingRecordingReader.AudioChunkData> loadedAudio = new();
         private readonly HashSet<int> loadingOrLoadedChunks = new();
+        private AudioChunkAction onAudioChunkLoaded;
 
-        private Action<PlaybackChunkInfo, StreamingRecordingReader.AudioChunkData> onAudioChunkLoaded;
-
+        
         public ChunkCache(FrameBatchPool batchPool, AudioRawBufferPool audioPool) {
             this.batchPool = batchPool;
             this.audioPool = audioPool;
         }
 
         /// <summary>
-        /// Atomically evicts chunks, checks loadingOrLoadedChunks, enqueues new work, and signals the worker.
-        /// Returns true if any new work was enqueued.
+        /// Atomically evicts chunks, enqueues new work, and signals the worker.
         /// </summary>
-        public bool UpdateWindow(List<PlaybackChunkInfo> toLoad, List<PlaybackChunkInfo> toEvict,
+        public void UpdateWindow(List<PlaybackChunkInfo> toLoad, List<PlaybackChunkInfo> toEvict,
             ConcurrentQueue<PlaybackChunkInfo> loadQueue, ManualResetEventSlim workSignal) {
             lock(stateLock) {
                 foreach(var chunk in toEvict) {
@@ -39,8 +38,7 @@ namespace VRRecorder.Binary {
 
                 var addedWork = false;
                 foreach(var chunk in toLoad) {
-                    if(!loadingOrLoadedChunks.Contains(chunk.timelineIndex)) {
-                        loadingOrLoadedChunks.Add(chunk.timelineIndex);
+                    if(loadingOrLoadedChunks.Add(chunk.timelineIndex)) {
                         loadQueue.Enqueue(chunk);
                         addedWork = true;
                     }
@@ -49,8 +47,6 @@ namespace VRRecorder.Binary {
                 if(addedWork) {
                     workSignal.Set();
                 }
-
-                return addedWork;
             }
         }
 
@@ -75,11 +71,9 @@ namespace VRRecorder.Binary {
             return null;
         }
 
-        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex, PlaybackChunkInfo[] chunks,
-            string annotationName = null) {
+        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex, PlaybackChunkInfo[] chunks, string annotationName = null) {
             var batch = GetBatchForFrame(globalFrameIndex, annotationName, chunks, out var localIndex);
-            if(batch != null) return batch.frames[localIndex];
-            return null;
+            return batch?.frames[localIndex];
         }
 
         public bool TryGetAudioChunk(int timelineIndex, out StreamingRecordingReader.AudioChunkData data) {
@@ -88,8 +82,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public bool IsReadyForPlayback(int frameIndex, float timeInSeconds, VRRecorder.Core.Metadata metadata,
-            PlaybackTimeline timeline) {
+        public bool IsReadyForPlayback(int frameIndex, float timeInSeconds, VRRecorder.Core.Metadata metadata, PlaybackTimeline timeline) {
             if(metadata != null && frameIndex >= metadata.totalFrameCount) return true;
 
             var frameLoaded = GetFrame(frameIndex, timeline.Chunks) != null;
@@ -116,29 +109,26 @@ namespace VRRecorder.Binary {
                     loadedBatches[info.timelineIndex] = decodedBatch;
                 }
                 else {
-                    batchPool.Release(decodedBatch); // Evicted before load completed
+                    batchPool.Release(decodedBatch);
                 }
             }
         }
 
-        public void StoreAudioChunk(PlaybackChunkInfo info,
-            StreamingRecordingReader.AudioChunkData pooledData) {
+        public void StoreAudioChunk(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData pooledData) {
             lock(stateLock) {
                 if(loadingOrLoadedChunks.Contains(info.timelineIndex)) {
                     loadedAudio[info.timelineIndex] = pooledData;
                 }
                 else {
                     audioPool.Release(pooledData);
-                    return; // Evicted
+                    return;
                 }
 
-                // Notify listeners while holding state lock to serialize with SubscribeToAudioChunks
                 onAudioChunkLoaded?.Invoke(info, pooledData);
             }
         }
 
-        public void SubscribeToAudioChunks(Action<PlaybackChunkInfo, StreamingRecordingReader.AudioChunkData> callback,
-            PlaybackChunkInfo[] chunks) {
+        public void SubscribeToAudioChunks(AudioChunkAction callback, PlaybackChunkInfo[] chunks) {
             lock(stateLock) {
                 var sortedIndices = new List<int>(loadedAudio.Keys);
                 sortedIndices.Sort();
@@ -150,14 +140,16 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public void UnsubscribeFromAudioChunks(
-            Action<PlaybackChunkInfo, StreamingRecordingReader.AudioChunkData> callback) {
+        public void UnsubscribeFromAudioChunks(AudioChunkAction callback) {
             lock(stateLock) {
                 onAudioChunkLoaded -= callback;
             }
         }
 
-        public void EvictAll(PlaybackTimeline timeline, List<PlaybackChunkInfo> toEvict,
+        /// <summary>
+        /// Evicts all cached chunks, drains the load queue, and resets tracking state.
+        /// </summary>
+        public void Reset(PlaybackTimeline timeline, List<PlaybackChunkInfo> toEvict,
             ConcurrentQueue<PlaybackChunkInfo> loadQueue) {
             lock(stateLock) {
                 timeline?.EvictAll(toEvict);
@@ -172,6 +164,10 @@ namespace VRRecorder.Binary {
             }
         }
 
+        /// <summary>
+        /// Clears all loaded data without evicting through the timeline.
+        /// Used after Reset when switching timelines.
+        /// </summary>
         public void Clear() {
             lock(stateLock) {
                 loadedAudio.Clear();
@@ -183,13 +179,11 @@ namespace VRRecorder.Binary {
         private void EvictChunkInternal(int timelineIdx) {
             loadingOrLoadedChunks.Remove(timelineIdx);
 
-            if(loadedBatches.TryGetValue(timelineIdx, out var batch)) {
-                loadedBatches.Remove(timelineIdx);
+            if(loadedBatches.Remove(timelineIdx, out var batch)) {
                 batchPool.Release(batch);
             }
 
-            if(loadedAudio.TryGetValue(timelineIdx, out var audio)) {
-                loadedAudio.Remove(timelineIdx);
+            if(loadedAudio.Remove(timelineIdx, out var audio)) {
                 audioPool.Release(audio);
             }
         }

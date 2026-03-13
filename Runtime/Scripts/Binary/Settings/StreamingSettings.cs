@@ -41,5 +41,9 @@ namespace VRRecorder.Binary {
 
         [Tooltip("Size of each pooled audio buffer in bytes.")]
         public int audioRawBufferSize = 128 * 1024; // 128KB
+
+        [Header("Sliding Window Settings")]
+        [Tooltip("Number of chunks to load ahead of the current playback time.")]
+        public int lookAheadChunks = 10;
     }
 }

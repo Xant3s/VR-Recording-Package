@@ -16,7 +16,6 @@ namespace VRRecorder.Binary {
 
             var entries = new List<ChunkEntry>();
 
-            // Read Index
             var fileSize = new FileInfo(filePath).Length;
             var indexSize = (int)(fileSize - indexOffset);
             if(indexSize <= 0) return entries;
@@ -39,8 +38,7 @@ namespace VRRecorder.Binary {
         }
 
         public static Core.Metadata ReadMetadataOnly(string filePath, List<ChunkEntry> entries) {
-            // Find Metadata Entry
-            var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata); // Last one wins
+            var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata);
             if(metaEntry.offset == 0) return null;
 
             using var fs = File.OpenRead(filePath);

@@ -66,7 +66,6 @@ namespace VRRecorder.Binary {
                     isCommentary = false,
                     isHeaderChunk = isHeader,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = count,
                     audioStreamId = audioFile
                 });
 
@@ -107,7 +106,6 @@ namespace VRRecorder.Binary {
                         annotationName = commentary.streamId,
                         isHeaderChunk = isHeader,
                         firstFrameIndex = entry.type == ChunkType.FrameBatch ? commFrameIdx : -1,
-                        frameCount = count,
                         audioStreamId = audioFile
                     });
 
@@ -153,7 +151,6 @@ namespace VRRecorder.Binary {
                     annotationName = annotationStreamId,
                     isHeaderChunk = isHeader,
                     firstFrameIndex = entry.type == ChunkType.FrameBatch ? frameIndexCounter : -1,
-                    frameCount = count,
                     audioStreamId = audioFile
                 });
 
