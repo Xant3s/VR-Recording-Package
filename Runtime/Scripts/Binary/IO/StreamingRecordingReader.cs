@@ -145,7 +145,22 @@ namespace VRRecorder.Binary {
         }
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
-            return cache.IsReadyForPlayback(frameIndex, timeInSeconds, metadata, Timeline);
+            if(metadata != null && frameIndex >= metadata.totalFrameCount) return true;
+
+            if(GetFrame(frameIndex) == null) return false;
+
+            var timeline = Timeline;
+            var currentIdx = timeline.FindChunkForTime(timeInSeconds);
+            for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.ChunkCount - 1, currentIdx + 2); i++) {
+                var info = timeline.Chunks[i];
+                if(info.type == ChunkType.Audio && !cache.IsAudioLoaded(i)) {
+                    if(timeInSeconds >= info.startTimestamp) {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         // --- Insertions / Overrides ---

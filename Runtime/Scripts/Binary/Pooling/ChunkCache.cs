@@ -82,25 +82,10 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public bool IsReadyForPlayback(int frameIndex, float timeInSeconds, VRRecorder.Core.Metadata metadata, PlaybackTimeline timeline) {
-            if(metadata != null && frameIndex >= metadata.totalFrameCount) return true;
-
-            var frameLoaded = GetFrame(frameIndex, timeline.Chunks) != null;
-            if(!frameLoaded) return false;
-
+        public bool IsAudioLoaded(int timelineIndex) {
             lock(stateLock) {
-                var currentIdx = timeline.FindChunkForTime(timeInSeconds);
-                for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.ChunkCount - 1, currentIdx + 2); i++) {
-                    var info = timeline.Chunks[i];
-                    if(info.type == ChunkType.Audio && !loadedAudio.ContainsKey(i)) {
-                        if(timeInSeconds >= info.startTimestamp) {
-                            return false;
-                        }
-                    }
-                }
+                return loadedAudio.ContainsKey(timelineIndex);
             }
-
-            return true;
         }
 
         public void StoreFrameBatch(PlaybackChunkInfo info, ReplayFrameBatch decodedBatch) {
