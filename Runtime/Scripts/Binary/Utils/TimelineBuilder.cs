@@ -5,14 +5,14 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Pure builder that scans index entries and produces a PlaybackTimeline.
-    /// Returns all discovered data (events, audio headers, audio recordings) without
-    /// mutating external state — the caller decides what to do with each piece.
+    /// Scans binary index entries and produces a PlaybackTimeline.
+    /// Pure builder — returns all results without mutating external state.
     /// </summary>
     public class TimelineBuilder {
         private readonly Func<ulong, uint, byte[]> readChunkBytes;
 
         public struct TimelineBuildResult {
+            public PlaybackTimeline timeline;
             public List<(int frameIndex, List<Event> events)> eventIndex;
             public Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders;
             public List<Core.AudioRecording> audioRecordings;
@@ -23,93 +23,121 @@ namespace VRRecorder.Binary {
             this.readChunkBytes = readChunkBytes;
         }
 
-        public TimelineBuildResult BuildPrimary(
-            List<ChunkEntry> entries, Core.Metadata meta, PlaybackTimeline timeline) {
+        public TimelineBuildResult BuildPrimary(List<ChunkEntry> entries, Core.Metadata meta) {
             var annotationChunkIds = CollectAllAnnotationChunkIds(meta);
             var timelineList = new List<PlaybackChunkInfo>();
-            var context = new ScanContext();
+            var eventIndex = new List<(int frameIndex, List<Event> events)>();
+            var audioHeaders = new Dictionary<string, StreamingRecordingReader.AudioChunkData>();
+            var audioRecordings = new List<Core.AudioRecording>();
 
-            var frameCount = ScanEntries(entries, timelineList, context,
-                filter: (entry) => entry.type != ChunkType.Metadata && !annotationChunkIds.Contains(entry.id),
-                isCommentary: false, annotationName: null, timestampOffset: 0,
-                extractEvents: true);
+            var frameCount = ScanPrimaryEntries(entries, annotationChunkIds, timelineList,
+                eventIndex, audioHeaders, audioRecordings);
 
             foreach(var commentary in meta.commentaries) {
                 var chunkIds = new HashSet<ulong>(commentary.chunkIds);
-                ScanEntries(entries, timelineList, context,
-                    filter: (entry) => chunkIds.Contains(entry.id) && entry.type != ChunkType.Metadata,
-                    isCommentary: true, annotationName: commentary.streamId, timestampOffset: 0);
+                ScanAnnotationEntries(entries, chunkIds, commentary.streamId,
+                    isCommentary: true, timestampOffset: 0, timelineList, audioHeaders, audioRecordings);
             }
 
-            FinalizeTimeline(timeline, timelineList);
             return new TimelineBuildResult {
-                eventIndex = context.eventIndex,
-                audioHeaders = context.audioHeaders,
-                audioRecordings = context.audioRecordings,
+                timeline = FinalizeTimeline(timelineList),
+                eventIndex = eventIndex,
+                audioHeaders = audioHeaders,
+                audioRecordings = audioRecordings,
                 totalFrameCount = frameCount
             };
         }
 
-        public TimelineBuildResult BuildAnnotation(PlaybackTimeline timeline, List<ChunkEntry> indexEntries,
+        public TimelineBuildResult BuildAnnotation(List<ChunkEntry> entries,
             HashSet<ulong> chunkIds, float annotationStartTime, string annotationStreamId) {
             var timelineList = new List<PlaybackChunkInfo>();
-            var context = new ScanContext();
+            var audioHeaders = new Dictionary<string, StreamingRecordingReader.AudioChunkData>();
+            var audioRecordings = new List<Core.AudioRecording>();
 
-            var frameCount = ScanEntries(indexEntries, timelineList, context,
-                filter: (entry) => chunkIds.Contains(entry.id) && entry.type != ChunkType.Metadata,
-                isCommentary: false, annotationName: annotationStreamId,
-                timestampOffset: -annotationStartTime);
+            var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId,
+                isCommentary: false, timestampOffset: -annotationStartTime,
+                timelineList, audioHeaders, audioRecordings);
 
-            FinalizeTimeline(timeline, timelineList);
             return new TimelineBuildResult {
-                audioHeaders = context.audioHeaders,
-                audioRecordings = context.audioRecordings,
+                timeline = FinalizeTimeline(timelineList),
+                audioHeaders = audioHeaders,
+                audioRecordings = audioRecordings,
                 totalFrameCount = frameCount
             };
         }
 
-        // --- Entry scanning ---
+        // --- Scanning ---
 
-        private class ScanContext {
-            public readonly List<(int frameIndex, List<Event> events)> eventIndex = new();
-            public readonly Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders = new();
-            public readonly List<Core.AudioRecording> audioRecordings = new();
-        }
-
-        private int ScanEntries(List<ChunkEntry> entries, List<PlaybackChunkInfo> timelineList,
-            ScanContext context, Func<ChunkEntry, bool> filter,
-            bool isCommentary, string annotationName, float timestampOffset,
-            bool extractEvents = false) {
+        private int ScanPrimaryEntries(List<ChunkEntry> entries, HashSet<ulong> annotationChunkIds,
+            List<PlaybackChunkInfo> timelineList, List<(int frameIndex, List<Event> events)> eventIndex,
+            Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders,
+            List<Core.AudioRecording> audioRecordings) {
             var frameIndexCounter = 0;
 
             for(var i = 0; i < entries.Count; i++) {
                 var entry = entries[i];
-                if(!filter(entry)) continue;
+                if(entry.type == ChunkType.Metadata || annotationChunkIds.Contains(entry.id)) continue;
 
                 if(entry.type == ChunkType.FrameBatch) {
                     var batch = ReadBatch(entry);
-                    var count = batch.FramesLength;
-                    var ts = count > 0 && batch.Frames(0).HasValue ? batch.Frames(0).Value.Timestamp : 0;
-                    if(extractEvents)
-                        ExtractEvents(batch, frameIndexCounter, context.eventIndex);
+                    var (count, ts) = ReadBatchHeader(batch);
+                    ExtractEvents(batch, frameIndexCounter, eventIndex);
+
+                    timelineList.Add(CreateChunkInfo(i, ts, entry.type,
+                        isCommentary: false, annotationName: null, firstFrameIndex: frameIndexCounter));
+                    frameIndexCounter += count;
+                }
+                else if(entry.type == ChunkType.Audio) {
+                    ProcessAudioEntry(i, entry, timelineList, audioHeaders, audioRecordings,
+                        isCommentary: false, annotationName: null, timestampOffset: 0);
+                }
+            }
+
+            return frameIndexCounter;
+        }
+
+        private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds,
+            string annotationName, bool isCommentary, float timestampOffset,
+            List<PlaybackChunkInfo> timelineList,
+            Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders,
+            List<Core.AudioRecording> audioRecordings) {
+            var frameIndexCounter = 0;
+
+            for(var i = 0; i < entries.Count; i++) {
+                var entry = entries[i];
+                if(!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
+
+                if(entry.type == ChunkType.FrameBatch) {
+                    var (count, ts) = ReadBatchHeader(ReadBatch(entry));
 
                     timelineList.Add(CreateChunkInfo(i, ts + timestampOffset, entry.type,
                         isCommentary, annotationName, firstFrameIndex: frameIndexCounter));
                     frameIndexCounter += count;
                 }
                 else if(entry.type == ChunkType.Audio) {
-                    var header = ReadAudioChunkHeader(entry);
-                    var isHeader = TryCacheAudioHeader(context.audioHeaders, header.streamId, header.data);
-                    RegisterAudioRecording(context.audioRecordings, header.streamId,
-                        header.timestamp + timestampOffset, header.duration);
-
-                    timelineList.Add(CreateChunkInfo(i, header.timestamp + timestampOffset, entry.type,
-                        isCommentary, annotationName, audioStreamId: header.streamId, isHeaderChunk: isHeader));
+                    ProcessAudioEntry(i, entry, timelineList, audioHeaders, audioRecordings,
+                        isCommentary, annotationName, timestampOffset);
                 }
             }
 
             return frameIndexCounter;
         }
+
+        private void ProcessAudioEntry(int entryIndex, ChunkEntry entry,
+            List<PlaybackChunkInfo> timelineList,
+            Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders,
+            List<Core.AudioRecording> audioRecordings,
+            bool isCommentary, string annotationName, float timestampOffset) {
+            var header = ReadAudioChunkHeader(entry);
+            var isHeader = TryCacheAudioHeader(audioHeaders, header.streamId, header.data);
+            RegisterAudioRecording(audioRecordings, header.streamId,
+                header.timestamp + timestampOffset, header.duration);
+
+            timelineList.Add(CreateChunkInfo(entryIndex, header.timestamp + timestampOffset, entry.type,
+                isCommentary, annotationName, audioStreamId: header.streamId, isHeaderChunk: isHeader));
+        }
+
+        // --- PlaybackChunkInfo construction ---
 
         private static PlaybackChunkInfo CreateChunkInfo(int globalIndexEntryIdx, float startTimestamp,
             ChunkType type, bool isCommentary, string annotationName,
@@ -131,6 +159,12 @@ namespace VRRecorder.Binary {
         private FrameBatch ReadBatch(ChunkEntry entry) {
             var bytes = readChunkBytes(entry.offset, entry.size);
             return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(bytes));
+        }
+
+        private static (int count, float timestamp) ReadBatchHeader(FrameBatch batch) {
+            var count = batch.FramesLength;
+            var ts = count > 0 && batch.Frames(0).HasValue ? batch.Frames(0).Value.Timestamp : 0;
+            return (count, ts);
         }
 
         private static void ExtractEvents(FrameBatch batch, int firstFrameIndex,
@@ -205,9 +239,9 @@ namespace VRRecorder.Binary {
             return ids;
         }
 
-        private static void FinalizeTimeline(PlaybackTimeline timeline, List<PlaybackChunkInfo> timelineList) {
+        private static PlaybackTimeline FinalizeTimeline(List<PlaybackChunkInfo> timelineList) {
             timelineList.Sort((a, b) => a.startTimestamp.CompareTo(b.startTimestamp));
-            timeline.SetTimeline(timelineList.ToArray());
+            return new PlaybackTimeline(timelineList.ToArray());
         }
     }
 }

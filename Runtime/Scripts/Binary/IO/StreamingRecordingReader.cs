@@ -19,8 +19,8 @@ namespace VRRecorder.Binary {
         private readonly string filePath;
         private List<ChunkEntry> indexEntries;
 
-        // --- Timeline ---
-        public PlaybackTimeline Timeline { get; private set; }
+        // --- Timeline & Sliding Window ---
+        private readonly SlidingWindow slidingWindow = new();
         private PlaybackTimeline primaryTimeline;
         private volatile bool timelineReady;
         private readonly TimelineBuilder timelineBuilder;
@@ -53,6 +53,7 @@ namespace VRRecorder.Binary {
         // Cached headers for Ogg stream seeks
         public Dictionary<string, AudioChunkData> AudioHeaders { get; private set; } = new();
 
+        public PlaybackTimeline Timeline => slidingWindow.Timeline;
         public bool IsRefreshing { get; private set; }
         public Core.Metadata Metadata => metadata;
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
@@ -64,7 +65,6 @@ namespace VRRecorder.Binary {
             batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
             audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
             cache = new ChunkCache(batchPool, audioPool);
-            Timeline = new PlaybackTimeline();
             timelineBuilder = new TimelineBuilder(ReadChunkBytes);
         }
 
@@ -106,16 +106,13 @@ namespace VRRecorder.Binary {
                     var newMetadata = new Core.Metadata();
                     ReadMetadataChunkInternal(newIndex, newMetadata);
 
-                    var newTimeline = new PlaybackTimeline();
-                    var result = timelineBuilder.BuildPrimary(newIndex, newMetadata, newTimeline);
+                    var result = timelineBuilder.BuildPrimary(newIndex, newMetadata);
 
                     ClearWindow();
                     cache.Clear();
                     indexEntries = newIndex;
                     metadata = newMetadata;
-                    Timeline = newTimeline;
                     ApplyBuildResult(result);
-                    metadata.totalFrameCount = result.totalFrameCount;
                     primaryMetadata = metadata;
                     primaryTimeline = Timeline;
                     timelineReady = true;
@@ -132,7 +129,7 @@ namespace VRRecorder.Binary {
         public void SetPlaybackPosition(float timeInSeconds) {
             if(!timelineReady) return;
 
-            Timeline.Update(timeInSeconds, toLoad, toEvict);
+            slidingWindow.Update(timeInSeconds, toLoad, toEvict);
             cache.UpdateWindow(toLoad, toEvict, loadQueue, workAvailable);
         }
 
@@ -157,9 +154,8 @@ namespace VRRecorder.Binary {
             ClearWindow();
             cache.Clear();
 
-            var newTimeline = new PlaybackTimeline();
             var chunkIds = new HashSet<ulong>(annotation.chunkIds);
-            var result = timelineBuilder.BuildAnnotation(newTimeline, indexEntries, chunkIds,
+            var result = timelineBuilder.BuildAnnotation(indexEntries, chunkIds,
                 annotation.timestamp, annotation.streamId);
 
             var annotationData = new Core.Metadata {
@@ -171,7 +167,7 @@ namespace VRRecorder.Binary {
             };
 
             metadata = annotationData;
-            Timeline = newTimeline;
+            slidingWindow.SetTimeline(result.timeline);
             SetPlaybackPosition(0f);
             return metadata;
         }
@@ -180,7 +176,7 @@ namespace VRRecorder.Binary {
             ClearWindow();
             cache.Clear();
             metadata = primaryMetadata;
-            Timeline = primaryTimeline;
+            slidingWindow.SetTimeline(primaryTimeline);
         }
 
         public void SubscribeToAudioChunks(Action<PlaybackChunkInfo, AudioChunkData> callback) {
@@ -263,7 +259,7 @@ namespace VRRecorder.Binary {
         }
 
         private void ClearWindow() {
-            cache.Reset(Timeline, toEvict, loadQueue);
+            cache.Reset(slidingWindow, toEvict, loadQueue);
         }
 
         // --- File I/O ---
@@ -327,13 +323,14 @@ namespace VRRecorder.Binary {
         }
 
         private void BuildPrimaryTimeline() {
-            var result = timelineBuilder.BuildPrimary(indexEntries, metadata, Timeline);
+            var result = timelineBuilder.BuildPrimary(indexEntries, metadata);
             ApplyBuildResult(result);
-            metadata.totalFrameCount = result.totalFrameCount;
         }
 
         private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {
+            slidingWindow.SetTimeline(result.timeline);
             EventIndex = result.eventIndex;
+            metadata.totalFrameCount = result.totalFrameCount;
             if(result.audioHeaders != null) AudioHeaders = result.audioHeaders;
             if(result.audioRecordings != null) metadata.audioRecordings = result.audioRecordings;
         }

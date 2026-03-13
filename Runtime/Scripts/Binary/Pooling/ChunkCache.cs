@@ -149,10 +149,10 @@ namespace VRRecorder.Binary {
         /// <summary>
         /// Evicts all cached chunks, drains the load queue, and resets tracking state.
         /// </summary>
-        public void Reset(PlaybackTimeline timeline, List<PlaybackChunkInfo> toEvict,
+        public void Reset(SlidingWindow slidingWindow, List<PlaybackChunkInfo> toEvict,
             ConcurrentQueue<PlaybackChunkInfo> loadQueue) {
             lock(stateLock) {
-                timeline?.EvictAll(toEvict);
+                slidingWindow?.EvictAll(toEvict);
                 foreach(var chunk in toEvict) {
                     EvictChunkInternal(chunk.timelineIndex);
                 }
