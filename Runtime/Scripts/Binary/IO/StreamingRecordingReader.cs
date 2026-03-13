@@ -43,7 +43,7 @@ namespace VRRecorder.Binary {
         // --- Pools & Cache ---
         private readonly FrameBatchPool batchPool;
         private readonly AudioRawBufferPool audioPool;
-        private readonly ChunkCache cache;
+        private readonly ChunkStore chunkStore;
 
         public struct AudioChunkData {
             public byte[] buffer;
@@ -63,7 +63,7 @@ namespace VRRecorder.Binary {
             var settings = StreamingSettings.Instance;
             batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
             audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
-            cache = new ChunkCache(batchPool, audioPool);
+            chunkStore = new ChunkStore(batchPool, audioPool);
             timelineBuilder = new TimelineBuilder(ReadChunkBytes);
         }
 
@@ -108,7 +108,7 @@ namespace VRRecorder.Binary {
                     var result = timelineBuilder.BuildPrimary(newIndex, newMetadata);
 
                     ClearWindow();
-                    cache.Clear();
+                    chunkStore.Clear();
                     indexEntries = newIndex;
                     metadata = newMetadata;
                     ApplyBuildResult(result);
@@ -129,19 +129,19 @@ namespace VRRecorder.Binary {
             if(!timelineReady) return;
 
             slidingWindow.Update(timeInSeconds, toLoad, toEvict);
-            cache.UpdateWindow(toLoad, toEvict, loadQueue, workAvailable);
+            chunkStore.UpdateWindow(toLoad, toEvict, loadQueue, workAvailable);
         }
 
         public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, string annotationName, out int localIndex) {
-            return cache.GetBatchForFrame(globalFrameIndex, annotationName, Timeline.Chunks, out localIndex);
+            return chunkStore.GetBatchForFrame(globalFrameIndex, annotationName, Timeline.Chunks, out localIndex);
         }
 
         public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex, string annotationName = null) {
-            return cache.GetFrame(globalFrameIndex, Timeline.Chunks, annotationName);
+            return chunkStore.GetFrame(globalFrameIndex, Timeline.Chunks, annotationName);
         }
 
         public bool TryGetAudioChunk(int timelineIndex, out AudioChunkData data) {
-            return cache.TryGetAudioChunk(timelineIndex, out data);
+            return chunkStore.TryGetAudioChunk(timelineIndex, out data);
         }
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
@@ -153,7 +153,7 @@ namespace VRRecorder.Binary {
             var currentIdx = timeline.FindChunkForTime(timeInSeconds);
             for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.ChunkCount - 1, currentIdx + 2); i++) {
                 var info = timeline.Chunks[i];
-                if(info.type == ChunkType.Audio && !cache.IsAudioLoaded(i)) {
+                if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i)) {
                     if(timeInSeconds >= info.startTimestamp) {
                         return false;
                     }
@@ -166,7 +166,7 @@ namespace VRRecorder.Binary {
         // --- Insertions / Overrides ---
         public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
             ClearWindow();
-            cache.Clear();
+            chunkStore.Clear();
 
             var chunkIds = new HashSet<ulong>(annotation.chunkIds);
             var result = timelineBuilder.BuildAnnotation(indexEntries, chunkIds,
@@ -188,17 +188,17 @@ namespace VRRecorder.Binary {
 
         public void LoadPrimary() {
             ClearWindow();
-            cache.Clear();
+            chunkStore.Clear();
             metadata = primaryMetadata;
             slidingWindow.SetTimeline(primaryTimeline);
         }
 
         public void SubscribeToAudioChunks(Action<PlaybackChunkInfo, AudioChunkData> callback) {
-            cache.SubscribeToAudioChunks(callback, Timeline.Chunks);
+            chunkStore.SubscribeToAudioChunks(callback, Timeline.Chunks);
         }
 
         public void UnsubscribeFromAudioChunks(Action<PlaybackChunkInfo, AudioChunkData> callback) {
-            cache.UnsubscribeFromAudioChunks(callback);
+            chunkStore.UnsubscribeFromAudioChunks(callback);
         }
 
         // --- Worker Thread ---
@@ -258,7 +258,7 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            cache.StoreFrameBatch(info, decodedBatch);
+            chunkStore.StoreFrameBatch(info, decodedBatch);
         }
 
         private void LoadAudioChunk(ByteBuffer buf, PlaybackChunkInfo info) {
@@ -269,11 +269,11 @@ namespace VRRecorder.Binary {
             Buffer.BlockCopy(audioData, 0, pooledData.buffer, 0, audioData.Length);
             pooledData.length = audioData.Length;
 
-            cache.StoreAudioChunk(info, pooledData);
+            chunkStore.StoreAudioChunk(info, pooledData);
         }
 
         private void ClearWindow() {
-            cache.Reset(slidingWindow, toEvict, loadQueue);
+            chunkStore.Reset(slidingWindow, toEvict, loadQueue);
         }
 
         // --- File I/O ---

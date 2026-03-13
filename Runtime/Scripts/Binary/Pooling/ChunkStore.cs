@@ -11,7 +11,7 @@ namespace VRRecorder.Binary {
     /// Thread-safe cache of loaded frame batches and audio chunks.
     /// Owns the stateLock and all eviction/query logic.
     /// </summary>
-    public class ChunkCache {
+    public class ChunkStore {
         private readonly object stateLock = new();
         private readonly FrameBatchPool batchPool;
         private readonly AudioRawBufferPool audioPool;
@@ -21,7 +21,7 @@ namespace VRRecorder.Binary {
         private AudioChunkAction onAudioChunkLoaded;
 
         
-        public ChunkCache(FrameBatchPool batchPool, AudioRawBufferPool audioPool) {
+        public ChunkStore(FrameBatchPool batchPool, AudioRawBufferPool audioPool) {
             this.batchPool = batchPool;
             this.audioPool = audioPool;
         }
@@ -50,14 +50,12 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, string annotationName,
-            PlaybackChunkInfo[] chunks, out int localIndex) {
+        public ReplayFrameBatch GetBatchForFrame(int globalFrameIndex, string annotationName, PlaybackChunkInfo[] chunks, out int localIndex) {
             lock(stateLock) {
-                foreach(var kvp in loadedBatches) {
-                    var info = chunks[kvp.Key];
+                foreach(var (key, batch) in loadedBatches) {
+                    var info = chunks[key];
                     if((string.IsNullOrEmpty(annotationName) && !info.isCommentary) ||
                        (info.isCommentary && info.annotationName == annotationName)) {
-                        var batch = kvp.Value;
                         var idx = globalFrameIndex - batch.globalStartFrameIndex;
                         if(idx >= 0 && idx < batch.frameCount) {
                             localIndex = idx;
@@ -71,7 +69,7 @@ namespace VRRecorder.Binary {
             return null;
         }
 
-        public VRRecorder.Core.Frame? GetFrame(int globalFrameIndex, PlaybackChunkInfo[] chunks, string annotationName = null) {
+        public Core.Frame? GetFrame(int globalFrameIndex, PlaybackChunkInfo[] chunks, string annotationName = null) {
             var batch = GetBatchForFrame(globalFrameIndex, annotationName, chunks, out var localIndex);
             return batch?.frames[localIndex];
         }
@@ -132,7 +130,7 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
-        /// Evicts all cached chunks, drains the load queue, and resets tracking state.
+        /// Evicts all cached chunks, drains the load queue, and resets the tracking state.
         /// </summary>
         public void Reset(SlidingWindow slidingWindow, List<PlaybackChunkInfo> toEvict,
             ConcurrentQueue<PlaybackChunkInfo> loadQueue) {
