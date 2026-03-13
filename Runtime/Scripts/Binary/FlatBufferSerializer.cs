@@ -1,112 +1,15 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text;
 using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
-    public class VRRecordingWriter : IDisposable {
+    /// <summary>
+    /// Pure-function serialization helpers: converts Core domain objects to FlatBuffers offsets.
+    /// Used by both VRRecordingWriter and StreamingRecordingWriter.
+    /// </summary>
+    internal static class FlatBufferSerializer {
         [ThreadStatic] private static List<Offset<ObjectData>> ObjectOffsetBuffer;
         [ThreadStatic] private static List<Offset<EventData>> EventOffsetBuffer;
-
-        private const int targetChunkSize = 128 * 1024; // 128KB target for frame batches
-        private const int framesPerBatchLimit = 100; // Hard limit for frames per batch
-
-        private readonly BinaryWriter writer;
-        private readonly Stream stream;
-        private readonly long headerPosition;
-
-        // State
-        private FlatBufferBuilder currentBuilder;
-        private List<Offset<Frame>> currentBatchFrames;
-        private ulong idCounter = 1;
-        private readonly List<ChunkEntry> indexEntries;
-        public IReadOnlyList<ChunkEntry> IndexEntries => indexEntries;
-
-        public VRRecordingWriter(Stream stream, bool append = false) {
-            this.stream = stream;
-            writer = new BinaryWriter(this.stream);
-            indexEntries = new List<ChunkEntry>();
-
-            // Initialize Builder
-            currentBuilder = new FlatBufferBuilder(targetChunkSize);
-            currentBatchFrames = new List<Offset<Frame>>();
-
-            headerPosition = 0; // standard header start
-
-            if(!append) {
-                // Write Header
-                var magicBytes = Encoding.ASCII.GetBytes(BinaryFormatConstants.fileIdentifier);
-                writer.Write(magicBytes);
-                writer.Write(BinaryFormatConstants.version);
-                writer.Write((long)0); // Placeholder for Index Offset
-            }
-        }
-
-        private void FlushCurrentBatch() {
-            if(currentBatchFrames.Count == 0) return;
-
-            FrameBatch.StartFramesVector(currentBuilder, currentBatchFrames.Count);
-            for(var i = currentBatchFrames.Count - 1; i >= 0; i--) {
-                currentBuilder.AddOffset(currentBatchFrames[i].Value);
-            }
-
-            var framesVector = currentBuilder.EndVector();
-
-            FrameBatch.StartFrameBatch(currentBuilder);
-            FrameBatch.AddFrames(currentBuilder, framesVector);
-            var batchRoot = FrameBatch.EndFrameBatch(currentBuilder);
-
-            currentBuilder.Finish(batchRoot.Value);
-
-            WriteChunk(currentBuilder, ChunkType.FrameBatch);
-
-            currentBuilder.Clear();
-            currentBatchFrames.Clear();
-        }
-
-        private void WriteChunk(FlatBufferBuilder builder, ChunkType type) {
-            var chunkBytes = builder.SizedByteArray();
-            var offset = stream.Position;
-
-            writer.Write(chunkBytes);
-
-            indexEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)chunkBytes.Length, type));
-        }
-
-        private void WriteIndexTable() {
-            var builder = new FlatBufferBuilder(1024 + indexEntries.Count * 32);
-            var entryOffsets = new Offset<IndexEntry>[indexEntries.Count];
-
-            for(var i = 0; i < indexEntries.Count; i++) {
-                var e = indexEntries[i];
-                entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
-            }
-
-            var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
-            var indexOffset = IndexTable.CreateIndexTable(builder, entriesVector);
-            builder.Finish(indexOffset.Value);
-
-            var chunkBytes = builder.SizedByteArray();
-            var finalIndexOffset = stream.Position;
-            writer.Write(chunkBytes);
-
-            var currentPos = stream.Position;
-            stream.Position = headerPosition + 8;
-            writer.Write((long)finalIndexOffset);
-            stream.Position = currentPos;
-        }
-
-        public void Dispose() {
-            if(currentBatchFrames.Count > 0) {
-                FlushCurrentBatch();
-            }
-
-            WriteIndexTable();
-            writer.Flush();
-        }
-
-        #region Serialization Helpers
 
         internal static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, Core.Metadata data) {
             var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
@@ -276,7 +179,5 @@ namespace VRRecorder.Binary {
                 _       => AnimationType.Open
             };
         }
-
-        #endregion
     }
 }

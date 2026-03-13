@@ -45,7 +45,7 @@ namespace VRRecorder.Core {
 
                 var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, originalMetadata);
                 foreach(var overlappingId in overlapping) {
-                    BinaryRecordingSerializer.RemoveAnnotation(targetFile, overlappingId);
+                    AnnotationRemover.RemoveAnnotation(targetFile, overlappingId);
                     var existing = originalMetadata.commentaries.Find(c => c.streamId == overlappingId);
                     if(existing != null) originalMetadata.commentaries.Remove(existing);
                 }
@@ -53,7 +53,7 @@ namespace VRRecorder.Core {
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }
             else {
-                BinaryRecordingSerializer.RemoveAnnotation(targetFile, newAnnotation.streamId);
+                AnnotationRemover.RemoveAnnotation(targetFile, newAnnotation.streamId);
             }
         }
     }

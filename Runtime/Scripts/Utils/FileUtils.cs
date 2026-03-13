@@ -99,7 +99,7 @@ namespace VRRecorder.Utils {
             }
 
             // 2. Update Disk File (Append-Only Removal)
-            BinaryRecordingSerializer.RemoveAnnotation(targetFile, streamId);
+            AnnotationRemover.RemoveAnnotation(targetFile, streamId);
         }
 
         /// <summary>

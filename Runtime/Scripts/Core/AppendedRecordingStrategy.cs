@@ -17,8 +17,8 @@ namespace VRRecorder.Core {
 
         public virtual (string filePath, StreamingRecordingWriter writer) SetupWriter() {
             var targetFile = replayManager.GetLoadedFilePath();
-            var indexEntries = BinaryRecordingSerializer.ReadIndexTable(targetFile, out _);
-            existingMetadata = BinaryRecordingSerializer.ReadMetadataOnly(targetFile, indexEntries);
+            var indexEntries = BinaryFileIO.ReadIndexTable(targetFile, out _);
+            existingMetadata = BinaryFileIO.ReadMetadataOnly(targetFile, indexEntries);
 
             indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
 

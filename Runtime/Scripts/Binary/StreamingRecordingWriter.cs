@@ -63,7 +63,7 @@ namespace VRRecorder.Binary {
 
             if(currentBatchFrames.Count == 0) frame.isKeyframe = true;
 
-            var frameOffset = VRRecordingWriter.CreateFrame(currentBuilder, frame);
+            var frameOffset = FlatBufferSerializer.CreateFrame(currentBuilder, frame);
             currentBatchFrames.Add(frameOffset);
 
             if(currentBatchFrames.Count >= framesPerBatchLimit || currentBuilder.Offset >= targetChunkSize) {
@@ -87,7 +87,7 @@ namespace VRRecorder.Binary {
 
         public void AddMetadata(Core.Metadata data) {
             var fbb = pool.Acquire();
-            fbb.Finish(VRRecordingWriter.CreateMetadata(fbb, data).Value);
+            fbb.Finish(FlatBufferSerializer.CreateMetadata(fbb, data).Value);
             jobQueue.Add(new WriteJob(fbb, ChunkType.Metadata));
         }
 
