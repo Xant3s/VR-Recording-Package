@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CommentaryMode;
-using Core;
 using VRRecorder.AudioRecording;
 using VRRecorder.Binary;
 using VRRecorder.EventRecording;

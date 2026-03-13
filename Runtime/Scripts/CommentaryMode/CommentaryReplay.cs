@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using Core;
 using UnityEngine;
 using VRRecorder.AudioRecording;
 using VRRecorder.Binary;

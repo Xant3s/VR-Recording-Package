@@ -1,6 +1,4 @@
-using System;
-using System.Collections.Generic;
-using Core;
+﻿using System;
 using VRRecorder.Binary;
 using VRRecorder.Core;
 using VRRecorder.Utils;

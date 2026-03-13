@@ -1,4 +1,3 @@
-using Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;

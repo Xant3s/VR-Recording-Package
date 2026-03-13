@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Core;
 using VRRecorder.Core;
 using Event = VRRecorder.Core.Event;
 

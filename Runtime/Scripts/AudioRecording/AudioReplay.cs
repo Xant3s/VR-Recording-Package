@@ -1,9 +1,7 @@
-using Core;
 using UnityEngine;
 using VRRecorder.Core;
 using System;
 using System.Collections;
-using VRRecorder.Binary;
 using VRRecorder.Utils;
 using Metadata = VRRecorder.Core.Metadata;
 

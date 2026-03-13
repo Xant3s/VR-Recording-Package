@@ -1,5 +1,5 @@
 ﻿using System;
-using Core;
+using VRRecorder.Core;
 using VRRecorder.Binary;
 
 namespace VRRecorder.ObjectRecording {

@@ -1,7 +1,7 @@
 using UnityEngine;
 using Adrenak.UniMic;
 using System;
-using Core;
+using VRRecorder.Core;
 using VRRecorder.Binary;
 using Metadata = VRRecorder.Core.Metadata;
 
