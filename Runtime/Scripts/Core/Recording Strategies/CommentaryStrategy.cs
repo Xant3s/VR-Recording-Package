@@ -36,8 +36,8 @@ namespace VRRecorder.Core {
             await replayManager.RefreshMetadata();
         }
 
-        private async Task HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
-            if(resolution == OverwriteResolution.OverwriteExisting) {
+        private async Task HandleCommentaryOverwrite(FileOverwriteDialog.OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
+            if(resolution == FileOverwriteDialog.OverwriteResolution.OverwriteExisting) {
                 var metadata = replayManager.GetMetadata();
                 var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, metadata);
                 AnnotationRemover.RemoveAnnotations(targetFile, overlapping);

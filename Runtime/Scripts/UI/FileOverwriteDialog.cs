@@ -2,7 +2,6 @@
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
-using VRRecorder.Core;
 
 namespace VRRecorder.UI {
     public class FileOverwriteDialog : MonoBehaviour {
@@ -10,7 +9,12 @@ namespace VRRecorder.UI {
         [SerializeField] private GameObject[] elementsToHideWhenDialogVisible;
         [SerializeField] private Button keepExistingButton;
         [SerializeField] private Button deleteExistingButton;
-
+        
+        
+        public enum OverwriteResolution {
+            OverwriteExisting,
+            KeepExisting
+        }
 
         public Task<OverwriteResolution> ShowDialogAsync() {
             var tcs = new TaskCompletionSource<OverwriteResolution>();

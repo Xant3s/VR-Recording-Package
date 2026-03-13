@@ -5,11 +5,6 @@ using UnityEngine;
 using VRRecorder.AudioRecording;
 
 namespace VRRecorder.Core {
-    public enum OverwriteResolution {
-        OverwriteExisting,
-        KeepExisting
-    }
-
     public class RecordManager : MonoBehaviour {
         public SavegameManagerAdapter savegameManager;
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
