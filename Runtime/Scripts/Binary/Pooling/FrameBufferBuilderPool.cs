@@ -7,11 +7,11 @@ namespace VRRecorder.Binary {
     /// Prevents runtime memory allocations during recording.
     /// Non-blocking: if pool is empty, creates a new builder.
     /// </summary>
-    public class ChunkPool {
+    public class FrameBufferBuilderPool {
         private readonly ConcurrentBag<FlatBufferBuilder> available = new();
         private readonly int builderCapacity;
 
-        public ChunkPool(int poolSize, int builderCapacity) {
+        public FrameBufferBuilderPool(int poolSize, int builderCapacity) {
             this.builderCapacity = builderCapacity;
 
             for(var i = 0; i < poolSize; i++) {

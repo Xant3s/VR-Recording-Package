@@ -17,7 +17,7 @@ namespace VRRecorder.Binary {
     public class StreamingRecordingWriter : IDisposable {
         private readonly FileStream fileStream;
         private readonly BinaryWriter binaryWriter;
-        private readonly ChunkPool pool;
+        private readonly FrameBufferBuilderPool pool;
         private readonly BlockingCollection<WriteJob> jobQueue;
         private readonly List<ChunkEntry> allEntries;
         private readonly Task consumerTask;
@@ -47,7 +47,7 @@ namespace VRRecorder.Binary {
             }
 
             var settings = StreamingSettings.Instance;
-            pool = new ChunkPool(settings.writerPoolSize, settings.targetChunkSize);
+            pool = new FrameBufferBuilderPool(settings.writerPoolSize, settings.targetChunkSize);
             jobQueue = new BlockingCollection<WriteJob>(settings.writerPoolSize);
             currentBuilder = pool.Acquire();
             consumerTask = Task.Factory.StartNew(ConsumerLoop, TaskCreationOptions.LongRunning);
