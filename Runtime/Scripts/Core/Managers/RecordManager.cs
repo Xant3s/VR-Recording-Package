@@ -12,10 +12,8 @@ namespace VRRecorder.Core {
 
     public class RecordManager : MonoBehaviour {
         public SavegameManagerAdapter savegameManager;
-
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
 
-        private const int framesPerSecond = RecordingConfiguration.framesPerSecond;
         private GlobalStateMachine globalStateMachine;
         private List<Recorder> allRecorders = new();
         private readonly List<Recorder> activeRecorders = new();
@@ -27,7 +25,7 @@ namespace VRRecorder.Core {
         private void Awake() {
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             allRecorders = GetComponentsInChildren<Recorder>(true).ToList();
-            fixedFrameTime = new FixedFrameTime(framesPerSecond);
+            fixedFrameTime = new FixedFrameTime(RecordingConfiguration.framesPerSecond);
             fixedFrameTime.SetCallback(RecordFrame);
         }
 
@@ -36,8 +34,8 @@ namespace VRRecorder.Core {
         }
 
         private void Update() {
-            if(!globalStateMachine.IsRecording) return;
-            fixedFrameTime.Update();
+            if(globalStateMachine.IsRecording)
+                fixedFrameTime.Update();
         }
 
         public void ToggleAudioRecording() {
@@ -61,7 +59,7 @@ namespace VRRecorder.Core {
             UpdateActiveRecorders(strategy.Configuration);
 
             var (filePath, writer) = strategy.SetupWriter();
-            currentSession = new RecordingSession(filePath, writer, startTimestamp, framesPerSecond);
+            currentSession = new RecordingSession(filePath, writer, startTimestamp, RecordingConfiguration.framesPerSecond);
 
             if(savegameManager) currentSession.Metadata.savegameId = savegameManager.CreateSavegame();
 
