@@ -6,13 +6,13 @@ namespace VRRecorder.Binary {
     /// Used by the streaming reader to avoid dynamic allocation during steady-state playback.
     /// </summary>
     public class FrameBatchPool {
-        private readonly ConcurrentBag<ReplayFrameBatch> available = new();
+        private readonly ConcurrentQueue<ReplayFrameBatch> available = new();
         private readonly int framesPerBatch;
 
         public FrameBatchPool(int initialSize, int framesPerBatch) {
             this.framesPerBatch = framesPerBatch;
             for(var i = 0; i < initialSize; i++) {
-                available.Add(new ReplayFrameBatch(framesPerBatch));
+                available.Enqueue(new ReplayFrameBatch(framesPerBatch));
             }
         }
 
@@ -20,7 +20,7 @@ namespace VRRecorder.Binary {
         /// Acquire a batch from the pool. Creates a new one if pool is empty.
         /// </summary>
         public ReplayFrameBatch Acquire() {
-            if(available.TryTake(out var batch)) {
+            if(available.TryDequeue(out var batch)) {
                 return batch;
             }
 
@@ -32,7 +32,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void Release(ReplayFrameBatch batch) {
             batch.Clear();
-            available.Add(batch);
+            available.Enqueue(batch);
         }
     }
 }

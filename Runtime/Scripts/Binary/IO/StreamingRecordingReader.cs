@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -26,7 +27,6 @@ namespace VRRecorder.Binary {
         private readonly TimelineBuilder timelineBuilder;
 
         // --- Sliding window handling ---
-        private readonly ReadBufferPool bufferPool;
         private readonly List<PlaybackChunkInfo> toLoad = new();
         private readonly List<PlaybackChunkInfo> toEvict = new();
 
@@ -61,7 +61,6 @@ namespace VRRecorder.Binary {
         public StreamingRecordingReader(string filePath) {
             this.filePath = filePath;
             var settings = StreamingSettings.Instance;
-            bufferPool = new ReadBufferPool();
             batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
             audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
             cache = new ChunkCache(batchPool, audioPool);
@@ -208,7 +207,7 @@ namespace VRRecorder.Binary {
 
         private void LoadChunk(PlaybackChunkInfo info) {
             var entry = indexEntries[info.globalIndexEntryIdx];
-            var buffer = bufferPool.Acquire((int)entry.size);
+            var buffer = ArrayPool<byte>.Shared.Rent((int)entry.size);
 
             lock(fileStream) {
                 fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
@@ -226,7 +225,7 @@ namespace VRRecorder.Binary {
                     break;
             }
 
-            bufferPool.Release(buffer);
+            ArrayPool<byte>.Shared.Return(buffer);
         }
 
         private void LoadFrameBatch(ByteBuffer buf, PlaybackChunkInfo info) {
