@@ -50,8 +50,8 @@ namespace VRRecorder.Binary {
             public int length;
         }
 
-        // Cached headers for Ogg stream seeks — exposed via TimelineBuilder
-        public Dictionary<string, AudioChunkData> AudioHeaders => timelineBuilder.AudioHeaders;
+        // Cached headers for Ogg stream seeks
+        public Dictionary<string, AudioChunkData> AudioHeaders { get; private set; } = new();
 
         public bool IsRefreshing { get; private set; }
         public Core.Metadata Metadata => metadata;
@@ -114,7 +114,8 @@ namespace VRRecorder.Binary {
                     indexEntries = newIndex;
                     metadata = newMetadata;
                     Timeline = newTimeline;
-                    EventIndex = result.eventIndex;
+                    ApplyBuildResult(result);
+                    metadata.totalFrameCount = result.totalFrameCount;
                     primaryMetadata = metadata;
                     primaryTimeline = Timeline;
                     timelineReady = true;
@@ -155,15 +156,19 @@ namespace VRRecorder.Binary {
         public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
             ClearWindow();
             cache.Clear();
-            var annotationData = new Core.Metadata();
-            annotationData.firstFrameTimestamp = annotation.timestamp;
-            annotationData.clipLengthInSeconds = annotation.durationInSeconds;
-            annotationData.framesPerSecond = primaryMetadata.framesPerSecond;
 
             var newTimeline = new PlaybackTimeline();
             var chunkIds = new HashSet<ulong>(annotation.chunkIds);
-            timelineBuilder.BuildAnnotation(newTimeline, indexEntries, chunkIds, annotation.timestamp,
-                annotationData, annotation.streamId);
+            var result = timelineBuilder.BuildAnnotation(newTimeline, indexEntries, chunkIds,
+                annotation.timestamp, annotation.streamId);
+
+            var annotationData = new Core.Metadata {
+                firstFrameTimestamp = 0,
+                clipLengthInSeconds = annotation.durationInSeconds,
+                framesPerSecond = primaryMetadata.framesPerSecond,
+                totalFrameCount = result.totalFrameCount,
+                audioRecordings = result.audioRecordings
+            };
 
             metadata = annotationData;
             Timeline = newTimeline;
@@ -323,7 +328,14 @@ namespace VRRecorder.Binary {
 
         private void BuildPrimaryTimeline() {
             var result = timelineBuilder.BuildPrimary(indexEntries, metadata, Timeline);
+            ApplyBuildResult(result);
+            metadata.totalFrameCount = result.totalFrameCount;
+        }
+
+        private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {
             EventIndex = result.eventIndex;
+            if(result.audioHeaders != null) AudioHeaders = result.audioHeaders;
+            if(result.audioRecordings != null) metadata.audioRecordings = result.audioRecordings;
         }
 
         public void Dispose() {

@@ -5,16 +5,18 @@ using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Builds PlaybackTimeline + event index + audio headers from index entries.
-    /// Runs during init (Task.Run) or on main thread during LoadAnnotation.
+    /// Pure builder that scans index entries and produces a PlaybackTimeline.
+    /// Returns all discovered data (events, audio headers, audio recordings) without
+    /// mutating external state — the caller decides what to do with each piece.
     /// </summary>
     public class TimelineBuilder {
         private readonly Func<ulong, uint, byte[]> readChunkBytes;
 
-        public Dictionary<string, StreamingRecordingReader.AudioChunkData> AudioHeaders { get; } = new();
-
         public struct TimelineBuildResult {
             public List<(int frameIndex, List<Event> events)> eventIndex;
+            public Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders;
+            public List<Core.AudioRecording> audioRecordings;
+            public int totalFrameCount;
         }
 
         public TimelineBuilder(Func<ulong, uint, byte[]> readChunkBytes) {
@@ -25,46 +27,59 @@ namespace VRRecorder.Binary {
             List<ChunkEntry> entries, Core.Metadata meta, PlaybackTimeline timeline) {
             var annotationChunkIds = CollectAllAnnotationChunkIds(meta);
             var timelineList = new List<PlaybackChunkInfo>();
-            var eventIndex = new List<(int frameIndex, List<Event> events)>();
+            var context = new ScanContext();
 
-            var frameCount = ScanEntries(entries, timelineList, meta,
+            var frameCount = ScanEntries(entries, timelineList, context,
                 filter: (entry) => entry.type != ChunkType.Metadata && !annotationChunkIds.Contains(entry.id),
                 isCommentary: false, annotationName: null, timestampOffset: 0,
-                eventIndex: eventIndex);
-            meta.totalFrameCount = frameCount;
+                extractEvents: true);
 
             foreach(var commentary in meta.commentaries) {
                 var chunkIds = new HashSet<ulong>(commentary.chunkIds);
-                ScanEntries(entries, timelineList, audioTarget: null,
+                ScanEntries(entries, timelineList, context,
                     filter: (entry) => chunkIds.Contains(entry.id) && entry.type != ChunkType.Metadata,
                     isCommentary: true, annotationName: commentary.streamId, timestampOffset: 0);
             }
 
             FinalizeTimeline(timeline, timelineList);
-            return new TimelineBuildResult { eventIndex = eventIndex };
+            return new TimelineBuildResult {
+                eventIndex = context.eventIndex,
+                audioHeaders = context.audioHeaders,
+                audioRecordings = context.audioRecordings,
+                totalFrameCount = frameCount
+            };
         }
 
-        public void BuildAnnotation(PlaybackTimeline timeline, List<ChunkEntry> indexEntries,
-            HashSet<ulong> chunkIds, float annotationStartTime, Core.Metadata annotationData,
-            string annotationStreamId) {
+        public TimelineBuildResult BuildAnnotation(PlaybackTimeline timeline, List<ChunkEntry> indexEntries,
+            HashSet<ulong> chunkIds, float annotationStartTime, string annotationStreamId) {
             var timelineList = new List<PlaybackChunkInfo>();
+            var context = new ScanContext();
 
-            var frameCount = ScanEntries(indexEntries, timelineList, annotationData,
+            var frameCount = ScanEntries(indexEntries, timelineList, context,
                 filter: (entry) => chunkIds.Contains(entry.id) && entry.type != ChunkType.Metadata,
                 isCommentary: false, annotationName: annotationStreamId,
                 timestampOffset: -annotationStartTime);
 
-            annotationData.firstFrameTimestamp = 0;
-            annotationData.totalFrameCount = frameCount;
             FinalizeTimeline(timeline, timelineList);
+            return new TimelineBuildResult {
+                audioHeaders = context.audioHeaders,
+                audioRecordings = context.audioRecordings,
+                totalFrameCount = frameCount
+            };
         }
 
         // --- Entry scanning ---
 
+        private class ScanContext {
+            public readonly List<(int frameIndex, List<Event> events)> eventIndex = new();
+            public readonly Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders = new();
+            public readonly List<Core.AudioRecording> audioRecordings = new();
+        }
+
         private int ScanEntries(List<ChunkEntry> entries, List<PlaybackChunkInfo> timelineList,
-            Core.Metadata audioTarget, Func<ChunkEntry, bool> filter,
+            ScanContext context, Func<ChunkEntry, bool> filter,
             bool isCommentary, string annotationName, float timestampOffset,
-            List<(int frameIndex, List<Event> events)> eventIndex = null) {
+            bool extractEvents = false) {
             var frameIndexCounter = 0;
 
             for(var i = 0; i < entries.Count; i++) {
@@ -75,8 +90,8 @@ namespace VRRecorder.Binary {
                     var batch = ReadBatch(entry);
                     var count = batch.FramesLength;
                     var ts = count > 0 && batch.Frames(0).HasValue ? batch.Frames(0).Value.Timestamp : 0;
-                    if(eventIndex != null)
-                        ExtractEvents(batch, frameIndexCounter, eventIndex);
+                    if(extractEvents)
+                        ExtractEvents(batch, frameIndexCounter, context.eventIndex);
 
                     timelineList.Add(CreateChunkInfo(i, ts + timestampOffset, entry.type,
                         isCommentary, annotationName, firstFrameIndex: frameIndexCounter));
@@ -84,10 +99,9 @@ namespace VRRecorder.Binary {
                 }
                 else if(entry.type == ChunkType.Audio) {
                     var header = ReadAudioChunkHeader(entry);
-                    var isHeader = TryCacheAudioHeader(header.streamId, header.data);
-                    if(audioTarget != null)
-                        RegisterAudioRecording(audioTarget, header.streamId,
-                            header.timestamp + timestampOffset, header.duration);
+                    var isHeader = TryCacheAudioHeader(context.audioHeaders, header.streamId, header.data);
+                    RegisterAudioRecording(context.audioRecordings, header.streamId,
+                        header.timestamp + timestampOffset, header.duration);
 
                     timelineList.Add(CreateChunkInfo(i, header.timestamp + timestampOffset, entry.type,
                         isCommentary, annotationName, audioStreamId: header.streamId, isHeaderChunk: isHeader));
@@ -154,23 +168,23 @@ namespace VRRecorder.Binary {
             };
         }
 
-        private bool TryCacheAudioHeader(string streamId, byte[] data) {
-            if(AudioHeaders.ContainsKey(streamId)) return false;
+        private static bool TryCacheAudioHeader(Dictionary<string, StreamingRecordingReader.AudioChunkData> headers,
+            string streamId, byte[] data) {
+            if(headers.ContainsKey(streamId)) return false;
             var pooled = new StreamingRecordingReader.AudioChunkData {
                 buffer = new byte[data.Length],
                 length = data.Length
             };
             Buffer.BlockCopy(data, 0, pooled.buffer, 0, data.Length);
-            AudioHeaders[streamId] = pooled;
+            headers[streamId] = pooled;
             return true;
         }
 
-        private static void RegisterAudioRecording(Core.Metadata metadata, string streamId,
+        private static void RegisterAudioRecording(List<Core.AudioRecording> recordings, string streamId,
             float timestamp, float duration) {
-            metadata.audioRecordings ??= new List<Core.AudioRecording>();
-            var existing = metadata.audioRecordings.Find(a => a.streamId == streamId);
+            var existing = recordings.Find(a => a.streamId == streamId);
             if(existing == null) {
-                metadata.audioRecordings.Add(new Core.AudioRecording {
+                recordings.Add(new Core.AudioRecording {
                     timestamp = timestamp,
                     durationInSeconds = duration,
                     streamId = streamId,
