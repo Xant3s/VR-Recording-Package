@@ -71,7 +71,7 @@ namespace VRRecorder.Core {
         public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
             or GlobalState.PausedInsertion;
 
-        public async void UserWantsToToggleRecording() {
+        public async Task UserWantsToToggleRecordingAsync() {
             switch(State) {
                 case GlobalState.Idle: {
                     State = GlobalState.Recording;

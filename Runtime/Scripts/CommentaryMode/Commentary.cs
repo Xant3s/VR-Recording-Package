@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -35,7 +36,7 @@ namespace VRRecorder.Commentary {
             normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
         }
 
-        public async void Delete() {
+        public async Task DeleteAsync() {
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.streamId);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);

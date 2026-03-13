@@ -26,8 +26,9 @@ namespace VRRecorder.Core {
 
             if(hasOverlap) {
                 var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
-                fileOverwriteDialog.ShowDialog(resolution =>
-                    HandleCommentaryOverwrite(resolution, targetFile, annotation));
+                fileOverwriteDialog.ShowDialog(async (resolution) => {
+                    await HandleCommentaryOverwriteAsync(resolution, targetFile, annotation);
+                });
             }
             else {
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
@@ -36,7 +37,7 @@ namespace VRRecorder.Core {
             await replayManager.RefreshMetadata();
         }
 
-        private static void HandleCommentaryOverwrite(OverwriteResolution resolution, string targetFile,
+        private static async Task HandleCommentaryOverwriteAsync(OverwriteResolution resolution, string targetFile,
             Annotation newAnnotation) {
             if(resolution == OverwriteResolution.OverwriteExisting) {
                 var replayManager = Object.FindObjectOfType<ReplayManager>();
@@ -49,7 +50,7 @@ namespace VRRecorder.Core {
                     if(existing != null) originalMetadata.commentaries.Remove(existing);
                 }
 
-                AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
+                await AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }
             else {
                 BinaryRecordingSerializer.RemoveAnnotation(targetFile, newAnnotation.streamId);

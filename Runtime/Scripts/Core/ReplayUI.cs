@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
@@ -34,8 +35,7 @@ namespace VRRecorder {
         [HideInInspector] public UnityEvent onSelectionChanged = new();
         public Slider timeSlider;
 
-        public bool updateTimeSlider =
-            true; // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
+        public bool updateTimeSlider = true; // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
 
         public GameObject Selection {
             get => selection;
@@ -61,7 +61,7 @@ namespace VRRecorder {
             timeText.text = "00:00:000";
 
             PopulateReplayClipDropdown();
-            replayClipDropdown.onValueChanged.AddListener(ChangeReplayClip);
+            replayClipDropdown.onValueChanged.AddListener(async index => await ChangeReplayClipAsync(index));
 
             timeSlider.onValueChanged.AddListener(val => {
                 if(!GlobalStateMachine.Instance.IsInsertionLoaded)
@@ -73,7 +73,7 @@ namespace VRRecorder {
             });
         }
 
-        private async void ChangeReplayClip(int index) {
+        private async Task ChangeReplayClipAsync(int index) {
             if(index == 0) {
                 noClipInfoBox.SetActive(true);
                 replayControls.SetActive(false);
@@ -120,13 +120,17 @@ namespace VRRecorder {
             insertionUI.ClearAnnotations();
             insertionUI.CreateAnnotations(data);
         }
+        
+        public void UpdateTimeSlider() {
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+        }
 
-        public void DeleteSelection() {
+        private async Task DeleteSelection() {
             var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
             var insertion = Selection?.GetComponent<Insertion.Insertion>();
             Selection = null;
-            if(commentary) commentary.Delete();
-            if(insertion) insertion.Delete();
+            if(commentary) await commentary.DeleteAsync();
+            if(insertion) await insertion.DeleteAsync();
             if(!commentary && !insertion) {
                 var filePath = replayManager.GetLoadedFilePath();
                 replayManager.SetMetadata(null, null);
@@ -138,10 +142,6 @@ namespace VRRecorder {
                 UnselectRecording();
                 PopulateReplayClipDropdown();
             }
-        }
-
-        public void UpdateTimeSlider() {
-            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
 
         private void UnselectRecording() {

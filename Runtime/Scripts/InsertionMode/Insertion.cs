@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -65,7 +66,7 @@ namespace VRRecorder.Insertion {
             replayUI.Selection = gameObject;
         }
 
-        public async void Delete() {
+        public async Task DeleteAsync() {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.streamId, false);
