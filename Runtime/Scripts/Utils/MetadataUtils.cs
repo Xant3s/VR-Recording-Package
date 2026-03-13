@@ -112,19 +112,17 @@ namespace VRRecorder.Utils {
             if(timestamps == null || timestamps.Count == 0) return false;
 
             if(searchForward) {
-                foreach(var timestamp in timestamps) {
-                    if(timestamp > currentTimestamp) {
-                        annotationTimestamp = timestamp;
-                        return true;
-                    }
+                var index = AlgorithmUtils.UpperBound(timestamps, currentTimestamp);
+                if(index < timestamps.Count) {
+                    annotationTimestamp = timestamps[index];
+                    return true;
                 }
             }
             else {
-                for(var i = timestamps.Count - 1; i >= 0; i--) {
-                    if(timestamps[i] < currentTimestamp) {
-                        annotationTimestamp = timestamps[i];
-                        return true;
-                    }
+                var index = AlgorithmUtils.LowerBound(timestamps, currentTimestamp);
+                if(index > 0) {
+                    annotationTimestamp = timestamps[index - 1];
+                    return true;
                 }
             }
 

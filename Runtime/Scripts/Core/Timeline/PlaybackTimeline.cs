@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using VRRecorder.Binary;
+using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     /// <summary>
@@ -117,24 +118,14 @@ namespace VRRecorder.Core {
         }
 
         public int FindChunkForTime(float time) {
-            if(chunkStartTimestamps.Length == 0) return 0;
+            if(chunkStartTimestamps == null || chunkStartTimestamps.Length == 0) return 0;
 
-            // Binary search
-            int lo = 0,
-                hi = chunkStartTimestamps.Length - 1;
-            while(lo < hi) {
-                var mid = lo + (hi - lo) / 2;
-                if(chunkStartTimestamps[mid] < time)
-                    lo = mid + 1;
-                else
-                    hi = mid;
+            var chunkIndex = AlgorithmUtils.UpperBound(chunkStartTimestamps, time);
+            if(chunkIndex > 0) {
+                chunkIndex--;
             }
 
-            if(lo > 0 && chunkStartTimestamps[lo] > time) {
-                lo--;
-            }
-
-            return lo;
+            return chunkIndex;
         }
     }
 }

@@ -1,8 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Core;
 using VRRecorder.Binary;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.EventRecording {
     public class EventReplay : Player {
@@ -33,7 +34,7 @@ namespace VRRecorder.EventRecording {
 
             if(targetFrameIndex > frameIndexBeforeSeek) {
                 // Forward: play events in [frameIndexBeforeSeek, targetFrameIndex]
-                var start = LowerBound(eventIndex, frameIndexBeforeSeek);
+                var start = AlgorithmUtils.LowerBound(eventIndex, frameIndexBeforeSeek, e => e.frameIndex);
                 for(var i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
@@ -41,7 +42,7 @@ namespace VRRecorder.EventRecording {
             }
             else {
                 // Backward: undo events in (targetFrameIndex, frameIndexBeforeSeek-1] in reverse
-                var end = UpperBound(eventIndex, frameIndexBeforeSeek - 1);
+                var end = AlgorithmUtils.UpperBound(eventIndex, frameIndexBeforeSeek - 1, e => e.frameIndex);
                 for(var i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
                     foreach(var e in eventIndex[i].events)
                         eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters.ToArray());
@@ -49,28 +50,5 @@ namespace VRRecorder.EventRecording {
             }
         }
 
-        private static int LowerBound(List<(int frameIndex, List<Event> events)> list, int value) {
-            int lo = 0,
-                hi = list.Count;
-            while(lo < hi) {
-                var mid = (lo + hi) / 2;
-                if(list[mid].frameIndex < value) lo = mid + 1;
-                else hi = mid;
-            }
-
-            return lo;
-        }
-
-        private static int UpperBound(List<(int frameIndex, List<Event> events)> list, int value) {
-            int lo = 0,
-                hi = list.Count;
-            while(lo < hi) {
-                var mid = (lo + hi) / 2;
-                if(list[mid].frameIndex <= value) lo = mid + 1;
-                else hi = mid;
-            }
-
-            return lo;
-        }
     }
 }
