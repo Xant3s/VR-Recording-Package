@@ -9,12 +9,12 @@ namespace VRRecorder.Core {
 
         // Sliding window state
         private readonly StreamingSettings settings;
-        private int headIndex;
-        private int tailIndex;
+        private int activeChunkIndex;
+        private int lookAheadEndIndex;
 
         public PlaybackChunkInfo[] Chunks { get; private set; }
 
-        public int Count => Chunks?.Length ?? 0;
+        public int ChunkCount => Chunks?.Length ?? 0;
 
         public PlaybackTimeline() {
             settings = StreamingSettings.Instance;
@@ -39,8 +39,8 @@ namespace VRRecorder.Core {
         }
 
         private void ClearWindow() {
-            headIndex = -1;
-            tailIndex = -1;
+            lookAheadEndIndex = -1;
+            activeChunkIndex = -1;
         }
 
         /// <summary>
@@ -51,36 +51,40 @@ namespace VRRecorder.Core {
             toLoad.Clear();
             toEvict.Clear();
 
-            if(Chunks.Length == 0) return;
+            if(ChunkCount == 0) return;
 
-            var currentChunkIdx = FindChunkForTime(timeInSeconds);
+            var newActiveIndex = FindChunkForTime(timeInSeconds);
+            var newLookAheadEnd = Math.Min(ChunkCount - 1, newActiveIndex + settings.lookAheadChunks);
 
-            var newHead = Math.Min(Chunks.Length - 1, currentChunkIdx + settings.lookAheadChunks);
+            if(IsWindowUninitialized) {
+                InitializeWindow(newActiveIndex, newLookAheadEnd, toLoad);
+            }
+            else {
+                UpdateSlidingWindow(newActiveIndex, newLookAheadEnd, toLoad, toEvict);
+            }
 
-            // If window was uninitialized (first frame or after seek)
-            if(headIndex == -1) {
-                for(var i = currentChunkIdx; i <= newHead; i++) {
+            activeChunkIndex = newActiveIndex;
+            lookAheadEndIndex = newLookAheadEnd;
+        }
+
+        private void InitializeWindow(int newActiveIndex, int newLookAheadEnd, List<PlaybackChunkInfo> toLoad) {
+            for(var i = newActiveIndex; i <= newLookAheadEnd; i++) {
+                toLoad.Add(Chunks[i]);
+            }
+        }
+
+        private void UpdateSlidingWindow(int newActiveIndex, int newLookAheadEnd, List<PlaybackChunkInfo> toLoad, List<PlaybackChunkInfo> toEvict) {
+            for(var i = activeChunkIndex; i <= lookAheadEndIndex; i++) {
+                if(IsOutsideRange(i, newActiveIndex, newLookAheadEnd)) {
+                    toEvict.Add(Chunks[i]);
+                }
+            }
+
+            for(var i = newActiveIndex; i <= newLookAheadEnd; i++) {
+                if(IsOutsideRange(i, activeChunkIndex, lookAheadEndIndex)) {
                     toLoad.Add(Chunks[i]);
                 }
             }
-            else {
-                // Determine evicted: old chunks that are outside the new bounds
-                for(var i = tailIndex; i <= headIndex; i++) {
-                    if(i < currentChunkIdx || i > newHead) {
-                        toEvict.Add(Chunks[i]);
-                    }
-                }
-
-                // Determine loaded: new chunks that were outside the old bounds
-                for(var i = currentChunkIdx; i <= newHead; i++) {
-                    if(i < tailIndex || i > headIndex) {
-                        toLoad.Add(Chunks[i]);
-                    }
-                }
-            }
-
-            tailIndex = currentChunkIdx;
-            headIndex = newHead;
         }
 
         /// <summary>
@@ -88,8 +92,8 @@ namespace VRRecorder.Core {
         /// </summary>
         public void EvictAll(List<PlaybackChunkInfo> toEvict) {
             toEvict.Clear();
-            if(headIndex != -1) {
-                for(var i = tailIndex; i <= headIndex; i++) {
+            if(lookAheadEndIndex != -1) {
+                for(var i = activeChunkIndex; i <= lookAheadEndIndex; i++) {
                     toEvict.Add(Chunks[i]);
                 }
             }
@@ -107,5 +111,11 @@ namespace VRRecorder.Core {
 
             return chunkIndex;
         }
+        
+        private static bool IsOutsideRange(int index, int rangeStart, int rangeEnd) {
+            return index < rangeStart || index > rangeEnd;
+        }
+        
+        private bool IsWindowUninitialized => lookAheadEndIndex == -1;
     }
 }

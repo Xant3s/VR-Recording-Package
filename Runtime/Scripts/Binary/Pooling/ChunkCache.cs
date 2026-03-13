@@ -90,7 +90,7 @@ namespace VRRecorder.Binary {
 
             lock(stateLock) {
                 var currentIdx = timeline.FindChunkForTime(timeInSeconds);
-                for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.Count - 1, currentIdx + 2); i++) {
+                for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.ChunkCount - 1, currentIdx + 2); i++) {
                     var info = timeline.Chunks[i];
                     if(info.type == ChunkType.Audio && !loadedAudio.ContainsKey(i)) {
                         if(timeInSeconds >= info.startTimestamp) {
