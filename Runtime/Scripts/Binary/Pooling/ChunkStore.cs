@@ -33,7 +33,7 @@ namespace VRRecorder.Binary {
             ConcurrentQueue<PlaybackChunkInfo> loadQueue, ManualResetEventSlim workSignal) {
             lock(stateLock) {
                 foreach(var chunk in toEvict) {
-                    EvictChunkInternal(chunk.timelineIndex);
+                    EvictChunk(chunk.timelineIndex);
                 }
 
                 var addedWork = false;
@@ -54,13 +54,13 @@ namespace VRRecorder.Binary {
             lock(stateLock) {
                 foreach(var (key, batch) in loadedBatches) {
                     var info = chunks[key];
-                    if((string.IsNullOrEmpty(annotationName) && !info.isCommentary) ||
-                       (info.isCommentary && info.annotationName == annotationName)) {
-                        var idx = globalFrameIndex - batch.globalStartFrameIndex;
-                        if(idx >= 0 && idx < batch.frameCount) {
-                            localIndex = idx;
-                            return batch;
-                        }
+                    if(!IsAnnotationMatch(annotationName, info)) {
+                        continue;
+                    }
+
+                    if(IsFrameInBatch(globalFrameIndex, batch, out var index)) {
+                        localIndex = index;
+                        return batch;
                     }
                 }
             }
@@ -115,8 +115,8 @@ namespace VRRecorder.Binary {
             lock(stateLock) {
                 var sortedIndices = new List<int>(loadedAudio.Keys);
                 sortedIndices.Sort();
-                foreach(var idx in sortedIndices) {
-                    callback(chunks[idx], loadedAudio[idx]);
+                foreach(var index in sortedIndices) {
+                    callback(chunks[index], loadedAudio[index]);
                 }
 
                 onAudioChunkLoaded += callback;
@@ -137,7 +137,7 @@ namespace VRRecorder.Binary {
             lock(stateLock) {
                 slidingWindow?.EvictAll(toEvict);
                 foreach(var chunk in toEvict) {
-                    EvictChunkInternal(chunk.timelineIndex);
+                    EvictChunk(chunk.timelineIndex);
                 }
 
                 while(loadQueue.TryDequeue(out _)) {
@@ -159,16 +159,29 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private void EvictChunkInternal(int timelineIdx) {
-            loadingOrLoadedChunks.Remove(timelineIdx);
+        private void EvictChunk(int timelineIndex) {
+            loadingOrLoadedChunks.Remove(timelineIndex);
 
-            if(loadedBatches.Remove(timelineIdx, out var batch)) {
+            if(loadedBatches.Remove(timelineIndex, out var batch)) {
                 batchPool.Release(batch);
             }
 
-            if(loadedAudio.Remove(timelineIdx, out var audio)) {
+            if(loadedAudio.Remove(timelineIndex, out var audio)) {
                 audioPool.Release(audio);
             }
+        }
+        
+        private static bool IsAnnotationMatch(string annotationName, PlaybackChunkInfo info) {
+            if(string.IsNullOrEmpty(annotationName)) {
+                return !info.isCommentary;
+            }
+
+            return info.isCommentary && info.annotationName == annotationName;
+        }
+
+        private static bool IsFrameInBatch(int globalFrameIndex, ReplayFrameBatch batch, out int localIndex) {
+            localIndex = globalFrameIndex - batch.globalStartFrameIndex;
+            return localIndex >= 0 && localIndex < batch.frameCount;
         }
     }
 }
