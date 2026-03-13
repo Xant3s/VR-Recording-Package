@@ -3,48 +3,57 @@ using System.IO;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// File-level mutation of .rec files: removes annotations by rewriting the index.
+    /// File-level mutation of .rec files: removes annotations.
+    /// Note: binary files are append-only: orphaned chunks remain in the file but are no longer referenced.
     /// </summary>
     public static class AnnotationRemover {
         public static void RemoveAnnotation(string filePath, string streamId) {
-            if(!File.Exists(filePath)) throw new FileNotFoundException(filePath);
+            if(!File.Exists(filePath)) 
+                throw new FileNotFoundException(filePath);
 
             var indexEntries = BinaryFileIO.ReadIndexTable(filePath, out _);
-            var existingMeta = BinaryFileIO.ReadMetadataOnly(filePath, indexEntries);
-            if(existingMeta == null) return;
+            var metadata = BinaryFileIO.ReadMetadataOnly(filePath, indexEntries);
+            if(metadata == null) return;
 
-            // Collect chunk IDs owned by the annotation being removed
-            var orphanedChunkIds = new HashSet<ulong>();
-            foreach(var c in existingMeta.commentaries) {
-                if(c.streamId == streamId) {
-                    foreach(var id in c.chunkIds) orphanedChunkIds.Add(id);
+            var orphanedChunkIds = CollectChunkIds(streamId, metadata);
+            if(!RemoveStreamFromMetadata(metadata, streamId)) return;
+
+            PurgeIndex(indexEntries, orphanedChunkIds);
+            WriteUpdatedMetadataAndIndex(filePath, indexEntries, metadata);
+        }
+
+        private static HashSet<ulong> CollectChunkIds(string streamId, Core.Metadata metadata) {
+            var ids = new HashSet<ulong>();
+            AddChunkIds(ids, metadata.commentaries, streamId);
+            AddChunkIds(ids, metadata.insertions, streamId);
+            return ids;
+        }
+
+        private static void AddChunkIds(HashSet<ulong> idCollection, List<Core.Annotation> annotations, string streamId) {
+            foreach(var annotation in annotations) {
+                if(annotation.streamId == streamId) {
+                    foreach(var id in annotation.chunkIds) 
+                        idCollection.Add(id);
                 }
             }
+        }
 
-            foreach(var ins in existingMeta.insertions) {
-                if(ins.streamId == streamId) {
-                    foreach(var id in ins.chunkIds) orphanedChunkIds.Add(id);
-                }
-            }
+        private static bool RemoveStreamFromMetadata(Core.Metadata meta, string streamId) {
+            var removed = meta.commentaries.RemoveAll(c => c.streamId == streamId) > 0;
+            removed |= meta.insertions.RemoveAll(i => i.streamId == streamId) > 0;
+            return removed;
+        }
 
-            var removed = false;
-            if(existingMeta.commentaries.RemoveAll(c => c.streamId == streamId) > 0) removed = true;
-            if(existingMeta.insertions.RemoveAll(i => i.streamId == streamId) > 0) removed = true;
+        private static void PurgeIndex(List<ChunkEntry> entries, HashSet<ulong> orphanedChunkIds) {
+            entries.RemoveAll(e => e.type == ChunkType.Metadata || orphanedChunkIds.Contains(e.id));
+        }
 
-            if(!removed) return;
-
-            // Remove old metadata AND orphaned annotation chunks from the index
-            // (append-only: chunks remain in file but are no longer referenced)
-            indexEntries.RemoveAll(e => e.type == ChunkType.Metadata);
-            indexEntries.RemoveAll(e => orphanedChunkIds.Contains(e.id));
-
+        private static void WriteUpdatedMetadataAndIndex(string filePath, List<ChunkEntry> entries, Core.Metadata meta) {
             var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
 
-            using(var writer = new StreamingRecordingWriter(stream, indexEntries)) {
-                writer.AddMetadata(existingMeta);
-                // Dispose writes new index table without orphaned entries
-            }
+            using var writer = new StreamingRecordingWriter(stream, entries);
+            writer.AddMetadata(meta);
         }
     }
 }
