@@ -15,7 +15,7 @@ namespace VRRecorder.Binary {
             if(!File.Exists(filePath))
                 throw new FileNotFoundException(filePath);
 
-            var indexEntries = BinaryFileIO.ReadIndexTable(filePath, out _);
+            var indexEntries = BinaryFileIO.ReadIndexTable(filePath);
             var metadata = BinaryFileIO.ReadMetadataOnly(filePath, indexEntries);
             if(metadata == null) return;
 

@@ -5,53 +5,67 @@ using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Static helpers for reading index tables and metadata from .rec files on disk.
+    /// Static helpers for reading binary recording files (.rec) from disk.
     /// </summary>
     public static class BinaryFileIO {
-        public static List<ChunkEntry> ReadIndexTable(string filePath, out long indexOffset) {
+        public static List<ChunkEntry> ReadIndexTable(string filePath) {
             using var fs = File.OpenRead(filePath);
-            var buffer = new byte[BinaryFormatConstants.headerSize];
-            ReadFully(fs, buffer, BinaryFormatConstants.headerSize);
-            indexOffset = BitConverter.ToInt64(buffer, BinaryFormatConstants.indexPointerOffsetSize);
+            var indexOffset = ReadHeaderIndexOffset(fs);
 
-            var entries = new List<ChunkEntry>();
-
-            var fileSize = new FileInfo(filePath).Length;
-            var indexSize = (int)(fileSize - indexOffset);
-            if(indexSize <= 0) return entries;
+            var indexSize = (int)(fs.Length - indexOffset);
+            if(indexSize <= 0) return new List<ChunkEntry>();
 
             var indexBytes = new byte[indexSize];
             fs.Seek(indexOffset, SeekOrigin.Begin);
             ReadFully(fs, indexBytes, indexSize);
 
-            var buf = new ByteBuffer(indexBytes);
-            var table = IndexTable.GetRootAsIndexTable(buf);
+            return ParseIndexEntries(IndexTable.GetRootAsIndexTable(new ByteBuffer(indexBytes)));
+        }
 
+        public static Core.Metadata ReadMetadataOnly(string filePath, List<ChunkEntry> entries) {
+            var metaEntry = FindLastEntry(entries, ChunkType.Metadata);
+            if(metaEntry == null) return null;
+
+            using var fs = File.OpenRead(filePath);
+            var entry = metaEntry.Value;
+            var bytes = ReadChunkBytes(fs, entry.offset, entry.size);
+
+            var metadata = new Core.Metadata();
+            BinaryRecordingParser.ReadMetadata(Metadata.GetRootAsMetadata(new ByteBuffer(bytes)), metadata);
+            return metadata;
+        }
+
+        internal static long ReadHeaderIndexOffset(Stream stream) {
+            var header = new byte[BinaryFormatConstants.headerSize];
+            ReadFully(stream, header, BinaryFormatConstants.headerSize);
+            return BitConverter.ToInt64(header, BinaryFormatConstants.indexPointerOffsetSize);
+        }
+
+        internal static List<ChunkEntry> ParseIndexEntries(IndexTable table) {
+            var entries = new List<ChunkEntry>(table.EntriesLength);
             for(var i = 0; i < table.EntriesLength; i++) {
-                var e = table.Entries(i);
-                if(e.HasValue) {
-                    entries.Add(new ChunkEntry(e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
+                var entry = table.Entries(i);
+                if(entry.HasValue) {
+                    entries.Add(new ChunkEntry(entry.Value.Id, entry.Value.Offset, entry.Value.Size, entry.Value.Type));
                 }
             }
 
             return entries;
         }
 
-        public static Core.Metadata ReadMetadataOnly(string filePath, List<ChunkEntry> entries) {
-            var metaEntry = entries.FindLast(e => e.type == ChunkType.Metadata);
-            if(metaEntry.offset == 0) return null;
+        internal static ChunkEntry? FindLastEntry(List<ChunkEntry> entries, ChunkType type) {
+            for(var i = entries.Count - 1; i >= 0; i--) {
+                if(entries[i].type == type) return entries[i];
+            }
 
-            using var fs = File.OpenRead(filePath);
-            var bytes = new byte[metaEntry.size];
-            fs.Seek((long)metaEntry.offset, SeekOrigin.Begin);
-            ReadFully(fs, bytes, (int)metaEntry.size);
+            return null;
+        }
 
-            var buf = new ByteBuffer(bytes);
-            var meta = Metadata.GetRootAsMetadata(buf);
-
-            var md = new Core.Metadata();
-            BinaryRecordingParser.ReadMetadata(meta, md);
-            return md;
+        internal static byte[] ReadChunkBytes(Stream stream, ulong offset, uint size) {
+            var bytes = new byte[size];
+            stream.Seek((long)offset, SeekOrigin.Begin);
+            ReadFully(stream, bytes, (int)size);
+            return bytes;
         }
 
         internal static void ReadFully(Stream stream, byte[] buffer, int count) {

@@ -101,9 +101,9 @@ namespace VRRecorder.Binary {
 
             await Task.Run(() => {
                 try {
-                    var newIndex = ReadIndexTableInternal();
+                    var newIndex = ReadIndexTableFromStream();
                     var newMetadata = new Core.Metadata();
-                    ReadMetadataChunkInternal(newIndex, newMetadata);
+                    ReadMetadataFromEntries(newIndex, newMetadata);
 
                     var result = timelineBuilder.BuildPrimary(newIndex, newMetadata);
 
@@ -278,62 +278,41 @@ namespace VRRecorder.Binary {
 
         // --- File I/O ---
         private void ReadHeaderAndIndex() {
-            indexEntries = ReadIndexTableInternal();
+            indexEntries = ReadIndexTableFromStream();
         }
 
-        private List<ChunkEntry> ReadIndexTableInternal() {
+        private List<ChunkEntry> ReadIndexTableFromStream() {
             lock(fileStream) {
                 fileStream.Seek(0, SeekOrigin.Begin);
-                var header = new byte[16];
-                BinaryFileIO.ReadFully(fileStream, header, 16);
-                var indexOffset = BitConverter.ToInt64(header, 8);
+                var indexOffset = BinaryFileIO.ReadHeaderIndexOffset(fileStream);
 
-                fileStream.Seek(indexOffset, SeekOrigin.Begin);
                 var indexSize = (int)(fileStream.Length - indexOffset);
                 var indexBytes = new byte[indexSize];
+                fileStream.Seek(indexOffset, SeekOrigin.Begin);
                 BinaryFileIO.ReadFully(fileStream, indexBytes, indexSize);
 
-                var indexBuf = new ByteBuffer(indexBytes);
-                var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
-
-                var entries = new List<ChunkEntry>();
-                for(var i = 0; i < indexTable.EntriesLength; i++) {
-                    var e = indexTable.Entries(i);
-                    if(e.HasValue) entries.Add(new ChunkEntry(e.Value.Id, e.Value.Offset, e.Value.Size, e.Value.Type));
-                }
-
-                return entries;
+                return BinaryFileIO.ParseIndexEntries(
+                    IndexTable.GetRootAsIndexTable(new ByteBuffer(indexBytes)));
             }
         }
 
         private void ReadMetadataChunk(Core.Metadata target) {
-            ReadMetadataChunkInternal(indexEntries, target);
+            ReadMetadataFromEntries(indexEntries, target);
         }
 
-        private void ReadMetadataChunkInternal(List<ChunkEntry> entries, Core.Metadata target) {
-            ChunkEntry metaEntry = default;
-            for(var i = entries.Count - 1; i >= 0; i--) {
-                if(entries[i].type == ChunkType.Metadata) {
-                    metaEntry = entries[i];
-                    break;
-                }
-            }
+        private void ReadMetadataFromEntries(List<ChunkEntry> entries, Core.Metadata target) {
+            var metaEntry = BinaryFileIO.FindLastEntry(entries, ChunkType.Metadata);
+            if(metaEntry == null) return;
 
-            if(metaEntry.size == 0) return;
-
-            var bytes = ReadChunkBytes(metaEntry.offset, metaEntry.size);
+            var bytes = ReadChunkBytes(metaEntry.Value.offset, metaEntry.Value.size);
             var meta = Binary.Metadata.GetRootAsMetadata(new ByteBuffer(bytes));
             BinaryRecordingParser.ReadMetadata(meta, target);
         }
 
         private byte[] ReadChunkBytes(ulong offset, uint size) {
-            var bytes = new byte[size];
             lock(fileStream) {
-                fileStream.Seek((long)offset, SeekOrigin.Begin);
-                BinaryFileIO.ReadFully(fileStream, bytes, (int)size);
+                return BinaryFileIO.ReadChunkBytes(fileStream, offset, size);
             }
-
-            return bytes;
         }
 
         private void BuildPrimaryTimeline() {
