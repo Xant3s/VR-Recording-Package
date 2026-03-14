@@ -47,6 +47,7 @@ namespace VRRecorder.GestureRecording {
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
+            if(batch == null) return;
             var frame = batch.frames[localFrameIndex];
             ApplyHandData(frame);
         }

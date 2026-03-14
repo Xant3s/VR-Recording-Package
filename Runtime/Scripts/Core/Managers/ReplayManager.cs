@@ -139,10 +139,7 @@ namespace VRRecorder.Core {
             }
 
             Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
-            ForEachPlayer(player => {
-                player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex);
-                player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame);
-            });
+            ForEachPlayer(player => player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
 
             onJumpToTime?.Invoke();
 
@@ -182,10 +179,7 @@ namespace VRRecorder.Core {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            ForEachPlayer(player => {
-                player.EvaluateNextKeyframe(metadata, frameIndex);
-                if(batch != null) player.PlayNextKeyframe(batch, localIndex);
-            });
+            ForEachPlayer(player => player.PlayNextKeyframe(batch, localIndex));
         }
 
         private void FinishPlayback() {

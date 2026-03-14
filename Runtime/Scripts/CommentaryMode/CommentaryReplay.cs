@@ -6,7 +6,9 @@ using VRRecorder.Binary;
 using VRRecorder.Core;
 using VRRecorder.GestureRecording;
 using VRRecorder.Utils;
+using Annotation = VRRecorder.Core.Annotation;
 using Metadata = VRRecorder.Core.Metadata;
+using Frame = VRRecorder.Core.Frame;
 
 namespace CommentaryMode {
     public class CommentaryReplay : Player {
@@ -14,7 +16,7 @@ namespace CommentaryMode {
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private GestureReplay gestureReplay;
 
-        private VRRecorder.Core.Annotation loadedCommentary;
+        private Annotation loadedCommentary;
         private StreamingAudioPlayback commentaryPlayback;
         private Coroutine playCoroutine;
 
@@ -38,7 +40,8 @@ namespace CommentaryMode {
             gestureReplay.Pause();
         }
 
-        public override void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {
+        public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
+            var metadata = replayManager.GetMetadata();
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
 
@@ -48,29 +51,25 @@ namespace CommentaryMode {
                 commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
             }
 
-            if(commentaryToPlay != null &&
-               (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
+            if(commentaryToPlay != null && (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
                 LoadCommentary(commentaryToPlay);
                 gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
                 StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
             }
-        }
 
-        public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
             if(loadedCommentary != null) {
                 PlayGestureFrame();
             }
         }
 
-        public override void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {
-            var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, frameIndex);
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek, Func<int, Frame?> getFrame) {
+            var metadata = replayManager.GetMetadata();
+            var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
             var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
-            var isTargetFrameOutsideOfCommentary =
-                !MetadataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
-            var isTargetFrameInAnotherCommentary =
-                (commentaryToPlay == null ||
-                 (loadedCommentary != null && commentaryToPlay.streamId != loadedCommentary.streamId)) &&
-                loadedCommentary != null;
+            var isTargetFrameOutsideOfCommentary = !MetadataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
+            var isTargetFrameInAnotherCommentary = (commentaryToPlay == null 
+                                                    || (loadedCommentary != null && commentaryToPlay.streamId != loadedCommentary.streamId)) 
+                                                   && loadedCommentary != null;
 
             if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
                 ResetPlayState(metadata, targetTimestamp);
@@ -82,22 +81,16 @@ namespace CommentaryMode {
                 gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
                 StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
             }
-        }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
-            Func<int, VRRecorder.Core.Frame?> getFrame) {
             if(loadedCommentary == null) return;
 
-            var metadata = replayManager.GetMetadata();
-            var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
             var audioClipStartTime = targetTimestamp - loadedCommentary.timestamp;
-
             gestureReplay.StartReplay(CreateMockMetadata(loadedCommentary));
             PlayGestureFrame();
             PlayCommentaryAudio(loadedCommentary, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
         }
 
-        private Metadata CreateMockMetadata(VRRecorder.Core.Annotation commentary) {
+        private Metadata CreateMockMetadata(Annotation commentary) {
             var fps = replayManager.GetMetadata()?.framesPerSecond ?? RecordingConfiguration.framesPerSecond;
             return new Metadata {
                 firstFrameTimestamp = commentary.timestamp,
@@ -107,12 +100,11 @@ namespace CommentaryMode {
             };
         }
 
-        private void LoadCommentary(VRRecorder.Core.Annotation commentary) {
+        private void LoadCommentary(Annotation commentary) {
             loadedCommentary = commentary;
         }
 
-        private void StartCommentaryAudio(VRRecorder.Core.Annotation commentary, float audioClipStartTime,
-            bool isPlaying) {
+        private void StartCommentaryAudio(Annotation commentary, float audioClipStartTime, bool isPlaying) {
             audioReplay.SetMuted(true);
             PlayCommentaryAudio(commentary, audioClipStartTime, isPlaying);
         }
@@ -139,7 +131,7 @@ namespace CommentaryMode {
 
         #region Commentary Audio Playback
 
-        private void PlayCommentaryAudio(VRRecorder.Core.Annotation commentary, float seekTime, bool play) {
+        private void PlayCommentaryAudio(Annotation commentary, float seekTime, bool play) {
             if(string.IsNullOrEmpty(commentary?.streamId)) return;
 
             var reader = replayManager?.Reader;

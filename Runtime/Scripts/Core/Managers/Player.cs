@@ -22,13 +22,7 @@ namespace VRRecorder.Core {
         public virtual void Pause() {
         }
 
-        public virtual void EvaluateNextKeyframe(Metadata metadata, int currentFrameIndex) {
-        }
-
         public virtual void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
-        }
-
-        public virtual void EvaluateKeyframeAtIndex(Metadata metadata, int frameIndex) {
         }
 
         public virtual void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek, Func<int, Frame?> getFrame) {

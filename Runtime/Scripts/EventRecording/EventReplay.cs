@@ -17,6 +17,7 @@ namespace VRRecorder.EventRecording {
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
+            if(batch == null) return;
             var frame = batch.frames[localFrameIndex];
             if(frame.events == null || frame.events.Count == 0) return;
 
