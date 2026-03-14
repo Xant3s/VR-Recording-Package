@@ -1,19 +1,17 @@
 using System;
 using System.Collections.Generic;
 using Google.FlatBuffers;
-using UnityEngine;
 using System.Text;
 using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Serializes and deserializes metadata to/from FlatBuffers binary format.
+    /// File-level parser for the binary recording format.
     /// Container format: Header (16 bytes) + Chunks + IndexTable.
     /// </summary>
     public static class BinaryRecordingParser {
         public static Core.Metadata Deserialize(byte[] data) {
             var metadata = new Core.Metadata();
-            var frames = new List<Core.Frame>();
 
             if(data.Length < 16) throw new Exception("Invalid file size");
             var magic = Encoding.ASCII.GetString(data, 0, 4);
@@ -37,36 +35,28 @@ namespace VRRecorder.Binary {
                 CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
             }
 
-            // Pass 2: Read data chunks, skipping those that belong to annotations
+            // Pass 2: Read audio chunks, skipping those that belong to annotations
             for(var i = 0; i < indexTable.EntriesLength; i++) {
                 var entryOpt = indexTable.Entries(i);
                 if(!entryOpt.HasValue) continue;
                 var entry = entryOpt.Value;
 
-                if(entry.Type == ChunkType.Metadata) continue;
+                if(entry.Type != ChunkType.Audio) continue;
                 if(annotationChunkIds.Contains(entry.Id)) continue;
 
                 var buf = new ByteBuffer(data, (int)entry.Offset);
-                switch(entry.Type) {
-                    case ChunkType.Audio:
-                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
-                        break;
-                    case ChunkType.FrameBatch:
-                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
-                        break;
-                }
+                ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
             }
 
             return metadata;
         }
 
         /// <summary>
-        /// Extracts only the annotation's data (audio + frames) from the parent binary file
+        /// Extracts only the annotation's audio data from the parent binary file
         /// using the chunk IDs stored in the annotation.
         /// </summary>
         public static Core.Metadata DeserializeAnnotation(byte[] parentData, Core.Annotation annotation) {
             var metadata = new Core.Metadata();
-            var frames = new List<Core.Frame>();
             if(annotation.chunkIds == null || annotation.chunkIds.Count == 0) return metadata;
 
             var targetIds = new HashSet<ulong>(annotation.chunkIds);
@@ -83,25 +73,15 @@ namespace VRRecorder.Binary {
                 var entry = entryOpt.Value;
 
                 if(!targetIds.Contains(entry.Id)) continue;
+                if(entry.Type != ChunkType.Audio) continue;
 
                 var buf = new ByteBuffer(parentData, (int)entry.Offset);
-                switch(entry.Type) {
-                    case ChunkType.Audio:
-                        ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
-                        break;
-                    case ChunkType.FrameBatch:
-                        ReadFrameBatch(FrameBatch.GetRootAsFrameBatch(buf), frames);
-                        break;
-                }
+                ReadAudioChunk(AudioChunk.GetRootAsAudioChunk(buf), metadata);
             }
 
             metadata.firstFrameTimestamp = annotation.timestamp;
             metadata.clipLengthInSeconds = annotation.durationInSeconds;
             metadata.framesPerSecond = RecordingConfiguration.framesPerSecond;
-            if(frames.Count > 0) {
-                metadata.totalFrameCount = frames.Count;
-                metadata.lastFrameTimestamp = frames[^1].timestamp;
-            }
 
             return metadata;
         }
@@ -124,7 +104,6 @@ namespace VRRecorder.Binary {
             metadata.firstFrameTimestamp = meta.FirstFrameTimestamp;
             metadata.lastFrameTimestamp = meta.LastFrameTimestamp;
 
-
             // Bookmarks
             for(var i = 0; i < meta.BookmarksLength; i++) {
                 var b = meta.Bookmarks(i);
@@ -133,39 +112,8 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            // Commentaries
-            for(var i = 0; i < meta.CommentariesLength; i++) {
-                var c = meta.Commentaries(i);
-                if(c.HasValue) {
-                    var annotation = new Core.Annotation {
-                        timestamp = c.Value.Timestamp,
-                        durationInSeconds = c.Value.DurationSeconds,
-                        streamId = c.Value.StreamId
-                    };
-                    for(var j = 0; j < c.Value.ChunkIdsLength; j++) {
-                        annotation.chunkIds.Add(c.Value.ChunkIds(j));
-                    }
-
-                    metadata.commentaries.Add(annotation);
-                }
-            }
-
-            // Insertions
-            for(var i = 0; i < meta.InsertionsLength; i++) {
-                var ins = meta.Insertions(i);
-                if(ins.HasValue) {
-                    var annotation = new Core.Annotation {
-                        timestamp = ins.Value.Timestamp,
-                        durationInSeconds = ins.Value.DurationSeconds,
-                        streamId = ins.Value.StreamId
-                    };
-                    for(var j = 0; j < ins.Value.ChunkIdsLength; j++) {
-                        annotation.chunkIds.Add(ins.Value.ChunkIds(j));
-                    }
-
-                    metadata.insertions.Add(annotation);
-                }
-            }
+            ReadAnnotations(meta.CommentariesLength, meta.Commentaries, metadata.commentaries);
+            ReadAnnotations(meta.InsertionsLength, meta.Insertions, metadata.insertions);
         }
 
         internal static void ReadAudioChunk(AudioChunk audio, Core.Metadata metadata) {
@@ -175,12 +123,10 @@ namespace VRRecorder.Binary {
             // Concatenate chunks with the same ID to reconstruct the complete Ogg data.
             var existing = metadata.audioRecordings.Find(a => a.streamId == audio.StreamId);
             if(existing != null) {
-                // Append to existing entry
                 var combined = new byte[existing.data.Length + audioData.Length];
                 Buffer.BlockCopy(existing.data, 0, combined, 0, existing.data.Length);
                 Buffer.BlockCopy(audioData, 0, combined, existing.data.Length, audioData.Length);
                 existing.data = combined;
-                // Update duration to the latest value (streaming encoder updates it as it goes)
                 existing.durationInSeconds = audio.DurationSeconds;
             }
             else {
@@ -193,114 +139,22 @@ namespace VRRecorder.Binary {
             }
         }
 
-        internal static void ReadFrameBatch(FrameBatch batch, List<Core.Frame> frames) {
-            for(var i = 0; i < batch.FramesLength; i++) {
-                var frame = batch.Frames(i);
-                if(frame.HasValue) {
-                    frames.Add(ReadFrame(frame.Value));
+        private static void ReadAnnotations(int length, Func<int, Annotation?> getter, List<Core.Annotation> target) {
+            for(var i = 0; i < length; i++) {
+                var entry = getter(i);
+                if(!entry.HasValue) continue;
+
+                var annotation = new Core.Annotation {
+                    timestamp = entry.Value.Timestamp,
+                    durationInSeconds = entry.Value.DurationSeconds,
+                    streamId = entry.Value.StreamId
+                };
+                for(var j = 0; j < entry.Value.ChunkIdsLength; j++) {
+                    annotation.chunkIds.Add(entry.Value.ChunkIds(j));
                 }
+
+                target.Add(annotation);
             }
-        }
-
-        // Overload that takes an existing frame to populate (Pooling support)
-        internal static void ReadFrameInto(Frame fbFrame, ref Core.Frame target) {
-            target.Clear();
-
-            target.timestamp = fbFrame.Timestamp;
-            target.isKeyframe = fbFrame.IsKeyframe;
-
-            // Left hand
-            if(fbFrame.LeftHand.HasValue) {
-                target.leftHand = ReadHandData(fbFrame.LeftHand.Value);
-            }
-            else {
-                target.leftHand = null;
-            }
-
-            // Right hand
-            if(fbFrame.RightHand.HasValue) {
-                target.rightHand = ReadHandData(fbFrame.RightHand.Value);
-            }
-            else {
-                target.rightHand = null;
-            }
-
-            // Objects
-            if(fbFrame.ObjectsLength > 0) {
-                if(target.objects == null) target.objects = new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
-
-                // Note: Better pooling requires ObjectPool<ObjectKeyframe>
-                // We will create new ones for simplicity or reuse existing if list is large enough?
-                // For now, simpler list reuse.
-
-                for(var i = 0; i < fbFrame.ObjectsLength; i++) {
-                    var obj = fbFrame.Objects(i);
-                    if(obj.HasValue) {
-                        target.objects.Add(ReadObjectData(obj.Value));
-                    }
-                }
-            }
-
-            // Events
-            if(fbFrame.EventsLength > 0) {
-                if(target.events == null) target.events = new List<Core.Event>(fbFrame.EventsLength);
-
-                for(var i = 0; i < fbFrame.EventsLength; i++) {
-                    var evt = fbFrame.Events(i);
-                    if(evt.HasValue) {
-                        target.events.Add(ReadEventData(evt.Value));
-                    }
-                }
-            }
-        }
-
-        internal static Core.Frame ReadFrame(Frame frame) {
-            var result = new Core.Frame();
-            ReadFrameInto(frame, ref result);
-            return result;
-        }
-
-        internal static Core.HandData ReadHandData(HandData fbHand) {
-            var pos = fbHand.Position ?? default(Vec3);
-            var rot = fbHand.Rotation ?? default(Quat);
-
-            return new Core.HandData {
-                position = new Vector3(pos.X, pos.Y, pos.Z),
-                rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
-                animationName = AnimationTypeToString(fbHand.Animation)
-            };
-        }
-
-        internal static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
-            var pos = obj.Position ?? default(Vec3);
-            var rot = obj.Rotation ?? default(Quat);
-            return new Core.ObjectKeyframe {
-                transformId = obj.TransformId,
-                position = new Vector3(pos.X, pos.Y, pos.Z),
-                rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W)
-            };
-        }
-
-        internal static Core.Event ReadEventData(EventData evt) {
-            var result = new Core.Event {
-                eventID = evt.EventId,
-                parameters = new List<object>()
-            };
-
-            for(var i = 0; i < evt.ParametersLength; i++) {
-                result.parameters.Add(evt.Parameters(i));
-            }
-
-            return result;
-        }
-
-
-        internal static string AnimationTypeToString(AnimationType type) {
-            return type switch {
-                AnimationType.Fist  => "fist",
-                AnimationType.Pinch => "pinch",
-                _                   => "open"
-            };
         }
     }
 }

@@ -254,7 +254,7 @@ namespace VRRecorder.Binary {
             for(var i = 0; i < count; i++) {
                 var fbFrame = fbBatch.Frames(i);
                 if(fbFrame.HasValue && i < decodedBatch.frames.Length) {
-                    BinaryRecordingParser.ReadFrameInto(fbFrame.Value, ref decodedBatch.frames[i]);
+                    FlatBufferDeserializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.frames[i]);
                 }
             }
 

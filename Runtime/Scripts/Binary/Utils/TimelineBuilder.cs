@@ -160,7 +160,7 @@ namespace VRRecorder.Binary {
                 var events = new List<Event>(f.Value.EventsLength);
                 for(var j = 0; j < f.Value.EventsLength; j++) {
                     var evt = f.Value.Events(j);
-                    if(evt.HasValue) events.Add(BinaryRecordingParser.ReadEventData(evt.Value));
+                    if(evt.HasValue) events.Add(FlatBufferDeserializer.ReadEventData(evt.Value));
                 }
 
                 if(events.Count > 0) eventIndex.Add((firstFrameIndex + i, events));

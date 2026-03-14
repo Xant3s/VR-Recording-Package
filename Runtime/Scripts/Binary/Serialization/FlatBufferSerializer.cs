@@ -4,8 +4,7 @@ using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
     /// <summary>
-    /// Pure-function serialization helpers: converts Core domain objects to FlatBuffers offsets.
-    /// Used by both VRRecordingWriter and StreamingRecordingWriter.
+    /// Converts Core domain objects to FlatBuffers offsets.
     /// </summary>
     internal static class FlatBufferSerializer {
         [ThreadStatic] private static List<Offset<ObjectData>> ObjectOffsetBuffer;
@@ -25,35 +24,12 @@ namespace VRRecorder.Binary {
                 bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
             }
 
-            // Commentaries
-            VectorOffset commentariesVector = default;
-            if(data.commentaries != null && data.commentaries.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.commentaries.Count];
-                for(var i = 0; i < data.commentaries.Count; i++) {
-                    var c = data.commentaries[i];
-                    var streamIdOffset = builder.CreateString(c.streamId ?? "");
-                    var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, c.chunkIds.ToArray());
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, c.timestamp, c.durationInSeconds,
-                        streamIdOffset, chunkIdsVector);
-                }
-
-                commentariesVector = Metadata.CreateCommentariesVector(builder, annotationOffsets);
-            }
-
-            // Insertions
-            VectorOffset insertionsVector = default;
-            if(data.insertions != null && data.insertions.Count > 0) {
-                var annotationOffsets = new Offset<Annotation>[data.insertions.Count];
-                for(var i = 0; i < data.insertions.Count; i++) {
-                    var ins = data.insertions[i];
-                    var streamIdOffset = builder.CreateString(ins.streamId ?? "");
-                    var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, ins.chunkIds.ToArray());
-                    annotationOffsets[i] = Annotation.CreateAnnotation(builder, ins.timestamp, ins.durationInSeconds,
-                        streamIdOffset, chunkIdsVector);
-                }
-
-                insertionsVector = Metadata.CreateInsertionsVector(builder, annotationOffsets);
-            }
+            var commentaryOffsets = CreateAnnotationOffsets(builder, data.commentaries);
+            var commentariesVector = commentaryOffsets != null
+                ? Metadata.CreateCommentariesVector(builder, commentaryOffsets) : default;
+            var insertionOffsets = CreateAnnotationOffsets(builder, data.insertions);
+            var insertionsVector = insertionOffsets != null
+                ? Metadata.CreateInsertionsVector(builder, insertionOffsets) : default;
 
             Metadata.StartMetadata(builder);
             Metadata.AddSavegameId(builder, savegameIdOffset);
@@ -66,6 +42,21 @@ namespace VRRecorder.Binary {
             if(commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
             if(insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
             return Metadata.EndMetadata(builder);
+        }
+
+        private static Offset<Annotation>[] CreateAnnotationOffsets(FlatBufferBuilder builder, List<Core.Annotation> annotations) {
+            if(annotations == null || annotations.Count == 0) return null;
+
+            var offsets = new Offset<Annotation>[annotations.Count];
+            for(var i = 0; i < annotations.Count; i++) {
+                var a = annotations[i];
+                var streamIdOffset = builder.CreateString(a.streamId ?? "");
+                var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, a.chunkIds.ToArray());
+                offsets[i] = Annotation.CreateAnnotation(builder, a.timestamp, a.durationInSeconds,
+                    streamIdOffset, chunkIdsVector);
+            }
+
+            return offsets;
         }
 
         internal static Offset<Frame> CreateFrame(FlatBufferBuilder builder, Core.Frame frame) {
@@ -127,20 +118,19 @@ namespace VRRecorder.Binary {
             return Frame.EndFrame(builder);
         }
 
-        internal static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
+        private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
             var animation = StringToAnimationType(hand.animationName);
 
             HandData.StartHandData(builder);
             var posOffset = Vec3.CreateVec3(builder, hand.position.x, hand.position.y, hand.position.z);
             HandData.AddPosition(builder, posOffset);
-            var rotOffset =
-                Quat.CreateQuat(builder, hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w);
+            var rotOffset = Quat.CreateQuat(builder, hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w);
             HandData.AddRotation(builder, rotOffset);
             HandData.AddAnimation(builder, animation);
             return HandData.EndHandData(builder);
         }
 
-        internal static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
+        private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
             var transformIdOffset = builder.CreateString(obj.transformId);
 
             ObjectData.StartObjectData(builder);
@@ -152,7 +142,7 @@ namespace VRRecorder.Binary {
             return ObjectData.EndObjectData(builder);
         }
 
-        internal static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
+        private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
             var eventIdOffset = builder.CreateString(evt.eventID);
 
             VectorOffset parametersVector = default;
@@ -172,7 +162,7 @@ namespace VRRecorder.Binary {
             return EventData.EndEventData(builder);
         }
 
-        internal static AnimationType StringToAnimationType(string animationName) {
+        private static AnimationType StringToAnimationType(string animationName) {
             return animationName switch {
                 "fist"  => AnimationType.Fist,
                 "pinch" => AnimationType.Pinch,
