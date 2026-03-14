@@ -159,7 +159,8 @@ namespace VRRecorder.Binary {
 
         private void FinalizeFile() {
             try {
-                var builder = new FlatBufferBuilder(1024 + allEntries.Count * 32);
+                const int estimatedBytesPerEntry = 32;
+                var builder = new FlatBufferBuilder(1024 + allEntries.Count * estimatedBytesPerEntry);
                 var entryOffsets = new Offset<IndexEntry>[allEntries.Count];
                 for(var i = 0; i < allEntries.Count; i++) {
                     var e = allEntries[i];
@@ -172,7 +173,7 @@ namespace VRRecorder.Binary {
                 var indexBytes = builder.SizedByteArray();
                 var indexLocation = fileStream.Position;
                 binaryWriter.Write(indexBytes);
-                fileStream.Position = 8; // magic(4) + version(4)
+                fileStream.Position = BinaryFormatConstants.indexPointerOffsetSize;
                 binaryWriter.Write(indexLocation);
                 binaryWriter.Flush();
             }

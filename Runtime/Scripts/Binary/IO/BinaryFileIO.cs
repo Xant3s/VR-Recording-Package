@@ -10,9 +10,9 @@ namespace VRRecorder.Binary {
     public static class BinaryFileIO {
         public static List<ChunkEntry> ReadIndexTable(string filePath, out long indexOffset) {
             using var fs = File.OpenRead(filePath);
-            var buffer = new byte[16];
-            fs.Read(buffer, 0, 16);
-            indexOffset = BitConverter.ToInt64(buffer, 8);
+            var buffer = new byte[BinaryFormatConstants.headerSize];
+            fs.Read(buffer, 0, BinaryFormatConstants.headerSize);
+            indexOffset = BitConverter.ToInt64(buffer, BinaryFormatConstants.indexPointerOffsetSize);
 
             var entries = new List<ChunkEntry>();
 
