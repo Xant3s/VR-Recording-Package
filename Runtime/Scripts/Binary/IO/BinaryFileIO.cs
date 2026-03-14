@@ -11,7 +11,7 @@ namespace VRRecorder.Binary {
         public static List<ChunkEntry> ReadIndexTable(string filePath, out long indexOffset) {
             using var fs = File.OpenRead(filePath);
             var buffer = new byte[BinaryFormatConstants.headerSize];
-            fs.Read(buffer, 0, BinaryFormatConstants.headerSize);
+            ReadFully(fs, buffer, BinaryFormatConstants.headerSize);
             indexOffset = BitConverter.ToInt64(buffer, BinaryFormatConstants.indexPointerOffsetSize);
 
             var entries = new List<ChunkEntry>();
@@ -22,7 +22,7 @@ namespace VRRecorder.Binary {
 
             var indexBytes = new byte[indexSize];
             fs.Seek(indexOffset, SeekOrigin.Begin);
-            fs.Read(indexBytes, 0, indexSize);
+            ReadFully(fs, indexBytes, indexSize);
 
             var buf = new ByteBuffer(indexBytes);
             var table = IndexTable.GetRootAsIndexTable(buf);
@@ -44,7 +44,7 @@ namespace VRRecorder.Binary {
             using var fs = File.OpenRead(filePath);
             var bytes = new byte[metaEntry.size];
             fs.Seek((long)metaEntry.offset, SeekOrigin.Begin);
-            fs.Read(bytes, 0, (int)metaEntry.size);
+            ReadFully(fs, bytes, (int)metaEntry.size);
 
             var buf = new ByteBuffer(bytes);
             var meta = Metadata.GetRootAsMetadata(buf);
@@ -52,6 +52,15 @@ namespace VRRecorder.Binary {
             var md = new Core.Metadata();
             BinaryRecordingParser.ReadMetadata(meta, md);
             return md;
+        }
+
+        internal static void ReadFully(Stream stream, byte[] buffer, int count) {
+            var offset = 0;
+            while(offset < count) {
+                var read = stream.Read(buffer, offset, count - offset);
+                if(read == 0) throw new EndOfStreamException("Unexpected end of file");
+                offset += read;
+            }
         }
     }
 }

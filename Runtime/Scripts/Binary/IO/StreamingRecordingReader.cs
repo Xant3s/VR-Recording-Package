@@ -226,7 +226,7 @@ namespace VRRecorder.Binary {
 
             lock(fileStream) {
                 fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
-                fileStream.Read(buffer, 0, (int)entry.size);
+                BinaryFileIO.ReadFully(fileStream, buffer, (int)entry.size);
             }
 
             var buf = new ByteBuffer(buffer, 0);
@@ -285,13 +285,13 @@ namespace VRRecorder.Binary {
             lock(fileStream) {
                 fileStream.Seek(0, SeekOrigin.Begin);
                 var header = new byte[16];
-                fileStream.Read(header, 0, 16);
+                BinaryFileIO.ReadFully(fileStream, header, 16);
                 var indexOffset = BitConverter.ToInt64(header, 8);
 
                 fileStream.Seek(indexOffset, SeekOrigin.Begin);
                 var indexSize = (int)(fileStream.Length - indexOffset);
                 var indexBytes = new byte[indexSize];
-                fileStream.Read(indexBytes, 0, indexSize);
+                BinaryFileIO.ReadFully(fileStream, indexBytes, indexSize);
 
                 var indexBuf = new ByteBuffer(indexBytes);
                 var indexTable = IndexTable.GetRootAsIndexTable(indexBuf);
@@ -330,7 +330,7 @@ namespace VRRecorder.Binary {
             var bytes = new byte[size];
             lock(fileStream) {
                 fileStream.Seek((long)offset, SeekOrigin.Begin);
-                fileStream.Read(bytes, 0, (int)size);
+                BinaryFileIO.ReadFully(fileStream, bytes, (int)size);
             }
 
             return bytes;
