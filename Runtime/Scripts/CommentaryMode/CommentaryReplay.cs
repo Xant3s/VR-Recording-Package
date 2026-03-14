@@ -108,7 +108,6 @@ namespace CommentaryMode {
         }
 
         private void LoadCommentary(VRRecorder.Core.Annotation commentary) {
-            replayManager.SetReplayConfiguration(ReplayConfiguration.CommentaryConfiguration());
             loadedCommentary = commentary;
         }
 
@@ -134,7 +133,6 @@ namespace CommentaryMode {
         }
 
         private void ResetPlayState(Metadata data, float timestamp) {
-            replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             StopReplay();
             loadedCommentary = null;
         }

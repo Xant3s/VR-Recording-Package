@@ -39,7 +39,6 @@ namespace VRRecorder.Core {
 
         private readonly PlaybackClock clock = new();
         private readonly List<Player> activePlayers = new();
-        private readonly List<Player> playersCopyForEvaluation = new();
         private Metadata metadata;
         private FixedFrameTime fixedFrameTime;
         private string loadedFilePath;
@@ -140,9 +139,10 @@ namespace VRRecorder.Core {
             }
 
             Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
-            EvaluateThenApply(
-                player => player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex),
-                player => player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
+            ForEachPlayer(player => {
+                player.EvaluateKeyframeAtIndex(metadata, targetFrameIndex);
+                player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame);
+            });
 
             onJumpToTime?.Invoke();
 
@@ -182,9 +182,10 @@ namespace VRRecorder.Core {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
 
-            EvaluateThenApply(
-                player => player.EvaluateNextKeyframe(metadata, frameIndex),
-                player => { if(batch != null) player.PlayNextKeyframe(batch, localIndex); });
+            ForEachPlayer(player => {
+                player.EvaluateNextKeyframe(metadata, frameIndex);
+                if(batch != null) player.PlayNextKeyframe(batch, localIndex);
+            });
         }
 
         private void FinishPlayback() {
@@ -236,19 +237,6 @@ namespace VRRecorder.Core {
             foreach(var player in activePlayers) {
                 action(player);
             }
-        }
-
-        /// <summary>
-        /// Two-pass dispatch: evaluates on a stable copy (CommentaryReplay may mutate activePlayers),
-        /// then applies on the potentially updated activePlayers list.
-        /// </summary>
-        private void EvaluateThenApply(Action<Player> evaluate, Action<Player> apply) {
-            playersCopyForEvaluation.Clear();
-            playersCopyForEvaluation.AddRange(activePlayers);
-            foreach(var player in playersCopyForEvaluation) 
-                evaluate(player);
-            foreach(var player in activePlayers) 
-                apply(player);
         }
 
         private void UpdateActivePlayers() {

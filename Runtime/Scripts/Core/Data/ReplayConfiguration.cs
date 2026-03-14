@@ -1,4 +1,4 @@
-﻿namespace VRRecorder.Core {
+namespace VRRecorder.Core {
     public class ReplayConfiguration {
         public bool replayObjects = true;
         public bool replayGestures = true;
@@ -11,9 +11,6 @@
 
         public static ReplayConfiguration DefaultConfiguration() => new();
 
-        public static ReplayConfiguration CommentaryConfiguration() => new() {
-            replayAudio = false // CommentaryReplay handles audio playback.
-        };
 
         public static ReplayConfiguration InsertionConfiguration() => new() {
             replayObjects = true,
