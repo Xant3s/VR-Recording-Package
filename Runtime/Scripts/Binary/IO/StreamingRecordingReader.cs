@@ -69,9 +69,9 @@ namespace VRRecorder.Binary {
 
         public async Task<Core.Metadata> Open() {
             fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            ReadHeaderAndIndex();
+            indexEntries = ReadIndexTableFromStream();
             metadata = new Core.Metadata();
-            ReadMetadataChunk(metadata);
+            ReadMetadataFromEntries(indexEntries, metadata);
 
             workerThread = new Thread(WorkerLoop) {
                 Name = "StreamingReader",
@@ -80,19 +80,12 @@ namespace VRRecorder.Binary {
             };
             workerThread.Start();
 
-            await InitializeTimeline();
-            return metadata;
-        }
+            await Task.Run(() => ApplyPrimaryTimeline(
+                timelineBuilder.BuildPrimary(indexEntries, metadata)));
 
-        private async Task InitializeTimeline() {
-            await Task.Run(() => {
-                BuildPrimaryTimeline();
-                primaryMetadata = metadata;
-                primaryTimeline = Timeline;
-                ClearWindow();
-            });
             timelineReady = true;
             SetPlaybackPosition(0f);
+            return metadata;
         }
 
         public async Task RefreshMetadata() {
@@ -105,15 +98,9 @@ namespace VRRecorder.Binary {
                     var newMetadata = new Core.Metadata();
                     ReadMetadataFromEntries(newIndex, newMetadata);
 
-                    var result = timelineBuilder.BuildPrimary(newIndex, newMetadata);
-
-                    ClearWindow();
-                    chunkStore.Clear();
                     indexEntries = newIndex;
                     metadata = newMetadata;
-                    ApplyBuildResult(result);
-                    primaryMetadata = metadata;
-                    primaryTimeline = Timeline;
+                    ApplyPrimaryTimeline(timelineBuilder.BuildPrimary(newIndex, newMetadata));
                     timelineReady = true;
                 }
                 catch(Exception e) {
@@ -146,24 +133,25 @@ namespace VRRecorder.Binary {
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
             if(metadata != null && frameIndex >= metadata.totalFrameCount) return true;
-
             if(GetFrame(frameIndex) == null) return false;
 
             var timeline = Timeline;
             var currentIdx = timeline.FindChunkForTime(timeInSeconds);
-            for(var i = Math.Max(0, currentIdx - 2); i <= Math.Min(timeline.ChunkCount - 1, currentIdx + 2); i++) {
+            var windowStart = Math.Max(0, currentIdx - 2);
+            var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + 2);
+
+            for(var i = windowStart; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];
-                if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i)) {
-                    if(timeInSeconds >= info.startTimestamp) {
-                        return false;
-                    }
+                if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i) &&
+                   timeInSeconds >= info.startTimestamp) {
+                    return false;
                 }
             }
 
             return true;
         }
 
-        // --- Insertions / Overrides ---
+        // --- Annotations ---
         public Core.Metadata LoadAnnotation(VRRecorder.Core.Annotation annotation) {
             ClearWindow();
             chunkStore.Clear();
@@ -272,13 +260,25 @@ namespace VRRecorder.Binary {
             chunkStore.StoreAudioChunk(info, pooledData);
         }
 
-        private void ClearWindow() {
-            chunkStore.Reset(slidingWindow, toEvict, loadQueue);
+        // --- File I/O ---
+        private void ApplyPrimaryTimeline(TimelineBuilder.TimelineBuildResult result) {
+            ClearWindow();
+            chunkStore.Clear();
+            ApplyBuildResult(result);
+            primaryMetadata = metadata;
+            primaryTimeline = Timeline;
         }
 
-        // --- File I/O ---
-        private void ReadHeaderAndIndex() {
-            indexEntries = ReadIndexTableFromStream();
+        private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {
+            slidingWindow.SetTimeline(result.timeline);
+            EventIndex = result.eventIndex;
+            metadata.totalFrameCount = result.totalFrameCount;
+            if(result.audioHeaders != null) AudioHeaders = result.audioHeaders;
+            if(result.audioRecordings != null) metadata.audioRecordings = result.audioRecordings;
+        }
+
+        private void ClearWindow() {
+            chunkStore.Reset(slidingWindow, toEvict, loadQueue);
         }
 
         private List<ChunkEntry> ReadIndexTableFromStream() {
@@ -296,10 +296,6 @@ namespace VRRecorder.Binary {
             }
         }
 
-        private void ReadMetadataChunk(Core.Metadata target) {
-            ReadMetadataFromEntries(indexEntries, target);
-        }
-
         private void ReadMetadataFromEntries(List<ChunkEntry> entries, Core.Metadata target) {
             var metaEntry = BinaryFileIO.FindLastEntry(entries, ChunkType.Metadata);
             if(metaEntry == null) return;
@@ -313,19 +309,6 @@ namespace VRRecorder.Binary {
             lock(fileStream) {
                 return BinaryFileIO.ReadChunkBytes(fileStream, offset, size);
             }
-        }
-
-        private void BuildPrimaryTimeline() {
-            var result = timelineBuilder.BuildPrimary(indexEntries, metadata);
-            ApplyBuildResult(result);
-        }
-
-        private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {
-            slidingWindow.SetTimeline(result.timeline);
-            EventIndex = result.eventIndex;
-            metadata.totalFrameCount = result.totalFrameCount;
-            if(result.audioHeaders != null) AudioHeaders = result.audioHeaders;
-            if(result.audioRecordings != null) metadata.audioRecordings = result.audioRecordings;
         }
 
         public void Dispose() {
