@@ -144,11 +144,17 @@ namespace VRRecorder.AudioRecording {
             }
 
             if(streamingEncoder != null) {
-                StreamingAudioEncoder.ApplyGain(samples, samples.Length, microphoneGain);
+                ApplyGain(samples, samples.Length, microphoneGain);
                 streamingEncoder.EncodeSamples(samples, samples.Length);
             }
         }
 
+
+        private static void ApplyGain(float[] samples, int count, float gain) {
+            for(var i = 0; i < count; i++) {
+                samples[i] = Mathf.Clamp(samples[i] * gain, -1f, 1f);
+            }
+        }
 
         private void OnDestroy() {
             if(micDevice != null && micDevice.IsRecording) {
