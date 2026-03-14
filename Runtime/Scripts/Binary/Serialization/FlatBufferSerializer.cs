@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Google.FlatBuffers;
+using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -9,6 +10,17 @@ namespace VRRecorder.Binary {
     internal static class FlatBufferSerializer {
         [ThreadStatic] private static List<Offset<ObjectData>> ObjectOffsetBuffer;
         [ThreadStatic] private static List<Offset<EventData>> EventOffsetBuffer;
+        
+        /// <summary>
+        /// Initial capacity for the object offset buffer. Most frames have less than 32 moving objects.
+        /// </summary>
+        private const int defaultObjectCapacity = 32;
+
+        /// <summary>
+        /// Initial capacity for the event offset buffer. Most frames have very few events.
+        /// </summary>
+        private const int defaultEventCapacity = 4;
+        
 
         internal static Offset<Metadata> CreateMetadata(FlatBufferBuilder builder, Core.Metadata data) {
             var savegameIdOffset = builder.CreateString(data.savegameId ?? "");
@@ -75,11 +87,11 @@ namespace VRRecorder.Binary {
             // Objects
             VectorOffset objectsVector = default;
             if(frame.objects != null && frame.objects.Count > 0) {
-                if(ObjectOffsetBuffer == null) ObjectOffsetBuffer = new List<Offset<ObjectData>>(32);
+                ObjectOffsetBuffer ??= new List<Offset<ObjectData>>(defaultObjectCapacity);
                 ObjectOffsetBuffer.Clear();
 
-                for(var i = 0; i < frame.objects.Count; i++) {
-                    ObjectOffsetBuffer.Add(CreateObjectData(builder, frame.objects[i]));
+                foreach(var objectKeyframe in frame.objects) {
+                    ObjectOffsetBuffer.Add(CreateObjectData(builder, objectKeyframe));
                 }
 
                 Frame.StartObjectsVector(builder, ObjectOffsetBuffer.Count);
@@ -93,11 +105,11 @@ namespace VRRecorder.Binary {
             // Events
             VectorOffset eventsVector = default;
             if(frame.events != null && frame.events.Count > 0) {
-                if(EventOffsetBuffer == null) EventOffsetBuffer = new List<Offset<EventData>>(16);
+                EventOffsetBuffer ??= new List<Offset<EventData>>(defaultEventCapacity);
                 EventOffsetBuffer.Clear();
 
-                for(var i = 0; i < frame.events.Count; i++) {
-                    EventOffsetBuffer.Add(CreateEventData(builder, frame.events[i]));
+                foreach(var evt in frame.events) {
+                    EventOffsetBuffer.Add(CreateEventData(builder, evt));
                 }
 
                 Frame.StartEventsVector(builder, EventOffsetBuffer.Count);
@@ -120,7 +132,6 @@ namespace VRRecorder.Binary {
 
         private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
             var animation = StringToAnimationType(hand.animationName);
-
             HandData.StartHandData(builder);
             var posOffset = Vec3.CreateVec3(builder, hand.position.x, hand.position.y, hand.position.z);
             HandData.AddPosition(builder, posOffset);
@@ -130,9 +141,8 @@ namespace VRRecorder.Binary {
             return HandData.EndHandData(builder);
         }
 
-        private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, Core.ObjectKeyframe obj) {
+        private static Offset<ObjectData> CreateObjectData(FlatBufferBuilder builder, ObjectKeyframe obj) {
             var transformIdOffset = builder.CreateString(obj.transformId);
-
             ObjectData.StartObjectData(builder);
             var posOffset = Vec3.CreateVec3(builder, obj.position.x, obj.position.y, obj.position.z);
             ObjectData.AddPosition(builder, posOffset);
@@ -142,7 +152,7 @@ namespace VRRecorder.Binary {
             return ObjectData.EndObjectData(builder);
         }
 
-        private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Core.Event evt) {
+        private static Offset<EventData> CreateEventData(FlatBufferBuilder builder, Event evt) {
             var eventIdOffset = builder.CreateString(evt.eventID);
 
             VectorOffset parametersVector = default;
