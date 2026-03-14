@@ -16,21 +16,15 @@ namespace VRRecorder.Binary {
             if(fbFrame.LeftHand.HasValue) {
                 target.leftHand = ReadHandData(fbFrame.LeftHand.Value);
             }
-            else {
-                target.leftHand = null;
-            }
-
+            
             // Right hand
             if(fbFrame.RightHand.HasValue) {
                 target.rightHand = ReadHandData(fbFrame.RightHand.Value);
             }
-            else {
-                target.rightHand = null;
-            }
 
             // Objects
             if(fbFrame.ObjectsLength > 0) {
-                if(target.objects == null) target.objects = new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
+                target.objects ??= new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
 
                 for(var i = 0; i < fbFrame.ObjectsLength; i++) {
                     var obj = fbFrame.Objects(i);
@@ -42,7 +36,7 @@ namespace VRRecorder.Binary {
 
             // Events
             if(fbFrame.EventsLength > 0) {
-                if(target.events == null) target.events = new List<Core.Event>(fbFrame.EventsLength);
+                target.events ??= new List<Core.Event>(fbFrame.EventsLength);
 
                 for(var i = 0; i < fbFrame.EventsLength; i++) {
                     var evt = fbFrame.Events(i);
@@ -53,7 +47,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        internal static Core.HandData ReadHandData(HandData fbHand) {
+        private static Core.HandData ReadHandData(HandData fbHand) {
             var pos = fbHand.Position ?? default(Vec3);
             var rot = fbHand.Rotation ?? default(Quat);
 
@@ -64,9 +58,10 @@ namespace VRRecorder.Binary {
             };
         }
 
-        internal static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
+        private static Core.ObjectKeyframe ReadObjectData(ObjectData obj) {
             var pos = obj.Position ?? default(Vec3);
             var rot = obj.Rotation ?? default(Quat);
+            
             return new Core.ObjectKeyframe {
                 transformId = obj.TransformId,
                 position = new Vector3(pos.X, pos.Y, pos.Z),
@@ -76,8 +71,7 @@ namespace VRRecorder.Binary {
 
         internal static Core.Event ReadEventData(EventData evt) {
             var result = new Core.Event {
-                eventID = evt.EventId,
-                parameters = new List<object>()
+                eventID = evt.EventId
             };
 
             for(var i = 0; i < evt.ParametersLength; i++) {
@@ -87,7 +81,7 @@ namespace VRRecorder.Binary {
             return result;
         }
 
-        internal static string AnimationTypeToString(AnimationType type) {
+        private static string AnimationTypeToString(AnimationType type) {
             return type switch {
                 AnimationType.Fist  => "fist",
                 AnimationType.Pinch => "pinch",
