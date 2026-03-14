@@ -41,21 +41,7 @@ namespace CommentaryMode {
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
-            var metadata = replayManager.GetMetadata();
-            var currentTimestamp = replayManager.ReplayTimeInSeconds;
-            var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
-
-            if(loadedCommentary != null &&
-               (commentaryToPlay == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
-                ResetPlayState(metadata, currentTimestamp);
-                commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, currentTimestamp);
-            }
-
-            if(commentaryToPlay != null && (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
-                LoadCommentary(commentaryToPlay);
-                gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
-                StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
-            }
+            UpdateCommentaryState(replayManager.ReplayTimeInSeconds);
 
             if(loadedCommentary != null) {
                 PlayGestureFrame();
@@ -63,24 +49,8 @@ namespace CommentaryMode {
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek, Func<int, Frame?> getFrame) {
-            var metadata = replayManager.GetMetadata();
-            var targetTimestamp = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
-            var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, targetTimestamp);
-            var isTargetFrameOutsideOfCommentary = !MetadataUtils.TimestampWithinAnyCommentary(metadata, targetTimestamp) && loadedCommentary != null;
-            var isTargetFrameInAnotherCommentary = (commentaryToPlay == null 
-                                                    || (loadedCommentary != null && commentaryToPlay.streamId != loadedCommentary.streamId)) 
-                                                   && loadedCommentary != null;
-
-            if(isTargetFrameOutsideOfCommentary || isTargetFrameInAnotherCommentary) {
-                ResetPlayState(metadata, targetTimestamp);
-            }
-
-            if(commentaryToPlay != null &&
-               (loadedCommentary == null || commentaryToPlay.streamId != loadedCommentary.streamId)) {
-                LoadCommentary(commentaryToPlay);
-                gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
-                StartCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
-            }
+            var targetTimestamp = MetadataUtils.GetTimestampForIndex(replayManager.GetMetadata(), targetFrameIndex);
+            UpdateCommentaryState(targetTimestamp);
 
             if(loadedCommentary == null) return;
 
@@ -88,6 +58,28 @@ namespace CommentaryMode {
             gestureReplay.StartReplay(CreateMockMetadata(loadedCommentary));
             PlayGestureFrame();
             PlayCommentaryAudio(loadedCommentary, audioClipStartTime, GlobalStateMachine.Instance.IsPlaying);
+        }
+
+        private void UpdateCommentaryState(float timestamp) {
+            var metadata = replayManager.GetMetadata();
+            var commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, timestamp);
+
+            if(loadedCommentary != null && !IsSameCommentary(commentaryToPlay, loadedCommentary)) {
+                StopReplay();
+                loadedCommentary = null;
+                commentaryToPlay = MetadataUtils.TryGetCommentaryForTimestamp(metadata, timestamp);
+            }
+
+            if(commentaryToPlay != null && !IsSameCommentary(commentaryToPlay, loadedCommentary)) {
+                loadedCommentary = commentaryToPlay;
+                audioReplay.SetMuted(true);
+                gestureReplay.StartReplay(CreateMockMetadata(commentaryToPlay));
+                PlayCommentaryAudio(commentaryToPlay, 0, GlobalStateMachine.Instance.IsPlaying);
+            }
+        }
+
+        private static bool IsSameCommentary(Annotation a, Annotation b) {
+            return a != null && b != null && a.streamId == b.streamId;
         }
 
         private Metadata CreateMockMetadata(Annotation commentary) {
@@ -100,15 +92,6 @@ namespace CommentaryMode {
             };
         }
 
-        private void LoadCommentary(Annotation commentary) {
-            loadedCommentary = commentary;
-        }
-
-        private void StartCommentaryAudio(Annotation commentary, float audioClipStartTime, bool isPlaying) {
-            audioReplay.SetMuted(true);
-            PlayCommentaryAudio(commentary, audioClipStartTime, isPlaying);
-        }
-
         private void PlayGestureFrame() {
             var currentTimestamp = replayManager.ReplayTimeInSeconds;
             var timeIntoCommentary = currentTimestamp - loadedCommentary.timestamp;
@@ -116,17 +99,11 @@ namespace CommentaryMode {
             var frameIndexInCommentary = Mathf.FloorToInt(timeIntoCommentary * fps);
 
             var localIdx = -1;
-            var batch = replayManager.Reader?.GetBatchForFrame(frameIndexInCommentary, loadedCommentary.streamId,
-                out localIdx);
+            var batch = replayManager.Reader?.GetBatchForFrame(frameIndexInCommentary, loadedCommentary.streamId, out localIdx);
 
             if(batch != null) {
                 gestureReplay.PlayNextKeyframe(batch, localIdx);
             }
-        }
-
-        private void ResetPlayState(Metadata data, float timestamp) {
-            StopReplay();
-            loadedCommentary = null;
         }
 
         #region Commentary Audio Playback
@@ -149,8 +126,8 @@ namespace CommentaryMode {
                 }
             }
 
-            commentaryPlayback.Setup(reader, headerKey, commentary.durationInSeconds, seekTime,
-                info => info.annotationName == annotationId && info.type == ChunkType.Audio);
+            commentaryPlayback.Setup(reader, headerKey, commentary.durationInSeconds, seekTime,info 
+                => info.annotationName == annotationId && info.type == ChunkType.Audio);
 
             if(play) {
                 StopPlayCoroutine();
@@ -165,7 +142,6 @@ namespace CommentaryMode {
                 yield return null;
             }
 
-            // Wait for primary playback to be ready before starting commentary
             while(replayManager != null && !replayManager.IsPlaybackReady) {
                 yield return null;
             }
