@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Concentus;
 using UnityEngine;
+using VRRecorder.Binary;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
@@ -12,7 +13,10 @@ namespace VRRecorder.AudioRecording {
     public class AudioDecoder : IDisposable {
         public const int sampleRate = 48000;
         public const int channels = 1;
-        private const int pcmBufferSize = sampleRate * 10; // 10 seconds buffer
+        private static int pcmBufferSize => sampleRate * StreamingSettings.Instance.audioPcmBufferSeconds; 
+        private const int maxOpusFrameSize = 2880; // 60ms at 48kHz
+        private const int decodeThreadYieldMs = 20;
+        private const int threadJoinTimeoutMs = 500;
 
         private IOpusDecoder decoder;
         private Concentus.Oggfile.OpusOggReadStream oggStream;
@@ -94,7 +98,7 @@ namespace VRRecorder.AudioRecording {
                     DecodeAhead(sampleRate);
                 }
                 else {
-                    Thread.Sleep(20);
+                    Thread.Sleep(decodeThreadYieldMs);
                 }
             }
         }
@@ -125,7 +129,7 @@ namespace VRRecorder.AudioRecording {
             while(isRunning && decodedInThisPass < samplesToDecode) {
                 var hasSpace = false;
                 lock(decodeLock) {
-                    hasSpace = pcmCount < pcmBufferSize - 2880;
+                    hasSpace = pcmCount < pcmBufferSize - maxOpusFrameSize;
                 }
 
                 if(!hasSpace) break;
@@ -147,7 +151,7 @@ namespace VRRecorder.AudioRecording {
 
                 lock(decodeLock) {
                     for(var i = 0; i < samples.Length && pcmCount < pcmBufferSize; i++) {
-                        pcmBuffer[pcmWritePos] = samples[i] / 32768f;
+                        pcmBuffer[pcmWritePos] = samples[i] / (float)short.MaxValue;
                         pcmWritePos = (pcmWritePos + 1) % pcmBufferSize;
                         pcmCount++;
                     }
@@ -164,7 +168,7 @@ namespace VRRecorder.AudioRecording {
             dataStream?.Complete();
 
             if(decodeThread != null && decodeThread.IsAlive) {
-                decodeThread.Join(500);
+                decodeThread.Join(threadJoinTimeoutMs);
             }
 
             lock(decodeLock) {

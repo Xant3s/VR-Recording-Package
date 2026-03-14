@@ -13,7 +13,6 @@ namespace VRRecorder.Binary {
     /// the complete Ogg file.
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
-        private const int flushThresholdBytes = 4 * 1024; // 4KB
         private readonly StreamingRecordingWriter writer;
         private readonly OpusOggWriteStream oggWriter;
         private readonly MemoryStream oggStream;
@@ -35,7 +34,7 @@ namespace VRRecorder.Binary {
             this.streamId = streamId;
 
             var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
-            encoder.Bitrate = 64000;
+            encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
 
             oggStream = new MemoryStream();
             oggWriter = new OpusOggWriteStream(encoder, oggStream);
@@ -51,7 +50,7 @@ namespace VRRecorder.Binary {
         public void EncodeSamples(float[] samples, int count) {
             if(finished || samples == null || count <= 0) return;
 
-            var frameSize = sampleRate / 50; // 20ms frames
+            var frameSize = sampleRate / StreamingSettings.Instance.audioOpusFramesPerSecond; // 20ms frames by default (50 FPS)
             var samplesPerFrame = frameSize * channels;
 
             var shortBuffer = System.Buffers.ArrayPool<short>.Shared.Rent(samplesPerFrame);
@@ -80,7 +79,7 @@ namespace VRRecorder.Binary {
             TotalDurationSeconds = (float)totalSamplesEncoded / sampleRate / channels;
 
             // Periodically flush to disk
-            if(oggStream.Position >= flushThresholdBytes) {
+            if(oggStream.Position >= StreamingSettings.Instance.audioFlushThresholdBytes) {
                 FlushToWriter();
             }
         }

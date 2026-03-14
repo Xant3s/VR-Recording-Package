@@ -42,6 +42,19 @@ namespace VRRecorder.Binary {
         [Tooltip("Size of each pooled audio buffer in bytes.")]
         public int audioRawBufferSize = 128 * 1024; // 128KB
 
+        [Header("Audio Settings")]
+        [Tooltip("Bitrate for the Opus audio encoder.")]
+        public int audioBitrate = 64000;
+
+        [Tooltip("Frames per second for the Opus encoder.")]
+        public int audioOpusFramesPerSecond = 50;
+
+        [Tooltip("Threshold in bytes for flushing the audio encoder's memory stream to disk.")]
+        public int audioFlushThresholdBytes = 4 * 1024; // 4KB
+
+        [Tooltip("Size of the PCM ring buffer in seconds for decoding.")]
+        public int audioPcmBufferSeconds = 10;
+
         [Header("Sliding Window Settings")]
         [Tooltip("Number of chunks to load ahead of the current playback time.")]
         public int lookAheadChunks = 10;

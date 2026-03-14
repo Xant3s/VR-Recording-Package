@@ -107,10 +107,10 @@ namespace VRRecorder.Binary {
         }
 
         private static IndexTable ReadIndexTable(byte[] data) {
-            if(data.Length < 16) throw new Exception("Invalid file size");
-            var magic = Encoding.ASCII.GetString(data, 0, 4);
+            if(data.Length < BinaryFormatConstants.headerSize) throw new Exception("Invalid file size");
+            var magic = Encoding.ASCII.GetString(data, 0, BinaryFormatConstants.fileIdentifier.Length);
             if(magic != BinaryFormatConstants.fileIdentifier) throw new Exception("Invalid file identifier");
-            var indexOffset = BitConverter.ToInt64(data, 8);
+            var indexOffset = BitConverter.ToInt64(data, BinaryFormatConstants.indexPointerOffsetSize);
             return IndexTable.GetRootAsIndexTable(new ByteBuffer(data, (int)indexOffset));
         }
 
