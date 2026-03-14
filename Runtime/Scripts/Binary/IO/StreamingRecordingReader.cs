@@ -37,7 +37,6 @@ namespace VRRecorder.Binary {
         private volatile bool disposed;
 
         // --- Output State ---
-        private Core.Metadata metadata;
         private Core.Metadata primaryMetadata;
 
         // --- Pools & Cache ---
@@ -55,7 +54,8 @@ namespace VRRecorder.Binary {
 
         public PlaybackTimeline Timeline => slidingWindow.Timeline;
         public bool IsRefreshing { get; private set; }
-        public Core.Metadata Metadata => metadata;
+        public Core.Metadata Metadata { get; private set; }
+
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
 
         public StreamingRecordingReader(string filePath) {
@@ -68,10 +68,12 @@ namespace VRRecorder.Binary {
         }
 
         public async Task<Core.Metadata> Open() {
-            fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            lock(fileStream) {
+                fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            }
             indexEntries = ReadIndexTableFromStream();
-            metadata = new Core.Metadata();
-            ReadMetadataFromEntries(indexEntries, metadata);
+            Metadata = new Core.Metadata();
+            ReadMetadataFromEntries(indexEntries, Metadata);
 
             workerThread = new Thread(WorkerLoop) {
                 Name = "StreamingReader",
@@ -81,11 +83,11 @@ namespace VRRecorder.Binary {
             workerThread.Start();
 
             await Task.Run(() => ApplyPrimaryTimeline(
-                timelineBuilder.BuildPrimary(indexEntries, metadata)));
+                timelineBuilder.BuildPrimary(indexEntries, Metadata)));
 
             timelineReady = true;
             SetPlaybackPosition(0f);
-            return metadata;
+            return Metadata;
         }
 
         public async Task RefreshMetadata() {
@@ -99,7 +101,7 @@ namespace VRRecorder.Binary {
                     ReadMetadataFromEntries(newIndex, newMetadata);
 
                     indexEntries = newIndex;
-                    metadata = newMetadata;
+                    Metadata = newMetadata;
                     ApplyPrimaryTimeline(timelineBuilder.BuildPrimary(newIndex, newMetadata));
                     timelineReady = true;
                 }
@@ -132,7 +134,7 @@ namespace VRRecorder.Binary {
         }
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
-            if(metadata != null && frameIndex >= metadata.totalFrameCount) return true;
+            if(Metadata != null && frameIndex >= Metadata.totalFrameCount) return true;
             if(GetFrame(frameIndex) == null) return false;
 
             var timeline = Timeline;
@@ -168,16 +170,16 @@ namespace VRRecorder.Binary {
                 audioRecordings = result.audioRecordings
             };
 
-            metadata = annotationData;
+            Metadata = annotationData;
             slidingWindow.SetTimeline(result.timeline);
             SetPlaybackPosition(0f);
-            return metadata;
+            return Metadata;
         }
 
         public void LoadPrimary() {
             ClearWindow();
             chunkStore.Clear();
-            metadata = primaryMetadata;
+            Metadata = primaryMetadata;
             slidingWindow.SetTimeline(primaryTimeline);
         }
 
@@ -265,16 +267,16 @@ namespace VRRecorder.Binary {
             ClearWindow();
             chunkStore.Clear();
             ApplyBuildResult(result);
-            primaryMetadata = metadata;
+            primaryMetadata = Metadata;
             primaryTimeline = Timeline;
         }
 
         private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {
             slidingWindow.SetTimeline(result.timeline);
             EventIndex = result.eventIndex;
-            metadata.totalFrameCount = result.totalFrameCount;
+            Metadata.totalFrameCount = result.totalFrameCount;
             if(result.audioHeaders != null) AudioHeaders = result.audioHeaders;
-            if(result.audioRecordings != null) metadata.audioRecordings = result.audioRecordings;
+            if(result.audioRecordings != null) Metadata.audioRecordings = result.audioRecordings;
         }
 
         private void ClearWindow() {
