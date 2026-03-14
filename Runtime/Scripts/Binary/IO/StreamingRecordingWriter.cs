@@ -21,9 +21,9 @@ namespace VRRecorder.Binary {
         private readonly BlockingCollection<WriteJob> jobQueue;
         private readonly List<ChunkEntry> allEntries;
         private readonly Task consumerTask;
-
-        private FlatBufferBuilder currentBuilder;
+        private readonly StreamingSettings settings;
         private readonly List<Offset<Frame>> currentBatchFrames = new();
+        private FlatBufferBuilder currentBuilder;
         private ulong idCounter = 1;
         private bool disposed;
 
@@ -37,8 +37,8 @@ namespace VRRecorder.Binary {
 
             if(existingEntries != null) {
                 allEntries = new List<ChunkEntry>(existingEntries);
-                foreach(var e in existingEntries) {
-                    if(e.id >= idCounter) idCounter = e.id + 1;
+                foreach(var entry in existingEntries) {
+                    if(entry.id >= idCounter) idCounter = entry.id + 1;
                 }
             }
             else {
@@ -46,7 +46,7 @@ namespace VRRecorder.Binary {
                 WriteHeader();
             }
 
-            var settings = StreamingSettings.Instance;
+            settings = StreamingSettings.Instance;
             pool = new FrameBufferBuilderPool(settings.writerPoolSize, settings.targetChunkSize);
             jobQueue = new BlockingCollection<WriteJob>(settings.writerPoolSize);
             currentBuilder = pool.Acquire();
@@ -63,22 +63,14 @@ namespace VRRecorder.Binary {
             var frameOffset = FlatBufferSerializer.CreateFrame(currentBuilder, frame);
             currentBatchFrames.Add(frameOffset);
 
-            if(currentBatchFrames.Count >= StreamingSettings.Instance.framesPerBatchLimit || currentBuilder.Offset >= StreamingSettings.Instance.targetChunkSize) {
+            if(currentBatchFrames.Count >= settings.framesPerBatchLimit || currentBuilder.Offset >= settings.targetChunkSize) {
                 FlushCurrentBatch();
             }
         }
 
         public void AddAudioChunk(byte[] oggData, float timestamp, float durationSeconds, string streamId) {
             var fbb = pool.Acquire();
-            var dataOffset = AudioChunk.CreateDataVector(fbb, oggData);
-            var streamIdOffset = fbb.CreateString(streamId ?? "");
-            AudioChunk.StartAudioChunk(fbb);
-            AudioChunk.AddData(fbb, dataOffset);
-            AudioChunk.AddTimestamp(fbb, timestamp);
-            AudioChunk.AddDurationSeconds(fbb, durationSeconds);
-            AudioChunk.AddStreamId(fbb, streamIdOffset);
-            fbb.Finish(AudioChunk.EndAudioChunk(fbb).Value);
-
+            fbb.Finish(FlatBufferSerializer.CreateAudioChunk(fbb, oggData, timestamp, durationSeconds, streamId).Value);
             jobQueue.Add(new WriteJob(fbb, ChunkType.Audio));
         }
 
@@ -161,14 +153,7 @@ namespace VRRecorder.Binary {
             try {
                 const int estimatedBytesPerEntry = 32;
                 var builder = new FlatBufferBuilder(1024 + allEntries.Count * estimatedBytesPerEntry);
-                var entryOffsets = new Offset<IndexEntry>[allEntries.Count];
-                for(var i = 0; i < allEntries.Count; i++) {
-                    var e = allEntries[i];
-                    entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, e.id, e.offset, e.size, e.type);
-                }
-
-                var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
-                builder.Finish(IndexTable.CreateIndexTable(builder, entriesVector).Value);
+                builder.Finish(FlatBufferSerializer.CreateIndexTable(builder, allEntries).Value);
 
                 var indexBytes = builder.SizedByteArray();
                 var indexLocation = fileStream.Position;

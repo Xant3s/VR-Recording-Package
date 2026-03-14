@@ -172,6 +172,29 @@ namespace VRRecorder.Binary {
             return EventData.EndEventData(builder);
         }
 
+        internal static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, byte[] oggData,
+            float timestamp, float durationSeconds, string streamId) {
+            var dataOffset = AudioChunk.CreateDataVector(builder, oggData);
+            var streamIdOffset = builder.CreateString(streamId ?? "");
+            AudioChunk.StartAudioChunk(builder);
+            AudioChunk.AddData(builder, dataOffset);
+            AudioChunk.AddTimestamp(builder, timestamp);
+            AudioChunk.AddDurationSeconds(builder, durationSeconds);
+            AudioChunk.AddStreamId(builder, streamIdOffset);
+            return AudioChunk.EndAudioChunk(builder);
+        }
+
+        internal static Offset<IndexTable> CreateIndexTable(FlatBufferBuilder builder, IReadOnlyList<ChunkEntry> entries) {
+            var entryOffsets = new Offset<IndexEntry>[entries.Count];
+            for(var i = 0; i < entries.Count; i++) {
+                var entry = entries[i];
+                entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, entry.id, entry.offset, entry.size, entry.type);
+            }
+
+            var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
+            return IndexTable.CreateIndexTable(builder, entriesVector);
+        }
+
         private static AnimationType StringToAnimationType(string animationName) {
             return animationName switch {
                 "fist"  => AnimationType.Fist,
