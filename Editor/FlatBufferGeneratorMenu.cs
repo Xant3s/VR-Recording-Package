@@ -10,8 +10,8 @@ namespace VRRecorder.Editor {
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
             var packagePath = Path.Combine(projectRoot, "Packages", "vrrecorder");
 
-            var schemaFile = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "recording.fbs");
-            var outputDir = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "FlatBuffers_Generated");
+            var schemaFile = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "Serialization", "recording.fbs");
+            var outputDir = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "Serialization", "FlatBuffers_Generated");
             var flatcPath = Path.Combine(packagePath, "Plugins", "FlatBuffers", "flatc.exe");
 
             if(!File.Exists(flatcPath)) {
