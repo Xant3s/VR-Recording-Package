@@ -11,7 +11,6 @@ namespace VRRecorder.Binary {
                     instance = Resources.Load<StreamingSettings>("StreamingSettings");
                     if(instance == null) {
                         instance = CreateInstance<StreamingSettings>();
-                        Debug.LogWarning("[StreamingSettings] No StreamingSettings asset found in Resources. Using defaults.");
                     }
                 }
 
