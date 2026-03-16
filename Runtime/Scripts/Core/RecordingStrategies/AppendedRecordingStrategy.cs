@@ -63,14 +63,16 @@ namespace VRRecorder.Core {
                 newChunkIds.Add(allEntries[i].id);
             }
 
+            var audioStreamId = session.Metadata.audioRecordings.Count > 0
+                ? session.Metadata.audioRecordings[^1].streamId
+                : null;
+
             return new Annotation {
                 timestamp = session.RelativeStartTimestamp,
                 durationInSeconds = session.Metadata.clipLengthInSeconds,
-                streamId = GetStreamId(existingMetadata),
+                streamId = audioStreamId,
                 chunkIds = newChunkIds
             };
         }
-
-        protected abstract string GetStreamId(Metadata metadata);
     }
 }

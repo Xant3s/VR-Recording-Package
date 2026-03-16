@@ -15,10 +15,6 @@ namespace VRRecorder.Core {
             metadata.commentaries.Add(annotation);
         }
 
-        protected override string GetStreamId(Metadata metadata) {
-            return $"commentary_{metadata.commentaries.Count + 1}";
-        }
-
         protected override async Task OnFinalizeComplete(Annotation annotation) {
             var targetFile = replayManager.GetLoadedFilePath();
             var originalMetadata = replayManager.GetMetadata();

@@ -45,7 +45,7 @@ namespace VRRecorder.AudioRecording {
 
         public override void StartRecording(Metadata metadata) {
             if(micDevice == null) {
-                Debug.LogError("Cannot start recording: No microphone availabe.");
+                Debug.LogError("Cannot start recording: No microphone available.");
                 return;
             }
 
@@ -60,7 +60,7 @@ namespace VRRecorder.AudioRecording {
                 currentChannels = micDevice.ChannelCount;
 
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
-                    audioId = $"audio_{metadata.audioRecordings.Count + 1}";
+                    audioId = $"audio_{GetUniqueStreamId()}";
                     streamingEncoder = new StreamingAudioEncoder(streamingWriter, currentFrequency, currentChannels, startingTimestamp, audioId);
                 }
             }
@@ -137,7 +137,7 @@ namespace VRRecorder.AudioRecording {
 
             if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0 &&
                currentMetadata != null) {
-                audioId = $"audio_{currentMetadata.audioRecordings.Count + 1}";
+                audioId = $"audio_{GetUniqueStreamId()}";
                 streamingEncoder = new StreamingAudioEncoder(
                     streamingWriter, currentFrequency, currentChannels,
                     startingTimestamp, audioId);
@@ -161,6 +161,10 @@ namespace VRRecorder.AudioRecording {
                 micDevice.StopRecording();
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
+        }
+        
+        private string GetUniqueStreamId() {
+            return $"audio_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
         }
     }
 }

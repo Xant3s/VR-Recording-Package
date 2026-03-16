@@ -8,9 +8,5 @@ namespace VRRecorder.Core {
         protected override void ApplyAnnotation(Metadata metadata, Annotation annotation) {
             metadata.insertions.Add(annotation);
         }
-
-        protected override string GetStreamId(Metadata metadata) {
-            return $"insertion_{metadata.insertions.Count + 1}";
-        }
     }
 }
