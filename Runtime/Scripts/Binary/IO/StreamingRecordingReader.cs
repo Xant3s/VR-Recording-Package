@@ -18,6 +18,7 @@ namespace VRRecorder.Binary {
         // --- File state ---
         private FileStream fileStream;
         private readonly string filePath;
+        private readonly object fileLock = new();
         private List<ChunkEntry> indexEntries;
 
         // --- Timeline & Sliding Window ---
@@ -68,7 +69,7 @@ namespace VRRecorder.Binary {
         }
 
         public async Task<Core.Metadata> Open() {
-            lock(fileStream) {
+            lock(fileLock) {
                 fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             }
             indexEntries = ReadIndexTableFromStream();
@@ -214,7 +215,7 @@ namespace VRRecorder.Binary {
             var entry = indexEntries[info.globalIndexEntryIdx];
             var buffer = ArrayPool<byte>.Shared.Rent((int)entry.size);
 
-            lock(fileStream) {
+            lock(fileLock) {
                 fileStream.Seek((long)entry.offset, SeekOrigin.Begin);
                 BinaryFileIO.ReadFully(fileStream, buffer, (int)entry.size);
             }
@@ -284,7 +285,7 @@ namespace VRRecorder.Binary {
         }
 
         private List<ChunkEntry> ReadIndexTableFromStream() {
-            lock(fileStream) {
+            lock(fileLock) {
                 fileStream.Seek(0, SeekOrigin.Begin);
                 var indexOffset = BinaryFileIO.ReadHeaderIndexOffset(fileStream);
 
@@ -308,7 +309,7 @@ namespace VRRecorder.Binary {
         }
 
         private byte[] ReadChunkBytes(ulong offset, uint size) {
-            lock(fileStream) {
+            lock(fileLock) {
                 return BinaryFileIO.ReadChunkBytes(fileStream, offset, size);
             }
         }
@@ -320,7 +321,10 @@ namespace VRRecorder.Binary {
             workAvailable.Set();
             workerThread?.Join(2000);
 
-            fileStream?.Dispose();
+            lock(fileLock) {
+                fileStream?.Dispose();
+                fileStream = null;
+            }
             workAvailable?.Dispose();
         }
     }
