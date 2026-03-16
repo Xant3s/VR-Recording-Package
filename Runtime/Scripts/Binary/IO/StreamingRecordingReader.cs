@@ -140,10 +140,9 @@ namespace VRRecorder.Binary {
 
             var timeline = Timeline;
             var currentIdx = timeline.FindChunkForTime(timeInSeconds);
-            var windowStart = Math.Max(0, currentIdx - 2);
             var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + 2);
 
-            for(var i = windowStart; i <= windowEnd; i++) {
+            for(var i = currentIdx; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];
                 if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i) &&
                    timeInSeconds >= info.startTimestamp) {
