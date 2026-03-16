@@ -30,8 +30,9 @@ namespace VRRecorder.Core {
 
             if(Timeline == null || Timeline.ChunkCount == 0) return;
 
-            var newActiveIndex = Timeline.FindChunkForTime(timeInSeconds);
-            var newLookAheadEnd = Math.Min(Timeline.ChunkCount - 1, newActiveIndex + settings.lookAheadChunks);
+            var newActiveIndex = Timeline.GetEffectiveStartIndex(timeInSeconds);
+            var baseIndex = Timeline.FindChunkForTime(timeInSeconds);
+            var newLookAheadEnd = Math.Min(Timeline.ChunkCount - 1, baseIndex + settings.lookAheadChunks);
 
             if(IsWindowUninitialized) {
                 CollectRange(newActiveIndex, newLookAheadEnd, toLoad);

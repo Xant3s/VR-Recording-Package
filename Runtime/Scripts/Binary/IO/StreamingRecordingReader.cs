@@ -139,10 +139,11 @@ namespace VRRecorder.Binary {
             if(GetFrame(frameIndex) == null) return false;
 
             var timeline = Timeline;
+            var windowStart = timeline.GetEffectiveStartIndex(timeInSeconds);
             var currentIdx = timeline.FindChunkForTime(timeInSeconds);
             var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + 2);
 
-            for(var i = currentIdx; i <= windowEnd; i++) {
+            for(var i = windowStart; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];
                 if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i) &&
                    timeInSeconds >= info.startTimestamp) {
