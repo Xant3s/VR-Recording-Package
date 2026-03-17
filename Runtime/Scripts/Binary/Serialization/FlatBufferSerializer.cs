@@ -172,9 +172,9 @@ namespace VRRecorder.Binary {
             return EventData.EndEventData(builder);
         }
 
-        internal static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, byte[] oggData,
+        internal static Offset<AudioChunk> CreateAudioChunk(FlatBufferBuilder builder, ArraySegment<byte> oggData,
             float timestamp, float durationSeconds, string streamId) {
-            var dataOffset = AudioChunk.CreateDataVector(builder, oggData);
+            var dataOffset = AudioChunk.CreateDataVectorBlock(builder, oggData);
             var streamIdOffset = builder.CreateString(streamId ?? "");
             AudioChunk.StartAudioChunk(builder);
             AudioChunk.AddData(builder, dataOffset);

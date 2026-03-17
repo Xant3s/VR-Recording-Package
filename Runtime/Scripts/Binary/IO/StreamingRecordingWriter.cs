@@ -72,7 +72,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        public void AddAudioChunk(byte[] oggData, float timestamp, float durationSeconds, string streamId) {
+        public void AddAudioChunk(ArraySegment<byte> oggData, float timestamp, float durationSeconds, string streamId) {
             var fbb = pool.Acquire();
             fbb.Finish(FlatBufferSerializer.CreateAudioChunk(fbb, oggData, timestamp, durationSeconds, streamId).Value);
             jobQueue.Add(new WriteJob(fbb, ChunkType.Audio));

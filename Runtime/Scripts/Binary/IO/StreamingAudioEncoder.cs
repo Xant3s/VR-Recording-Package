@@ -1,5 +1,8 @@
 using System;
+using System.Buffers;
+using System.Collections.Concurrent;
 using System.IO;
+using System.Threading.Tasks;
 using Concentus;
 using Concentus.Enums;
 using Concentus.Oggfile;
@@ -26,6 +29,18 @@ namespace VRRecorder.Binary {
         private int totalSamplesEncoded;
         private bool finished;
 
+        private readonly BlockingCollection<AudioFrame> frameQueue;
+        private readonly Task encodeTask;
+
+        private readonly struct AudioFrame {
+            public readonly float[] samples;
+            public readonly int count;
+            public AudioFrame(float[] samples, int count) {
+                this.samples = samples;
+                this.count = count;
+            }
+        }
+
         public float TotalDurationSeconds { get; private set; }
 
 
@@ -43,23 +58,45 @@ namespace VRRecorder.Binary {
             oggWriter = new OpusOggWriteStream(encoder, oggStream);
             totalSamplesEncoded = 0;
             finished = false;
+
+            frameQueue = new BlockingCollection<AudioFrame>();
+            encodeTask = Task.Factory.StartNew(EncodeLoop, TaskCreationOptions.LongRunning);
         }
 
         /// <summary>
         /// Encode incoming audio samples. Call from the mic callback (main thread).
-        /// Periodically flushes accumulated bytes to disk as AudioChunks.
-        /// Uses ArrayPool to avoid allocations.
+        /// Rents a buffer, copies samples, and enqueues to the background thread to avoid allocations and hitching.
         /// </summary>
         public void EncodeSamples(float[] samples, int count) {
             if(finished || samples == null || count <= 0) return;
+
+            var rentedArray = ArrayPool<float>.Shared.Rent(count);
+            Array.Copy(samples, rentedArray, count);
+            frameQueue.Add(new AudioFrame(rentedArray, count));
+        }
+
+        private void EncodeLoop() {
+            try {
+                foreach(var frame in frameQueue.GetConsumingEnumerable()) {
+                    EncodeFrame(frame);
+                }
+            }
+            catch(Exception e) {
+                Debug.LogError($"[StreamingAudioEncoder] Encoding error: {e}");
+            }
+        }
+
+        private void EncodeFrame(AudioFrame frame) {
             using var _ = AudioEncodeMarker.Auto();
 
-            var frameSize = sampleRate / StreamingSettings.Instance.audioOpusFramesPerSecond; // 20ms frames by default (50 FPS)
+            var frameSize = sampleRate / StreamingSettings.Instance.audioOpusFramesPerSecond;
             var samplesPerFrame = frameSize * channels;
-
-            var shortBuffer = System.Buffers.ArrayPool<short>.Shared.Rent(samplesPerFrame);
+            var shortBuffer = ArrayPool<short>.Shared.Rent(samplesPerFrame);
 
             try {
+                var count = frame.count;
+                var samples = frame.samples;
+
                 for(var offset = 0; offset < count; offset += samplesPerFrame) {
                     var remaining = count - offset;
                     var frameSamples = Math.Min(samplesPerFrame, remaining);
@@ -77,7 +114,8 @@ namespace VRRecorder.Binary {
                 }
             }
             finally {
-                System.Buffers.ArrayPool<short>.Shared.Return(shortBuffer);
+                ArrayPool<short>.Shared.Return(shortBuffer);
+                ArrayPool<float>.Shared.Return(frame.samples);
             }
 
             TotalDurationSeconds = (float)totalSamplesEncoded / sampleRate / channels;
@@ -93,19 +131,23 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void Finish() {
             finished = true;
+            frameQueue.CompleteAdding();
+            encodeTask.Wait();
+
             oggWriter.Finish();
 
             // oggWriter.Finish() may close the underlying MemoryStream.
             // ToArray() works even after disposal, unlike GetBuffer()/Position.
             var allBytes = oggStream.ToArray();
             if(allBytes.Length > 0) {
-                writer.AddAudioChunk(allBytes, timestamp, TotalDurationSeconds, streamId);
+                writer.AddAudioChunk(new ArraySegment<byte>(allBytes), timestamp, TotalDurationSeconds, streamId);
             }
         }
 
         public void Dispose() {
             try {
                 oggStream?.Dispose();
+                frameQueue?.Dispose();
             }
             catch(Exception) {
                 // ignored
@@ -116,10 +158,8 @@ namespace VRRecorder.Binary {
             var length = (int)oggStream.Position;
             if(length <= 0) return;
 
-            var chunk = new byte[length];
-            Buffer.BlockCopy(oggStream.GetBuffer(), 0, chunk, 0, length);
-
-            writer.AddAudioChunk(chunk, timestamp, TotalDurationSeconds, streamId);
+            var segment = new ArraySegment<byte>(oggStream.GetBuffer(), 0, length);
+            writer.AddAudioChunk(segment, timestamp, TotalDurationSeconds, streamId);
 
             oggStream.SetLength(0);
             oggStream.Position = 0;
