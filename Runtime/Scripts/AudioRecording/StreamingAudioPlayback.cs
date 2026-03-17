@@ -31,19 +31,7 @@ namespace VRRecorder.AudioRecording {
             this.chunkFilter = chunkFilter;
             clipDuration = duration;
 
-            startTimestampThreshold = 0f;
-            if(reader != null && reader.Timeline != null && reader.Timeline.Chunks != null) {
-                var chunks = reader.Timeline.Chunks;
-                foreach(var chunkInfo in chunks) {
-                    if(chunkFilter(chunkInfo) && !chunkInfo.isHeaderChunk) {
-                        if(chunkInfo.startTimestamp <= seekTime) {
-                            startTimestampThreshold = chunkInfo.startTimestamp;
-                        } else {
-                            break;
-                        }
-                    }
-                }
-            }
+            startTimestampThreshold = CalculateStartThreshold(seekTime);
 
             var skipTime = Math.Max(0f, seekTime - startTimestampThreshold);
             decoder = new AudioDecoder(skipTime);
@@ -111,15 +99,32 @@ namespace VRRecorder.AudioRecording {
         public void Dispose() => Stop();
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
-            if(chunkFilter != null && chunkFilter(info)) {
-                if(!info.isHeaderChunk && info.startTimestamp >= startTimestampThreshold) {
-                    decoder?.PushChunk(data.buffer, data.length);
-                    receivedDataChunks++;
-                    if(receivedDataChunks >= expectedDataChunks) {
-                        decoder?.MarkComplete();
-                    }
+            if(!IsTargetDataChunk(info)) return;
+            
+            decoder?.PushChunk(data.buffer, data.length);
+            receivedDataChunks++;
+            if(receivedDataChunks >= expectedDataChunks) {
+                decoder?.MarkComplete();
+            }
+        }
+
+        private float CalculateStartThreshold(float seekTime) {
+            if(reader?.Timeline?.Chunks == null) return 0f;
+
+            var threshold = 0f;
+            foreach(var chunk in reader.Timeline.Chunks) {
+                if((chunkFilter == null || chunkFilter(chunk)) && !chunk.isHeaderChunk) {
+                    if(chunk.startTimestamp <= seekTime) threshold = chunk.startTimestamp;
+                    else break;
                 }
             }
+            return threshold;
+        }
+
+        private bool IsTargetDataChunk(PlaybackChunkInfo info) {
+            return (chunkFilter == null || chunkFilter(info)) && 
+                   !info.isHeaderChunk && 
+                   info.startTimestamp >= startTimestampThreshold;
         }
 
         private int CountDataChunks() {
@@ -127,12 +132,10 @@ namespace VRRecorder.AudioRecording {
             if(chunks == null) return 0;
 
             var count = 0;
-            for(var i = 0; i < chunks.Length; i++) {
-                if(chunkFilter(chunks[i]) && !chunks[i].isHeaderChunk && chunks[i].startTimestamp >= startTimestampThreshold) {
+            foreach(var chunk in chunks) {
+                if(IsTargetDataChunk(chunk)) 
                     count++;
-                }
             }
-
             return count;
         }
     }
