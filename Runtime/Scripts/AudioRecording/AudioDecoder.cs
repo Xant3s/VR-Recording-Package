@@ -11,18 +11,20 @@ namespace VRRecorder.AudioRecording {
     /// Accepts streamed chunks via PushChunk instead of expecting a full byte array.
     /// </summary>
     public class AudioDecoder : IDisposable {
-        public const int sampleRate = 48000;
+        public static int sampleRate => StreamingSettings.Instance.audioSampleRate;
         public const int channels = 1;
         private static int pcmBufferSize => sampleRate * StreamingSettings.Instance.audioPcmBufferSeconds; 
-        private const int maxOpusFrameSize = 2880; // 60ms at 48kHz
+        private static int maxOpusFrameSize => (int)(0.060f * sampleRate);
         private const int decodeThreadYieldMs = 20;
         private const int threadJoinTimeoutMs = 500;
 
         private IOpusDecoder decoder;
         private Concentus.Oggfile.OpusOggReadStream oggStream;
         private PushableStream dataStream;
-
-        private float[] pcmBuffer;
+        private readonly Thread decodeThread;
+        private readonly float[] pcmBuffer;
+        private readonly float seekTime;
+        private volatile bool isRunning;
         private int pcmWritePos;
         private int pcmReadPos;
         private int pcmCount;
@@ -37,9 +39,6 @@ namespace VRRecorder.AudioRecording {
         public bool HasStartedPlayback { get; set; }
         public bool IsEof { get; private set; }
 
-        private Thread decodeThread;
-        private volatile bool isRunning;
-        private float seekTime;
 
         public AudioDecoder(float seekTime) {
             pcmBuffer = new float[pcmBufferSize];
@@ -127,7 +126,7 @@ namespace VRRecorder.AudioRecording {
             if(oggStream == null) return;
             var decodedInThisPass = 0;
             while(isRunning && decodedInThisPass < samplesToDecode) {
-                var hasSpace = false;
+                bool hasSpace;
                 lock(decodeLock) {
                     hasSpace = pcmCount < pcmBufferSize - maxOpusFrameSize;
                 }
@@ -139,8 +138,7 @@ namespace VRRecorder.AudioRecording {
                     samples = oggStream.DecodeNextPacket();
                 }
                 catch(Exception e) {
-                    Debug.LogError(
-                        $"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
+                    Debug.LogError($"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
                     break;
                 }
 
@@ -164,7 +162,6 @@ namespace VRRecorder.AudioRecording {
         public void Dispose() {
             isRunning = false;
 
-            // Unblock any pending Read() calls
             dataStream?.Complete();
 
             if(decodeThread != null && decodeThread.IsAlive) {

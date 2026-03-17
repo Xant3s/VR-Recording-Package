@@ -13,8 +13,6 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
 
-        [Tooltip("Sampling frequency to record at. Check device capabilities.")]
-        public int recordingFrequency = 48000;
 
         private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
         private Mic.Device micDevice;
@@ -31,7 +29,6 @@ namespace VRRecorder.AudioRecording {
         private void Start() {
             Mic.Init();
             AutoSelectFirstAvailableMic();
-            EnsureValidFrequency();
             StartMicrophone();
         }
 
@@ -111,7 +108,7 @@ namespace VRRecorder.AudioRecording {
         private void StartMicrophone() {
             if(micDevice == null) return;
             micDevice.OnFrameCollected += HandleFrameData;
-            micDevice.StartRecording(recordingFrequency, frameDurationMS);
+            micDevice.StartRecording(StreamingSettings.Instance.audioSampleRate, frameDurationMS);
             micStarted = true;
         }
 
@@ -121,19 +118,6 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        private void EnsureValidFrequency() {
-            if(micDevice == null) return;
-            if(!micDevice.SupportsAnyFrequency &&
-               (recordingFrequency < micDevice.MinFrequency ||
-                recordingFrequency > micDevice.MaxFrequency)) {
-                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is outside device limits ({micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz). Using device max: {micDevice.MaxFrequency}Hz.");
-                recordingFrequency = micDevice.MaxFrequency;
-            }
-            else if(micDevice.SupportsAnyFrequency && recordingFrequency <= 0) {
-                Debug.LogWarning($"Requested frequency {recordingFrequency}Hz is invalid for 'any frequency' device. Using default: {Mic.Device.DEFAULT_SAMPLING_FREQUENCY}Hz.");
-                recordingFrequency = Mic.Device.DEFAULT_SAMPLING_FREQUENCY;
-            }
-        }
 
         private void HandleFrameData(int frequency, int channels, float[] samples) {
             if(currentChannels == 0 && channels > 0) {

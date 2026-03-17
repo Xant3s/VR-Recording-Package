@@ -42,6 +42,9 @@ namespace VRRecorder.Binary {
         public int audioRawBufferSize = 128 * 1024; // 128KB
 
         [Header("Audio Settings")]
+        [Tooltip("Sample rate (frequency) for audio recording and playback.")]
+        public int audioSampleRate = 48000;
+
         [Tooltip("Bitrate for the Opus audio encoder.")]
         public int audioBitrate = 64000;
 
