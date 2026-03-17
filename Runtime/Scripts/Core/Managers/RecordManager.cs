@@ -21,6 +21,7 @@ namespace VRRecorder.Core {
         private FixedFrameTime fixedFrameTime;
         private RecordingSession currentSession;
         private IRecordingStrategy currentStrategy;
+        private Task pendingAudioStopTask;
 
         
         private void Awake() {
@@ -51,8 +52,11 @@ namespace VRRecorder.Core {
 
             if(config.recordAudio && currentSession != null)
                 audioRecorder.StartRecording(currentSession.Metadata, currentSession.Writer, currentSession.Metadata.lastFrameTimestamp);
-            else if(currentSession != null)
-                await audioRecorder.StopRecording(currentSession.Metadata);
+            else if(currentSession != null) {
+                pendingAudioStopTask = audioRecorder.StopRecording(currentSession.Metadata);
+                await pendingAudioStopTask;
+                pendingAudioStopTask = null;
+            }
         }
 
         public void StartRecording(IRecordingStrategy strategy, float startTimestamp = 0) {
@@ -77,6 +81,9 @@ namespace VRRecorder.Core {
 
         public async Task StopRecording() {
             if(currentSession == null) return;
+
+            if(pendingAudioStopTask != null) await pendingAudioStopTask;
+            pendingAudioStopTask = null;
 
             await currentSession.StopRecording(activeRecorders);
             await currentStrategy.Finalize(currentSession);

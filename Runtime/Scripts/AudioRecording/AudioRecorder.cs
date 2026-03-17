@@ -29,6 +29,7 @@ namespace VRRecorder.AudioRecording {
         private void Start() {
             Mic.Init();
             AutoSelectFirstAvailableMic();
+            CheckHardwareSupport();
             StartMicrophone();
         }
 
@@ -78,18 +79,25 @@ namespace VRRecorder.AudioRecording {
             if(microphoneIndicator) microphoneIndicator.SetActive(false);
             if(mutedIndicator) mutedIndicator.SetActive(true);
 
-            if(streamingEncoder != null) {
-                var encoder = streamingEncoder;
-                streamingEncoder = null;
+            // Capture and null state before awaiting to prevent HandleFrameData
+            // from creating a new orphaned encoder while we yield to Unity.
+            var stoppedEncoder = streamingEncoder;
+            var stoppedAudioId = audioId;
+            var stoppedTimestamp = startingTimestamp;
+            streamingEncoder = null;
+            streamingWriter = null;
+            currentMetadata = null;
+            startingTimestamp = 0f;
 
-                encoder.BeginFinish();
-                await encoder.CompletionTask;
+            if(stoppedEncoder != null) {
+                stoppedEncoder.BeginFinish();
+                await stoppedEncoder.CompletionTask;
 
                 try {
                     metadata.audioRecordings.Add(new Core.AudioRecording {
-                        timestamp = startingTimestamp,
-                        durationInSeconds = encoder.TotalDurationSeconds,
-                        streamId = audioId,
+                        timestamp = stoppedTimestamp,
+                        durationInSeconds = stoppedEncoder.TotalDurationSeconds,
+                        streamId = stoppedAudioId,
                         data = null
                     });
                 }
@@ -97,12 +105,8 @@ namespace VRRecorder.AudioRecording {
                     Debug.LogError($"Failed to finalize audio encoding: {e.Message}\n{e.StackTrace}");
                 }
 
-                encoder.Dispose();
+                stoppedEncoder.Dispose();
             }
-
-            streamingWriter = null;
-            startingTimestamp = 0f;
-            currentMetadata = null;
         }
 
         private void StartMicrophone() {
@@ -110,6 +114,17 @@ namespace VRRecorder.AudioRecording {
             micDevice.OnFrameCollected += HandleFrameData;
             micDevice.StartRecording(StreamingSettings.Instance.audioSampleRate, frameDurationMS);
             micStarted = true;
+        }
+
+        private void CheckHardwareSupport() {
+            if(micDevice == null) return;
+            var targetRate = StreamingSettings.Instance.audioSampleRate;
+
+            if(!micDevice.SupportsAnyFrequency && (targetRate < micDevice.MinFrequency || targetRate > micDevice.MaxFrequency)) {
+                Debug.LogWarning($"[AudioRecorder] Hardware Warning: Microphone {micDevice.Name} may not support the unified sample rate of {targetRate}Hz. " +
+                                 $"Supported range: {micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz. " +
+                                 "This may cause pitch or speed issues during playback.");
+            }
         }
 
         private void AutoSelectFirstAvailableMic() {
@@ -156,7 +171,7 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        private string GetUniqueStreamId() {
+        private static string GetUniqueStreamId() {
             return $"audio_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
         }
     }
