@@ -62,7 +62,9 @@ namespace VRRecorder.Utils {
 
         private void OnEnable() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            csvPath = Path.Combine(Application.persistentDataPath, $"perf_{timestamp}.csv");
+            var directory = FileUtils.GetPerfLogPath();
+            FileUtils.EnsureDirectoryExists(directory);
+            csvPath = Path.Combine(directory, $"perf_{timestamp}.csv");
             csvWriter = new StreamWriter(csvPath, false, Encoding.UTF8);
             csvWriter.WriteLine(
                 "Time,State," +
