@@ -36,7 +36,7 @@ namespace VRRecorder.Binary {
         public int readerFramesPerBatch = 150;
 
         [Tooltip("Size of the audio buffer pool.")]
-        public int audioRawBufferPoolSize = 40;
+        public int audioRawBufferPoolSize = 80;
 
         [Tooltip("Size of each pooled audio buffer in bytes.")]
         public int audioRawBufferSize = 128 * 1024; // 128KB
