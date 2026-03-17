@@ -59,8 +59,9 @@ namespace VRRecorder.Core {
 
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var metadata = replayManager.GetMetadata();
+            var searchStartTime = currentTimestamp + 0.1f;
 
-            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTimestamp, true, out var targetTime)) {
+            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, true, out var targetTime)) {
                 JumpToAnnotation(targetTime);
             }
         }
