@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Google.FlatBuffers;
+using Unity.Profiling;
 using UnityEngine;
 using VRRecorder.Core;
 
@@ -15,6 +16,9 @@ namespace VRRecorder.Binary {
     /// and orchestrates TimelineBuilder + ChunkCache.
     /// </summary>
     public class StreamingRecordingReader : IDisposable {
+        internal static readonly ProfilerMarker LoadChunkMarker = new("VRRec.LoadChunk");
+        internal static readonly ProfilerMarker WindowUpdateMarker = new("VRRec.WindowUpdate");
+
         // --- File state ---
         private FileStream fileStream;
         private readonly string filePath;
@@ -58,6 +62,9 @@ namespace VRRecorder.Binary {
         public Core.Metadata Metadata { get; private set; }
 
         public List<(int frameIndex, List<Core.Event> events)> EventIndex { get; private set; }
+        public int BatchPoolMisses => batchPool.PoolMisses;
+        public int AudioPoolMisses => audioPool.PoolMisses;
+        public int LoadQueueDepth => loadQueue.Count;
 
         public StreamingRecordingReader(string filePath) {
             this.filePath = filePath;
@@ -117,6 +124,7 @@ namespace VRRecorder.Binary {
 
         public void SetPlaybackPosition(float timeInSeconds) {
             if(!timelineReady) return;
+            using var _ = WindowUpdateMarker.Auto();
 
             slidingWindow.Update(timeInSeconds, toLoad, toEvict);
             chunkStore.UpdateWindow(toLoad, toEvict, loadQueue, workAvailable);
@@ -212,6 +220,7 @@ namespace VRRecorder.Binary {
         }
 
         private void LoadChunk(PlaybackChunkInfo info) {
+            using var _ = LoadChunkMarker.Auto();
             var entry = indexEntries[info.globalIndexEntryIdx];
             var buffer = ArrayPool<byte>.Shared.Rent((int)entry.size);
 

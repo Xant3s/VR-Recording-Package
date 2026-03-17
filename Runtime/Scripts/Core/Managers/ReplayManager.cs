@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using CommentaryMode;
+using Unity.Profiling;
 using VRRecorder.AudioRecording;
 using VRRecorder.Binary;
 using VRRecorder.EventRecording;
@@ -15,6 +16,8 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
+        internal static readonly ProfilerMarker ReplayFrameMarker = new("VRRec.ReplayFrame");
+
         public SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private GestureReplay insertionGestureReplay;
@@ -149,6 +152,7 @@ namespace VRRecorder.Core {
         }
 
         private void PlayNextFrame() {
+            using var _ = ReplayFrameMarker.Auto();
             var result = clock.AdvanceFrame();
 
             if(result is FrameAdvanceResult.Normal or FrameAdvanceResult.HoldLastFrame) {

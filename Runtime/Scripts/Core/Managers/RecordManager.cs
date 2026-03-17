@@ -1,14 +1,19 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Unity.Profiling;
 using UnityEngine;
 using VRRecorder.AudioRecording;
+using VRRecorder.Binary;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     public class RecordManager : MonoBehaviour {
+        internal static readonly ProfilerMarker RecordFrameMarker = new("VRRec.RecordFrame");
+
         public SavegameManagerAdapter savegameManager;
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
+        internal StreamingRecordingWriter ActiveWriter => currentSession?.Writer;
 
         private GlobalStateMachine globalStateMachine;
         private List<Recorder> allRecorders = new();
@@ -65,7 +70,9 @@ namespace VRRecorder.Core {
         }
 
         private void RecordFrame() {
-            currentSession?.RecordFrame(activeRecorders);
+            using(RecordFrameMarker.Auto()) {
+                currentSession?.RecordFrame(activeRecorders);
+            }
         }
 
         public async Task StopRecording() {

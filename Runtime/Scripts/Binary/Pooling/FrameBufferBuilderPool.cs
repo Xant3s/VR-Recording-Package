@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Threading;
 using Google.FlatBuffers;
 
 namespace VRRecorder.Binary {
@@ -10,6 +11,8 @@ namespace VRRecorder.Binary {
     public class FrameBufferBuilderPool {
         private readonly ConcurrentQueue<FlatBufferBuilder> available = new();
         private readonly int builderCapacity;
+        private int poolMisses;
+        public int PoolMisses => poolMisses;
 
         public FrameBufferBuilderPool(int poolSize, int builderCapacity) {
             this.builderCapacity = builderCapacity;
@@ -27,6 +30,7 @@ namespace VRRecorder.Binary {
                 return builder;
             }
 
+            Interlocked.Increment(ref poolMisses);
             return new FlatBufferBuilder(builderCapacity);
         }
 

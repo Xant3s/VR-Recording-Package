@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Threading;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -9,6 +10,8 @@ namespace VRRecorder.Binary {
         private readonly ConcurrentQueue<StreamingRecordingReader.AudioChunkData> pool;
         private readonly int maxBuffers;
         private readonly int bufferSize;
+        private int poolMisses;
+        public int PoolMisses => poolMisses;
 
         public AudioRawBufferPool(int maxBuffers, int bufferSize = 1024 * 128) {
             pool = new ConcurrentQueue<StreamingRecordingReader.AudioChunkData>();
@@ -33,6 +36,7 @@ namespace VRRecorder.Binary {
             }
 
             // Pool exhausted, allocate new
+            Interlocked.Increment(ref poolMisses);
             return new StreamingRecordingReader.AudioChunkData {
                 buffer = new byte[requiredSize < bufferSize ? bufferSize : requiredSize],
                 length = 0

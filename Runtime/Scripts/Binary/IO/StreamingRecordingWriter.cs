@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using Google.FlatBuffers;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace VRRecorder.Binary {
@@ -15,6 +16,9 @@ namespace VRRecorder.Binary {
     /// Supports both new recordings and append mode for annotations.
     /// </summary>
     public class StreamingRecordingWriter : IDisposable {
+        internal static readonly ProfilerMarker FlushBatchMarker = new("VRRec.FlushBatch");
+        internal static readonly ProfilerMarker WriteChunkMarker = new("VRRec.WriteChunk");
+
         private readonly FileStream fileStream;
         private readonly BinaryWriter binaryWriter;
         private readonly FrameBufferBuilderPool pool;
@@ -88,6 +92,8 @@ namespace VRRecorder.Binary {
         }
 
         public int GetCurrentEntryCount() => allEntries.Count;
+        public int WriteQueueDepth => jobQueue.Count;
+        public int BuilderPoolMisses => pool.PoolMisses;
 
         public IReadOnlyList<ChunkEntry> GetAllIndexEntries() {
             return allEntries;
@@ -118,6 +124,7 @@ namespace VRRecorder.Binary {
 
         private void FlushCurrentBatch() {
             if(currentBatchFrames.Count == 0) return;
+            using var _ = FlushBatchMarker.Auto();
 
             FrameBatch.StartFramesVector(currentBuilder, currentBatchFrames.Count);
             for(var i = currentBatchFrames.Count - 1; i >= 0; i--) {
@@ -136,6 +143,7 @@ namespace VRRecorder.Binary {
         }
 
         private void WriteChunkFromBuilder(FlatBufferBuilder builder, ChunkType type) {
+            using var _ = WriteChunkMarker.Auto();
             var bytes = builder.SizedByteArray();
             var offset = fileStream.Position;
             binaryWriter.Write(bytes);

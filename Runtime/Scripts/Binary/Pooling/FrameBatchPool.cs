@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Threading;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -8,6 +9,8 @@ namespace VRRecorder.Binary {
     public class FrameBatchPool {
         private readonly ConcurrentQueue<ReplayFrameBatch> available = new();
         private readonly int framesPerBatch;
+        private int poolMisses;
+        public int PoolMisses => poolMisses;
 
         public FrameBatchPool(int initialSize, int framesPerBatch) {
             this.framesPerBatch = framesPerBatch;
@@ -24,6 +27,7 @@ namespace VRRecorder.Binary {
                 return batch;
             }
 
+            Interlocked.Increment(ref poolMisses);
             return new ReplayFrameBatch(framesPerBatch);
         }
 

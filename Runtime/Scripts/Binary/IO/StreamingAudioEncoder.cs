@@ -3,6 +3,7 @@ using System.IO;
 using Concentus;
 using Concentus.Enums;
 using Concentus.Oggfile;
+using Unity.Profiling;
 using UnityEngine;
 
 namespace VRRecorder.Binary {
@@ -13,6 +14,8 @@ namespace VRRecorder.Binary {
     /// the complete Ogg file.
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
+        internal static readonly ProfilerMarker AudioEncodeMarker = new("VRRec.AudioEncode");
+
         private readonly StreamingRecordingWriter writer;
         private readonly OpusOggWriteStream oggWriter;
         private readonly MemoryStream oggStream;
@@ -49,6 +52,7 @@ namespace VRRecorder.Binary {
         /// </summary>
         public void EncodeSamples(float[] samples, int count) {
             if(finished || samples == null || count <= 0) return;
+            using var _ = AudioEncodeMarker.Auto();
 
             var frameSize = sampleRate / StreamingSettings.Instance.audioOpusFramesPerSecond; // 20ms frames by default (50 FPS)
             var samplesPerFrame = frameSize * channels;
