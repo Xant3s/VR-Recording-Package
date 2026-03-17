@@ -145,7 +145,6 @@ namespace VRRecorder.Core {
                     BeginRecording(new NewRecordingStrategy(config), 0, true);
                     break;
                 case GlobalState.Recording:
-                    Debug.Log($"State {State} (unchanged): toggle audio recording");
                     recordManager.ToggleAudioRecording();
                     break;
                 case GlobalState.PlayingGuidanceClip:
