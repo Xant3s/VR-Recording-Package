@@ -27,7 +27,6 @@ namespace VRRecorder.Utils {
             return effectiveLength;
         }
 
-
         public static bool CheckHasOverlap(Annotation newCommentary, Metadata originalMetadata) {
             return GetOverlappingCommentaries(newCommentary, originalMetadata).Count > 0;
         }
@@ -82,32 +81,31 @@ namespace VRRecorder.Utils {
             return 0;
         }
 
-        public static List<float> GetAnnotationTimestamps(Metadata data) {
+        public static List<float> GetAnnotationTimestamps(Metadata metadata) {
             var timestamps = new List<float>();
 
-            foreach(var commentary in data.commentaries) {
+            foreach(var commentary in metadata.commentaries) {
                 timestamps.Add(commentary.timestamp);
             }
 
-            foreach(var insertion in data.insertions) {
+            foreach(var insertion in metadata.insertions) {
                 timestamps.Add(insertion.timestamp);
             }
 
-            foreach(var bookmark in data.bookmarks) {
+            foreach(var bookmark in metadata.bookmarks) {
                 timestamps.Add(bookmark.timestamp);
             }
 
-            timestamps.Add(data.firstFrameTimestamp);
-            timestamps.Add(data.lastFrameTimestamp);
+            timestamps.Add(metadata.firstFrameTimestamp);
+            timestamps.Add(GetEffectiveClipLength(metadata));
 
             timestamps.Sort();
             return timestamps;
         }
 
-        public static bool TryFindAnnotationTimestamp(Metadata data, float currentTimestamp, bool searchForward,
-            out float annotationTimestamp) {
+        public static bool TryFindAnnotationTimestamp(Metadata metadata, float currentTimestamp, bool searchForward, out float annotationTimestamp) {
             annotationTimestamp = -1;
-            var timestamps = GetAnnotationTimestamps(data);
+            var timestamps = GetAnnotationTimestamps(metadata);
 
             if(timestamps == null || timestamps.Count == 0) return false;
 
