@@ -22,7 +22,6 @@ namespace VRRecorder.Binary {
         private OpusOggWriteStream oggWriter;
         private readonly MemoryStream oggStream;
         private readonly BlockingCollection<AudioFrame> frameQueue;
-        private readonly Task encodeTask;
         private readonly int sampleRate;
         private readonly int channels;
         private readonly string streamId;
@@ -41,7 +40,11 @@ namespace VRRecorder.Binary {
         }
 
         public float TotalDurationSeconds { get; private set; }
-
+        
+        /// <summary>
+        /// Task that completes when the background encode loop (including Ogg finalization) is done.
+        /// </summary>
+        public Task CompletionTask { get; }
 
         public StreamingAudioEncoder(StreamingRecordingWriter writer, int sampleRate, int channels, float timestamp, string streamId) {
             this.writer = writer;
@@ -55,7 +58,7 @@ namespace VRRecorder.Binary {
             finished = false;
 
             frameQueue = new BlockingCollection<AudioFrame>();
-            encodeTask = Task.Factory.StartNew(EncodeLoop, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            CompletionTask = Task.Factory.StartNew(EncodeLoop, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
         /// <summary>
@@ -78,6 +81,12 @@ namespace VRRecorder.Binary {
 
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
                     EncodeFrame(frame);
+                }
+
+                oggWriter?.Finish();
+                var allBytes = oggStream.ToArray();
+                if(allBytes.Length > 0) {
+                    writer.AddAudioChunk(new ArraySegment<byte>(allBytes), timestamp, TotalDurationSeconds, streamId);
                 }
             }
             catch(Exception e) {
@@ -126,20 +135,21 @@ namespace VRRecorder.Binary {
         }
 
         /// <summary>
-        /// Finalize the encoder. Flushes remaining bytes as a final AudioChunk.
+        /// Signal the encoder to stop accepting samples and finalize on its background thread.
+        /// Non-blocking — use CompletionTask to await completion.
         /// </summary>
-        public void Finish() {
+        public void BeginFinish() {
+            if(finished) return;
             finished = true;
             frameQueue.CompleteAdding();
-            encodeTask.Wait();
-            oggWriter?.Finish();
+        }
 
-            // oggWriter.Finish() may close the underlying MemoryStream.
-            // ToArray() works even after disposal, unlike GetBuffer()/Position.
-            var allBytes = oggStream.ToArray();
-            if(allBytes.Length > 0) {
-                writer.AddAudioChunk(new ArraySegment<byte>(allBytes), timestamp, TotalDurationSeconds, streamId);
-            }
+        /// <summary>
+        /// Signal stop and block until encoding is fully complete.
+        /// </summary>
+        public void Finish() {
+            BeginFinish();
+            CompletionTask.Wait();
         }
 
         public void Dispose() {

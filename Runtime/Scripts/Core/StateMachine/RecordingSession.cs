@@ -47,7 +47,7 @@ namespace VRRecorder.Core {
             Metadata.clipLengthInSeconds = Metadata.totalFrameCount / (float)framesPerSecond;
 
             foreach(var recorder in activeRecorders) {
-                recorder.StopRecording(Metadata);
+                await recorder.StopRecording(Metadata);
             }
 
             if(Writer != null) {

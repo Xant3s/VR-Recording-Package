@@ -1,6 +1,7 @@
 using UnityEngine;
 using Adrenak.UniMic;
 using System;
+using System.Threading.Tasks;
 using VRRecorder.Core;
 using VRRecorder.Binary;
 using Metadata = VRRecorder.Core.Metadata;
@@ -24,12 +25,14 @@ namespace VRRecorder.AudioRecording {
         private float startingTimestamp;
         private int currentFrequency;
         private int currentChannels;
+        private bool micStarted;
 
 
         private void Start() {
             Mic.Init();
             AutoSelectFirstAvailableMic();
             EnsureValidFrequency();
+            StartMicrophone();
         }
 
         public void StartRecording(Metadata metadata, StreamingRecordingWriter writer, float startingTimestamp) {
@@ -49,8 +52,8 @@ namespace VRRecorder.AudioRecording {
                 return;
             }
 
-            micDevice.OnFrameCollected += HandleFrameData;
-            micDevice.StartRecording(recordingFrequency, frameDurationMS);
+            if(!micStarted) StartMicrophone();
+
             currentMetadata = metadata;
 
             if(micDevice.IsRecording) {
@@ -66,11 +69,10 @@ namespace VRRecorder.AudioRecording {
             }
             else {
                 Debug.LogError($"Failed to start recording on {micDevice.Name}.");
-                micDevice.OnFrameCollected -= HandleFrameData;
             }
         }
 
-        public override void StopRecording(Metadata metadata) {
+        public override async Task StopRecording(Metadata metadata) {
             if(micDevice == null) {
                 Debug.LogError("MicDevice became null during recording?");
                 return;
@@ -79,16 +81,17 @@ namespace VRRecorder.AudioRecording {
             if(microphoneIndicator) microphoneIndicator.SetActive(false);
             if(mutedIndicator) mutedIndicator.SetActive(true);
 
-            micDevice.StopRecording();
-            micDevice.OnFrameCollected -= HandleFrameData;
-
             if(streamingEncoder != null) {
-                try {
-                    streamingEncoder.Finish();
+                var encoder = streamingEncoder;
+                streamingEncoder = null;
 
+                encoder.BeginFinish();
+                await encoder.CompletionTask;
+
+                try {
                     metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = startingTimestamp,
-                        durationInSeconds = streamingEncoder.TotalDurationSeconds,
+                        durationInSeconds = encoder.TotalDurationSeconds,
                         streamId = audioId,
                         data = null
                     });
@@ -97,21 +100,27 @@ namespace VRRecorder.AudioRecording {
                     Debug.LogError($"Failed to finalize audio encoding: {e.Message}\n{e.StackTrace}");
                 }
 
-                streamingEncoder.Dispose();
-                streamingEncoder = null;
+                encoder.Dispose();
             }
 
             streamingWriter = null;
             startingTimestamp = 0f;
             currentMetadata = null;
         }
-        
+
+        private void StartMicrophone() {
+            if(micDevice == null) return;
+            micDevice.OnFrameCollected += HandleFrameData;
+            micDevice.StartRecording(recordingFrequency, frameDurationMS);
+            micStarted = true;
+        }
+
         private void AutoSelectFirstAvailableMic() {
             if(Mic.AvailableDevices.Count > 0) {
                 micDevice = Mic.AvailableDevices[0];
             }
         }
-        
+
         private void EnsureValidFrequency() {
             if(micDevice == null) return;
             if(!micDevice.SupportsAnyFrequency &&
@@ -162,7 +171,7 @@ namespace VRRecorder.AudioRecording {
                 micDevice.OnFrameCollected -= HandleFrameData;
             }
         }
-        
+
         private string GetUniqueStreamId() {
             return $"audio_{Guid.NewGuid().ToString("N").Substring(0, 8)}";
         }

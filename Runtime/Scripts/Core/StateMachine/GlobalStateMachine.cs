@@ -136,7 +136,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void UserWantsToToggleRecordingAudio() {
+        public async Task UserWantsToToggleRecordingAudioAsync() {
             switch(State) {
                 case GlobalState.Idle:
                     State = GlobalState.Recording;
@@ -145,7 +145,7 @@ namespace VRRecorder.Core {
                     BeginRecording(new NewRecordingStrategy(config), 0, true);
                     break;
                 case GlobalState.Recording:
-                    recordManager.ToggleAudioRecording();
+                    await recordManager.ToggleAudioRecording();
                     break;
                 case GlobalState.PlayingGuidanceClip:
                     BlockRecording();

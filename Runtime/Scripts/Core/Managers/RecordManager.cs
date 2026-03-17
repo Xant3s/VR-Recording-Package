@@ -39,7 +39,7 @@ namespace VRRecorder.Core {
                 fixedFrameTime.Update();
         }
 
-        public void ToggleAudioRecording() {
+        public async Task ToggleAudioRecording() {
             if(currentStrategy == null) return;
 
             var config = currentStrategy.Configuration;
@@ -52,7 +52,7 @@ namespace VRRecorder.Core {
             if(config.recordAudio && currentSession != null)
                 audioRecorder.StartRecording(currentSession.Metadata, currentSession.Writer, currentSession.Metadata.lastFrameTimestamp);
             else if(currentSession != null)
-                audioRecorder.StopRecording(currentSession.Metadata);
+                await audioRecorder.StopRecording(currentSession.Metadata);
         }
 
         public void StartRecording(IRecordingStrategy strategy, float startTimestamp = 0) {

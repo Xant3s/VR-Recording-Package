@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Threading.Tasks;
+using UnityEngine;
 using VRRecorder.Binary;
 
 namespace VRRecorder.Core {
@@ -16,7 +17,8 @@ namespace VRRecorder.Core {
         public virtual void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
         }
 
-        public virtual void StopRecording(Metadata metadata) {
+        public virtual Task StopRecording(Metadata metadata) {
+            return Task.CompletedTask;
         }
     }
 }
