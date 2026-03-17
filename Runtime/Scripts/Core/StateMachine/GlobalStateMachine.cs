@@ -7,7 +7,6 @@ using VRRecorder.Insertion;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    [DefaultExecutionOrder(-100)]
     [DisallowMultipleComponent]
     public class GlobalStateMachine : MonoBehaviour {
         [SerializeField] private RecordManager recordManager;
@@ -27,7 +26,7 @@ namespace VRRecorder.Core {
             }
         }
 
-        public static bool HasInstance => instance != null || FindObjectOfType<GlobalStateMachine>() != null;
+        public static bool HasInstance => instance != null;
 
         public GlobalState State {
             get => state;
@@ -49,9 +48,16 @@ namespace VRRecorder.Core {
 
 
         private void Awake() {
-            if(Instance && Instance != this) {
+            if(instance && instance != this) {
                 Destroy(this);
             }
+            else {
+                instance = this;
+            }
+        }
+
+        private void OnDestroy() {
+            if(instance == this) instance = null;
         }
 
         private void Start() {
