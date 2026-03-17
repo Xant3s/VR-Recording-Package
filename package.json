@@ -13,7 +13,6 @@
   "dependencies": {
     "com.unity.textmeshpro": "3.0.0",
     "com.unity.inputsystem": "1.0.0",
-    "com.adrenak.unimic": "3.2.4",
     "com.unity.nuget.newtonsoft-json": "3.0.2"
   },
   "publishConfig": {

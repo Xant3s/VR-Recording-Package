@@ -2,9 +2,6 @@ using UnityEngine;
 using System;
 
 namespace VRRecorder.AudioRecording {
-    /// <summary>
-    /// A zero-allocation wrapper around Unity's Microphone API.
-    /// </summary>
     public class Microphone : IDisposable {
         private AudioClip micClip;
         private float[] tempBuffer;
@@ -33,7 +30,7 @@ namespace VRRecorder.AudioRecording {
             
             if(micClip == null) {
                 IsRecording = false;
-                Debug.LogError($"[MicrophoneWrapper] Failed to start microphone: {DeviceName}");
+                Debug.LogError($"[Microphone] Failed to start microphone: {DeviceName}");
             }
         }
 
@@ -44,10 +41,6 @@ namespace VRRecorder.AudioRecording {
             IsRecording = false;
         }
 
-        /// <summary>
-        /// Polls for new samples since the last call and passes them to the provided action.
-        /// Handles circular buffer wrap-around by potentially invoking the action twice.
-        /// </summary>
         public void PollAndProcess(Action<float[], int> processAction) {
             if(!IsRecording || micClip == null || processAction == null) return;
 
