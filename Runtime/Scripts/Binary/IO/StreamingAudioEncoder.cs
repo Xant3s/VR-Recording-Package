@@ -18,10 +18,11 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class StreamingAudioEncoder : IDisposable {
         internal static readonly ProfilerMarker AudioEncodeMarker = new("VRRec.AudioEncode");
-
         private readonly StreamingRecordingWriter writer;
-        private readonly OpusOggWriteStream oggWriter;
+        private OpusOggWriteStream oggWriter;
         private readonly MemoryStream oggStream;
+        private readonly BlockingCollection<AudioFrame> frameQueue;
+        private readonly Task encodeTask;
         private readonly int sampleRate;
         private readonly int channels;
         private readonly string streamId;
@@ -29,8 +30,6 @@ namespace VRRecorder.Binary {
         private int totalSamplesEncoded;
         private bool finished;
 
-        private readonly BlockingCollection<AudioFrame> frameQueue;
-        private readonly Task encodeTask;
 
         private readonly struct AudioFrame {
             public readonly float[] samples;
@@ -51,16 +50,12 @@ namespace VRRecorder.Binary {
             this.timestamp = timestamp;
             this.streamId = streamId;
 
-            var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
-            encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
-
             oggStream = new MemoryStream();
-            oggWriter = new OpusOggWriteStream(encoder, oggStream);
             totalSamplesEncoded = 0;
             finished = false;
 
             frameQueue = new BlockingCollection<AudioFrame>();
-            encodeTask = Task.Factory.StartNew(EncodeLoop, TaskCreationOptions.LongRunning);
+            encodeTask = Task.Factory.StartNew(EncodeLoop, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         }
 
         /// <summary>
@@ -77,6 +72,10 @@ namespace VRRecorder.Binary {
 
         private void EncodeLoop() {
             try {
+                var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
+                encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
+                oggWriter = new OpusOggWriteStream(encoder, oggStream);
+
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
                     EncodeFrame(frame);
                 }
@@ -133,8 +132,7 @@ namespace VRRecorder.Binary {
             finished = true;
             frameQueue.CompleteAdding();
             encodeTask.Wait();
-
-            oggWriter.Finish();
+            oggWriter?.Finish();
 
             // oggWriter.Finish() may close the underlying MemoryStream.
             // ToArray() works even after disposal, unlike GetBuffer()/Position.
