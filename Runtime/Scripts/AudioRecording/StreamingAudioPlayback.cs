@@ -17,6 +17,7 @@ namespace VRRecorder.AudioRecording {
         private int expectedDataChunks;
         private int receivedDataChunks;
         private float clipDuration;
+        private float startTimestampThreshold;
 
         public bool IsReady => decoder == null || decoder.PCMCount >= AudioDecoder.sampleRate || decoder.IsEof;
 
@@ -30,7 +31,22 @@ namespace VRRecorder.AudioRecording {
             this.chunkFilter = chunkFilter;
             clipDuration = duration;
 
-            decoder = new AudioDecoder(seekTime);
+            startTimestampThreshold = 0f;
+            if(reader != null && reader.Timeline != null && reader.Timeline.Chunks != null) {
+                var chunks = reader.Timeline.Chunks;
+                foreach(var chunkInfo in chunks) {
+                    if(chunkFilter(chunkInfo) && !chunkInfo.isHeaderChunk) {
+                        if(chunkInfo.startTimestamp <= seekTime) {
+                            startTimestampThreshold = chunkInfo.startTimestamp;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+
+            var skipTime = Math.Max(0f, seekTime - startTimestampThreshold);
+            decoder = new AudioDecoder(skipTime);
             expectedDataChunks = 0;
             receivedDataChunks = 0;
 
@@ -96,10 +112,12 @@ namespace VRRecorder.AudioRecording {
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
             if(chunkFilter != null && chunkFilter(info)) {
-                decoder?.PushChunk(data.buffer, data.length);
-                receivedDataChunks++;
-                if(receivedDataChunks >= expectedDataChunks) {
-                    decoder?.MarkComplete();
+                if(!info.isHeaderChunk && info.startTimestamp >= startTimestampThreshold) {
+                    decoder?.PushChunk(data.buffer, data.length);
+                    receivedDataChunks++;
+                    if(receivedDataChunks >= expectedDataChunks) {
+                        decoder?.MarkComplete();
+                    }
                 }
             }
         }
@@ -110,7 +128,7 @@ namespace VRRecorder.AudioRecording {
 
             var count = 0;
             for(var i = 0; i < chunks.Length; i++) {
-                if(chunkFilter(chunks[i]) && !chunks[i].isHeaderChunk) {
+                if(chunkFilter(chunks[i]) && !chunks[i].isHeaderChunk && chunks[i].startTimestamp >= startTimestampThreshold) {
                     count++;
                 }
             }

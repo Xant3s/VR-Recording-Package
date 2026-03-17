@@ -28,7 +28,7 @@ namespace VRRecorder.Binary {
         private readonly float timestamp;
         private int totalSamplesEncoded;
         private bool finished;
-
+        private float lastFlushDuration;
 
         private readonly struct AudioFrame {
             public readonly float[] samples;
@@ -167,10 +167,12 @@ namespace VRRecorder.Binary {
             if(length <= 0) return;
 
             var segment = new ArraySegment<byte>(oggStream.GetBuffer(), 0, length);
-            writer.AddAudioChunk(segment, timestamp, TotalDurationSeconds, streamId);
+            var chunkStart = timestamp + lastFlushDuration;
+            writer.AddAudioChunk(segment, chunkStart, TotalDurationSeconds, streamId);
 
             oggStream.SetLength(0);
             oggStream.Position = 0;
+            lastFlushDuration = TotalDurationSeconds;
         }
     }
 }
