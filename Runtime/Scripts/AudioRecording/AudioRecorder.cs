@@ -1,5 +1,4 @@
 using UnityEngine;
-using Adrenak.UniMic;
 using System;
 using System.Threading.Tasks;
 using VRRecorder.Core;
@@ -13,9 +12,7 @@ namespace VRRecorder.AudioRecording {
         [SerializeField] private GameObject mutedIndicator;
         [SerializeField] private float microphoneGain = 1f;
 
-
-        private const int frameDurationMS = Mic.Device.DEFAULT_FRAME_DURATION_MS; // Default is 20ms
-        private Mic.Device micDevice;
+        private Microphone microphone;
         private StreamingRecordingWriter streamingWriter;
         private StreamingAudioEncoder streamingEncoder;
         private Metadata currentMetadata;
@@ -27,10 +24,15 @@ namespace VRRecorder.AudioRecording {
 
 
         private void Start() {
-            Mic.Init();
             AutoSelectFirstAvailableMic();
             CheckHardwareSupport();
             StartMicrophone();
+        }
+
+        private void Update() {
+            if(microphone != null && microphone.IsRecording) {
+                microphone.PollAndProcess(HandleFrameData);
+            }
         }
 
         public void StartRecording(Metadata metadata, StreamingRecordingWriter writer, float startingTimestamp) {
@@ -45,7 +47,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StartRecording(Metadata metadata) {
-            if(micDevice == null) {
+            if(microphone == null) {
                 Debug.LogError("Cannot start recording: No microphone available.");
                 return;
             }
@@ -54,11 +56,11 @@ namespace VRRecorder.AudioRecording {
 
             currentMetadata = metadata;
 
-            if(micDevice.IsRecording) {
+            if(microphone.IsRecording) {
                 if(microphoneIndicator) microphoneIndicator.SetActive(true);
                 if(mutedIndicator) mutedIndicator.SetActive(false);
-                currentFrequency = micDevice.SamplingFrequency;
-                currentChannels = micDevice.ChannelCount;
+                currentFrequency = microphone.SampleRate;
+                currentChannels = microphone.Channels;
 
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
                     audioId = $"audio_{GetUniqueStreamId()}";
@@ -66,20 +68,15 @@ namespace VRRecorder.AudioRecording {
                 }
             }
             else {
-                Debug.LogError($"Failed to start recording on {micDevice.Name}.");
+                Debug.LogError($"Failed to start recording on {microphone.DeviceName}.");
             }
         }
 
         public override async Task StopRecording(Metadata metadata) {
-            if(micDevice == null) {
-                Debug.LogError("MicDevice became null during recording?");
-                return;
-            }
-
             if(microphoneIndicator) microphoneIndicator.SetActive(false);
             if(mutedIndicator) mutedIndicator.SetActive(true);
 
-            // Capture and null state before awaiting to prevent HandleFrameData
+            // Capture and null state before awaiting to prevent Update
             // from creating a new orphaned encoder while we yield to Unity.
             var stoppedEncoder = streamingEncoder;
             var stoppedAudioId = audioId;
@@ -110,37 +107,44 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void StartMicrophone() {
-            if(micDevice == null) return;
-            micDevice.OnFrameCollected += HandleFrameData;
-            micDevice.StartRecording(StreamingSettings.Instance.audioSampleRate, frameDurationMS);
+            if(microphone == null) {
+                AutoSelectFirstAvailableMic();
+                if(microphone == null) return;
+            }
+
+            microphone.Start();
             micStarted = true;
         }
 
         private void CheckHardwareSupport() {
-            if(micDevice == null) return;
+            if(microphone == null) return;
             var targetRate = StreamingSettings.Instance.audioSampleRate;
 
-            if(!micDevice.SupportsAnyFrequency && (targetRate < micDevice.MinFrequency || targetRate > micDevice.MaxFrequency)) {
-                Debug.LogWarning($"[AudioRecorder] Hardware Warning: Microphone {micDevice.Name} may not support the unified sample rate of {targetRate}Hz. " +
-                                 $"Supported range: {micDevice.MinFrequency}-{micDevice.MaxFrequency}Hz. " +
+            UnityEngine.Microphone.GetDeviceCaps(microphone.DeviceName, out var minFreq, out var maxFreq);
+
+            if(minFreq != 0 && maxFreq != 0 && (targetRate < minFreq || targetRate > maxFreq)) {
+                Debug.LogWarning($"[AudioRecorder] Hardware Warning: Microphone {microphone.DeviceName} may not support the unified sample rate of {targetRate}Hz. " +
+                                 $"Supported range: {minFreq}-{maxFreq}Hz. " +
                                  "This may cause pitch or speed issues during playback.");
             }
         }
 
         private void AutoSelectFirstAvailableMic() {
-            if(Mic.AvailableDevices.Count > 0) {
-                micDevice = Mic.AvailableDevices[0];
+            if(UnityEngine.Microphone.devices.Length > 0) {
+                var deviceName = UnityEngine.Microphone.devices[0];
+                var sampleRate = StreamingSettings.Instance.audioSampleRate;
+                microphone = new Microphone(deviceName, sampleRate);
             }
         }
 
 
-        private void HandleFrameData(int frequency, int channels, float[] samples) {
-            if(currentChannels == 0 && channels > 0) {
-                currentChannels = channels;
+        private void HandleFrameData(float[] samples, int count) {
+            if(currentChannels == 0) {
+                currentChannels = microphone.Channels;
             }
 
-            if(currentFrequency == 0 && frequency > 0) {
-                currentFrequency = frequency;
+            if(currentFrequency == 0) {
+                currentFrequency = microphone.SampleRate;
             }
 
             if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0 &&
@@ -152,8 +156,8 @@ namespace VRRecorder.AudioRecording {
             }
 
             if(streamingEncoder != null) {
-                ApplyGain(samples, samples.Length, microphoneGain);
-                streamingEncoder.EncodeSamples(samples, samples.Length);
+                ApplyGain(samples, count, microphoneGain);
+                streamingEncoder.EncodeSamples(samples, count);
             }
         }
 
@@ -165,9 +169,9 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void OnDestroy() {
-            if(micDevice != null && micDevice.IsRecording) {
-                micDevice.StopRecording();
-                micDevice.OnFrameCollected -= HandleFrameData;
+            if(microphone != null) {
+                microphone.Dispose();
+                microphone = null;
             }
         }
 
