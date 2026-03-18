@@ -14,6 +14,7 @@ namespace VRRecorder.AudioRecording {
     public class AudioDecoder : IDisposable {
         public const int channels = 1;
         internal static readonly ProfilerMarker DecodeAheadMarker = new("VRRec.AudioDecodeAhead");
+        internal static readonly ProfilerMarker OnAudioReadMarker = new("VRRec.AudioOnRead");
         private readonly int pcmBufferSize;
         private readonly int maxOpusFrameSize;
         private const int decodeThreadYieldMs = 20;
@@ -111,7 +112,15 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
+        private int underrunCount;
+        /// <summary>
+        /// Returns the number of samples that were empty (silence) since the last check.
+        /// Resets the counter to 0.
+        /// </summary>
+        public int UnderrunCount => Interlocked.Exchange(ref underrunCount, 0);
+
         public void OnAudioRead(float[] data) {
+            using var _ = OnAudioReadMarker.Auto();
             if(!HasStartedPlayback) {
                 Array.Clear(data, 0, data.Length);
                 return;
@@ -126,6 +135,7 @@ namespace VRRecorder.AudioRecording {
                     }
                     else {
                         data[i] = 0;
+                        underrunCount++;
                     }
                 }
             }

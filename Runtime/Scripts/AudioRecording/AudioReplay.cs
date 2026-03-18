@@ -14,6 +14,7 @@ namespace VRRecorder.AudioRecording {
         private Coroutine seekCoroutine;
 
         public override bool IsReady => playback == null || playback.IsReady;
+        public int UnderrunCount => playback?.UnderrunCount ?? 0;
 
         private void Awake() {
             if(audioSource == null) {

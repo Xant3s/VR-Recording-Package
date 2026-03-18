@@ -20,6 +20,7 @@ namespace VRRecorder.AudioRecording {
         private float startTimestampThreshold;
 
         public bool IsReady => decoder == null || decoder.PCMCount >= decoder.SampleRate || decoder.IsEof;
+        public int UnderrunCount => decoder?.UnderrunCount ?? 0;
 
         public StreamingAudioPlayback(AudioSource audioSource) {
             this.audioSource = audioSource;

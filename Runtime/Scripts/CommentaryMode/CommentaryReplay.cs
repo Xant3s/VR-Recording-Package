@@ -21,6 +21,7 @@ namespace CommentaryMode {
         private Coroutine playCoroutine;
 
         public override bool IsReady => commentaryPlayback == null || commentaryPlayback.IsReady;
+        public int UnderrunCount => commentaryPlayback?.UnderrunCount ?? 0;
 
         private void Awake() {
             var commentaryAudioSource = gameObject.AddComponent<AudioSource>();
