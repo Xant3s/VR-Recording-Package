@@ -19,7 +19,7 @@ namespace VRRecorder.AudioRecording {
         private float clipDuration;
         private float startTimestampThreshold;
 
-        public bool IsReady => decoder == null || decoder.PCMCount >= AudioDecoder.sampleRate || decoder.IsEof;
+        public bool IsReady => decoder == null || decoder.PCMCount >= decoder.SampleRate || decoder.IsEof;
 
         public StreamingAudioPlayback(AudioSource audioSource) {
             this.audioSource = audioSource;
@@ -34,7 +34,8 @@ namespace VRRecorder.AudioRecording {
             startTimestampThreshold = CalculateStartThreshold(seekTime);
 
             var skipTime = Math.Max(0f, seekTime - startTimestampThreshold);
-            decoder = new AudioDecoder(skipTime);
+            var settings = StreamingSettings.Instance;
+            decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
             expectedDataChunks = 0;
             receivedDataChunks = 0;
 
@@ -62,9 +63,9 @@ namespace VRRecorder.AudioRecording {
             decoder.HasStartedPlayback = true;
             clip = AudioClip.Create(
                 "StreamingAudio",
-                (int)(clipDuration * AudioDecoder.sampleRate),
+                (int)(clipDuration * decoder.SampleRate),
                 AudioDecoder.channels,
-                AudioDecoder.sampleRate,
+                decoder.SampleRate,
                 true,
                 decoder.OnAudioRead
             );

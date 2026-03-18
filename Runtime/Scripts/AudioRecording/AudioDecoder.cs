@@ -12,15 +12,12 @@ namespace VRRecorder.AudioRecording {
     /// Accepts streamed chunks via PushChunk instead of expecting a full byte array.
     /// </summary>
     public class AudioDecoder : IDisposable {
-        internal static readonly ProfilerMarker DecodeAheadMarker = new("VRRec.AudioDecodeAhead");
-
-        public static int sampleRate => StreamingSettings.Instance.audioSampleRate;
         public const int channels = 1;
-        private static int pcmBufferSize => sampleRate * StreamingSettings.Instance.audioPcmBufferSeconds;
-        private static int maxOpusFrameSize => (int)(0.060f * sampleRate);
+        internal static readonly ProfilerMarker DecodeAheadMarker = new("VRRec.AudioDecodeAhead");
+        private readonly int pcmBufferSize;
+        private readonly int maxOpusFrameSize;
         private const int decodeThreadYieldMs = 20;
         private const int threadJoinTimeoutMs = 500;
-
         private IOpusDecoder decoder;
         private Concentus.Oggfile.OpusOggReadStream oggStream;
         private PushableStream dataStream;
@@ -45,9 +42,14 @@ namespace VRRecorder.AudioRecording {
 
         public bool HasStartedPlayback { get; set; }
         public bool IsEof { get; private set; }
+        public int SampleRate { get; }
 
 
-        public AudioDecoder(float seekTime) {
+        public AudioDecoder(float seekTime, int sampleRate, int pcmBufferSeconds) {
+            SampleRate = sampleRate;
+            pcmBufferSize = sampleRate * pcmBufferSeconds;
+            maxOpusFrameSize = (int)(0.060f * sampleRate);
+
             pcmBuffer = new float[pcmBufferSize];
             this.seekTime = seekTime;
             dataStream = new PushableStream();
@@ -72,12 +74,12 @@ namespace VRRecorder.AudioRecording {
 
         private void DecodeLoop() {
             try {
-                decoder = OpusCodecFactory.CreateDecoder(sampleRate, channels);
+                decoder = OpusCodecFactory.CreateDecoder(SampleRate, channels);
 
                 oggStream = new Concentus.Oggfile.OpusOggReadStream(decoder, dataStream);
 
                 if(seekTime > 0f) {
-                    var samplesToSkip = (int)(seekTime * sampleRate);
+                    var samplesToSkip = (int)(seekTime * SampleRate);
                     var skipped = 0;
                     while(skipped < samplesToSkip && isRunning) {
                         var samples = oggStream.DecodeNextPacket();
@@ -95,13 +97,13 @@ namespace VRRecorder.AudioRecording {
             }
 
             while(isRunning) {
-                var needsData = false;
+                bool needsData;
                 lock(decodeLock) {
                     needsData = pcmCount < pcmBufferSize / 2;
                 }
 
                 if(needsData && oggStream != null && !IsEof) {
-                    DecodeAhead(sampleRate);
+                    DecodeAhead(SampleRate);
                 }
                 else {
                     Thread.Sleep(decodeThreadYieldMs);
