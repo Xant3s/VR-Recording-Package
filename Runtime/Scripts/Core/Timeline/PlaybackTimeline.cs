@@ -6,7 +6,7 @@ namespace VRRecorder.Core {
     /// Immutable sorted array of chunks with timestamp-based lookup.
     /// </summary>
     public class PlaybackTimeline {
-        private readonly float[] chunkStartTimestamps;
+        private readonly int[] chunkFirstFrameIndices;
         private readonly int[] windowStartIndices;
 
         public PlaybackChunkInfo[] Chunks { get; }
@@ -15,11 +15,13 @@ namespace VRRecorder.Core {
         
         public PlaybackTimeline(PlaybackChunkInfo[] chunks) {
             Chunks = chunks;
-            chunkStartTimestamps = new float[chunks.Length];
+            var chunkStartTimestamps1 = new float[chunks.Length];
+            chunkFirstFrameIndices = new int[chunks.Length];
             windowStartIndices = new int[chunks.Length];
 
             for(var i = 0; i < chunks.Length; i++) {
-                chunkStartTimestamps[i] = chunks[i].startTimestamp;
+                chunkStartTimestamps1[i] = chunks[i].startTimestamp;
+                chunkFirstFrameIndices[i] = chunks[i].firstFrameIndex;
                 chunks[i].timelineIndex = i;
             }
 
@@ -33,7 +35,7 @@ namespace VRRecorder.Core {
 
                 var effectiveStart = i;
 
-                while(effectiveStart > 0 && chunkStartTimestamps[effectiveStart - 1] >= chunkStartTimestamps[i]) {
+                while(effectiveStart > 0 && chunkStartTimestamps1[effectiveStart - 1] >= chunkStartTimestamps1[i]) {
                     effectiveStart--;
                 }
 
@@ -45,10 +47,10 @@ namespace VRRecorder.Core {
             }
         }
 
-        public int FindChunkForTime(float time) {
-            if(chunkStartTimestamps.Length == 0) return 0;
+        public int FindChunkForFrame(int globalFrameIndex) {
+            if(chunkFirstFrameIndices.Length == 0) return 0;
 
-            var chunkIndex = AlgorithmUtils.UpperBound(chunkStartTimestamps, time);
+            var chunkIndex = AlgorithmUtils.UpperBound(chunkFirstFrameIndices, globalFrameIndex);
             if(chunkIndex > 0) {
                 chunkIndex--;
             }
@@ -56,8 +58,8 @@ namespace VRRecorder.Core {
             return chunkIndex;
         }
 
-        public int GetEffectiveStartIndex(float time) {
-            var baseIdx = FindChunkForTime(time);
+        public int GetEffectiveFrameStartIndex(int globalFrameIndex) {
+            var baseIdx = FindChunkForFrame(globalFrameIndex);
             if(baseIdx < 0 || baseIdx >= windowStartIndices.Length) return 0;
             return windowStartIndices[baseIdx];
         }

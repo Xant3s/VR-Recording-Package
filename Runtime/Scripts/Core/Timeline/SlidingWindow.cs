@@ -21,17 +21,17 @@ namespace VRRecorder.Core {
         }
 
         /// <summary>
-        /// Updates the sliding window based on the current playback time.
+        /// Updates the sliding window based on the current playback frame index.
         /// Populates lists of chunks that should be loaded and evicted.
         /// </summary>
-        public void Update(float timeInSeconds, List<PlaybackChunkInfo> toLoad, List<PlaybackChunkInfo> toEvict) {
+        public void Update(int frameIndex, List<PlaybackChunkInfo> toLoad, List<PlaybackChunkInfo> toEvict) {
             toLoad.Clear();
             toEvict.Clear();
 
             if(Timeline == null || Timeline.ChunkCount == 0) return;
 
-            var newActiveIndex = Timeline.GetEffectiveStartIndex(timeInSeconds);
-            var baseIndex = Timeline.FindChunkForTime(timeInSeconds);
+            var newActiveIndex = Timeline.GetEffectiveFrameStartIndex(frameIndex);
+            var baseIndex = Timeline.FindChunkForFrame(frameIndex);
             var newLookAheadEnd = Math.Min(Timeline.ChunkCount - 1, baseIndex + settings.lookAheadChunks);
 
             if(IsWindowUninitialized) {

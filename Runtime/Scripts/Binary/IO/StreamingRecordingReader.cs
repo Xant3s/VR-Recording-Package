@@ -42,6 +42,7 @@ namespace VRRecorder.Binary {
         private volatile bool disposed;
 
         // --- Output State ---
+        private List<(int frameIndex, List<Core.Event> events)> primaryEventIndex;
         private Core.Metadata primaryMetadata;
 
         // --- Pools & Cache ---
@@ -94,7 +95,7 @@ namespace VRRecorder.Binary {
                 timelineBuilder.BuildPrimary(indexEntries, Metadata)));
 
             timelineReady = true;
-            SetPlaybackPosition(0f);
+            SetPlaybackPosition(0);
             return Metadata;
         }
 
@@ -122,11 +123,11 @@ namespace VRRecorder.Binary {
             });
         }
 
-        public void SetPlaybackPosition(float timeInSeconds) {
+        public void SetPlaybackPosition(int frameIndex) {
             if(!timelineReady) return;
             using var _ = WindowUpdateMarker.Auto();
 
-            slidingWindow.Update(timeInSeconds, toLoad, toEvict);
+            slidingWindow.Update(frameIndex, toLoad, toEvict);
             chunkStore.UpdateWindow(toLoad, toEvict, loadQueue, workAvailable);
         }
 
@@ -147,8 +148,8 @@ namespace VRRecorder.Binary {
             if(GetFrame(frameIndex) == null) return false;
 
             var timeline = Timeline;
-            var windowStart = timeline.GetEffectiveStartIndex(timeInSeconds);
-            var currentIdx = timeline.FindChunkForTime(timeInSeconds);
+            var windowStart = timeline.GetEffectiveFrameStartIndex(frameIndex);
+            var currentIdx = timeline.FindChunkForFrame(frameIndex);
             var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + 2);
 
             for(var i = windowStart; i <= windowEnd; i++) {
@@ -180,8 +181,9 @@ namespace VRRecorder.Binary {
             };
 
             Metadata = annotationData;
+            EventIndex = result.eventIndex;
             slidingWindow.SetTimeline(result.timeline);
-            SetPlaybackPosition(0f);
+            SetPlaybackPosition(0);
             return Metadata;
         }
 
@@ -189,6 +191,7 @@ namespace VRRecorder.Binary {
             ClearWindow();
             chunkStore.Clear();
             Metadata = primaryMetadata;
+            EventIndex = primaryEventIndex;
             slidingWindow.SetTimeline(primaryTimeline);
         }
 
@@ -251,12 +254,17 @@ namespace VRRecorder.Binary {
             decodedBatch.globalStartFrameIndex = info.firstFrameIndex;
             decodedBatch.frameCount = count;
 
+            var totalEvents = 0;
             for(var i = 0; i < count; i++) {
                 var fbFrame = fbBatch.Frames(i);
                 if(fbFrame.HasValue && i < decodedBatch.frames.Length) {
                     FlatBufferDeserializer.ReadFrameInto(fbFrame.Value, ref decodedBatch.frames[i]);
+                    if(fbFrame.Value.EventsLength > 0) {
+                        totalEvents += fbFrame.Value.EventsLength;
+                    }
                 }
             }
+
 
             chunkStore.StoreFrameBatch(info, decodedBatch);
         }
@@ -279,6 +287,7 @@ namespace VRRecorder.Binary {
             ApplyBuildResult(result);
             primaryMetadata = Metadata;
             primaryTimeline = Timeline;
+            primaryEventIndex = EventIndex;
         }
 
         private void ApplyBuildResult(TimelineBuilder.TimelineBuildResult result) {

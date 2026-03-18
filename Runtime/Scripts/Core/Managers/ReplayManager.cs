@@ -132,9 +132,8 @@ namespace VRRecorder.Core {
             var seekResult = clock.Seek(normalizedTargetTime);
             if(!seekResult.changed) return;
 
-            Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
-
             var targetFrameIndex = clock.CurrentFrameIndex - 1;
+            Reader?.SetPlaybackPosition(targetFrameIndex);
 
             // Pause playback until surrounding chunks are loaded.
             if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
@@ -156,7 +155,7 @@ namespace VRRecorder.Core {
             var result = clock.AdvanceFrame();
 
             if(result is FrameAdvanceResult.Normal or FrameAdvanceResult.HoldLastFrame) {
-                Reader?.SetPlaybackPosition(clock.ReplayTimeInSeconds);
+                Reader?.SetPlaybackPosition(clock.CurrentFrameIndex - 1);
             }
 
             switch(result) {
@@ -182,7 +181,6 @@ namespace VRRecorder.Core {
         private void DispatchFrameToPlayers(int frameIndex) {
             var localIndex = -1;
             var batch = Reader?.GetBatchForFrame(frameIndex, null, out localIndex);
-
             ForEachPlayer(player => player.PlayNextKeyframe(batch, localIndex));
         }
 

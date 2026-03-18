@@ -12,7 +12,6 @@ namespace VRRecorder.Binary {
     public class TimelineBuilder {
         private readonly Func<ulong, uint, byte[]> readChunkBytes;
         private readonly Func<byte[], ulong, uint, byte[]> readChunkBytesInto;
-        private byte[] scanBuffer;
 
         public struct TimelineBuildResult {
             public PlaybackTimeline timeline;
@@ -26,6 +25,7 @@ namespace VRRecorder.Binary {
             public readonly List<PlaybackChunkInfo> chunks = new();
             public readonly Dictionary<string, StreamingRecordingReader.AudioChunkData> audioHeaders = new();
             public readonly List<Core.AudioRecording> audioRecordings = new();
+            public byte[] scanBuffer;
         }
 
         public TimelineBuilder(Func<ulong, uint, byte[]> readChunkBytes, Func<byte[], ulong, uint, byte[]> readChunkBytesInto) {
@@ -56,12 +56,14 @@ namespace VRRecorder.Binary {
 
         public TimelineBuildResult BuildAnnotation(List<ChunkEntry> entries, HashSet<ulong> chunkIds, float annotationStartTime, string annotationStreamId) {
             var context = new BuildContext();
+            var eventIndex = new List<(int frameIndex, List<Event> events)>();
 
             var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId,
-                isCommentary: false, timestampOffset: -annotationStartTime, context);
+                isCommentary: false, timestampOffset: -annotationStartTime, context, eventIndex);
 
             return new TimelineBuildResult {
                 timeline = FinalizeTimeline(context.chunks),
+                eventIndex = eventIndex,
                 audioHeaders = context.audioHeaders,
                 audioRecordings = context.audioRecordings,
                 totalFrameCount = frameCount
@@ -80,7 +82,7 @@ namespace VRRecorder.Binary {
 
                 if(entry.type == ChunkType.FrameBatch) {
                     if(entry.hasEvents) {
-                        ExtractEvents(ReadBatch(entry), frameIndexCounter, eventIndex);
+                        ExtractEvents(ReadBatch(entry, context), frameIndexCounter, eventIndex);
                     }
 
                     context.chunks.Add(CreateChunkInfo(i, entry.timestamp, entry.type, firstFrameIndex: frameIndexCounter));
@@ -94,8 +96,8 @@ namespace VRRecorder.Binary {
             return frameIndexCounter;
         }
 
-        private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds,
-            string annotationName, bool isCommentary, float timestampOffset, BuildContext context) {
+        private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds, string annotationName, 
+            bool isCommentary, float timestampOffset, BuildContext context, List<(int frameIndex, List<Event> events)> eventIndex = null) {
             var frameIndexCounter = 0;
 
             for(var i = 0; i < entries.Count; i++) {
@@ -103,6 +105,10 @@ namespace VRRecorder.Binary {
                 if(!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
 
                 if(entry.type == ChunkType.FrameBatch) {
+                    if(eventIndex != null && entry.hasEvents) {
+                        ExtractEvents(ReadBatch(entry, context), frameIndexCounter, eventIndex);
+                    }
+
                     context.chunks.Add(CreateChunkInfo(i, entry.timestamp + timestampOffset, entry.type,
                         isCommentary: isCommentary, annotationName: annotationName, firstFrameIndex: frameIndexCounter));
                     frameIndexCounter += entry.frameCount;
@@ -146,9 +152,9 @@ namespace VRRecorder.Binary {
 
         // --- FrameBatch I/O (only for event extraction) ---
 
-        private FrameBatch ReadBatch(ChunkEntry entry) {
-            scanBuffer = readChunkBytesInto(scanBuffer, entry.offset, entry.size);
-            return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(scanBuffer));
+        private FrameBatch ReadBatch(ChunkEntry entry, BuildContext context) {
+            context.scanBuffer = readChunkBytesInto(context.scanBuffer, entry.offset, entry.size);
+            return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(context.scanBuffer));
         }
 
         private static void ExtractEvents(FrameBatch batch, int firstFrameIndex,
