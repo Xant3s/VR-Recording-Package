@@ -27,7 +27,7 @@ namespace VRRecorder.AudioRecording {
             this.audioSource = audioSource;
         }
 
-        public void Setup(StreamingRecordingReader reader, string headerKey, float duration, float seekTime, Func<PlaybackChunkInfo, bool> chunkFilter) {
+        public void Setup(StreamingRecordingReader reader, string headerKey, float duration, float seekTime, int sampleRate, Func<PlaybackChunkInfo, bool> chunkFilter) {
             Stop();
             this.reader = reader;
             this.chunkFilter = chunkFilter;
@@ -49,7 +49,7 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 var settings = StreamingSettings.Instance;
-                decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
+                decoder = new AudioDecoder(skipTime, sampleRate, settings.audioPcmBufferSeconds);
                 expectedDataChunks = CountDataChunks();
 
                 var hasHeader = false;
@@ -66,7 +66,7 @@ namespace VRRecorder.AudioRecording {
             }
             else {
                 var settings = StreamingSettings.Instance;
-                decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
+                decoder = new AudioDecoder(skipTime, sampleRate, settings.audioPcmBufferSeconds);
             }
         }
 

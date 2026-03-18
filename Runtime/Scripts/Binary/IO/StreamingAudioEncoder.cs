@@ -40,6 +40,7 @@ namespace VRRecorder.Binary {
         }
 
         public float TotalDurationSeconds { get; private set; }
+        public int SampleRate => sampleRate;
         
         /// <summary>
         /// Task that completes when the background encode loop (including Ogg finalization) is done.
@@ -165,6 +166,9 @@ namespace VRRecorder.Binary {
 
         public void Dispose() {
             try {
+                if(!finished) {
+                    Finish();
+                }
                 oggStream?.Dispose();
                 frameQueue?.Dispose();
             }

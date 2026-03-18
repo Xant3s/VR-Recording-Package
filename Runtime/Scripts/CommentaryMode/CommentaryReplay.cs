@@ -127,7 +127,7 @@ namespace CommentaryMode {
                 }
             }
 
-            commentaryPlayback.Setup(reader, headerKey, commentary.durationInSeconds, seekTime,info 
+            commentaryPlayback.Setup(reader, headerKey, commentary.durationInSeconds, seekTime, commentary.sampleRate, info 
                 => info.annotationName == annotationId && info.type == ChunkType.Audio);
 
             if(play) {

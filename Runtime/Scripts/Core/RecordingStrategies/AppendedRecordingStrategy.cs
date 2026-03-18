@@ -63,14 +63,15 @@ namespace VRRecorder.Core {
                 newChunkIds.Add(allEntries[i].id);
             }
 
-            var audioStreamId = session.Metadata.audioRecordings.Count > 0
-                ? session.Metadata.audioRecordings[^1].streamId
+            var lastAudio = session.Metadata.audioRecordings.Count > 0
+                ? session.Metadata.audioRecordings[^1]
                 : null;
 
             return new Annotation {
                 timestamp = session.RelativeStartTimestamp,
                 durationInSeconds = session.Metadata.clipLengthInSeconds,
-                streamId = audioStreamId,
+                sampleRate = lastAudio?.sampleRate ?? 48000,
+                streamId = lastAudio?.streamId,
                 chunkIds = newChunkIds
             };
         }

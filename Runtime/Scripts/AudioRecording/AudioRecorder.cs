@@ -94,6 +94,7 @@ namespace VRRecorder.AudioRecording {
                     metadata.audioRecordings.Add(new Core.AudioRecording {
                         timestamp = stoppedTimestamp,
                         durationInSeconds = stoppedEncoder.TotalDurationSeconds,
+                        sampleRate = stoppedEncoder.SampleRate,
                         streamId = stoppedAudioId,
                         data = null
                     });
@@ -132,8 +133,16 @@ namespace VRRecorder.AudioRecording {
         private void AutoSelectFirstAvailableMic() {
             if(UnityEngine.Microphone.devices.Length > 0) {
                 var deviceName = UnityEngine.Microphone.devices[0];
-                var sampleRate = StreamingSettings.Instance.audioSampleRate;
-                microphone = new Microphone(deviceName, sampleRate);
+                var targetRate = StreamingSettings.Instance.audioSampleRate;
+
+                UnityEngine.Microphone.GetDeviceCaps(deviceName, out var minFreq, out var maxFreq);
+
+                var finalRate = targetRate;
+                if(minFreq != 0 || maxFreq != 0) {
+                    finalRate = Mathf.Clamp(targetRate, minFreq, maxFreq);
+                }
+
+                microphone = new Microphone(deviceName, finalRate);
             }
         }
 
