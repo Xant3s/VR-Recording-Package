@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.IO;
 using System.Threading.Tasks;
 using TMPro;
@@ -124,18 +125,30 @@ namespace VRRecorder {
             timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
 
-        private async Task DeleteSelection() {
+        public void DeleteSelection() {
+            StartCoroutine(DeleteSelectionCoroutine());
+        }
+
+        private IEnumerator DeleteSelectionCoroutine() {
+            var task = DeleteSelectionAsync();
+            while(!task.IsCompleted) 
+                yield return null;
+        }
+
+        private async Task DeleteSelectionAsync() {
             var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
             var insertion = Selection?.GetComponent<Insertion.Insertion>();
             Selection = null;
-            if(commentary) await commentary.DeleteAsync();
-            if(insertion) await insertion.DeleteAsync();
+            if(commentary) 
+                await commentary.DeleteAsync();
+            if(insertion)
+                await insertion.DeleteAsync();
             if(!commentary && !insertion) {
                 var filePath = replayManager.GetLoadedFilePath();
                 replayManager.LoadRecording(null, null);
 
-                if(!string.IsNullOrEmpty(filePath)) {
-                    if(File.Exists(filePath)) File.Delete(filePath);
+                if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
+                    File.Delete(filePath);
                 }
 
                 UnselectRecording();

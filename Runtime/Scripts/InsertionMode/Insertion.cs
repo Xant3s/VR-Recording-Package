@@ -71,6 +71,7 @@ namespace VRRecorder.Insertion {
             GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.streamId, false);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
+            Destroy(gameObject);
         }
 
         private void OnSelectAnnotation() {
