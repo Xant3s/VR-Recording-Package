@@ -75,12 +75,16 @@ namespace VRRecorder.Binary {
 
         private void EncodeLoop() {
             try {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
                 var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
                 encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
                 oggWriter = new OpusOggWriteStream(encoder, oggStream);
+                var initMs = sw.Elapsed.TotalMilliseconds;
 
+                var encodeFrameCount = 0;
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
                     EncodeFrame(frame);
+                    encodeFrameCount++;
                 }
 
                 oggWriter?.Finish();
@@ -88,6 +92,11 @@ namespace VRRecorder.Binary {
                 if(allBytes.Length > 0) {
                     writer.AddAudioChunk(new ArraySegment<byte>(allBytes), timestamp, TotalDurationSeconds, streamId);
                 }
+
+                sw.Stop();
+                Debug.Log($"[Perf] StreamingAudioEncoder finished — Init: {initMs:F1}ms, " +
+                          $"Frames encoded: {encodeFrameCount}, Duration: {TotalDurationSeconds:F1}s, " +
+                          $"Output: {allBytes.Length / 1024}KB, Total time: {sw.Elapsed.TotalMilliseconds:F1}ms");
             }
             catch(Exception e) {
                 Debug.LogError($"[StreamingAudioEncoder] Encoding error: {e}");

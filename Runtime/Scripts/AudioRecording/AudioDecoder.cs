@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Concentus;
+using Unity.Profiling;
 using UnityEngine;
 using VRRecorder.Binary;
 
@@ -11,9 +12,11 @@ namespace VRRecorder.AudioRecording {
     /// Accepts streamed chunks via PushChunk instead of expecting a full byte array.
     /// </summary>
     public class AudioDecoder : IDisposable {
+        internal static readonly ProfilerMarker DecodeAheadMarker = new("VRRec.AudioDecodeAhead");
+
         public static int sampleRate => StreamingSettings.Instance.audioSampleRate;
         public const int channels = 1;
-        private static int pcmBufferSize => sampleRate * StreamingSettings.Instance.audioPcmBufferSeconds; 
+        private static int pcmBufferSize => sampleRate * StreamingSettings.Instance.audioPcmBufferSeconds;
         private static int maxOpusFrameSize => (int)(0.060f * sampleRate);
         private const int decodeThreadYieldMs = 20;
         private const int threadJoinTimeoutMs = 500;
@@ -29,6 +32,10 @@ namespace VRRecorder.AudioRecording {
         private int pcmReadPos;
         private int pcmCount;
         private readonly object decodeLock = new();
+
+        // Concentus allocation tracking
+        private int decodeCallCount;
+        private long totalSamplesAllocated;
 
         public int PCMCount {
             get {
@@ -124,6 +131,7 @@ namespace VRRecorder.AudioRecording {
 
         private void DecodeAhead(int samplesToDecode) {
             if(oggStream == null) return;
+            using var _ = DecodeAheadMarker.Auto();
             var decodedInThisPass = 0;
             while(isRunning && decodedInThisPass < samplesToDecode) {
                 bool hasSpace;
@@ -147,6 +155,9 @@ namespace VRRecorder.AudioRecording {
                     break;
                 }
 
+                decodeCallCount++;
+                totalSamplesAllocated += samples.Length;
+
                 lock(decodeLock) {
                     for(var i = 0; i < samples.Length && pcmCount < pcmBufferSize; i++) {
                         pcmBuffer[pcmWritePos] = samples[i] / (float)short.MaxValue;
@@ -166,6 +177,12 @@ namespace VRRecorder.AudioRecording {
 
             if(decodeThread != null && decodeThread.IsAlive) {
                 decodeThread.Join(threadJoinTimeoutMs);
+            }
+
+            if(decodeCallCount > 0) {
+                var allocatedBytes = totalSamplesAllocated * sizeof(short);
+                Debug.Log($"[Perf] AudioDecoder disposed — DecodeNextPacket calls: {decodeCallCount}, " +
+                          $"total short[] allocated: {allocatedBytes / 1024}KB ({totalSamplesAllocated} samples)");
             }
 
             lock(decodeLock) {
