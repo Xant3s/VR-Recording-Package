@@ -19,9 +19,13 @@ namespace VRRecorder.Core {
             chunkFirstFrameIndices = new int[chunks.Length];
             windowStartIndices = new int[chunks.Length];
 
+            var currentFFI = 0;
             for(var i = 0; i < chunks.Length; i++) {
                 chunkStartTimestamps1[i] = chunks[i].startTimestamp;
-                chunkFirstFrameIndices[i] = chunks[i].firstFrameIndex;
+                if(chunks[i].firstFrameIndex != -1) {
+                    currentFFI = chunks[i].firstFrameIndex;
+                }
+                chunkFirstFrameIndices[i] = currentFFI;
                 chunks[i].timelineIndex = i;
             }
 

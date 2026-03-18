@@ -90,7 +90,8 @@ namespace VRRecorder.Binary {
                 oggWriter?.Finish();
                 var allBytes = oggStream.ToArray();
                 if(allBytes.Length > 0) {
-                    writer.AddAudioChunk(new ArraySegment<byte>(allBytes), timestamp, TotalDurationSeconds, streamId);
+                    var chunkStart = timestamp + lastFlushDuration;
+                    writer.AddAudioChunk(new ArraySegment<byte>(allBytes), chunkStart, TotalDurationSeconds, streamId);
                 }
 
                 sw.Stop();
