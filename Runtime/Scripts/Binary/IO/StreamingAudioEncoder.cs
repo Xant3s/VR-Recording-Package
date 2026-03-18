@@ -104,6 +104,10 @@ namespace VRRecorder.Binary {
             catch(Exception e) {
                 Debug.LogError($"[StreamingAudioEncoder] Encoding error: {e}");
             }
+            finally {
+                oggStream?.Dispose();
+                frameQueue?.Dispose();
+            }
         }
 
         private void EncodeFrame(AudioFrame frame) {
@@ -156,25 +160,8 @@ namespace VRRecorder.Binary {
             frameQueue.CompleteAdding();
         }
 
-        /// <summary>
-        /// Signal stop and block until encoding is fully complete.
-        /// </summary>
-        public void Finish() {
-            BeginFinish();
-            CompletionTask.Wait();
-        }
-
         public void Dispose() {
-            try {
-                if(!finished) {
-                    Finish();
-                }
-                oggStream?.Dispose();
-                frameQueue?.Dispose();
-            }
-            catch(Exception) {
-                // ignored
-            }
+            BeginFinish();
         }
 
         private void FlushToWriter() {
