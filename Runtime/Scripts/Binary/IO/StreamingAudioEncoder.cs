@@ -79,7 +79,9 @@ namespace VRRecorder.Binary {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
                 encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
-                oggWriter = new OpusOggWriteStream(encoder, oggStream);
+                
+                var protectedStream = new NonClosingStreamWrapper(oggStream);
+                oggWriter = new OpusOggWriteStream(encoder, protectedStream);
                 var initMs = sw.Elapsed.TotalMilliseconds;
 
                 var encodeFrameCount = 0;
@@ -175,6 +177,31 @@ namespace VRRecorder.Binary {
             oggStream.SetLength(0);
             oggStream.Position = 0;
             lastFlushDuration = TotalDurationSeconds;
+        }
+
+        /// <summary>
+        /// Simple wrapper that prevents the underlying stream from being closed or disposed.
+        /// Useful when a third-party library (like Concentus) insists on closing our MemoryStream.
+        /// </summary>
+        private class NonClosingStreamWrapper : Stream {
+            private readonly Stream baseStream;
+            public NonClosingStreamWrapper(Stream baseStream) => this.baseStream = baseStream;
+
+            public override bool CanRead => baseStream.CanRead;
+            public override bool CanSeek => baseStream.CanSeek;
+            public override bool CanWrite => baseStream.CanWrite;
+            public override long Length => baseStream.Length;
+            public override long Position { get => baseStream.Position; set => baseStream.Position = value; }
+
+            public override void Flush() => baseStream.Flush();
+            public override int Read(byte[] buffer, int offset, int count) => baseStream.Read(buffer, offset, count);
+            public override long Seek(long offset, SeekOrigin origin) => baseStream.Seek(offset, origin);
+            public override void SetLength(long value) => baseStream.SetLength(value);
+            public override void Write(byte[] buffer, int offset, int count) => baseStream.Write(buffer, offset, count);
+
+            // The core fix: ignore Close and Dispose
+            public override void Close() { }
+            protected override void Dispose(bool disposing) { }
         }
     }
 }
