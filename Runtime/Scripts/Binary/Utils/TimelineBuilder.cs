@@ -9,6 +9,8 @@ namespace VRRecorder.Binary {
     /// </summary>
     public class TimelineBuilder {
         private readonly Func<ulong, uint, byte[]> readChunkBytes;
+        private readonly Func<byte[], ulong, uint, byte[]> readChunkBytesInto;
+        private byte[] scanBuffer;
 
         public struct TimelineBuildResult {
             public PlaybackTimeline timeline;
@@ -24,8 +26,9 @@ namespace VRRecorder.Binary {
             public readonly List<Core.AudioRecording> audioRecordings = new();
         }
 
-        public TimelineBuilder(Func<ulong, uint, byte[]> readChunkBytes) {
+        public TimelineBuilder(Func<ulong, uint, byte[]> readChunkBytes, Func<byte[], ulong, uint, byte[]> readChunkBytesInto) {
             this.readChunkBytes = readChunkBytes;
+            this.readChunkBytesInto = readChunkBytesInto;
         }
 
         public TimelineBuildResult BuildPrimary(List<ChunkEntry> entries, Core.Metadata meta) {
@@ -115,7 +118,10 @@ namespace VRRecorder.Binary {
         private void AddAudioChunkInfo(int entryIndex, ChunkEntry entry, BuildContext context,
             float timestampOffset, bool isCommentary = false, string annotationName = null) {
             var header = ReadAudioChunkHeader(entry);
-            var isHeader = TryCacheAudioHeader(context.audioHeaders, header.streamId, header.data);
+            var isHeader = !context.audioHeaders.ContainsKey(header.streamId);
+            if(isHeader) {
+                CacheAudioHeader(context.audioHeaders, header.streamId, entry);
+            }
             RegisterAudioRecording(context.audioRecordings, header.streamId, header.timestamp + timestampOffset, header.duration);
 
             context.chunks.Add(CreateChunkInfo(entryIndex, header.timestamp + timestampOffset, entry.type,
@@ -142,8 +148,8 @@ namespace VRRecorder.Binary {
         // --- FrameBatch I/O ---
 
         private FrameBatch ReadBatch(ChunkEntry entry) {
-            var bytes = readChunkBytes(entry.offset, entry.size);
-            return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(bytes));
+            scanBuffer = readChunkBytesInto(scanBuffer, entry.offset, entry.size);
+            return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(scanBuffer));
         }
 
         private static (int count, float timestamp) ReadBatchHeader(FrameBatch batch) {
@@ -173,30 +179,26 @@ namespace VRRecorder.Binary {
             public string streamId;
             public float timestamp;
             public float duration;
-            public byte[] data;
         }
 
         private AudioChunkHeader ReadAudioChunkHeader(ChunkEntry entry) {
-            var chunkBytes = readChunkBytes(entry.offset, entry.size);
-            var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(chunkBytes));
+            scanBuffer = readChunkBytesInto(scanBuffer, entry.offset, entry.size);
+            var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(scanBuffer));
             return new AudioChunkHeader {
                 streamId = audioBuf.StreamId,
                 timestamp = audioBuf.Timestamp,
-                duration = audioBuf.DurationSeconds,
-                data = audioBuf.GetDataArray()
+                duration = audioBuf.DurationSeconds
             };
         }
 
-        private static bool TryCacheAudioHeader(Dictionary<string, StreamingRecordingReader.AudioChunkData> headers,
-            string streamId, byte[] data) {
-            if(headers.ContainsKey(streamId)) return false;
-            var pooled = new StreamingRecordingReader.AudioChunkData {
-                buffer = new byte[data.Length],
+        private void CacheAudioHeader(Dictionary<string, StreamingRecordingReader.AudioChunkData> headers, string streamId, ChunkEntry entry) {
+            var chunkBytes = readChunkBytes(entry.offset, entry.size);
+            var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(chunkBytes));
+            var data = audioBuf.GetDataArray();
+            headers[streamId] = new StreamingRecordingReader.AudioChunkData {
+                buffer = data,
                 length = data.Length
             };
-            Buffer.BlockCopy(data, 0, pooled.buffer, 0, data.Length);
-            headers[streamId] = pooled;
-            return true;
         }
 
         private static void RegisterAudioRecording(List<Core.AudioRecording> recordings, string streamId, float timestamp, float duration) {

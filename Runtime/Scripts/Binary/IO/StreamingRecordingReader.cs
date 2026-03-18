@@ -72,7 +72,7 @@ namespace VRRecorder.Binary {
             batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
             audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
             chunkStore = new ChunkStore(batchPool, audioPool);
-            timelineBuilder = new TimelineBuilder(ReadChunkBytes);
+            timelineBuilder = new TimelineBuilder(ReadChunkBytes, ReadChunkBytesInto);
         }
 
         public async Task<Core.Metadata> Open() {
@@ -320,6 +320,12 @@ namespace VRRecorder.Binary {
         private byte[] ReadChunkBytes(ulong offset, uint size) {
             lock(fileLock) {
                 return BinaryFileIO.ReadChunkBytes(fileStream, offset, size);
+            }
+        }
+
+        private byte[] ReadChunkBytesInto(byte[] buffer, ulong offset, uint size) {
+            lock(fileLock) {
+                return BinaryFileIO.ReadChunkBytesInto(fileStream, buffer, offset, size);
             }
         }
 

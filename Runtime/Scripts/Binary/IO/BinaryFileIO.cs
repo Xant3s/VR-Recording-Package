@@ -68,6 +68,14 @@ namespace VRRecorder.Binary {
             return bytes;
         }
 
+        internal static byte[] ReadChunkBytesInto(Stream stream, byte[] buffer, ulong offset, uint size) {
+            if(buffer == null || buffer.Length < size)
+                buffer = new byte[size];
+            stream.Seek((long)offset, SeekOrigin.Begin);
+            ReadFully(stream, buffer, (int)size);
+            return buffer;
+        }
+
         internal static void ReadFully(Stream stream, byte[] buffer, int count) {
             var offset = 0;
             while(offset < count) {
