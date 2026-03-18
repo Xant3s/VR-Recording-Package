@@ -144,18 +144,21 @@ namespace VRRecorder.Binary {
         }
 
         public bool IsReadyForPlayback(int frameIndex, float timeInSeconds) {
-            if(Metadata != null && frameIndex >= Metadata.totalFrameCount) return true;
+            if(Metadata == null || frameIndex >= Metadata.totalFrameCount) return true;
             if(GetFrame(frameIndex) == null) return false;
 
             var timeline = Timeline;
             var windowStart = timeline.GetEffectiveFrameStartIndex(frameIndex);
             var currentIdx = timeline.FindChunkForFrame(frameIndex);
-            var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + 2);
+            // Check ahead to ensure we have enough data to sustain playback.
+            // We use lookAheadChunks to ensure all types of data (especially audio) are ready.
+            var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + StreamingSettings.Instance.lookAheadChunks);
 
             for(var i = windowStart; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];
                 if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i) &&
-                   timeInSeconds >= info.startTimestamp) {
+                   timeInSeconds + 1.0f >= info.startTimestamp) {
+                    // If an audio chunk is within the next 1 second but not loaded, we aren't ready.
                     return false;
                 }
             }

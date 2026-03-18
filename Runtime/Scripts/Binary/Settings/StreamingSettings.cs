@@ -30,7 +30,7 @@ namespace VRRecorder.Binary {
 
         [Header("Reader Settings")]
         [Tooltip("Size of the frame batch pool. Determines how many decoded batches are kept in memory.")]
-        public int readerBatchPoolSize = 40;
+        public int readerBatchPoolSize = 60;
 
         [Tooltip("Expected frames per batch for pre-allocation. Should match writer settings.")]
         public int readerFramesPerBatch = 150;
@@ -59,6 +59,6 @@ namespace VRRecorder.Binary {
 
         [Header("Sliding Window Settings")]
         [Tooltip("Number of chunks to load ahead of the current playback time.")]
-        public int lookAheadChunks = 10;
+        public int lookAheadChunks = 50;
     }
 }
