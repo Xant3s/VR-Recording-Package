@@ -135,7 +135,10 @@ namespace VRRecorder.AudioRecording {
             if(oggStream == null) return;
             using var _ = DecodeAheadMarker.Auto();
             var decodedInThisPass = 0;
-            while(isRunning && decodedInThisPass < samplesToDecode) {
+            var packetsInThisPass = 0;
+            const int maxPacketsPerPass = 10; // ~200ms at 20ms/packet
+
+            while(isRunning && decodedInThisPass < samplesToDecode && packetsInThisPass < maxPacketsPerPass) {
                 bool hasSpace;
                 lock(decodeLock) {
                     hasSpace = pcmCount < pcmBufferSize - maxOpusFrameSize;
@@ -158,6 +161,7 @@ namespace VRRecorder.AudioRecording {
                 }
 
                 decodeCallCount++;
+                packetsInThisPass++;
                 totalSamplesAllocated += samples.Length;
 
                 lock(decodeLock) {

@@ -88,16 +88,17 @@ namespace VRRecorder.Binary {
                 }
 
                 oggWriter?.Finish();
-                var allBytes = oggStream.ToArray();
-                if(allBytes.Length > 0) {
+                var length = (int)oggStream.Position;
+                if(length > 0) {
+                    var segment = new ArraySegment<byte>(oggStream.GetBuffer(), 0, length);
                     var chunkStart = timestamp + lastFlushDuration;
-                    writer.AddAudioChunk(new ArraySegment<byte>(allBytes), chunkStart, TotalDurationSeconds, streamId);
+                    writer.AddAudioChunk(segment, chunkStart, TotalDurationSeconds, streamId);
                 }
 
                 sw.Stop();
                 Debug.Log($"[Perf] StreamingAudioEncoder finished — Init: {initMs:F1}ms, " +
                           $"Frames encoded: {encodeFrameCount}, Duration: {TotalDurationSeconds:F1}s, " +
-                          $"Output: {allBytes.Length / 1024}KB, Total time: {sw.Elapsed.TotalMilliseconds:F1}ms");
+                          $"Output: {length / 1024}KB, Total time: {sw.Elapsed.TotalMilliseconds:F1}ms");
             }
             catch(Exception e) {
                 Debug.LogError($"[StreamingAudioEncoder] Encoding error: {e}");
