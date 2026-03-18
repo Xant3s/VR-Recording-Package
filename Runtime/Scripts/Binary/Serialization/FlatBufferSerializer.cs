@@ -185,10 +185,18 @@ namespace VRRecorder.Binary {
         }
 
         internal static Offset<IndexTable> CreateIndexTable(FlatBufferBuilder builder, IReadOnlyList<ChunkEntry> entries) {
+            // Pre-create string offsets (must be done before starting any table)
+            var streamIdOffsets = new StringOffset[entries.Count];
+            for(var i = 0; i < entries.Count; i++) {
+                if(entries[i].streamId != null)
+                    streamIdOffsets[i] = builder.CreateString(entries[i].streamId);
+            }
+
             var entryOffsets = new Offset<IndexEntry>[entries.Count];
             for(var i = 0; i < entries.Count; i++) {
                 var entry = entries[i];
-                entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, entry.id, entry.offset, entry.size, entry.type);
+                entryOffsets[i] = IndexEntry.CreateIndexEntry(builder, entry.id, entry.offset, entry.size, entry.type,
+                    entry.timestamp, entry.frameCount, streamIdOffsets[i], entry.hasEvents, entry.durationSeconds);
             }
 
             var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);

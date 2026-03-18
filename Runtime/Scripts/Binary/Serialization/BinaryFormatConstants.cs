@@ -19,12 +19,24 @@ namespace VRRecorder.Binary {
         public readonly ulong offset;
         public readonly uint size;
         public readonly ChunkType type;
+        public readonly float timestamp;
+        public readonly int frameCount;
+        public readonly string streamId;
+        public readonly bool hasEvents;
+        public readonly float durationSeconds;
 
-        public ChunkEntry(ulong id, ulong offset, uint size, ChunkType type) {
+        public ChunkEntry(ulong id, ulong offset, uint size, ChunkType type,
+            float timestamp = 0, int frameCount = 0, string streamId = null,
+            bool hasEvents = false, float durationSeconds = 0) {
             this.id = id;
             this.offset = offset;
             this.size = size;
             this.type = type;
+            this.timestamp = timestamp;
+            this.frameCount = frameCount;
+            this.streamId = streamId;
+            this.hasEvents = hasEvents;
+            this.durationSeconds = durationSeconds;
         }
     }
 }

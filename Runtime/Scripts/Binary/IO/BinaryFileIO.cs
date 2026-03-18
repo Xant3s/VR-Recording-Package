@@ -46,7 +46,9 @@ namespace VRRecorder.Binary {
             for(var i = 0; i < table.EntriesLength; i++) {
                 var entry = table.Entries(i);
                 if(entry.HasValue) {
-                    entries.Add(new ChunkEntry(entry.Value.Id, entry.Value.Offset, entry.Value.Size, entry.Value.Type));
+                    var e = entry.Value;
+                    entries.Add(new ChunkEntry(e.Id, e.Offset, e.Size, e.Type,
+                        e.Timestamp, e.FrameCount, e.StreamId, e.HasEvents, e.DurationSeconds));
                 }
             }
 

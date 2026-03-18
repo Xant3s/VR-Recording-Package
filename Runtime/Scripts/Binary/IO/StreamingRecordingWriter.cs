@@ -30,6 +30,8 @@ namespace VRRecorder.Binary {
         private FlatBufferBuilder currentBuilder;
         private ulong idCounter = 1;
         private bool disposed;
+        private float currentBatchFirstTimestamp;
+        private bool currentBatchHasEvents;
 
         public StreamingRecordingWriter(string filePath)
             : this(new FileStream(filePath, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite), null) {
@@ -62,7 +64,14 @@ namespace VRRecorder.Binary {
         public void AddFrame(Core.Frame frame) {
             currentBuilder ??= pool.Acquire();
 
-            if(currentBatchFrames.Count == 0) frame.isKeyframe = true;
+            if(currentBatchFrames.Count == 0) {
+                frame.isKeyframe = true;
+                currentBatchFirstTimestamp = frame.timestamp;
+                currentBatchHasEvents = false;
+            }
+
+            if(frame.events != null && frame.events.Count > 0)
+                currentBatchHasEvents = true;
 
             var frameOffset = FlatBufferSerializer.CreateFrame(currentBuilder, frame);
             currentBatchFrames.Add(frameOffset);
@@ -75,7 +84,8 @@ namespace VRRecorder.Binary {
         public void AddAudioChunk(ArraySegment<byte> oggData, float timestamp, float durationSeconds, string streamId) {
             var fbb = pool.Acquire();
             fbb.Finish(FlatBufferSerializer.CreateAudioChunk(fbb, oggData, timestamp, durationSeconds, streamId).Value);
-            jobQueue.Add(new WriteJob(fbb, ChunkType.Audio));
+            jobQueue.Add(new WriteJob(fbb, ChunkType.Audio,
+                timestamp: timestamp, streamId: streamId, durationSeconds: durationSeconds));
         }
 
         public void AddMetadata(Core.Metadata data) {
@@ -110,7 +120,7 @@ namespace VRRecorder.Binary {
                         job.tcs.SetResult(true);
                     }
                     else {
-                        WriteChunkFromBuilder(job.builder, job.type);
+                        WriteChunkFromBuilder(job);
                     }
                 }
             }
@@ -137,18 +147,24 @@ namespace VRRecorder.Binary {
             FrameBatch.AddFrames(currentBuilder, framesVector);
             currentBuilder.Finish(FrameBatch.EndFrameBatch(currentBuilder).Value);
 
-            jobQueue.Add(new WriteJob(currentBuilder, ChunkType.FrameBatch));
+            jobQueue.Add(new WriteJob(currentBuilder, ChunkType.FrameBatch,
+                                    timestamp: currentBatchFirstTimestamp,
+                                    frameCount: currentBatchFrames.Count,
+                                    hasEvents: currentBatchHasEvents)
+            );
             currentBatchFrames.Clear();
             currentBuilder = null;
         }
 
-        private void WriteChunkFromBuilder(FlatBufferBuilder builder, ChunkType type) {
+        private void WriteChunkFromBuilder(WriteJob job) {
             using var _ = WriteChunkMarker.Auto();
-            var bytes = builder.SizedByteArray();
+            var bytes = job.builder.SizedByteArray();
             var offset = fileStream.Position;
             binaryWriter.Write(bytes);
-            allEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)bytes.Length, type));
-            pool.Release(builder);
+            allEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)bytes.Length, job.type,
+                timestamp: job.timestamp, frameCount: job.frameCount, streamId: job.streamId,
+                hasEvents: job.hasEvents, durationSeconds: job.durationSeconds));
+            pool.Release(job.builder);
         }
 
         private void WriteHeader() {
@@ -159,7 +175,7 @@ namespace VRRecorder.Binary {
 
         private void FinalizeFile() {
             try {
-                const int estimatedBytesPerEntry = 32;
+                const int estimatedBytesPerEntry = 64;
                 var builder = new FlatBufferBuilder(1024 + allEntries.Count * estimatedBytesPerEntry);
                 builder.Finish(FlatBufferSerializer.CreateIndexTable(builder, allEntries).Value);
 

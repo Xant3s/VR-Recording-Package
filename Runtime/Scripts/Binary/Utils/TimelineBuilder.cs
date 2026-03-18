@@ -6,6 +6,8 @@ using VRRecorder.Core;
 namespace VRRecorder.Binary {
     /// <summary>
     /// Scans binary index entries and produces a PlaybackTimeline.
+    /// Uses metadata stored in index entries to avoid reading chunk data from disk.
+    /// Only reads chunks when needed: FrameBatches with events, and first audio chunk per stream (header cache).
     /// </summary>
     public class TimelineBuilder {
         private readonly Func<ulong, uint, byte[]> readChunkBytes;
@@ -77,12 +79,12 @@ namespace VRRecorder.Binary {
                 if(entry.type == ChunkType.Metadata || annotationChunkIds.Contains(entry.id)) continue;
 
                 if(entry.type == ChunkType.FrameBatch) {
-                    var batch = ReadBatch(entry);
-                    var (count, ts) = ReadBatchHeader(batch);
-                    ExtractEvents(batch, frameIndexCounter, eventIndex);
+                    if(entry.hasEvents) {
+                        ExtractEvents(ReadBatch(entry), frameIndexCounter, eventIndex);
+                    }
 
-                    context.chunks.Add(CreateChunkInfo(i, ts, entry.type, firstFrameIndex: frameIndexCounter));
-                    frameIndexCounter += count;
+                    context.chunks.Add(CreateChunkInfo(i, entry.timestamp, entry.type, firstFrameIndex: frameIndexCounter));
+                    frameIndexCounter += entry.frameCount;
                 }
                 else if(entry.type == ChunkType.Audio) {
                     AddAudioChunkInfo(i, entry, context, timestampOffset: 0);
@@ -101,11 +103,9 @@ namespace VRRecorder.Binary {
                 if(!chunkIds.Contains(entry.id) || entry.type == ChunkType.Metadata) continue;
 
                 if(entry.type == ChunkType.FrameBatch) {
-                    var (count, ts) = ReadBatchHeader(ReadBatch(entry));
-
-                    context.chunks.Add(CreateChunkInfo(i, ts + timestampOffset, entry.type,
+                    context.chunks.Add(CreateChunkInfo(i, entry.timestamp + timestampOffset, entry.type,
                         isCommentary: isCommentary, annotationName: annotationName, firstFrameIndex: frameIndexCounter));
-                    frameIndexCounter += count;
+                    frameIndexCounter += entry.frameCount;
                 }
                 else if(entry.type == ChunkType.Audio) {
                     AddAudioChunkInfo(i, entry, context, timestampOffset, isCommentary, annotationName);
@@ -117,15 +117,14 @@ namespace VRRecorder.Binary {
 
         private void AddAudioChunkInfo(int entryIndex, ChunkEntry entry, BuildContext context,
             float timestampOffset, bool isCommentary = false, string annotationName = null) {
-            var header = ReadAudioChunkHeader(entry);
-            var isHeader = !context.audioHeaders.ContainsKey(header.streamId);
+            var isHeader = !context.audioHeaders.ContainsKey(entry.streamId);
             if(isHeader) {
-                CacheAudioHeader(context.audioHeaders, header.streamId, entry);
+                CacheAudioHeader(context.audioHeaders, entry.streamId, entry);
             }
-            RegisterAudioRecording(context.audioRecordings, header.streamId, header.timestamp + timestampOffset, header.duration);
+            RegisterAudioRecording(context.audioRecordings, entry.streamId, entry.timestamp + timestampOffset, entry.durationSeconds);
 
-            context.chunks.Add(CreateChunkInfo(entryIndex, header.timestamp + timestampOffset, entry.type,
-                isCommentary: isCommentary, annotationName: annotationName, audioStreamId: header.streamId, isHeaderChunk: isHeader));
+            context.chunks.Add(CreateChunkInfo(entryIndex, entry.timestamp + timestampOffset, entry.type,
+                isCommentary: isCommentary, annotationName: annotationName, audioStreamId: entry.streamId, isHeaderChunk: isHeader));
         }
 
         // --- PlaybackChunkInfo construction ---
@@ -145,27 +144,21 @@ namespace VRRecorder.Binary {
             };
         }
 
-        // --- FrameBatch I/O ---
+        // --- FrameBatch I/O (only for event extraction) ---
 
         private FrameBatch ReadBatch(ChunkEntry entry) {
             scanBuffer = readChunkBytesInto(scanBuffer, entry.offset, entry.size);
             return FrameBatch.GetRootAsFrameBatch(new ByteBuffer(scanBuffer));
         }
 
-        private static (int count, float timestamp) ReadBatchHeader(FrameBatch batch) {
-            var count = batch.FramesLength;
-            var ts = count > 0 && batch.Frames(0).HasValue ? batch.Frames(0).Value.Timestamp : 0;
-            return (count, ts);
-        }
-
         private static void ExtractEvents(FrameBatch batch, int firstFrameIndex,
             List<(int frameIndex, List<Event> events)> eventIndex) {
             for(var i = 0; i < batch.FramesLength; i++) {
-                var f = batch.Frames(i);
-                if(!f.HasValue || f.Value.EventsLength == 0) continue;
-                var events = new List<Event>(f.Value.EventsLength);
-                for(var j = 0; j < f.Value.EventsLength; j++) {
-                    var evt = f.Value.Events(j);
+                var frame = batch.Frames(i);
+                if(!frame.HasValue || frame.Value.EventsLength == 0) continue;
+                var events = new List<Event>(frame.Value.EventsLength);
+                for(var j = 0; j < frame.Value.EventsLength; j++) {
+                    var evt = frame.Value.Events(j);
                     if(evt.HasValue) events.Add(FlatBufferDeserializer.ReadEventData(evt.Value));
                 }
 
@@ -173,23 +166,7 @@ namespace VRRecorder.Binary {
             }
         }
 
-        // --- Audio I/O ---
-
-        private struct AudioChunkHeader {
-            public string streamId;
-            public float timestamp;
-            public float duration;
-        }
-
-        private AudioChunkHeader ReadAudioChunkHeader(ChunkEntry entry) {
-            scanBuffer = readChunkBytesInto(scanBuffer, entry.offset, entry.size);
-            var audioBuf = AudioChunk.GetRootAsAudioChunk(new ByteBuffer(scanBuffer));
-            return new AudioChunkHeader {
-                streamId = audioBuf.StreamId,
-                timestamp = audioBuf.Timestamp,
-                duration = audioBuf.DurationSeconds
-            };
-        }
+        // --- Audio I/O (only for header caching) ---
 
         private void CacheAudioHeader(Dictionary<string, StreamingRecordingReader.AudioChunkData> headers, string streamId, ChunkEntry entry) {
             var chunkBytes = readChunkBytes(entry.offset, entry.size);

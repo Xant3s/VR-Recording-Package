@@ -96,6 +96,11 @@ table IndexEntry {
   offset:ulong;
   size:uint;
   type:ChunkType;
+  timestamp:float;
+  frame_count:int;
+  stream_id:string;
+  has_events:bool;
+  duration_seconds:float;
 }
 
 table IndexTable {
