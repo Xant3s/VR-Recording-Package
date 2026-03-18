@@ -17,6 +17,7 @@ namespace VRRecorder.AudioRecording {
         internal static readonly ProfilerMarker OnAudioReadMarker = new("VRRec.AudioOnRead");
         private readonly int pcmBufferSize;
         private readonly int maxOpusFrameSize;
+        private const float fadeInDurationSeconds = 0.1f;
         private const int decodeThreadYieldMs = 20;
         private const int threadJoinTimeoutMs = 500;
         private IOpusDecoder decoder;
@@ -26,14 +27,20 @@ namespace VRRecorder.AudioRecording {
         private readonly float[] pcmBuffer;
         private readonly float seekTime;
         private volatile bool isRunning;
+        private readonly object decodeLock = new();
         private int pcmWritePos;
         private int pcmReadPos;
         private int pcmCount;
-        private readonly object decodeLock = new();
+        private int fadeInSamplesRemaining;
 
-        // Concentus allocation tracking
         private int decodeCallCount;
         private long totalSamplesAllocated;
+        private int underrunCount;
+        /// <summary>
+        /// Returns the number of samples that were empty (silence) since the last check.
+        /// Resets the counter to 0.
+        /// </summary>
+        public int UnderrunCount => Interlocked.Exchange(ref underrunCount, 0);
 
         public int PCMCount {
             get {
@@ -112,24 +119,27 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        private int underrunCount;
-        /// <summary>
-        /// Returns the number of samples that were empty (silence) since the last check.
-        /// Resets the counter to 0.
-        /// </summary>
-        public int UnderrunCount => Interlocked.Exchange(ref underrunCount, 0);
-
         public void OnAudioRead(float[] data) {
             using var _ = OnAudioReadMarker.Auto();
             if(!HasStartedPlayback) {
                 Array.Clear(data, 0, data.Length);
+                fadeInSamplesRemaining = (int)(fadeInDurationSeconds * SampleRate);
                 return;
             }
 
             lock(decodeLock) {
                 for(var i = 0; i < data.Length; i++) {
                     if(pcmCount > 0) {
-                        data[i] = pcmBuffer[pcmReadPos];
+                        var sample = pcmBuffer[pcmReadPos];
+                        
+                        // Apply fade-in to eliminate seek blips
+                        if(fadeInSamplesRemaining > 0) {
+                            var lerp = 1.0f - (fadeInSamplesRemaining / (fadeInDurationSeconds * SampleRate));
+                            sample *= lerp;
+                            fadeInSamplesRemaining--;
+                        }
+
+                        data[i] = sample;
                         pcmReadPos = (pcmReadPos + 1) % pcmBufferSize;
                         pcmCount--;
                     }

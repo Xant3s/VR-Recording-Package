@@ -49,6 +49,7 @@ namespace VRRecorder.Binary {
         private readonly FrameBatchPool batchPool;
         private readonly AudioRawBufferPool audioPool;
         private readonly ChunkStore chunkStore;
+        private const float audioMinLoadAhead = 0.2f;
 
         public struct AudioChunkData {
             public byte[] buffer;
@@ -157,8 +158,7 @@ namespace VRRecorder.Binary {
             for(var i = windowStart; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];
                 if(info.type == ChunkType.Audio && !chunkStore.IsAudioLoaded(i) &&
-                   timeInSeconds + 1.0f >= info.startTimestamp) {
-                    // If an audio chunk is within the next 1 second but not loaded, we aren't ready.
+                   timeInSeconds + audioMinLoadAhead >= info.startTimestamp) {
                     return false;
                 }
             }

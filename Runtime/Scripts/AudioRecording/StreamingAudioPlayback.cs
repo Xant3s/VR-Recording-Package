@@ -18,6 +18,7 @@ namespace VRRecorder.AudioRecording {
         private int receivedDataChunks;
         private float clipDuration;
         private float startTimestampThreshold;
+        private float lastPushedTimestamp;
 
         public bool IsReady => decoder == null || decoder.PCMCount >= decoder.SampleRate || decoder.IsEof;
         public int UnderrunCount => decoder?.UnderrunCount ?? 0;
@@ -33,19 +34,26 @@ namespace VRRecorder.AudioRecording {
             clipDuration = duration;
 
             startTimestampThreshold = CalculateStartThreshold(seekTime);
-
             var skipTime = Math.Max(0f, seekTime - startTimestampThreshold);
-            var settings = StreamingSettings.Instance;
-            decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
+
             expectedDataChunks = 0;
             receivedDataChunks = 0;
+            lastPushedTimestamp = -1f;
 
-            if(reader != null) {
+            if(reader != null && !string.IsNullOrEmpty(headerKey)) {
+                // If we are seeking past the first chunk, the decoder still needs the headers from Chunk 0.
+                // But Chunk 0 also contains audio data (0s to X.Xs) which we must skip.
+                if(startTimestampThreshold > 0) {
+                    var headerDuration = GetHeaderAudioDuration(headerKey);
+                    skipTime += headerDuration;
+                }
+
+                var settings = StreamingSettings.Instance;
+                decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
                 expectedDataChunks = CountDataChunks();
 
                 var hasHeader = false;
-                if(!string.IsNullOrEmpty(headerKey) &&
-                   reader.AudioHeaders.TryGetValue(headerKey, out var headerData)) {
+                if(reader.AudioHeaders.TryGetValue(headerKey, out var headerData)) {
                     decoder.PushChunk(headerData.buffer, headerData.length);
                     hasHeader = true;
                 }
@@ -56,6 +64,28 @@ namespace VRRecorder.AudioRecording {
 
                 reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
+            else {
+                var settings = StreamingSettings.Instance;
+                decoder = new AudioDecoder(skipTime, settings.audioSampleRate, settings.audioPcmBufferSeconds);
+            }
+        }
+
+        private float GetHeaderAudioDuration(string streamId) {
+            if(reader?.Timeline?.Chunks == null) return 0f;
+            var chunks = reader.Timeline.Chunks;
+            
+            var firstStart = -1f;
+            foreach(var chunk in chunks) {
+                if(chunk.audioStreamId != streamId || chunk.isHeaderChunk) {
+                    if(chunk.audioStreamId == streamId && chunk.isHeaderChunk) firstStart = chunk.startTimestamp;
+                    continue;
+                }
+                
+                // This is the first NON-header chunk of this stream
+                if(firstStart < 0) return 0f; // Shouldn't happen if isHeaderChunk was set
+                return chunk.startTimestamp - firstStart;
+            }
+            return 0f;
         }
 
         public void BeginPlayback() {
@@ -103,7 +133,12 @@ namespace VRRecorder.AudioRecording {
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
             if(!IsTargetDataChunk(info)) return;
             
+            if(info.startTimestamp <= lastPushedTimestamp) {
+                return;
+            }
+
             decoder?.PushChunk(data.buffer, data.length);
+            lastPushedTimestamp = info.startTimestamp;
             receivedDataChunks++;
             if(receivedDataChunks >= expectedDataChunks) {
                 decoder?.MarkComplete();

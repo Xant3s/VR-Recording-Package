@@ -15,12 +15,13 @@ MonoBehaviour:
   targetChunkSize: 131072
   framesPerBatchLimit: 100
   writerPoolSize: 8
-  readerBatchPoolSize: 40
+  readerBatchPoolSize: 60
   readerFramesPerBatch: 150
   audioRawBufferPoolSize: 80
   audioRawBufferSize: 131072
+  audioSampleRate: 48000
   audioBitrate: 64000
   audioOpusFramesPerSecond: 50
   audioFlushThresholdBytes: 4096
   audioPcmBufferSeconds: 10
-  lookAheadChunks: 10
+  lookAheadChunks: 20

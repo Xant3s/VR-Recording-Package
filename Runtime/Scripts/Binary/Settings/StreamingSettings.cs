@@ -59,6 +59,6 @@ namespace VRRecorder.Binary {
 
         [Header("Sliding Window Settings")]
         [Tooltip("Number of chunks to load ahead of the current playback time.")]
-        public int lookAheadChunks = 50;
+        public int lookAheadChunks = 20;
     }
 }
