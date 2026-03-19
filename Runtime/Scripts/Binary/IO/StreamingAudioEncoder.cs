@@ -27,10 +27,10 @@ namespace VRRecorder.Binary {
         private readonly int channels;
         private readonly string streamId;
         private readonly float timestamp;
+        private readonly float[] residualBuffer;
         private int totalSamplesEncoded;
         private bool finished;
         private float lastFlushDuration;
-        private float[] residualBuffer;
         private int residualCount;
 
         private readonly struct AudioFrame {
@@ -87,7 +87,6 @@ namespace VRRecorder.Binary {
                 
                 var protectedStream = new NonClosingStreamWrapper(oggStream);
                 oggWriter = new OpusOggWriteStream(encoder, protectedStream);
-                var initMs = sw.Elapsed.TotalMilliseconds;
 
                 var encodeFrameCount = 0;
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
@@ -104,9 +103,6 @@ namespace VRRecorder.Binary {
                 }
 
                 sw.Stop();
-                Debug.Log($"[Perf] StreamingAudioEncoder finished — Init: {initMs:F1}ms, " +
-                          $"Frames encoded: {encodeFrameCount}, Duration: {TotalDurationSeconds:F1}s, " +
-                          $"Output: {length / 1024}KB, Total time: {sw.Elapsed.TotalMilliseconds:F1}ms");
             }
             catch(Exception e) {
                 Debug.LogError($"[StreamingAudioEncoder] Encoding error: {e}");

@@ -94,8 +94,6 @@ namespace VRRecorder.Utils {
             audioDecodeRecorder = ProfilerRecorder.StartNew(AudioDecoder.DecodeAheadMarker);
             windowUpdateRecorder = ProfilerRecorder.StartNew(StreamingRecordingReader.WindowUpdateMarker);
             writeChunkRecorder = ProfilerRecorder.StartNew(StreamingRecordingWriter.WriteChunkMarker);
-
-            Debug.Log($"[PerformanceStats] Logging to: {csvPath}");
         }
 
         private void OnDisable() {
@@ -111,8 +109,6 @@ namespace VRRecorder.Utils {
             csvWriter?.Flush();
             csvWriter?.Dispose();
             csvWriter = null;
-
-            Debug.Log($"[PerformanceStats] CSV saved to: {csvPath}");
         }
 
         private void Update() {
