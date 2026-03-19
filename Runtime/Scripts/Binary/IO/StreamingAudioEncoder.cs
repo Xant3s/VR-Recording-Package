@@ -30,6 +30,8 @@ namespace VRRecorder.Binary {
         private int totalSamplesEncoded;
         private bool finished;
         private float lastFlushDuration;
+        private float[] residualBuffer;
+        private int residualCount;
 
         private readonly struct AudioFrame {
             public readonly float[] samples;
@@ -58,6 +60,8 @@ namespace VRRecorder.Binary {
             oggStream = new MemoryStream();
             totalSamplesEncoded = 0;
             finished = false;
+            residualBuffer = new float[sampleRate / StreamingSettingsProvider.Settings.audioOpusFramesPerSecond * channels];
+            residualCount = 0;
 
             frameQueue = new BlockingCollection<AudioFrame>();
             CompletionTask = Task.Factory.StartNew(EncodeLoop, System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
@@ -88,9 +92,9 @@ namespace VRRecorder.Binary {
                 var encodeFrameCount = 0;
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
                     EncodeFrame(frame);
-                    encodeFrameCount++;
                 }
 
+                FlushResidual();
                 oggWriter?.Finish();
                 var length = (int)oggStream.Position;
                 if(length > 0) {
@@ -123,21 +127,24 @@ namespace VRRecorder.Binary {
             try {
                 var count = frame.count;
                 var samples = frame.samples;
+                var samplesProcessed = 0;
 
-                for(var offset = 0; offset < count; offset += samplesPerFrame) {
-                    var remaining = count - offset;
-                    var frameSamples = Math.Min(samplesPerFrame, remaining);
+                while(samplesProcessed < count) {
+                    var spaceInResidual = residualBuffer.Length - residualCount;
+                    var toCopy = Math.Min(spaceInResidual, count - samplesProcessed);
 
-                    for(var i = 0; i < frameSamples; i++) {
-                        shortBuffer[i] = (short)(Mathf.Clamp(samples[offset + i], -1f, 1f) * short.MaxValue);
+                    Array.Copy(samples, samplesProcessed, residualBuffer, residualCount, toCopy);
+                    residualCount += toCopy;
+                    samplesProcessed += toCopy;
+
+                    if(residualCount == residualBuffer.Length) {
+                        for(var i = 0; i < residualCount; i++) {
+                            shortBuffer[i] = (short)(Mathf.Clamp(residualBuffer[i], -1f, 1f) * short.MaxValue);
+                        }
+                        oggWriter.WriteSamples(shortBuffer, 0, frameSize);
+                        totalSamplesEncoded += frameSize * channels;
+                        residualCount = 0;
                     }
-
-                    for(var i = frameSamples; i < samplesPerFrame; i++) {
-                        shortBuffer[i] = 0;
-                    }
-
-                    oggWriter.WriteSamples(shortBuffer, 0, frameSize);
-                    totalSamplesEncoded += frameSamples;
                 }
             }
             finally {
@@ -178,6 +185,26 @@ namespace VRRecorder.Binary {
             oggStream.SetLength(0);
             oggStream.Position = 0;
             lastFlushDuration = TotalDurationSeconds;
+        }
+
+        private void FlushResidual() {
+            if(residualCount <= 0) return;
+
+            var frameSize = sampleRate / StreamingSettingsProvider.Settings.audioOpusFramesPerSecond;
+            var shortBuffer = ArrayPool<short>.Shared.Rent(residualBuffer.Length);
+            try {
+                for(var i = 0; i < residualCount; i++) {
+                    shortBuffer[i] = (short)(Mathf.Clamp(residualBuffer[i], -1f, 1f) * short.MaxValue);
+                }
+                for(var i = residualCount; i < residualBuffer.Length; i++) {
+                    shortBuffer[i] = 0;
+                }
+                oggWriter.WriteSamples(shortBuffer, 0, frameSize);
+                totalSamplesEncoded += residualCount;
+            }
+            finally {
+                ArrayPool<short>.Shared.Return(shortBuffer);
+            }
         }
 
         /// <summary>

@@ -1,10 +1,10 @@
 using UnityEngine;
 using System;
+using System.Buffers;
 
 namespace VRRecorder.AudioRecording {
     public class Microphone : IDisposable {
         private AudioClip micClip;
-        private float[] tempBuffer;
         private const int ringBufferSize = 10;
         private int lastSamplePosition;
 
@@ -18,7 +18,6 @@ namespace VRRecorder.AudioRecording {
             DeviceName = deviceName;
             SampleRate = sampleRate;
             Channels = 1;
-            tempBuffer = new float[sampleRate * Channels];
         }
 
         public void Start() {
@@ -49,20 +48,44 @@ namespace VRRecorder.AudioRecording {
 
             if(currentPosition > lastSamplePosition) {
                 var samplesToRead = currentPosition - lastSamplePosition;
-
-                micClip.GetData(tempBuffer, lastSamplePosition);
-                processAction(tempBuffer, samplesToRead);
+                var buffer = ArrayPool<float>.Shared.Rent(samplesToRead);
+                try {
+                    micClip.GetData(buffer, lastSamplePosition);
+                    processAction(buffer, samplesToRead);
+                }
+                finally {
+                    ArrayPool<float>.Shared.Return(buffer);
+                }
             }
             else {
                 var part1Count = micClip.samples - lastSamplePosition;
-                if(part1Count > 0) {
-                    micClip.GetData(tempBuffer, lastSamplePosition);
-                    processAction(tempBuffer, part1Count);
-                }
+                var part2Count = currentPosition;
+                var totalToRead = part1Count + part2Count;
+                
+                var buffer = ArrayPool<float>.Shared.Rent(totalToRead);
+                try {
+                    if(part1Count > 0) {
+                        var temp = ArrayPool<float>.Shared.Rent(part1Count);
+                        try {
+                            micClip.GetData(temp, lastSamplePosition);
+                            Array.Copy(temp, 0, buffer, 0, part1Count);
+                        }
+                        finally { ArrayPool<float>.Shared.Return(temp); }
+                    }
 
-                if(currentPosition > 0) {
-                    micClip.GetData(tempBuffer, 0);
-                    processAction(tempBuffer, currentPosition);
+                    if(part2Count > 0) {
+                        var temp = ArrayPool<float>.Shared.Rent(part2Count);
+                        try {
+                            micClip.GetData(temp, 0);
+                            Array.Copy(temp, 0, buffer, part1Count, part2Count);
+                        }
+                        finally { ArrayPool<float>.Shared.Return(temp); }
+                    }
+
+                    processAction(buffer, totalToRead);
+                }
+                finally {
+                    ArrayPool<float>.Shared.Return(buffer);
                 }
             }
 
@@ -71,7 +94,6 @@ namespace VRRecorder.AudioRecording {
 
         public void Dispose() {
             Stop();
-            tempBuffer = null;
         }
     }
 }

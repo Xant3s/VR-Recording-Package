@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using VRRecorder.Binary;
 using VRRecorder.Core;
@@ -55,6 +56,12 @@ namespace VRRecorder.AudioRecording {
                 var hasHeader = false;
                 if(reader.AudioHeaders.TryGetValue(headerKey, out var headerData)) {
                     decoder.PushChunk(headerData.buffer, headerData.length);
+                    // Match the header chunk in the timeline to get its timestamp for the skip check
+                    var headerChunk = reader.Timeline.Chunks.FirstOrDefault(c => c.audioStreamId == headerKey && c.isHeaderChunk);
+                    if(headerChunk.audioStreamId != null) {
+                        lastPushedTimestamp = headerChunk.startTimestamp;
+                        if(IsTargetDataChunk(headerChunk)) receivedDataChunks++;
+                    }
                     hasHeader = true;
                 }
 
@@ -160,7 +167,6 @@ namespace VRRecorder.AudioRecording {
 
         private bool IsTargetDataChunk(PlaybackChunkInfo info) {
             return (chunkFilter == null || chunkFilter(info)) && 
-                   !info.isHeaderChunk && 
                    info.startTimestamp >= startTimestampThreshold;
         }
 
