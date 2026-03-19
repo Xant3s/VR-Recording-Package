@@ -274,11 +274,13 @@ namespace VRRecorder.Binary {
 
         private void LoadAudioChunk(ByteBuffer buf, PlaybackChunkInfo info) {
             var audioChunk = AudioChunk.GetRootAsAudioChunk(buf);
-            var audioData = audioChunk.GetDataArray();
+            var length = audioChunk.DataLength;
 
-            var pooledData = audioPool.Acquire(audioData.Length);
-            Buffer.BlockCopy(audioData, 0, pooledData.buffer, 0, audioData.Length);
-            pooledData.length = audioData.Length;
+            var pooledData = audioPool.Acquire(length);
+            for(var i = 0; i < length; i++) {
+                pooledData.buffer[i] = audioChunk.Data(i);
+            }
+            pooledData.length = length;
 
             chunkStore.StoreAudioChunk(info, pooledData);
         }
@@ -311,12 +313,17 @@ namespace VRRecorder.Binary {
                 var indexOffset = BinaryFileIO.ReadHeaderIndexOffset(fileStream);
 
                 var indexSize = (int)(fileStream.Length - indexOffset);
-                var indexBytes = new byte[indexSize];
-                fileStream.Seek(indexOffset, SeekOrigin.Begin);
-                BinaryFileIO.ReadFully(fileStream, indexBytes, indexSize);
+                var indexBytes = ArrayPool<byte>.Shared.Rent(indexSize);
+                try {
+                    fileStream.Seek(indexOffset, SeekOrigin.Begin);
+                    BinaryFileIO.ReadFully(fileStream, indexBytes, indexSize);
 
-                return BinaryFileIO.ParseIndexEntries(
-                    IndexTable.GetRootAsIndexTable(new ByteBuffer(indexBytes)));
+                    return BinaryFileIO.ParseIndexEntries(
+                        IndexTable.GetRootAsIndexTable(new ByteBuffer(indexBytes)));
+                }
+                finally {
+                    ArrayPool<byte>.Shared.Return(indexBytes);
+                }
             }
         }
 

@@ -22,9 +22,9 @@ namespace VRRecorder.Binary {
                 target.rightHand = ReadHandData(fbFrame.RightHand.Value);
             }
 
-            // Objects
             if(fbFrame.ObjectsLength > 0) {
                 target.objects ??= new List<Core.ObjectKeyframe>(fbFrame.ObjectsLength);
+                target.objects.Clear();
 
                 for(var i = 0; i < fbFrame.ObjectsLength; i++) {
                     var obj = fbFrame.Objects(i);
@@ -34,9 +34,9 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            // Events
             if(fbFrame.EventsLength > 0) {
                 target.events ??= new List<Core.Event>(fbFrame.EventsLength);
+                target.events.Clear();
 
                 for(var i = 0; i < fbFrame.EventsLength; i++) {
                     var evt = fbFrame.Events(i);
@@ -69,13 +69,16 @@ namespace VRRecorder.Binary {
             };
         }
 
-        internal static Core.Event ReadEventData(EventData evt) {
+        internal static Core.Event ReadEventData(EventData fbEvt) {
             var result = new Core.Event {
-                eventID = evt.EventId
+                eventID = fbEvt.EventId
             };
 
-            for(var i = 0; i < evt.ParametersLength; i++) {
-                result.parameters.Add(evt.Parameters(i));
+            if(fbEvt.ParametersLength > 0) {
+                result.parameters = new List<object>(fbEvt.ParametersLength);
+                for(var i = 0; i < fbEvt.ParametersLength; i++) {
+                    result.parameters.Add(fbEvt.Parameters(i));
+                }
             }
 
             return result;

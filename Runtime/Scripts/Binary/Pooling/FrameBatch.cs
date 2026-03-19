@@ -1,17 +1,23 @@
+using System.Collections.Generic;
+
 namespace VRRecorder.Binary {
     /// <summary>
     /// Container for a batch of decoded frames. Designed for reuse via FrameBatchPool.
     /// The Frame objects inside are pre-allocated and reused across loads.
     /// </summary>
     public class ReplayFrameBatch {
-        public VRRecorder.Core.Frame[] frames;
+        public readonly VRRecorder.Core.Frame[] frames;
         public int globalStartFrameIndex;
         public int frameCount;
 
         public ReplayFrameBatch(int capacity) {
             frames = new VRRecorder.Core.Frame[capacity];
-            for(var i = 0; i < capacity; i++)
-                frames[i] = new VRRecorder.Core.Frame();
+            for(var i = 0; i < capacity; i++) {
+                frames[i] = new VRRecorder.Core.Frame {
+                    objects = new List<Core.ObjectKeyframe>(128),
+                    events = new List<Core.Event>(16)
+                };
+            }
             globalStartFrameIndex = -1;
             frameCount = 0;
         }
