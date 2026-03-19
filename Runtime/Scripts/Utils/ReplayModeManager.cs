@@ -3,13 +3,18 @@ using UnityEngine.XR.Interaction.Toolkit;
 
 namespace VRRecorder.Utils {
     public class ReplayModeManager : MonoBehaviour {
-        [SerializeField] private ActionBasedController[] xrInteractionControllers;
         [SerializeField] private GameObject replayUiPanel;
         [SerializeField] private RecordingIconSwitcher recordingIconSwitcher;
         [SerializeField] private AudioSource originalAudioSource;
         [SerializeField] private Material recordingAnnotationMaterial;
+        private readonly ActionBasedController[] xrInteractionControllers = new ActionBasedController[2];
         private Material originalHandMaterial;
 
+
+        private void Awake() {
+            xrInteractionControllers[0] = SceneReferencesManager.Instance.leftHand.GetComponent<ActionBasedController>();
+            xrInteractionControllers[1] = SceneReferencesManager.Instance.rightHand.GetComponent<ActionBasedController>();
+        }
 
         public void SetReplayModeEnabled(bool value) {
             SetReplayUiPanelVisible(value);

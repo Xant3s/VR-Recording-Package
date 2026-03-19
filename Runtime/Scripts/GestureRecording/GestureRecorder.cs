@@ -1,16 +1,26 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;
+using VRRecorder.Utils;
 
 namespace VRRecorder.GestureRecording {
     public class GestureRecorder : Recorder {
-        [SerializeField] private Transform leftHand;
-        [SerializeField] private Transform rightHand;
         [SerializeField] private InputActionProperty leftPinchAction;
         [SerializeField] private InputActionProperty rightPinchAction;
         [SerializeField] private InputActionProperty leftFistAction;
         [SerializeField] private InputActionProperty rightFistAction;
 
+        private Transform leftHand;
+        private Transform rightHand;
+        private HandData? lastLeftHandData;
+        private HandData? lastRightHandData;
+        private const float positionThreshold = 0.001f;
+        private const float rotationThreshold = 0.01f;
+
+        private void Awake() {
+            leftHand = SceneReferencesManager.Instance.leftHand;
+            rightHand = SceneReferencesManager.Instance.rightHand;
+        }
 
         private void Start() {
             leftPinchAction.action.Enable();
@@ -19,14 +29,9 @@ namespace VRRecorder.GestureRecording {
             rightFistAction.action.Enable();
         }
 
-        private HandData? lastLeftHand;
-        private HandData? lastRightHand;
-        private const float positionThreshold = 0.001f;
-        private const float rotationThreshold = 0.01f;
-
         public override void StartRecording(Metadata metadata) {
-            lastLeftHand = null;
-            lastRightHand = null;
+            lastLeftHandData = null;
+            lastRightHandData = null;
         }
 
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
@@ -37,9 +42,9 @@ namespace VRRecorder.GestureRecording {
                     animationName = GetHandState(leftPinchAction, leftFistAction)
                 };
 
-                var shouldRecord = frame.isKeyframe || lastLeftHand == null;
+                var shouldRecord = frame.isKeyframe || lastLeftHandData == null;
                 if(!shouldRecord) {
-                    var last = lastLeftHand.Value;
+                    var last = lastLeftHandData.Value;
                     if(Vector3.Distance(currentLeft.position, last.position) > positionThreshold ||
                        Quaternion.Angle(currentLeft.rotation, last.rotation) > rotationThreshold ||
                        currentLeft.animationName != last.animationName) {
@@ -49,7 +54,7 @@ namespace VRRecorder.GestureRecording {
 
                 if(shouldRecord) {
                     frame.leftHand = currentLeft;
-                    lastLeftHand = currentLeft;
+                    lastLeftHandData = currentLeft;
                 }
             }
 
@@ -60,9 +65,9 @@ namespace VRRecorder.GestureRecording {
                     animationName = GetHandState(rightPinchAction, rightFistAction)
                 };
 
-                var shouldRecord = frame.isKeyframe || lastRightHand == null;
+                var shouldRecord = frame.isKeyframe || lastRightHandData == null;
                 if(!shouldRecord) {
-                    var last = lastRightHand.Value;
+                    var last = lastRightHandData.Value;
                     if(Vector3.Distance(currentRight.position, last.position) > positionThreshold ||
                        Quaternion.Angle(currentRight.rotation, last.rotation) > rotationThreshold ||
                        currentRight.animationName != last.animationName) {
@@ -72,12 +77,12 @@ namespace VRRecorder.GestureRecording {
 
                 if(shouldRecord) {
                     frame.rightHand = currentRight;
-                    lastRightHand = currentRight;
+                    lastRightHandData = currentRight;
                 }
             }
         }
 
-        private string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
+        private static string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
             if(pinchAction.action.IsPressed())
                 return "pinch";
             if(fistAction.action.IsPressed())

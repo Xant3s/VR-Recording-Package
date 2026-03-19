@@ -1,6 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
+using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
@@ -8,8 +9,6 @@ namespace VRRecorder.Utils {
         [SerializeField] private Image image;
         [SerializeField] private Color normalColor;
         [SerializeField] private Color highlightColor;
-        [SerializeField] private Transform leftHand;
-        [SerializeField] private Transform rightHand;
         private Transform initialParent;
         private Transform leftHandTarget;
         private Transform rightHandTarget;
@@ -25,11 +24,14 @@ namespace VRRecorder.Utils {
 
 
         private void Awake() {
+            var leftHand = SceneReferencesManager.Instance.leftHand;
+            var rightHand = SceneReferencesManager.Instance.rightHand;
+
             initialParent = transform.parent;
             leftHandTarget = new GameObject("Left Hand Carry Canvas").AddComponent<Canvas>().transform;
             rightHandTarget = new GameObject("Right Hand Carry Canvas").AddComponent<Canvas>().transform;
-            leftHandTarget.SetParent(leftHand);
-            rightHandTarget.SetParent(rightHand);
+            if(leftHand) leftHandTarget.SetParent(leftHand);
+            if(rightHand) rightHandTarget.SetParent(rightHand);
         }
 
         public void OnPointerEnter(PointerEventData eventData) {

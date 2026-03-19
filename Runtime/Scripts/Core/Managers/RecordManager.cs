@@ -11,7 +11,6 @@ namespace VRRecorder.Core {
     public class RecordManager : MonoBehaviour {
         internal static readonly ProfilerMarker RecordFrameMarker = new("VRRec.RecordFrame");
 
-        public SavegameManagerAdapter savegameManager;
         public RecordingConfiguration RecordingConfiguration => currentStrategy?.Configuration ?? RecordingConfiguration.Default;
         internal StreamingRecordingWriter ActiveWriter => currentSession?.Writer;
 
@@ -66,6 +65,7 @@ namespace VRRecorder.Core {
             var writer = strategy.SetupWriter();
             currentSession = new RecordingSession(writer, startTimestamp, RecordingConfiguration.framesPerSecond);
 
+            var savegameManager = SceneReferencesManager.Instance.savegameManager;
             if(savegameManager) currentSession.Metadata.savegameId = savegameManager.CreateSavegame();
 
             foreach(var recorder in activeRecorders) {

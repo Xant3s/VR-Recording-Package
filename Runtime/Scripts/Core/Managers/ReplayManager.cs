@@ -18,7 +18,6 @@ namespace VRRecorder.Core {
     public class ReplayManager : MonoBehaviour {
         internal static readonly ProfilerMarker ReplayFrameMarker = new("VRRec.ReplayFrame");
 
-        public SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
         [SerializeField] private GestureReplay branchingRecordingGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
@@ -115,6 +114,7 @@ namespace VRRecorder.Core {
 
             var targetNormalizedReplayTime = clock.NormalizedReplayTime;
 
+            var savegameManager = SceneReferencesManager.Instance.savegameManager;
             savegameManager.LoadSave(metadata.savegameId, () => {
                 clock.Reset();
                 JumpToTime(targetNormalizedReplayTime);
