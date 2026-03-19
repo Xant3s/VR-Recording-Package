@@ -308,7 +308,19 @@ namespace VRRecorder.Core {
             bool fireEvent = true) {
             if(fireEvent) onStartRecording?.Invoke();
             recordManager.StartRecording(strategy, relativeStartTimestamp);
-            recordingIndicatorUI.OnStartRecording();
+
+            switch(State) {
+                case GlobalState.RecordingVoiceover:
+                    recordingIndicatorUI.OnStartVoiceoverRecording();
+                    break;
+                case GlobalState.RecordingBranchingRecording:
+                    recordingIndicatorUI.OnStartBranchingRecording();
+                    break;
+                default:
+                    recordingIndicatorUI.OnStartRecording();
+                    break;
+            }
+
             recordingSoundsEffects.PlayRecordStartSfx();
         }
 
