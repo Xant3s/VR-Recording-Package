@@ -19,7 +19,7 @@ namespace VRRecorder.Core {
             recordBookmarks = false
         };
 
-        public static RecordingConfiguration Insertion => new() {
+        public static RecordingConfiguration BranchingRecording => new() {
             recordObjects = true,
             recordGestures = true,
             recordAudio = true,

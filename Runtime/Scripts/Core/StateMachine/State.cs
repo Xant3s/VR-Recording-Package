@@ -2,15 +2,15 @@ namespace VRRecorder {
     public enum GlobalState {
         Idle,
         Recording,
-        RecordingInsertion,
+        RecordingBranchingRecording,
         RecordingVoiceover,
         PresentingReplayUI, // alias paused
         PresentingReplayUIWithoutClip,
         Playing,
         PlayingGuidanceClip,
         PausedGuidanceClip,
-        PlayingInsertion,
-        PausedInsertion
+        PlayingBranchingRecording,
+        PausedBranchingRecording
     }
     
     public enum PlaybackState {

@@ -1,17 +1,17 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Insertion {
-    public class InsertionUI : MonoBehaviour {
+namespace VRRecorder.BranchingRecording {
+    public class BranchingRecordingUI : MonoBehaviour {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
 
-        public readonly List<Insertion> insertions = new();
+        public readonly List<BranchingRecording> branchingRecordings = new();
         private readonly List<GameObject> diagonalBars = new();
         private float annotationHeight;
         private float timeSliderHeight;
@@ -31,11 +31,11 @@ namespace VRRecorder.Insertion {
         }
 
         public void CreateAnnotations(Metadata metadata) {
-            foreach(var insertionData in metadata.insertions) {
+            foreach(var branchingRecordingData in metadata.BranchingRecordings) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
 
-                var normalizedStartTime = insertionData.timestamp / metadata.clipLengthInSeconds;
-                var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) /
+                var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
+                var normalizedEndTime = (branchingRecordingData.timestamp + branchingRecordingData.durationInSeconds) /
                                         metadata.clipLengthInSeconds;
 
                 var width = SetAnnotationPosition(normalizedStartTime, normalizedEndTime, annotationObject);
@@ -45,14 +45,14 @@ namespace VRRecorder.Insertion {
                 collapseAnimator.expandedWidth = width;
                 collapseAnimator.CollapseInstantly();
 
-                var insertion = annotationObject.GetComponent<Insertion>();
-                insertion.Init(insertionData, metadata, this);
-                insertions.Add(insertion);
+                var branchingRecording = annotationObject.GetComponent<BranchingRecording>();
+                branchingRecording.Init(branchingRecordingData, metadata, this);
+                branchingRecordings.Add(branchingRecording);
 
-                CreateDiagonalLines(insertion.transform, insertionData, metadata, collapseAnimator.collapsedWidth);
+                CreateDiagonalLines(branchingRecording.transform, branchingRecordingData, metadata, collapseAnimator.collapsedWidth);
             }
 
-            label.SetActive(metadata.insertions.Count > 0);
+            label.SetActive(metadata.BranchingRecordings.Count > 0);
         }
 
         private float SetAnnotationPosition(float normalizedStartTime, float normalizedEndTime,
@@ -73,10 +73,10 @@ namespace VRRecorder.Insertion {
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Annotation insertionData, Metadata metadata,
+        public void CreateDiagonalLines(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata,
             float collapsedWidth = -1) {
-            var normalizedStartTime = insertionData.timestamp / metadata.clipLengthInSeconds;
-            var normalizedEndTime = (insertionData.timestamp + insertionData.durationInSeconds) /
+            var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
+            var normalizedEndTime = (branchingRecordingData.timestamp + branchingRecordingData.durationInSeconds) /
                                     metadata.clipLengthInSeconds;
 
             var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
@@ -113,16 +113,16 @@ namespace VRRecorder.Insertion {
         }
 
         public void ClearAnnotations() {
-            foreach(var insertion in insertions) {
-                if(insertion)
-                    Destroy(insertion.gameObject);
+            foreach(var branchingRecording in branchingRecordings) {
+                if(branchingRecording)
+                    Destroy(branchingRecording.gameObject);
             }
 
             foreach(var verticalBar in diagonalBars) {
                 Destroy(verticalBar);
             }
 
-            insertions.Clear();
+            branchingRecordings.Clear();
             diagonalBars.Clear();
         }
     }

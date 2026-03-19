@@ -78,7 +78,7 @@ table Metadata {
   last_frame_timestamp:float;
   bookmarks:[Bookmark];
   voiceovers:[Annotation];
-  insertions:[Annotation];
+  branching_recordings:[Annotation];
 }
 
 // Root recording structure - contains all data

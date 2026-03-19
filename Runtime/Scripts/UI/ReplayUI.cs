@@ -9,7 +9,7 @@ using UnityEngine.UI;
 using VRRecorder.Bookmarks;
 using VRRecorder.Voiceover;
 using VRRecorder.Core;
-using VRRecorder.Insertion;
+using VRRecorder.BranchingRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
@@ -17,7 +17,7 @@ namespace VRRecorder {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private BookmarkReplay bookmarkReplay;
         [SerializeField] private VoiceoverUI voiceoverUI;
-        [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private BranchingRecordingUI branchingRecordingUI;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
         [SerializeField] private Button nextButton;
@@ -35,14 +35,14 @@ namespace VRRecorder {
         [HideInInspector] public UnityEvent onSelectionChanged = new();
         public Slider timeSlider;
 
-        public bool updateTimeSlider = true; // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
+        public bool updateTimeSlider = true; // When a branching recording is replayed, the time slider (which represents the original clip) should not be updated automatically.
 
         public GameObject Selection {
             get => selection;
             set {
                 selection = value;
-                var insertion = selection?.GetComponent<Insertion.Insertion>();
-                timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
+                var branchingRecording = selection?.GetComponent<BranchingRecording.BranchingRecording>();
+                timeSlider.transform.GetLastChild().gameObject.SetActive(!branchingRecording);
                 onSelectionChanged?.Invoke();
             }
         }
@@ -64,12 +64,12 @@ namespace VRRecorder {
             replayClipDropdown.onValueChanged.AddListener(async index => await ChangeReplayClipAsync(index));
 
             timeSlider.onValueChanged.AddListener(val => {
-                if(!GlobalStateMachine.Instance.IsInsertionLoaded)
+                if(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
                     replayManager.JumpToTime(val);
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
-                if(GlobalStateMachine.Instance.IsInsertionLoaded)
-                    GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+                if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
+                    GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
             });
         }
 
@@ -117,8 +117,8 @@ namespace VRRecorder {
             bookmarkReplay.CreateBookmarks(data);
             voiceoverUI.ClearAnnotations();
             voiceoverUI.CreateAnnotations(data);
-            insertionUI.ClearAnnotations();
-            insertionUI.CreateAnnotations(data);
+            branchingRecordingUI.ClearAnnotations();
+            branchingRecordingUI.CreateAnnotations(data);
         }
         
         public void UpdateTimeSlider() {
@@ -137,13 +137,13 @@ namespace VRRecorder {
 
         private async Task DeleteSelectionAsync() {
             var voiceover = Selection?.GetComponent<VRRecorder.Voiceover.Voiceover>();
-            var insertion = Selection?.GetComponent<Insertion.Insertion>();
+            var branchingRecording = Selection?.GetComponent<BranchingRecording.BranchingRecording>();
             Selection = null;
             if(voiceover) 
                 await voiceover.DeleteAsync();
-            if(insertion)
-                await insertion.DeleteAsync();
-            if(!voiceover && !insertion) {
+            if(branchingRecording)
+                await branchingRecording.DeleteAsync();
+            if(!voiceover && !branchingRecording) {
                 var filePath = replayManager.GetLoadedFilePath();
                 replayManager.LoadRecording(null, null);
 

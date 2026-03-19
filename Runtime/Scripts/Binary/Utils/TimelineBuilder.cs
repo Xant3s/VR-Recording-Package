@@ -207,7 +207,7 @@ namespace VRRecorder.Binary {
         private static HashSet<ulong> CollectAllAnnotationChunkIds(Core.Metadata meta) {
             var ids = new HashSet<ulong>();
             BinaryRecordingParser.CollectAnnotationChunkIds(meta.Voiceovers, ids);
-            BinaryRecordingParser.CollectAnnotationChunkIds(meta.insertions, ids);
+            BinaryRecordingParser.CollectAnnotationChunkIds(meta.BranchingRecordings, ids);
             return ids;
         }
 

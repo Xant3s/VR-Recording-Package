@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Assertions;
 using UnityEngine.Events;
-using VRRecorder.Insertion;
+using VRRecorder.BranchingRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -12,7 +12,7 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordManager recordManager;
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private ReplayUI replayUI;
-        [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private BranchingRecordingUI branchingRecordingUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
@@ -59,20 +59,20 @@ namespace VRRecorder.Core {
 
         private void Start() {
             annotationHelper = AnnotationHelper.Instance;
-            annotationHelper.Init(replayManager, replayUI, insertionUI);
+            annotationHelper.Init(replayManager, replayUI, branchingRecordingUI);
         }
 
         public bool IsRecording => State is GlobalState.Recording
-            or GlobalState.RecordingInsertion
+            or GlobalState.RecordingBranchingRecording
             or GlobalState.RecordingVoiceover;
 
         public bool IsPlaying => State is GlobalState.Playing
-            or GlobalState.PlayingInsertion
+            or GlobalState.PlayingBranchingRecording
             or GlobalState.PlayingGuidanceClip
             or GlobalState.RecordingVoiceover;
 
-        public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
-            or GlobalState.PausedInsertion;
+        public bool IsBranchingRecordingLoaded => State is GlobalState.PlayingBranchingRecording
+            or GlobalState.PausedBranchingRecording;
 
         public async Task UserWantsToToggleRecordingAsync() {
             switch(State) {
@@ -87,9 +87,9 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     break;
                 }
-                case GlobalState.RecordingInsertion: {
+                case GlobalState.RecordingBranchingRecording: {
                     await StopRecording();
-                    replayModeManager.StopRecordInsertion();
+                    replayModeManager.StopRecordBranchingRecording();
                     State = GlobalState.PresentingReplayUI;
                     break;
                 }
@@ -106,10 +106,10 @@ namespace VRRecorder.Core {
                         BlockRecording();
                         return;
                     }
-                    State = GlobalState.RecordingInsertion;
-                    BeginRecording(new InsertionStrategy(replayManager), replayManager.ReplayTimeInSeconds,
+                    State = GlobalState.RecordingBranchingRecording;
+                    BeginRecording(new BranchingRecordingStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
-                    replayModeManager.StartRecordInsertion();
+                    replayModeManager.StartRecordBranchingRecording();
                     break;
                 }
                 case GlobalState.Playing: {
@@ -182,11 +182,11 @@ namespace VRRecorder.Core {
                 case GlobalState.PausedGuidanceClip:
                     State = GlobalState.PlayingGuidanceClip;
                     break;
-                case GlobalState.PlayingInsertion:
-                    State = GlobalState.PausedInsertion;
+                case GlobalState.PlayingBranchingRecording:
+                    State = GlobalState.PausedBranchingRecording;
                     break;
-                case GlobalState.PausedInsertion:
-                    State = GlobalState.PlayingInsertion;
+                case GlobalState.PausedBranchingRecording:
+                    State = GlobalState.PlayingBranchingRecording;
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
@@ -214,35 +214,35 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void UserWantsToPlayInsertion(Annotation insertion) {
+        public void UserWantsToPlayBranchingRecording(Annotation branchingRecording) {
             switch(State) {
                 case GlobalState.Playing:
-                    State = GlobalState.PlayingInsertion;
-                    AnnotationHelper.Instance.PlayInsertion(insertion, true);
+                    State = GlobalState.PlayingBranchingRecording;
+                    AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, true);
                     break;
                 case GlobalState.PresentingReplayUI:
-                    State = GlobalState.PausedInsertion;
-                    AnnotationHelper.Instance.PlayInsertion(insertion, false);
+                    State = GlobalState.PausedBranchingRecording;
+                    AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, false);
                     break;
-                case GlobalState.PlayingInsertion:
-                    AnnotationHelper.Instance.StopPlayingInsertion();
-                    AnnotationHelper.Instance.PlayInsertion(insertion, true);
+                case GlobalState.PlayingBranchingRecording:
+                    AnnotationHelper.Instance.StopPlayingBranchingRecording();
+                    AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, true);
                     break;
-                case GlobalState.PausedInsertion:
-                    AnnotationHelper.Instance.StopPlayingInsertion();
-                    AnnotationHelper.Instance.PlayInsertion(insertion, false);
+                case GlobalState.PausedBranchingRecording:
+                    AnnotationHelper.Instance.StopPlayingBranchingRecording();
+                    AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, false);
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
         }
 
-        public void UserWantsToStopPlayingInsertion() {
-            if(!IsInsertionLoaded)
+        public void UserWantsToStopPlayingBranchingRecording() {
+            if(!IsBranchingRecordingLoaded)
                 throw new InvalidOperationException($"Invalid state: {State}");
 
-            AnnotationHelper.Instance.StopPlayingInsertion();
-            if(State is GlobalState.PlayingInsertion) {
+            AnnotationHelper.Instance.StopPlayingBranchingRecording();
+            if(State is GlobalState.PlayingBranchingRecording) {
                 State = GlobalState.Playing;
                 replayManager.Play();
             }
@@ -256,8 +256,8 @@ namespace VRRecorder.Core {
                 case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
                     SetReplayUIStateBasedOnMetadata();
                     break;
-                case GlobalState.PlayingInsertion or GlobalState.PausedInsertion:
-                    AnnotationHelper.Instance.CancelInsertion();
+                case GlobalState.PlayingBranchingRecording or GlobalState.PausedBranchingRecording:
+                    AnnotationHelper.Instance.CancelBranchingRecording();
                     SetReplayUIStateBasedOnMetadata();
                     break;
                 default:
@@ -270,8 +270,8 @@ namespace VRRecorder.Core {
                 case GlobalState.Playing:
                     State = GlobalState.PresentingReplayUI;
                     break;
-                case GlobalState.PlayingInsertion:
-                    State = GlobalState.PausedInsertion;
+                case GlobalState.PlayingBranchingRecording:
+                    State = GlobalState.PausedBranchingRecording;
                     break;
                 case GlobalState.PlayingGuidanceClip:
                     UserWantsToToggleGuidanceReplay();

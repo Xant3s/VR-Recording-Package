@@ -8,7 +8,7 @@ namespace VRRecorder.Core {
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
         public List<Annotation> Voiceovers = new();
-        public List<Annotation> insertions = new();
+        public List<Annotation> BranchingRecordings = new();
         public string savegameId;
         public float clipLengthInSeconds;
         public float firstFrameTimestamp = -1;
@@ -21,7 +21,7 @@ namespace VRRecorder.Core {
             bookmarks.Clear();
             audioRecordings.Clear();
             Voiceovers.Clear();
-            insertions.Clear();
+            BranchingRecordings.Clear();
             savegameId = null;
             clipLengthInSeconds = 0;
             firstFrameTimestamp = -1;

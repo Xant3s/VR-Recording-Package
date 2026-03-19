@@ -35,8 +35,8 @@ public struct Metadata : IFlatbufferObject
   public int BookmarksLength { get { int o = __p.__offset(16); return o != 0 ? __p.__vector_len(o) : 0; } }
   public VRRecorder.Binary.Annotation? Voiceovers(int j) { int o = __p.__offset(18); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
   public int VoiceoversLength { get { int o = __p.__offset(18); return o != 0 ? __p.__vector_len(o) : 0; } }
-  public VRRecorder.Binary.Annotation? Insertions(int j) { int o = __p.__offset(20); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
-  public int InsertionsLength { get { int o = __p.__offset(20); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public VRRecorder.Binary.Annotation? BranchingRecordings(int j) { int o = __p.__offset(20); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int BranchingRecordingsLength { get { int o = __p.__offset(20); return o != 0 ? __p.__vector_len(o) : 0; } }
 
   public static Offset<VRRecorder.Binary.Metadata> CreateMetadata(FlatBufferBuilder builder,
       StringOffset savegame_idOffset = default(StringOffset),
@@ -47,9 +47,9 @@ public struct Metadata : IFlatbufferObject
       float last_frame_timestamp = 0.0f,
       VectorOffset bookmarksOffset = default(VectorOffset),
       VectorOffset voiceoversOffset = default(VectorOffset),
-      VectorOffset insertionsOffset = default(VectorOffset)) {
+      VectorOffset branching_recordingsOffset = default(VectorOffset)) {
     builder.StartTable(9);
-    Metadata.AddInsertions(builder, insertionsOffset);
+    Metadata.AddBranchingRecordings(builder, branching_recordingsOffset);
     Metadata.AddVoiceovers(builder, voiceoversOffset);
     Metadata.AddBookmarks(builder, bookmarksOffset);
     Metadata.AddLastFrameTimestamp(builder, last_frame_timestamp);
@@ -80,12 +80,12 @@ public struct Metadata : IFlatbufferObject
   public static VectorOffset CreateVoiceoversVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Annotation>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
   public static VectorOffset CreateVoiceoversVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Annotation>>(dataPtr, sizeInBytes); return builder.EndVector(); }
   public static void StartVoiceoversVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
-  public static void AddInsertions(FlatBufferBuilder builder, VectorOffset insertionsOffset) { builder.AddOffset(8, insertionsOffset.Value, 0); }
-  public static VectorOffset CreateInsertionsVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
-  public static VectorOffset CreateInsertionsVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
-  public static VectorOffset CreateInsertionsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Annotation>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
-  public static VectorOffset CreateInsertionsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Annotation>>(dataPtr, sizeInBytes); return builder.EndVector(); }
-  public static void StartInsertionsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
+  public static void AddBranchingRecordings(FlatBufferBuilder builder, VectorOffset branchingRecordingsOffset) { builder.AddOffset(8, branchingRecordingsOffset.Value, 0); }
+  public static VectorOffset CreateBranchingRecordingsVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
+  public static VectorOffset CreateBranchingRecordingsVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateBranchingRecordingsVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Annotation>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateBranchingRecordingsVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Annotation>>(dataPtr, sizeInBytes); return builder.EndVector(); }
+  public static void StartBranchingRecordingsVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
   public static Offset<VRRecorder.Binary.Metadata> EndMetadata(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<VRRecorder.Binary.Metadata>(o);
@@ -106,8 +106,9 @@ static public class MetadataVerify
       && verifier.VerifyField(tablePos, 14 /*LastFrameTimestamp*/, 4 /*float*/, 4, false)
       && verifier.VerifyVectorOfTables(tablePos, 16 /*Bookmarks*/, VRRecorder.Binary.BookmarkVerify.Verify, false)
       && verifier.VerifyVectorOfTables(tablePos, 18 /*Voiceovers*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
-      && verifier.VerifyVectorOfTables(tablePos, 20 /*Insertions*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
+      && verifier.VerifyVectorOfTables(tablePos, 20 /*BranchingRecordings*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
+
 }

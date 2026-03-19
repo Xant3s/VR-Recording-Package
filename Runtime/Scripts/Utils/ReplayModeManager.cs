@@ -14,13 +14,13 @@ namespace VRRecorder.Utils {
             SetInteractionsAllowed(!value);
         }
 
-        public void StartRecordInsertion() {
+        public void StartRecordBranchingRecording() {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(true);
         }
 
-        public void StopRecordInsertion() {
+        public void StopRecordBranchingRecording() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);

@@ -33,7 +33,7 @@ namespace VRRecorder.Bookmarks {
 
         private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordBookmarks
                                             && globalStateMachine.State is GlobalState.Recording
-                                                or GlobalState.RecordingInsertion
+                                                or GlobalState.RecordingBranchingRecording
                                                 or GlobalState.RecordingVoiceover;
     }
 }

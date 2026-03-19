@@ -477,7 +477,7 @@ GameObject:
   - component: {fileID: 8184560060640185880}
   - component: {fileID: 4319202696023160341}
   m_Layer: 5
-  m_Name: Insertion
+  m_Name: Branching Recording
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

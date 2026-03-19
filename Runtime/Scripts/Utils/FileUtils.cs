@@ -103,7 +103,7 @@ namespace VRRecorder.Utils {
             var targetFile = replayManager.GetLoadedFilePath();
 
             // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
-            var annotations = isVoiceover ? originalMetadata.Voiceovers : originalMetadata.insertions;
+            var annotations = isVoiceover ? originalMetadata.Voiceovers : originalMetadata.BranchingRecordings;
             var voiceoverData = annotations.FirstOrDefault(c => c.streamId == streamId);
             if(voiceoverData != null) {
                 annotations.Remove(voiceoverData);

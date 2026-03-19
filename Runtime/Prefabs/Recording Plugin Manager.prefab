@@ -52,7 +52,7 @@ MonoBehaviour:
   recordManager: {fileID: 287064999560960951}
   replayManager: {fileID: 7903248726251612924}
   replayUI: {fileID: 4901806671176677759}
-  insertionUI: {fileID: 9063879469939441200}
+  branchingRecordingUI: {fileID: 9063879469939441200}
   recordingIndicatorUI: {fileID: 5792843029362665663}
   recordingSoundsEffects: {fileID: 4246402098959377487}
   replayModeManager: {fileID: 287065000770398967}
@@ -188,7 +188,7 @@ PrefabInstance:
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
-      value: VRRecorder.Insertion.InsertionRecorder, vrrecorder.runtime
+      value: VRRecorder.BranchingRecording.BranchingRecording, vrrecorder.runtime
       objectReference: {fileID: 0}
     - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}

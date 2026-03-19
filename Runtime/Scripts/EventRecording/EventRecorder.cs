@@ -44,7 +44,7 @@ namespace VRRecorder.EventRecording {
 
         private bool RecordingIsActive() => recordingManager.RecordingConfiguration.recordEvents
                                             && globalStateMachine.State is GlobalState.Recording
-                                                or GlobalState.RecordingInsertion
+                                                or GlobalState.RecordingBranchingRecording
                                                 or GlobalState.RecordingVoiceover;
     }
 }

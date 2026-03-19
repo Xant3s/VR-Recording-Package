@@ -39,9 +39,9 @@ namespace VRRecorder.Binary {
             var voiceoverOffsets = CreateAnnotationOffsets(builder, data.Voiceovers);
             var voiceoversVector = voiceoverOffsets != null
                 ? Metadata.CreateVoiceoversVector(builder, voiceoverOffsets) : default;
-            var insertionOffsets = CreateAnnotationOffsets(builder, data.insertions);
-            var insertionsVector = insertionOffsets != null
-                ? Metadata.CreateInsertionsVector(builder, insertionOffsets) : default;
+            var branchingRecordingOffsets = CreateAnnotationOffsets(builder, data.BranchingRecordings);
+            var branchingRecordingsVector = branchingRecordingOffsets != null
+                ? Metadata.CreateBranchingRecordingsVector(builder, branchingRecordingOffsets) : default;
 
             Metadata.StartMetadata(builder);
             Metadata.AddSavegameId(builder, savegameIdOffset);
@@ -52,7 +52,7 @@ namespace VRRecorder.Binary {
             Metadata.AddLastFrameTimestamp(builder, data.lastFrameTimestamp);
             if(bookmarksVector.Value != 0) Metadata.AddBookmarks(builder, bookmarksVector);
             if(voiceoversVector.Value != 0) Metadata.AddVoiceovers(builder, voiceoversVector);
-            if(insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
+            if(branchingRecordingsVector.Value != 0) Metadata.AddBranchingRecordings(builder, branchingRecordingsVector);
             return Metadata.EndMetadata(builder);
         }
 

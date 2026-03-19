@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using VRRecorder.Insertion;
+using VRRecorder.BranchingRecording;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
@@ -15,7 +15,7 @@ namespace VRRecorder.Core {
     public class AnnotationHelper {
         private ReplayManager replayManager;
         private ReplayUI replayUI;
-        private InsertionUI insertionUI;
+        private BranchingRecordingUI branchingRecordingUI;
         private LastLoadedData lastLoadedData;
         private static AnnotationHelper instance;
 
@@ -29,31 +29,30 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void Init(ReplayManager manager, ReplayUI ui, InsertionUI insertionUI) {
+        public void Init(ReplayManager manager, ReplayUI ui, BranchingRecordingUI branchingRecordingUI) {
             replayManager = manager;
             replayUI = ui;
-            this.insertionUI = insertionUI;
+            this.branchingRecordingUI = branchingRecordingUI;
         }
 
-        public void PlayInsertion(Annotation insertion, bool shouldStartPlaying) {
+        public void PlayBranchingRecording(Annotation branchingRecording, bool shouldStartPlaying) {
             replayManager.Pause();
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
-            SelectInsertionInUI(insertion);
-
+            SelectBranchingRecordingInUI(branchingRecording);
             SaveLastLoadedData(replayManager.GetMetadata());
-            var insertionData = replayManager.Reader.LoadAnnotation(insertion);
+            var branchingRecordingData = replayManager.Reader.LoadAnnotation(branchingRecording);
             var parentFilePath = replayManager.GetLoadedFilePath();
-            replayManager.SetReplayConfiguration(ReplayConfiguration.InsertionConfiguration());
-            replayManager.LoadRecording(insertionData, parentFilePath);
+            replayManager.SetReplayConfiguration(ReplayConfiguration.BranchingRecordingConfiguration());
+            replayManager.LoadRecording(branchingRecordingData, parentFilePath);
             if(shouldStartPlaying) replayManager.Play();
         }
 
         public void JumpToNextAnnotation() {
             var stateMachine = GlobalStateMachine.Instance;
 
-            if(stateMachine.IsInsertionLoaded) {
-                stateMachine.UserWantsToStopPlayingInsertion();
+            if(stateMachine.IsBranchingRecordingLoaded) {
+                stateMachine.UserWantsToStopPlayingBranchingRecording();
                 return;
             }
 
@@ -69,8 +68,8 @@ namespace VRRecorder.Core {
         public void JumpToPreviousAnnotation() {
             var stateMachine = GlobalStateMachine.Instance;
 
-            if(stateMachine.IsInsertionLoaded) {
-                stateMachine.UserWantsToStopPlayingInsertion();
+            if(stateMachine.IsBranchingRecordingLoaded) {
+                stateMachine.UserWantsToStopPlayingBranchingRecording();
                 return;
             }
 
@@ -89,7 +88,7 @@ namespace VRRecorder.Core {
                 metadata.Voiceovers.Add(annotation);
             }
             else {
-                metadata.insertions.Add(annotation);
+                metadata.BranchingRecordings.Add(annotation);
             }
 
             await replayManager.RefreshMetadata();
@@ -118,7 +117,7 @@ namespace VRRecorder.Core {
             replayManager.JumpToTime(lastLoadedData.normalizedReplayTime);
         }
 
-        internal void StopPlayingInsertion() {
+        internal void StopPlayingBranchingRecording() {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             RestoreOriginalMetadata();
             replayUI.updateTimeSlider = true;
@@ -126,18 +125,18 @@ namespace VRRecorder.Core {
             replayUI.Selection = null;
         }
 
-        // Like StopPlayingInsertion but does NOT restore the original motion data.
+        // Like StopPlayingBranchingRecording but does NOT restore the original motion data.
         // Used when the caller is about to replace the motion data anyway (e.g. loading a new clip).
-        internal void CancelInsertion() {
+        internal void CancelBranchingRecording() {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
             replayUI.updateTimeSlider = true;
             replayUI.Selection = null;
         }
 
-        private void SelectInsertionInUI(Annotation insertion) {
+        private void SelectBranchingRecordingInUI(Annotation branchingRecording) {
             const float epsilon = 0.001f;
-            var correspondingAnnotation = insertionUI.insertions.First(annotation =>
-                Math.Abs(annotation.Timestamp - insertion.timestamp) < epsilon);
+            var correspondingAnnotation = branchingRecordingUI.branchingRecordings.First(annotation =>
+                Math.Abs(annotation.Timestamp - branchingRecording.timestamp) < epsilon);
             correspondingAnnotation.Select();
             correspondingAnnotation.transform.SetAsLastSibling();
         }
@@ -145,15 +144,15 @@ namespace VRRecorder.Core {
         private void JumpToAnnotation(float targetTimestamp) {
             var normalizedTargetTime = targetTimestamp / replayManager.ClipLengthInSeconds;
             replayManager.JumpToTime(normalizedTargetTime);
-            TryToPlayInsertion(targetTimestamp);
+            TryToPlayBranchingRecording(targetTimestamp);
         }
 
-        private void TryToPlayInsertion(float timestamp) {
+        private void TryToPlayBranchingRecording(float timestamp) {
             var metadata = replayManager.GetMetadata();
-            var insertion = MetadataUtils.TryGetInsertionThatStartsAtTimestamp(metadata, timestamp);
-            if(insertion == null) return;
+            var branchingRecording = MetadataUtils.TryGetBranchingRecordingThatStartsAtTimestamp(metadata, timestamp);
+            if(branchingRecording == null) return;
 
-            GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertion);
+            GlobalStateMachine.Instance.UserWantsToPlayBranchingRecording(branchingRecording);
         }
     }
 }

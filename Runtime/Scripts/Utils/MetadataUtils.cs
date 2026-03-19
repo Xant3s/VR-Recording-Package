@@ -49,11 +49,11 @@ namespace VRRecorder.Utils {
             return overlappingVoiceovers;
         }
 
-        public static Annotation TryGetInsertionThatStartsAtTimestamp(Metadata metadata, float timestamp) {
-            if(metadata?.insertions == null || metadata.insertions.Count == 0)
+        public static Annotation TryGetBranchingRecordingThatStartsAtTimestamp(Metadata metadata, float timestamp) {
+            if(metadata?.BranchingRecordings == null || metadata.BranchingRecordings.Count == 0)
                 return null;
 
-            return metadata.insertions.Find(insertion => Math.Abs(insertion.timestamp - timestamp) < epsilon);
+            return metadata.BranchingRecordings.Find(branchingRecording => Math.Abs(branchingRecording.timestamp - timestamp) < epsilon);
         }
 
         public static bool TimestampWithinAnyVoiceover(Metadata metadata, float timestamp) {
@@ -88,8 +88,8 @@ namespace VRRecorder.Utils {
                 timestamps.Add(voiceover.timestamp);
             }
 
-            foreach(var insertion in metadata.insertions) {
-                timestamps.Add(insertion.timestamp);
+            foreach(var branchingRecording in metadata.BranchingRecordings) {
+                timestamps.Add(branchingRecording.timestamp);
             }
 
             foreach(var bookmark in metadata.bookmarks) {

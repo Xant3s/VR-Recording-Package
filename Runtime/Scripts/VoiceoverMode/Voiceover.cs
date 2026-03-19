@@ -44,8 +44,8 @@ namespace VRRecorder.Voiceover {
         }
 
         private void OnSelectAnnotation() {
-            if(GlobalStateMachine.Instance.IsInsertionLoaded)
-                GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+            if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
+                GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
             replayManager.JumpToTime(normalizedTimestamp);
             Select();
             replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);

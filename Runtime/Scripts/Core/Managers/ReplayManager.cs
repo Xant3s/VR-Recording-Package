@@ -20,7 +20,7 @@ namespace VRRecorder.Core {
 
         public SavegameManagerAdapter savegameManager;
         [SerializeField] private GestureReplay gestureReplay;
-        [SerializeField] private GestureReplay insertionGestureReplay;
+        [SerializeField] private GestureReplay branchingRecordingGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private EventReplay eventReplay;
         [SerializeField] private VoiceoverReplay voiceoverReplay;
@@ -241,7 +241,7 @@ namespace VRRecorder.Core {
             if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
             if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
             if(ReplayConfiguration.replayVoiceover) activePlayers.Add(voiceoverReplay);
-            if(ReplayConfiguration.replayInsertionGestures) activePlayers.Add(insertionGestureReplay);
+            if(ReplayConfiguration.replayBranchingRecordingGestures) activePlayers.Add(branchingRecordingGestureReplay);
             if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
         }
     }

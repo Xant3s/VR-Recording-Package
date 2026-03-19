@@ -5,8 +5,8 @@ using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Insertion {
-    public class Insertion : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
+namespace VRRecorder.BranchingRecording {
+    public class BranchingRecording : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler {
         [SerializeField] private Slider timeSlider;
         [SerializeField] private Color regularColor;
         [SerializeField] private Color selectedColor;
@@ -15,9 +15,9 @@ namespace VRRecorder.Insertion {
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
-        private InsertionUI insertionUI;
+        private BranchingRecordingUI branchingRecordingUI;
         private Metadata originalMetadata;
-        private Annotation insertionData;
+        private Annotation branchingRecordingData;
         private CollapseAnimator collapseAnimator;
         private Image image;
 
@@ -55,11 +55,11 @@ namespace VRRecorder.Insertion {
             transform.GetLastChild().localScale = Vector3.one;
         }
 
-        public void Init(Annotation insertionData, Metadata originalMetadata, InsertionUI insertionUI) {
-            this.insertionData = insertionData;
+        public void Init(Annotation branchingRecordingData, Metadata originalMetadata, BranchingRecordingUI branchingRecordingUI) {
+            this.branchingRecordingData = branchingRecordingData;
             this.originalMetadata = originalMetadata;
-            this.insertionUI = insertionUI;
-            Timestamp = insertionData.timestamp;
+            this.branchingRecordingUI = branchingRecordingUI;
+            Timestamp = branchingRecordingData.timestamp;
         }
 
         public void Select() {
@@ -68,8 +68,8 @@ namespace VRRecorder.Insertion {
 
         public async Task DeleteAsync() {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
-            GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), insertionData.streamId, false);
+            GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
+            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             Destroy(gameObject);
         }
@@ -78,7 +78,7 @@ namespace VRRecorder.Insertion {
             if(replayUI.Selection == gameObject) return;
 
             Select();
-            GlobalStateMachine.Instance.UserWantsToPlayInsertion(insertionData);
+            GlobalStateMachine.Instance.UserWantsToPlayBranchingRecording(branchingRecordingData);
             transform.SetAsLastSibling();
             transform.GetLastChild().localScale = Vector3.one;
         }
@@ -99,18 +99,18 @@ namespace VRRecorder.Insertion {
         private void Collapse() {
             timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
-                insertionUI.TryClearDiagonalLines(transform);
+                branchingRecordingUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() =>
-                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata,
+                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata,
                         collapseAnimator.collapsedWidth));
             }
         }
 
         private void Expand() {
             if(!collapseAnimator.IsExpanded) {
-                insertionUI.TryClearDiagonalLines(transform);
+                branchingRecordingUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() =>
-                    insertionUI.CreateDiagonalLines(transform, insertionData, originalMetadata));
+                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata));
             }
         }
     }

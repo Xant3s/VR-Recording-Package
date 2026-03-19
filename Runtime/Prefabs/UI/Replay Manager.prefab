@@ -66,7 +66,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Select recording:'
+  m_text: 'Select Recording:'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -458,7 +458,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Insertions:'
+  m_text: 'Branching Rec.:'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -1929,7 +1929,7 @@ GameObject:
   - component: {fileID: 6999766753269342374}
   - component: {fileID: 8356842639980387817}
   m_Layer: 30
-  m_Name: Insertion UI
+  m_Name: Branching Recording UI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4921,7 +4921,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
-  insertionGestureReplay: {fileID: 2429315379370030622}
+  branchingRecordingGestureReplay: {fileID: 2429315379370030622}
   objectReplay: {fileID: 4803979368855589135}
   eventReplay: {fileID: 6556389055835372131}
   voiceoverReplay: {fileID: 9098687078479781}
@@ -5150,6 +5150,7 @@ Canvas:
   m_OverrideSorting: 0
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
   m_AdditionalShaderChannelsFlag: 25
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -5228,7 +5229,7 @@ MonoBehaviour:
   replayManager: {fileID: 7178135925831321893}
   bookmarkReplay: {fileID: 5608984355508313932}
   voiceoverUI: {fileID: 8511297153758408547}
-  insertionUI: {fileID: 8356842639980387817}
+  branchingRecordingUI: {fileID: 8356842639980387817}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}
   nextButton: {fileID: 5227076337797722946}
@@ -6371,4 +6372,3 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 5793496894504986632}
   m_PrefabAsset: {fileID: 0}
-

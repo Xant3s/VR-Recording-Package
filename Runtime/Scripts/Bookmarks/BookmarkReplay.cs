@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
@@ -29,8 +29,8 @@ namespace VRRecorder.Bookmarks {
                 var bookmarkObject = Instantiate(bookmarkPrefab, transform);
                 bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
                     replayUI.Selection = null;
-                    if(GlobalStateMachine.Instance.IsInsertionLoaded)
-                        GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+                    if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
+                        GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
                     replayManager.JumpToTime(normalizedTargetTime);
                     replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 });

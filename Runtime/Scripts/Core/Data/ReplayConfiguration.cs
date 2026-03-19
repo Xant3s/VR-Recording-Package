@@ -6,20 +6,20 @@ namespace VRRecorder.Core {
         public bool replayEvents = true;
         public bool replayBookmarks = true;
         public bool replayVoiceover = true;
-        public bool replayInsertionGestures = false;
+        public bool replayBranchingRecordingGestures = false;
 
 
         public static ReplayConfiguration DefaultConfiguration() => new();
 
 
-        public static ReplayConfiguration InsertionConfiguration() => new() {
+        public static ReplayConfiguration BranchingRecordingConfiguration() => new() {
             replayObjects = true,
             replayGestures = false,
             replayAudio = true,
             replayEvents = true,
             replayBookmarks = true,
             replayVoiceover = false,
-            replayInsertionGestures = true
+            replayBranchingRecordingGestures = true
         };
     }
 }
