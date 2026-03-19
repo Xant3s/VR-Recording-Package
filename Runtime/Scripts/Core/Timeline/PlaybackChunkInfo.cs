@@ -19,5 +19,6 @@ namespace VRRecorder.Core {
         // For Audio
         public string audioStreamId;
         public bool isHeaderChunk;
+        public float durationSeconds;
     }
 }

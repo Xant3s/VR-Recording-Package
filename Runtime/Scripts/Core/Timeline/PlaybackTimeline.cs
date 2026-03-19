@@ -15,22 +15,20 @@ namespace VRRecorder.Core {
         
         public PlaybackTimeline(PlaybackChunkInfo[] chunks) {
             Chunks = chunks;
-            var chunkStartTimestamps1 = new float[chunks.Length];
             chunkFirstFrameIndices = new int[chunks.Length];
             windowStartIndices = new int[chunks.Length];
 
-            var currentFFI = 0;
+            var currentFirstFrameIndex = 0;
             for(var i = 0; i < chunks.Length; i++) {
-                chunkStartTimestamps1[i] = chunks[i].startTimestamp;
                 if(chunks[i].firstFrameIndex != -1) {
-                    currentFFI = chunks[i].firstFrameIndex;
+                    currentFirstFrameIndex = chunks[i].firstFrameIndex;
                 }
-                chunkFirstFrameIndices[i] = currentFFI;
+                chunkFirstFrameIndices[i] = currentFirstFrameIndex;
                 chunks[i].timelineIndex = i;
             }
 
             // Pre-calculate the "effective start" for each chunk.
-            // This is the index of the earliest chunk that MUST be loaded to play this chunk correctly.
+            // This is the index of the earliest chunk that HAS data for this chunk's start time.
             var lastFrameBatchIdx = -1;
             for(var i = 0; i < chunks.Length; i++) {
                 if(chunks[i].type == ChunkType.FrameBatch) {
@@ -39,8 +37,14 @@ namespace VRRecorder.Core {
 
                 var effectiveStart = i;
 
-                while(effectiveStart > 0 && chunkStartTimestamps1[effectiveStart - 1] >= chunkStartTimestamps1[i]) {
-                    effectiveStart--;
+                // Look back to find the earliest chunk that overlaps this chunk's start time.
+                // An audio chunk starting at 5s with 10s duration covers up to 15s.
+                // If this chunk starts at 12s, we must include the 5s audio chunk.
+                for(var j = i - 1; j >= 0; j--) {
+                    var chunkEnd = chunks[j].startTimestamp + chunks[j].durationSeconds;
+                    if(chunkEnd > chunks[i].startTimestamp + 0.001f) {
+                        effectiveStart = j;
+                    }
                 }
 
                 if(lastFrameBatchIdx != -1) {
