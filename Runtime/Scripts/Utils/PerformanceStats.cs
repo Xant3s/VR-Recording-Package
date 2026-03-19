@@ -56,6 +56,7 @@ namespace VRRecorder.Utils {
         private ProfilerRecorder audioEncodeRecorder;
         private ProfilerRecorder audioDecodeRecorder;
         private ProfilerRecorder windowUpdateRecorder;
+        private ProfilerRecorder writeChunkRecorder;
 
         private void Awake() {
             frameTimes = new float[rollingWindowSize];
@@ -75,7 +76,7 @@ namespace VRRecorder.Utils {
                 "FrameTime_Avg_ms,FrameTime_Min_ms,FrameTime_Max_ms," +
                 "LagSpikes,WorstSpike_ms," +
                 "Memory_MB,MemoryDelta_MB," +
-                "RecordFrame_us,ReplayFrame_us,FlushBatch_us,LoadChunk_us,AudioEncode_us,AudioDecode_us,AudioUnderruns,WindowUpdate_us," +
+                "RecordFrame_Main_us,ReplayFrame_Main_us,FlushBatch_Main_us,LoadChunk_Worker_us,AudioEncode_Worker_us,AudioDecode_Worker_us,WriteChunk_Worker_us,AudioUnderruns,WindowUpdate_Main_us," +
                 "WriteQueueDepth,LoadQueueDepth," +
                 "BuilderPoolMisses,BatchPoolMisses,AudioPoolMisses"
             );
@@ -92,6 +93,7 @@ namespace VRRecorder.Utils {
             audioEncodeRecorder = ProfilerRecorder.StartNew(StreamingAudioEncoder.AudioEncodeMarker);
             audioDecodeRecorder = ProfilerRecorder.StartNew(AudioDecoder.DecodeAheadMarker);
             windowUpdateRecorder = ProfilerRecorder.StartNew(StreamingRecordingReader.WindowUpdateMarker);
+            writeChunkRecorder = ProfilerRecorder.StartNew(StreamingRecordingWriter.WriteChunkMarker);
 
             Debug.Log($"[PerformanceStats] Logging to: {csvPath}");
         }
@@ -104,6 +106,7 @@ namespace VRRecorder.Utils {
             audioEncodeRecorder.Dispose();
             audioDecodeRecorder.Dispose();
             windowUpdateRecorder.Dispose();
+            writeChunkRecorder.Dispose();
 
             csvWriter?.Flush();
             csvWriter?.Dispose();
@@ -189,16 +192,17 @@ namespace VRRecorder.Utils {
             var loadChunkUs = GetLastValueUs(loadChunkRecorder);
             var audioEncUs = GetLastValueUs(audioEncodeRecorder);
             var audioDecUs = GetLastValueUs(audioDecodeRecorder);
+            var writeUs = GetLastValueUs(writeChunkRecorder);
             var windowUs = GetLastValueUs(windowUpdateRecorder);
 
             var ci = CultureInfo.InvariantCulture;
             csvWriter.WriteLine(string.Format(ci,
-                "{0:F2},{1},{2:F2},{3:F2},{4:F2},{5},{6:F2},{7:F2},{8:F2},{9:F1},{10:F1},{11:F1},{12:F1},{13:F1},{14:F1},{15},{16:F1},{17},{18},{19},{20},{21}",
+                "{0:F2},{1},{2:F2},{3:F2},{4:F2},{5},{6:F2},{7:F2},{8:F2},{9:F1},{10:F1},{11:F1},{12:F1},{13:F1},{14:F1},{15:F1},{16},{17:F1},{18},{19},{20},{21},{22}",
                 Time.unscaledTime, state,
                 avg, min, max,
                 lagSpikeCount, worstFrameTimeMs,
                 memoryMb, memoryDeltaMb,
-                recordUs, replayUs, flushUs, loadChunkUs, audioEncUs, audioDecUs, underrunCount, windowUs,
+                recordUs, replayUs, flushUs, loadChunkUs, audioEncUs, audioDecUs, writeUs, underrunCount, windowUs,
                 writeQueueDepth, loadQueueDepth,
                 builderPoolMisses, batchPoolMisses, audioPoolMisses
             ));
