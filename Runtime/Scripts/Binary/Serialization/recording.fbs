@@ -77,7 +77,7 @@ table Metadata {
   first_frame_timestamp:float;
   last_frame_timestamp:float;
   bookmarks:[Bookmark];
-  commentaries:[Annotation];
+  voiceovers:[Annotation];
   insertions:[Annotation];
 }
 

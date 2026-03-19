@@ -36,9 +36,9 @@ namespace VRRecorder.Binary {
                 bookmarksVector = Metadata.CreateBookmarksVector(builder, bookmarkOffsets);
             }
 
-            var commentaryOffsets = CreateAnnotationOffsets(builder, data.commentaries);
-            var commentariesVector = commentaryOffsets != null
-                ? Metadata.CreateCommentariesVector(builder, commentaryOffsets) : default;
+            var voiceoverOffsets = CreateAnnotationOffsets(builder, data.Voiceovers);
+            var voiceoversVector = voiceoverOffsets != null
+                ? Metadata.CreateVoiceoversVector(builder, voiceoverOffsets) : default;
             var insertionOffsets = CreateAnnotationOffsets(builder, data.insertions);
             var insertionsVector = insertionOffsets != null
                 ? Metadata.CreateInsertionsVector(builder, insertionOffsets) : default;
@@ -51,7 +51,7 @@ namespace VRRecorder.Binary {
             Metadata.AddFirstFrameTimestamp(builder, data.firstFrameTimestamp);
             Metadata.AddLastFrameTimestamp(builder, data.lastFrameTimestamp);
             if(bookmarksVector.Value != 0) Metadata.AddBookmarks(builder, bookmarksVector);
-            if(commentariesVector.Value != 0) Metadata.AddCommentaries(builder, commentariesVector);
+            if(voiceoversVector.Value != 0) Metadata.AddVoiceovers(builder, voiceoversVector);
             if(insertionsVector.Value != 0) Metadata.AddInsertions(builder, insertionsVector);
             return Metadata.EndMetadata(builder);
         }

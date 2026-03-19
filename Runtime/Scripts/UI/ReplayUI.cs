@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using VRRecorder.Bookmarks;
-using VRRecorder.Commentary;
+using VRRecorder.Voiceover;
 using VRRecorder.Core;
 using VRRecorder.Insertion;
 using VRRecorder.Utils;
@@ -16,7 +16,7 @@ namespace VRRecorder {
     public class ReplayUI : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private BookmarkReplay bookmarkReplay;
-        [SerializeField] private CommentaryUI commentaryUI;
+        [SerializeField] private VoiceoverUI voiceoverUI;
         [SerializeField] private InsertionUI insertionUI;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
@@ -115,8 +115,8 @@ namespace VRRecorder {
         public void PopulateTimeline(Metadata data) {
             bookmarkReplay.ClearBookmarks();
             bookmarkReplay.CreateBookmarks(data);
-            commentaryUI.ClearAnnotations();
-            commentaryUI.CreateAnnotations(data);
+            voiceoverUI.ClearAnnotations();
+            voiceoverUI.CreateAnnotations(data);
             insertionUI.ClearAnnotations();
             insertionUI.CreateAnnotations(data);
         }
@@ -136,14 +136,14 @@ namespace VRRecorder {
         }
 
         private async Task DeleteSelectionAsync() {
-            var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
+            var voiceover = Selection?.GetComponent<VRRecorder.Voiceover.Voiceover>();
             var insertion = Selection?.GetComponent<Insertion.Insertion>();
             Selection = null;
-            if(commentary) 
-                await commentary.DeleteAsync();
+            if(voiceover) 
+                await voiceover.DeleteAsync();
             if(insertion)
                 await insertion.DeleteAsync();
-            if(!commentary && !insertion) {
+            if(!voiceover && !insertion) {
                 var filePath = replayManager.GetLoadedFilePath();
                 replayManager.LoadRecording(null, null);
 

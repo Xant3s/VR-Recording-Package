@@ -7,7 +7,7 @@ using UnityEngine;
 using VRRecorder.AudioRecording;
 using VRRecorder.Binary;
 using VRRecorder.Core;
-using CommentaryMode;
+using VRRecorder.VoiceoverMode;
 
 namespace VRRecorder.Utils {
     /// <summary>
@@ -181,8 +181,8 @@ namespace VRRecorder.Utils {
             if(replayManager != null) {
                 var audioReplays = replayManager.GetComponentsInChildren<AudioReplay>();
                 foreach(var ar in audioReplays) underrunCount += ar.UnderrunCount;
-                var commentaryReplays = replayManager.GetComponentsInChildren<CommentaryReplay>();
-                foreach(var cr in commentaryReplays) underrunCount += cr.UnderrunCount;
+                var voiceoverReplays = replayManager.GetComponentsInChildren<VoiceoverReplay>();
+                foreach(var cr in voiceoverReplays) underrunCount += cr.UnderrunCount;
             }
 
             // Profiler recorder values (nanoseconds → microseconds)

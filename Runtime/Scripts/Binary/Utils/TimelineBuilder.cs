@@ -39,9 +39,9 @@ namespace VRRecorder.Binary {
             var eventIndex = new List<(int frameIndex, List<Event> events)>();
             var frameCount = ScanPrimaryEntries(entries, annotationChunkIds, metadata, context, eventIndex);
 
-            foreach(var commentary in metadata.commentaries) {
-                var chunkIds = new HashSet<ulong>(commentary.chunkIds);
-                ScanAnnotationEntries(entries, chunkIds, commentary.streamId, isCommentary: true, timestampOffset: 0, metadata.framesPerSecond, context);
+            foreach(var voiceover in metadata.Voiceovers) {
+                var chunkIds = new HashSet<ulong>(voiceover.chunkIds);
+                ScanAnnotationEntries(entries, chunkIds, voiceover.streamId, isVoiceover: true, timestampOffset: 0, metadata.framesPerSecond, context);
             }
 
             return new TimelineBuildResult {
@@ -58,7 +58,7 @@ namespace VRRecorder.Binary {
             var eventIndex = new List<(int frameIndex, List<Event> events)>();
 
             var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId,
-                isCommentary: false, timestampOffset: -annotationStartTime, 0, context, eventIndex); // fps 0 for annotations? 
+                isVoiceover: false, timestampOffset: -annotationStartTime, 0, context, eventIndex); // fps 0 for annotations? 
 
             return new TimelineBuildResult {
                 timeline = FinalizeTimeline(context.chunks),
@@ -97,7 +97,7 @@ namespace VRRecorder.Binary {
         }
 
         private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds, string annotationName, 
-            bool isCommentary, float timestampOffset, int fps, BuildContext context, List<(int frameIndex, List<Event> events)> eventIndex = null) {
+            bool isVoiceover, float timestampOffset, int fps, BuildContext context, List<(int frameIndex, List<Event> events)> eventIndex = null) {
             var frameIndexCounter = 0;
 
             for(var i = 0; i < entries.Count; i++) {
@@ -110,12 +110,12 @@ namespace VRRecorder.Binary {
                     }
 
                     context.chunks.Add(CreateChunkInfo(i, entry.timestamp + timestampOffset, entry.type,
-                        isCommentary: isCommentary, annotationName: annotationName, firstFrameIndex: frameIndexCounter,
+                        isVoiceover: isVoiceover, annotationName: annotationName, firstFrameIndex: frameIndexCounter,
                         durationSeconds: fps > 0 ? (float)entry.frameCount / fps : 0));
                     frameIndexCounter += entry.frameCount;
                 }
                 else if(entry.type == ChunkType.Audio) {
-                    AddAudioChunkInfo(i, entry, context, timestampOffset, isCommentary, annotationName);
+                    AddAudioChunkInfo(i, entry, context, timestampOffset, isVoiceover, annotationName);
                 }
             }
 
@@ -123,7 +123,7 @@ namespace VRRecorder.Binary {
         }
 
         private void AddAudioChunkInfo(int entryIndex, ChunkEntry entry, BuildContext context,
-            float timestampOffset, bool isCommentary = false, string annotationName = null) {
+            float timestampOffset, bool isVoiceover = false, string annotationName = null) {
             var isHeader = !context.audioHeaders.ContainsKey(entry.streamId);
             if(isHeader) {
                 CacheAudioHeader(context.audioHeaders, entry.streamId, entry);
@@ -131,20 +131,20 @@ namespace VRRecorder.Binary {
             RegisterAudioRecording(context.audioRecordings, entry.streamId, entry.timestamp + timestampOffset, entry.durationSeconds);
 
             context.chunks.Add(CreateChunkInfo(entryIndex, entry.timestamp + timestampOffset, entry.type,
-                isCommentary: isCommentary, annotationName: annotationName, audioStreamId: entry.streamId, isHeaderChunk: isHeader,
+                isVoiceover: isVoiceover, annotationName: annotationName, audioStreamId: entry.streamId, isHeaderChunk: isHeader,
                 durationSeconds: entry.durationSeconds));
         }
 
         // --- PlaybackChunkInfo construction ---
 
         private static PlaybackChunkInfo CreateChunkInfo(int globalIndexEntryIdx, float startTimestamp, ChunkType type,
-            bool isCommentary = false, string annotationName = null,
+            bool isVoiceover = false, string annotationName = null,
             int firstFrameIndex = -1, string audioStreamId = null, bool isHeaderChunk = false, float durationSeconds = 0) {
             return new PlaybackChunkInfo {
                 globalIndexEntryIdx = globalIndexEntryIdx,
                 startTimestamp = startTimestamp,
                 type = type,
-                isCommentary = isCommentary,
+                isVoiceover = isVoiceover,
                 annotationName = annotationName,
                 firstFrameIndex = firstFrameIndex,
                 audioStreamId = audioStreamId,
@@ -206,7 +206,7 @@ namespace VRRecorder.Binary {
 
         private static HashSet<ulong> CollectAllAnnotationChunkIds(Core.Metadata meta) {
             var ids = new HashSet<ulong>();
-            BinaryRecordingParser.CollectAnnotationChunkIds(meta.commentaries, ids);
+            BinaryRecordingParser.CollectAnnotationChunkIds(meta.Voiceovers, ids);
             BinaryRecordingParser.CollectAnnotationChunkIds(meta.insertions, ids);
             return ids;
         }

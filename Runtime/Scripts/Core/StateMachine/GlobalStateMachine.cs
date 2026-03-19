@@ -17,7 +17,6 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
 
-
         public static GlobalStateMachine Instance {
             get {
                 if(!instance) instance = FindObjectOfType<GlobalStateMachine>();
@@ -41,11 +40,9 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent onEnableReplayMode = new();
         [HideInInspector] public UnityEvent onDisableReplayMode = new();
 
-
         private static GlobalStateMachine instance;
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
-
 
         private void Awake() {
             if(instance && instance != this) {
@@ -67,12 +64,12 @@ namespace VRRecorder.Core {
 
         public bool IsRecording => State is GlobalState.Recording
             or GlobalState.RecordingInsertion
-            or GlobalState.RecordingCommentary;
+            or GlobalState.RecordingVoiceover;
 
         public bool IsPlaying => State is GlobalState.Playing
             or GlobalState.PlayingInsertion
             or GlobalState.PlayingGuidanceClip
-            or GlobalState.RecordingCommentary;
+            or GlobalState.RecordingVoiceover;
 
         public bool IsInsertionLoaded => State is GlobalState.PlayingInsertion
             or GlobalState.PausedInsertion;
@@ -96,9 +93,9 @@ namespace VRRecorder.Core {
                     State = GlobalState.PresentingReplayUI;
                     break;
                 }
-                case GlobalState.RecordingCommentary: {
+                case GlobalState.RecordingVoiceover: {
                     await StopRecording();
-                    replayModeManager.StopRecordCommentary();
+                    replayModeManager.StopRecordVoiceover();
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
                     break;
@@ -121,10 +118,10 @@ namespace VRRecorder.Core {
                         BlockRecording();
                         return;
                     }
-                    State = GlobalState.RecordingCommentary;
-                    BeginRecording(new CommentaryStrategy(replayManager), replayManager.ReplayTimeInSeconds,
+                    State = GlobalState.RecordingVoiceover;
+                    BeginRecording(new VoiceoverStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
-                    replayModeManager.StartRecordCommentary();
+                    replayModeManager.StartRecordVoiceover();
                     break;
                 }
                 case GlobalState.PlayingGuidanceClip or GlobalState.PresentingReplayUIWithoutClip: {
@@ -279,9 +276,9 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingGuidanceClip:
                     UserWantsToToggleGuidanceReplay();
                     break;
-                case GlobalState.RecordingCommentary:
-                    // Stay at the last frame while the commentary recording continues.
-                    // The user can stop recording to end the commentary.
+                case GlobalState.RecordingVoiceover:
+                    // Stay at the last frame while the voiceover recording continues.
+                    // The user can stop recording to end the voiceover.
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");

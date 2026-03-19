@@ -98,15 +98,15 @@ namespace VRRecorder.Utils {
             return $"{currentSceneName}_{timestamp}.rec";
         }
 
-        public static void RemoveAnnotation(Metadata originalMetadata, string streamId, bool isCommentary = true) {
+        public static void RemoveAnnotation(Metadata originalMetadata, string streamId, bool isVoiceover = true) {
             var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
             var targetFile = replayManager.GetLoadedFilePath();
 
             // 1. Update In-Memory Data (so UI reacts immediately if we didn't reload, but we usually reload)
-            var annotations = isCommentary ? originalMetadata.commentaries : originalMetadata.insertions;
-            var commentaryData = annotations.FirstOrDefault(c => c.streamId == streamId);
-            if(commentaryData != null) {
-                annotations.Remove(commentaryData);
+            var annotations = isVoiceover ? originalMetadata.Voiceovers : originalMetadata.insertions;
+            var voiceoverData = annotations.FirstOrDefault(c => c.streamId == streamId);
+            if(voiceoverData != null) {
+                annotations.Remove(voiceoverData);
             }
 
             // 2. Update Disk File (Append-Only Removal)

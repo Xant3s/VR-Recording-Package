@@ -83,10 +83,10 @@ namespace VRRecorder.Core {
             }
         }
 
-        public async Task AddAnnotationToRuntimeState(Annotation annotation, bool isCommentary) {
+        public async Task AddAnnotationToRuntimeState(Annotation annotation, bool isVoiceover) {
             var metadata = replayManager.GetMetadata();
-            if(isCommentary) {
-                metadata.commentaries.Add(annotation);
+            if(isVoiceover) {
+                metadata.Voiceovers.Add(annotation);
             }
             else {
                 metadata.insertions.Add(annotation);

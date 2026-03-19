@@ -18,7 +18,7 @@ namespace VRRecorder.Binary {
             var annotationChunkIds = new HashSet<ulong>();
             ForEachEntry(data, indexTable, ChunkType.Metadata, (_, buf) => {
                 ReadMetadata(Metadata.GetRootAsMetadata(buf), metadata);
-                CollectAnnotationChunkIds(metadata.commentaries, annotationChunkIds);
+                CollectAnnotationChunkIds(metadata.Voiceovers, annotationChunkIds);
                 CollectAnnotationChunkIds(metadata.insertions, annotationChunkIds);
             });
 
@@ -71,7 +71,7 @@ namespace VRRecorder.Binary {
                 }
             }
 
-            ReadAnnotations(meta.CommentariesLength, meta.Commentaries, metadata.commentaries);
+            ReadAnnotations(meta.VoiceoversLength, meta.Voiceovers, metadata.Voiceovers);
             ReadAnnotations(meta.InsertionsLength, meta.Insertions, metadata.insertions);
         }
 

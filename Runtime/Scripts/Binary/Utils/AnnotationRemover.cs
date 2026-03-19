@@ -33,7 +33,7 @@ namespace VRRecorder.Binary {
         }
 
         private static void CollectChunkIds(HashSet<ulong> ids, string streamId, Core.Metadata metadata) {
-            AddChunkIds(ids, metadata.commentaries, streamId);
+            AddChunkIds(ids, metadata.Voiceovers, streamId);
             AddChunkIds(ids, metadata.insertions, streamId);
         }
 
@@ -47,7 +47,7 @@ namespace VRRecorder.Binary {
         }
 
         private static bool RemoveStreamFromMetadata(Core.Metadata meta, string streamId) {
-            var removed = meta.commentaries.RemoveAll(c => c.streamId == streamId) > 0;
+            var removed = meta.Voiceovers.RemoveAll(c => c.streamId == streamId) > 0;
             removed |= meta.insertions.RemoveAll(i => i.streamId == streamId) > 0;
             return removed;
         }

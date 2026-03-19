@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using CommentaryMode;
+using VRRecorder.VoiceoverMode;
 using Unity.Profiling;
 using VRRecorder.AudioRecording;
 using VRRecorder.Binary;
@@ -23,7 +23,7 @@ namespace VRRecorder.Core {
         [SerializeField] private GestureReplay insertionGestureReplay;
         [SerializeField] private ObjectReplay objectReplay;
         [SerializeField] private EventReplay eventReplay;
-        [SerializeField] private CommentaryReplay commentaryReplay;
+        [SerializeField] private VoiceoverReplay voiceoverReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
 
@@ -169,7 +169,7 @@ namespace VRRecorder.Core {
                     JumpToTime(0);
                     break;
                 case FrameAdvanceResult.Finished:
-                    if(GlobalStateMachine.Instance.State is not GlobalState.RecordingCommentary) {
+                    if(GlobalStateMachine.Instance.State is not GlobalState.RecordingVoiceover) {
                         FinishPlayback();
                     }
                     break;
@@ -240,7 +240,7 @@ namespace VRRecorder.Core {
             if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
             if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
             if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
-            if(ReplayConfiguration.replayCommentary) activePlayers.Add(commentaryReplay);
+            if(ReplayConfiguration.replayVoiceover) activePlayers.Add(voiceoverReplay);
             if(ReplayConfiguration.replayInsertionGestures) activePlayers.Add(insertionGestureReplay);
             if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
         }

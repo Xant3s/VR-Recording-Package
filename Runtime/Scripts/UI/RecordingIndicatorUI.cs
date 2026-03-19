@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -22,7 +22,7 @@ namespace VRRecorder.Utils {
             touchIndicatorImage.sprite = touchEnabledSprite;
         }
 
-        public void OnStartCommentaryRecording() {
+        public void OnStartvoiceoverRecording() {
             recordingIndicator.SetActive(true);
             touchIndicatorImage.sprite = touchDisabledSprite;
         }

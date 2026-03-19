@@ -1158,7 +1158,7 @@ GameObject:
   - component: {fileID: 2866026428438652161}
   - component: {fileID: 8511297153758408547}
   m_Layer: 30
-  m_Name: Commentary UI
+  m_Name: Voiceover UI
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1250,7 +1250,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2157369025604044007}
   m_Layer: 30
-  m_Name: Commentary Overlap Dialog
+  m_Name: Voiceover Overlap Dialog
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2549,7 +2549,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Your newly recorded commentary overlaps with one or more existing commentaries.
+  m_text: Your newly recorded voice-over overlaps with one or more existing voice-overs.
     Please choose.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4573,7 +4573,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Commentaries:'
+  m_text: 'Voice-overs:'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -4924,7 +4924,7 @@ MonoBehaviour:
   insertionGestureReplay: {fileID: 2429315379370030622}
   objectReplay: {fileID: 4803979368855589135}
   eventReplay: {fileID: 6556389055835372131}
-  commentaryReplay: {fileID: 9098687078479781}
+  voiceoverReplay: {fileID: 9098687078479781}
   audioReplay: {fileID: 510622197862249051}
   recordingIndicatorUI: {fileID: 0}
   onReplayStart:
@@ -5227,7 +5227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   replayManager: {fileID: 7178135925831321893}
   bookmarkReplay: {fileID: 5608984355508313932}
-  commentaryUI: {fileID: 8511297153758408547}
+  voiceoverUI: {fileID: 8511297153758408547}
   insertionUI: {fileID: 8356842639980387817}
   noClipInfoBox: {fileID: 2786241479106050467}
   replayControls: {fileID: 1215818050909828302}
@@ -5889,7 +5889,7 @@ GameObject:
   - component: {fileID: 9098687078479781}
   - component: {fileID: 2429315379370030622}
   m_Layer: 0
-  m_Name: Commentary Replay
+  m_Name: Voiceover Replay
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6029,7 +6029,7 @@ PrefabInstance:
     - target: {fileID: 3976709667272517106, guid: 8773cff62eab8b040a83287eecdeaae6,
         type: 3}
       propertyPath: m_Name
-      value: Commentary Left Hand Controller
+      value: Annotation Left Hand Controller
       objectReference: {fileID: 0}
     - target: {fileID: 3976709667272554898, guid: 8773cff62eab8b040a83287eecdeaae6,
         type: 3}
@@ -6306,7 +6306,7 @@ PrefabInstance:
     - target: {fileID: 6335209927423484297, guid: 670d102b1b811eb47b0787b37d7dccda,
         type: 3}
       propertyPath: m_Name
-      value: Commentary Right Hand Controller
+      value: Annotation Right Hand Controller
       objectReference: {fileID: 0}
     - target: {fileID: 6335209927423655401, guid: 670d102b1b811eb47b0787b37d7dccda,
         type: 3}
@@ -6371,3 +6371,4 @@ Transform:
     type: 3}
   m_PrefabInstance: {fileID: 5793496894504986632}
   m_PrefabAsset: {fileID: 0}
+

@@ -1,17 +1,17 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Commentary {
-    public class CommentaryUI : MonoBehaviour {
+namespace VRRecorder.Voiceover {
+    public class VoiceoverUI : MonoBehaviour {
         [SerializeField] private GameObject annotationPrefab;
         [SerializeField] private GameObject verticalBarPrefab;
         [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
 
-        private readonly List<Commentary> commentaries = new();
+        private readonly List<Voiceover> voiceovers = new();
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
@@ -25,36 +25,36 @@ namespace VRRecorder.Commentary {
 
         public void CreateAnnotations(Metadata metadata) {
             var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(metadata);
-            foreach(var commentaryData in metadata.commentaries) {
+            foreach(var voiceoverData in metadata.Voiceovers) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
 
-                var normalizedStartTime = commentaryData.timestamp / effectiveClipLength;
+                var normalizedStartTime = voiceoverData.timestamp / effectiveClipLength;
                 var normalizedEndTime =
-                    (commentaryData.timestamp + commentaryData.durationInSeconds) / effectiveClipLength;
+                    (voiceoverData.timestamp + voiceoverData.durationInSeconds) / effectiveClipLength;
 
                 SetAnnotationPosition(annotationObject, normalizedStartTime, normalizedEndTime);
 
-                var commentary = annotationObject.GetComponent<Commentary>();
-                commentary.Init(commentaryData, metadata);
-                commentaries.Add(commentary);
+                var voiceover = annotationObject.GetComponent<Voiceover>();
+                voiceover.Init(voiceoverData, metadata);
+                voiceovers.Add(voiceover);
 
-                AddVerticalBars(commentary, normalizedStartTime, normalizedEndTime);
+                AddVerticalBars(voiceover, normalizedStartTime, normalizedEndTime);
             }
 
-            label.SetActive(metadata.commentaries.Count > 0);
+            label.SetActive(metadata.Voiceovers.Count > 0);
         }
 
         public void ClearAnnotations() {
-            foreach(var commentary in commentaries) {
-                if(commentary)
-                    Destroy(commentary.gameObject);
+            foreach(var voiceover in voiceovers) {
+                if(voiceover)
+                    Destroy(voiceover.gameObject);
             }
 
             foreach(var verticalBar in verticalBars) {
                 Destroy(verticalBar);
             }
 
-            commentaries.Clear();
+            voiceovers.Clear();
             verticalBars.Clear();
         }
 
@@ -69,7 +69,7 @@ namespace VRRecorder.Commentary {
             rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
         }
 
-        private void AddVerticalBars(Commentary commentary, float normalizedStartTime, float normalizedEndTime) {
+        private void AddVerticalBars(Voiceover voiceover, float normalizedStartTime, float normalizedEndTime) {
             var startBarObject = Instantiate(verticalBarPrefab, transform);
             var endBarObject = Instantiate(verticalBarPrefab, transform);
 
@@ -82,8 +82,8 @@ namespace VRRecorder.Commentary {
             var endBarXPosition = Mathf.Lerp(minX, maxX, normalizedEndTime) - endBarRectTransform.rect.width / 2;
             endBarRectTransform.anchoredPosition = new Vector2(endBarXPosition, endBarRectTransform.anchoredPosition.y);
 
-            startBarObject.transform.SetParent(commentary.transform);
-            endBarObject.transform.SetParent(commentary.transform);
+            startBarObject.transform.SetParent(voiceover.transform);
+            endBarObject.transform.SetParent(voiceover.transform);
 
             verticalBars.Add(startBarObject);
             verticalBars.Add(endBarObject);

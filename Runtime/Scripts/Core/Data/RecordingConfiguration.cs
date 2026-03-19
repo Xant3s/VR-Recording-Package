@@ -11,7 +11,7 @@ namespace VRRecorder.Core {
         
         public static RecordingConfiguration Default => new();
 
-        public static RecordingConfiguration Commentary => new() {
+        public static RecordingConfiguration Voiceover => new() {
             recordObjects = false,
             recordGestures = true,
             recordAudio = true,

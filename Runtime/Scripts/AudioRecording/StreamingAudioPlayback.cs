@@ -7,7 +7,7 @@ using VRRecorder.Core;
 namespace VRRecorder.AudioRecording {
     /// <summary>
     /// Encapsulates streaming audio decode + playback via a Unity AudioSource.
-    /// Shared by AudioReplay (primary audio) and CommentaryReplay (commentary audio).
+    /// Shared by AudioReplay (primary audio) and voiceoverReplay (voiceover audio).
     /// </summary>
     public class StreamingAudioPlayback : IDisposable {
         private readonly AudioSource audioSource;

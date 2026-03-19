@@ -173,10 +173,10 @@ namespace VRRecorder.Binary {
         
         private static bool IsAnnotationMatch(string annotationName, PlaybackChunkInfo info) {
             if(string.IsNullOrEmpty(annotationName)) {
-                return !info.isCommentary;
+                return !info.isVoiceover;
             }
 
-            return info.isCommentary && info.annotationName == annotationName;
+            return info.isVoiceover && info.annotationName == annotationName;
         }
 
         private static bool IsFrameInBatch(int globalFrameIndex, ReplayFrameBatch batch, out int localIndex) {

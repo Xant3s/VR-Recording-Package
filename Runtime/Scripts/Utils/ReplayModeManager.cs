@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
 namespace VRRecorder.Utils {
@@ -26,13 +26,13 @@ namespace VRRecorder.Utils {
             SetInteractionsAllowed(false);
         }
 
-        public void StartRecordCommentary() {
+        public void StartRecordVoiceover() {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(false);
         }
 
-        public void StopRecordCommentary() {
+        public void StopRecordVoiceover() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);

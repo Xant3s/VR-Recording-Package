@@ -5,7 +5,7 @@ namespace VRRecorder.Core {
         public bool replayAudio = true;
         public bool replayEvents = true;
         public bool replayBookmarks = true;
-        public bool replayCommentary = true;
+        public bool replayVoiceover = true;
         public bool replayInsertionGestures = false;
 
 
@@ -18,7 +18,7 @@ namespace VRRecorder.Core {
             replayAudio = true,
             replayEvents = true,
             replayBookmarks = true,
-            replayCommentary = false,
+            replayVoiceover = false,
             replayInsertionGestures = true
         };
     }

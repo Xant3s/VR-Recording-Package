@@ -8,16 +8,16 @@ namespace VRRecorder.Utils {
 
 
         /// <summary>
-        /// Returns the effective clip length, accounting for commentaries that extend beyond the original recording.
+        /// Returns the effective clip length, accounting for voiceovers that extend beyond the original recording.
         /// </summary>
         public static float GetEffectiveClipLength(Metadata metadata) {
             if(metadata == null) return 0;
 
             var effectiveLength = metadata.clipLengthInSeconds;
 
-            if(metadata.commentaries != null) {
-                foreach(var commentary in metadata.commentaries) {
-                    var endTime = commentary.timestamp + commentary.durationInSeconds;
+            if(metadata.Voiceovers != null) {
+                foreach(var voiceover in metadata.Voiceovers) {
+                    var endTime = voiceover.timestamp + voiceover.durationInSeconds;
                     if(endTime > effectiveLength) {
                         effectiveLength = endTime;
                     }
@@ -27,26 +27,26 @@ namespace VRRecorder.Utils {
             return effectiveLength;
         }
 
-        public static bool CheckHasOverlap(Annotation newCommentary, Metadata originalMetadata) {
-            return GetOverlappingCommentaries(newCommentary, originalMetadata).Count > 0;
+        public static bool CheckHasOverlap(Annotation newVoiceover, Metadata originalMetadata) {
+            return GetOverlappingVoiceovers(newVoiceover, originalMetadata).Count > 0;
         }
 
-        public static List<string> GetOverlappingCommentaries(Annotation newCommentary, Metadata originalMetadata) {
-            var overlappingCommentaries = new List<string>();
-            var newCommentaryStart = newCommentary.timestamp;
-            var newCommentaryEnd = newCommentaryStart + newCommentary.durationInSeconds;
+        public static List<string> GetOverlappingVoiceovers(Annotation newVoiceover, Metadata originalMetadata) {
+            var overlappingVoiceovers = new List<string>();
+            var newVoiceoverStart = newVoiceover.timestamp;
+            var newVoiceoverEnd = newVoiceoverStart + newVoiceover.durationInSeconds;
 
-            foreach(var commentary in originalMetadata.commentaries) {
-                var existingCommentaryStart = commentary.timestamp;
-                var existingCommentaryEnd = existingCommentaryStart + commentary.durationInSeconds;
+            foreach(var voiceover in originalMetadata.Voiceovers) {
+                var existingVoiceoverStart = voiceover.timestamp;
+                var existingVoiceoverEnd = existingVoiceoverStart + voiceover.durationInSeconds;
 
-                if(newCommentaryStart > existingCommentaryEnd || newCommentaryEnd < existingCommentaryStart)
+                if(newVoiceoverStart > existingVoiceoverEnd || newVoiceoverEnd < existingVoiceoverStart)
                     continue; // No overlap
 
-                overlappingCommentaries.Add(commentary.streamId);
+                overlappingVoiceovers.Add(voiceover.streamId);
             }
 
-            return overlappingCommentaries;
+            return overlappingVoiceovers;
         }
 
         public static Annotation TryGetInsertionThatStartsAtTimestamp(Metadata metadata, float timestamp) {
@@ -56,19 +56,19 @@ namespace VRRecorder.Utils {
             return metadata.insertions.Find(insertion => Math.Abs(insertion.timestamp - timestamp) < epsilon);
         }
 
-        public static bool TimestampWithinAnyCommentary(Metadata metadata, float timestamp) {
-            return TryGetCommentaryForTimestamp(metadata, timestamp) != null;
+        public static bool TimestampWithinAnyVoiceover(Metadata metadata, float timestamp) {
+            return TryGetVoiceoverForTimestamp(metadata, timestamp) != null;
         }
 
-        public static Annotation TryGetCommentaryForTimestamp(Metadata metadata, float timestamp) {
-            if(metadata?.commentaries == null || metadata.commentaries.Count == 0)
+        public static Annotation TryGetVoiceoverForTimestamp(Metadata metadata, float timestamp) {
+            if(metadata?.Voiceovers == null || metadata.Voiceovers.Count == 0)
                 return null;
 
-            foreach(var commentary in metadata.commentaries) {
-                var start = commentary.timestamp;
-                var end = start + commentary.durationInSeconds;
+            foreach(var voiceover in metadata.Voiceovers) {
+                var start = voiceover.timestamp;
+                var end = start + voiceover.durationInSeconds;
                 if(timestamp >= start && timestamp <= end) {
-                    return commentary;
+                    return voiceover;
                 }
             }
 
@@ -84,8 +84,8 @@ namespace VRRecorder.Utils {
         public static List<float> GetAnnotationTimestamps(Metadata metadata) {
             var timestamps = new List<float>();
 
-            foreach(var commentary in metadata.commentaries) {
-                timestamps.Add(commentary.timestamp);
+            foreach(var voiceover in metadata.Voiceovers) {
+                timestamps.Add(voiceover.timestamp);
             }
 
             foreach(var insertion in metadata.insertions) {

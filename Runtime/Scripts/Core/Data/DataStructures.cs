@@ -7,7 +7,7 @@ namespace VRRecorder.Core {
     public class Metadata {
         public List<Bookmark> bookmarks = new();
         public List<AudioRecording> audioRecordings = new();
-        public List<Annotation> commentaries = new();
+        public List<Annotation> Voiceovers = new();
         public List<Annotation> insertions = new();
         public string savegameId;
         public float clipLengthInSeconds;
@@ -20,7 +20,7 @@ namespace VRRecorder.Core {
         public void Reset() {
             bookmarks.Clear();
             audioRecordings.Clear();
-            commentaries.Clear();
+            Voiceovers.Clear();
             insertions.Clear();
             savegameId = null;
             clipLengthInSeconds = 0;

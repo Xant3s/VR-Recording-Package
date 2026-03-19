@@ -43,10 +43,10 @@ namespace VRRecorder.Editor.Inspection {
                     Debug.Log($"Extracted: {audio.streamId} ({audio.data.Length} bytes)");
                 }
 
-                // Extract annotation audio (commentaries + insertions)
+                // Extract annotation audio (voiceovers + insertions)
                 var allAnnotations = new List<KeyValuePair<string, Core.Annotation>>();
-                foreach(var c in metadata.commentaries) 
-                    allAnnotations.Add(new KeyValuePair<string, Core.Annotation>("commentary", c));
+                foreach(var c in metadata.Voiceovers) 
+                    allAnnotations.Add(new KeyValuePair<string, Core.Annotation>("voiceover", c));
                 foreach(var i in metadata.insertions) 
                     allAnnotations.Add(new KeyValuePair<string, Core.Annotation>("insertion", i));
 

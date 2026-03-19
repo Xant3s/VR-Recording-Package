@@ -5,15 +5,15 @@ using UnityEngine.UI;
 using VRRecorder.Core;
 using VRRecorder.Utils;
 
-namespace VRRecorder.Commentary {
-    public class Commentary : MonoBehaviour {
+namespace VRRecorder.Voiceover {
+    public class Voiceover : MonoBehaviour {
         [SerializeField] private Color regularColor;
         [SerializeField] private Color selectedColor;
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
         private Metadata originalMetadata;
-        private Annotation commentaryData;
+        private Annotation voiceoverData;
         private Action deleteAnnotationFunction;
         private Image image;
         private float normalizedTimestamp;
@@ -29,15 +29,15 @@ namespace VRRecorder.Commentary {
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
         }
 
-        public void Init(Annotation commentaryData, Metadata originalMetadata) {
-            this.commentaryData = commentaryData;
+        public void Init(Annotation voiceoverData, Metadata originalMetadata) {
+            this.voiceoverData = voiceoverData;
             this.originalMetadata = originalMetadata;
             var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(originalMetadata);
-            normalizedTimestamp = commentaryData.timestamp / effectiveClipLength;
+            normalizedTimestamp = voiceoverData.timestamp / effectiveClipLength;
         }
 
         public async Task DeleteAsync() {
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), commentaryData.streamId);
+            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), voiceoverData.streamId);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
             Destroy(gameObject);

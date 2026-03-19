@@ -54,7 +54,7 @@ namespace VRRecorder.Core {
                 return FrameAdvanceResult.Finished;
             }
 
-            // Still within effective clip length (e.g., commentary extends past original frames)
+            // Still within effective clip length (e.g., voiceover extends past original frames)
             var frameDuration = 1f / metadata.framesPerSecond;
             ReplayTimeInSeconds += frameDuration;
             UpdateNormalizedReplayTime();

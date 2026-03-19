@@ -5,14 +5,14 @@ using VRRecorder.UI;
 using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
-    public class CommentaryStrategy : AppendedRecordingStrategy {
-        public override RecordingConfiguration Configuration { get; } = RecordingConfiguration.Commentary;
+    public class VoiceoverStrategy : AppendedRecordingStrategy {
+        public override RecordingConfiguration Configuration { get; } = RecordingConfiguration.Voiceover;
 
-        public CommentaryStrategy(ReplayManager replayManager) : base(replayManager) {
+        public VoiceoverStrategy(ReplayManager replayManager) : base(replayManager) {
         }
 
         protected override void ApplyAnnotation(Metadata metadata, Annotation annotation) {
-            metadata.commentaries.Add(annotation);
+            metadata.Voiceovers.Add(annotation);
         }
 
         protected override async Task OnFinalizeComplete(Annotation annotation) {
@@ -23,7 +23,7 @@ namespace VRRecorder.Core {
             if(hasOverlap) {
                 var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
                 var resolution = await fileOverwriteDialog.ShowDialogAsync();
-                await HandleCommentaryOverwrite(resolution, targetFile, annotation);
+                await HandleVoiceoverOverwrite(resolution, targetFile, annotation);
             }
             else {
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(annotation, true);
@@ -32,10 +32,10 @@ namespace VRRecorder.Core {
             await replayManager.RefreshMetadata();
         }
 
-        private async Task HandleCommentaryOverwrite(FileOverwriteDialog.OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
+        private async Task HandleVoiceoverOverwrite(FileOverwriteDialog.OverwriteResolution resolution, string targetFile, Annotation newAnnotation) {
             if(resolution == FileOverwriteDialog.OverwriteResolution.OverwriteExisting) {
                 var metadata = replayManager.GetMetadata();
-                var overlapping = MetadataUtils.GetOverlappingCommentaries(newAnnotation, metadata);
+                var overlapping = MetadataUtils.GetOverlappingVoiceovers(newAnnotation, metadata);
                 AnnotationRemover.RemoveAnnotations(targetFile, overlapping);
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }

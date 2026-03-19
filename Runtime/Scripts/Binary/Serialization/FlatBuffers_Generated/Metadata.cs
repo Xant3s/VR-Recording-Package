@@ -33,8 +33,8 @@ public struct Metadata : IFlatbufferObject
   public float LastFrameTimestamp { get { int o = __p.__offset(14); return o != 0 ? __p.bb.GetFloat(o + __p.bb_pos) : (float)0.0f; } }
   public VRRecorder.Binary.Bookmark? Bookmarks(int j) { int o = __p.__offset(16); return o != 0 ? (VRRecorder.Binary.Bookmark?)(new VRRecorder.Binary.Bookmark()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
   public int BookmarksLength { get { int o = __p.__offset(16); return o != 0 ? __p.__vector_len(o) : 0; } }
-  public VRRecorder.Binary.Annotation? Commentaries(int j) { int o = __p.__offset(18); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
-  public int CommentariesLength { get { int o = __p.__offset(18); return o != 0 ? __p.__vector_len(o) : 0; } }
+  public VRRecorder.Binary.Annotation? Voiceovers(int j) { int o = __p.__offset(18); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
+  public int VoiceoversLength { get { int o = __p.__offset(18); return o != 0 ? __p.__vector_len(o) : 0; } }
   public VRRecorder.Binary.Annotation? Insertions(int j) { int o = __p.__offset(20); return o != 0 ? (VRRecorder.Binary.Annotation?)(new VRRecorder.Binary.Annotation()).__assign(__p.__indirect(__p.__vector(o) + j * 4), __p.bb) : null; }
   public int InsertionsLength { get { int o = __p.__offset(20); return o != 0 ? __p.__vector_len(o) : 0; } }
 
@@ -46,11 +46,11 @@ public struct Metadata : IFlatbufferObject
       float first_frame_timestamp = 0.0f,
       float last_frame_timestamp = 0.0f,
       VectorOffset bookmarksOffset = default(VectorOffset),
-      VectorOffset commentariesOffset = default(VectorOffset),
+      VectorOffset voiceoversOffset = default(VectorOffset),
       VectorOffset insertionsOffset = default(VectorOffset)) {
     builder.StartTable(9);
     Metadata.AddInsertions(builder, insertionsOffset);
-    Metadata.AddCommentaries(builder, commentariesOffset);
+    Metadata.AddVoiceovers(builder, voiceoversOffset);
     Metadata.AddBookmarks(builder, bookmarksOffset);
     Metadata.AddLastFrameTimestamp(builder, last_frame_timestamp);
     Metadata.AddFirstFrameTimestamp(builder, first_frame_timestamp);
@@ -74,12 +74,12 @@ public struct Metadata : IFlatbufferObject
   public static VectorOffset CreateBookmarksVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Bookmark>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
   public static VectorOffset CreateBookmarksVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Bookmark>>(dataPtr, sizeInBytes); return builder.EndVector(); }
   public static void StartBookmarksVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
-  public static void AddCommentaries(FlatBufferBuilder builder, VectorOffset commentariesOffset) { builder.AddOffset(7, commentariesOffset.Value, 0); }
-  public static VectorOffset CreateCommentariesVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
-  public static VectorOffset CreateCommentariesVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
-  public static VectorOffset CreateCommentariesVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Annotation>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
-  public static VectorOffset CreateCommentariesVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Annotation>>(dataPtr, sizeInBytes); return builder.EndVector(); }
-  public static void StartCommentariesVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
+  public static void AddVoiceovers(FlatBufferBuilder builder, VectorOffset voiceoversOffset) { builder.AddOffset(7, voiceoversOffset.Value, 0); }
+  public static VectorOffset CreateVoiceoversVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
+  public static VectorOffset CreateVoiceoversVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateVoiceoversVectorBlock(FlatBufferBuilder builder, ArraySegment<Offset<VRRecorder.Binary.Annotation>> data) { builder.StartVector(4, data.Count, 4); builder.Add(data); return builder.EndVector(); }
+  public static VectorOffset CreateVoiceoversVectorBlock(FlatBufferBuilder builder, IntPtr dataPtr, int sizeInBytes) { builder.StartVector(1, sizeInBytes, 1); builder.Add<Offset<VRRecorder.Binary.Annotation>>(dataPtr, sizeInBytes); return builder.EndVector(); }
+  public static void StartVoiceoversVector(FlatBufferBuilder builder, int numElems) { builder.StartVector(4, numElems, 4); }
   public static void AddInsertions(FlatBufferBuilder builder, VectorOffset insertionsOffset) { builder.AddOffset(8, insertionsOffset.Value, 0); }
   public static VectorOffset CreateInsertionsVector(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); for (int i = data.Length - 1; i >= 0; i--) builder.AddOffset(data[i].Value); return builder.EndVector(); }
   public static VectorOffset CreateInsertionsVectorBlock(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Annotation>[] data) { builder.StartVector(4, data.Length, 4); builder.Add(data); return builder.EndVector(); }
@@ -105,10 +105,9 @@ static public class MetadataVerify
       && verifier.VerifyField(tablePos, 12 /*FirstFrameTimestamp*/, 4 /*float*/, 4, false)
       && verifier.VerifyField(tablePos, 14 /*LastFrameTimestamp*/, 4 /*float*/, 4, false)
       && verifier.VerifyVectorOfTables(tablePos, 16 /*Bookmarks*/, VRRecorder.Binary.BookmarkVerify.Verify, false)
-      && verifier.VerifyVectorOfTables(tablePos, 18 /*Commentaries*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
+      && verifier.VerifyVectorOfTables(tablePos, 18 /*Voiceovers*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
       && verifier.VerifyVectorOfTables(tablePos, 20 /*Insertions*/, VRRecorder.Binary.AnnotationVerify.Verify, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }
-
 }

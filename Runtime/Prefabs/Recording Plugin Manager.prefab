@@ -292,12 +292,12 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
-      propertyPath: leftHandCommentaryTarget
+      propertyPath: leftHandvoiceoverTarget
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
-      propertyPath: rightHandCommentaryTarget
+      propertyPath: rightHandvoiceoverTarget
       value: 
       objectReference: {fileID: 0}
     - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
@@ -682,3 +682,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c691c1ece615444dbd809af212eb3c66, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+

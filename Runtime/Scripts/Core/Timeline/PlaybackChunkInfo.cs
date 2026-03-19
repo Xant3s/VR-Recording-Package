@@ -10,7 +10,7 @@ namespace VRRecorder.Core {
 
         public float startTimestamp;
         public ChunkType type;
-        public bool isCommentary;
+        public bool isVoiceover;
         public string annotationName;
 
         // For FrameBatch
