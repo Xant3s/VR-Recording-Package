@@ -218,6 +218,10 @@ namespace VRRecorder.Binary {
                     try {
                         LoadChunk(chunk);
                     }
+                    catch(System.Threading.ThreadAbortException) {
+                        // Expected during Unity shutdown/stop play mode
+                        return;
+                    }
                     catch(Exception e) {
                         Debug.LogError($"[StreamingReader] Error loading chunk {chunk.timelineIndex}: {e}");
                     }

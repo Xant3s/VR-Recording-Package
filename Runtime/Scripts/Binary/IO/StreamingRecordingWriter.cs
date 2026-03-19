@@ -125,6 +125,9 @@ namespace VRRecorder.Binary {
                     }
                 }
             }
+            catch(System.Threading.ThreadAbortException) {
+                // Expected during Unity shutdown/stop play mode
+            }
             catch(Exception e) {
                 Debug.LogError($"[StreamingRecordingWriter] Consumer loop error: {e}");
             }
