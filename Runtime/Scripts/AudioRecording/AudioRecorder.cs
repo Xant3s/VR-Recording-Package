@@ -118,7 +118,7 @@ namespace VRRecorder.AudioRecording {
 
         private void CheckHardwareSupport() {
             if(microphone == null) return;
-            var targetRate = StreamingSettings.Instance.audioSampleRate;
+            var targetRate = StreamingSettingsProvider.Settings.audioSampleRate;
 
             UnityEngine.Microphone.GetDeviceCaps(microphone.DeviceName, out var minFreq, out var maxFreq);
 
@@ -132,7 +132,7 @@ namespace VRRecorder.AudioRecording {
         private void AutoSelectFirstAvailableMic() {
             if(UnityEngine.Microphone.devices.Length > 0) {
                 var deviceName = UnityEngine.Microphone.devices[0];
-                var targetRate = StreamingSettings.Instance.audioSampleRate;
+                var targetRate = StreamingSettingsProvider.Settings.audioSampleRate;
 
                 UnityEngine.Microphone.GetDeviceCaps(deviceName, out var minFreq, out var maxFreq);
 
@@ -164,7 +164,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             if(streamingEncoder != null) {
-                ApplyGain(samples, count, StreamingSettings.Instance.recordGain);
+                ApplyGain(samples, count, StreamingSettingsProvider.Settings.recordGain);
                 streamingEncoder.EncodeSamples(samples, count);
             }
         }

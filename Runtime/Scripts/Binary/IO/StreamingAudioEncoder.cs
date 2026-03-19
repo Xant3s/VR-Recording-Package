@@ -8,6 +8,7 @@ using Concentus.Enums;
 using Concentus.Oggfile;
 using Unity.Profiling;
 using UnityEngine;
+using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -78,7 +79,7 @@ namespace VRRecorder.Binary {
             try {
                 var sw = System.Diagnostics.Stopwatch.StartNew();
                 var encoder = OpusCodecFactory.CreateEncoder(sampleRate, channels, OpusApplication.OPUS_APPLICATION_VOIP);
-                encoder.Bitrate = StreamingSettings.Instance.audioBitrate;
+                encoder.Bitrate = StreamingSettingsProvider.Settings.audioBitrate;
                 
                 var protectedStream = new NonClosingStreamWrapper(oggStream);
                 oggWriter = new OpusOggWriteStream(encoder, protectedStream);
@@ -115,7 +116,7 @@ namespace VRRecorder.Binary {
         private void EncodeFrame(AudioFrame frame) {
             using var _ = AudioEncodeMarker.Auto();
 
-            var frameSize = sampleRate / StreamingSettings.Instance.audioOpusFramesPerSecond;
+            var frameSize = sampleRate / StreamingSettingsProvider.Settings.audioOpusFramesPerSecond;
             var samplesPerFrame = frameSize * channels;
             var shortBuffer = ArrayPool<short>.Shared.Rent(samplesPerFrame);
 
@@ -147,7 +148,7 @@ namespace VRRecorder.Binary {
             TotalDurationSeconds = (float)totalSamplesEncoded / sampleRate / channels;
 
             // Periodically flush to disk
-            if(oggStream.Position >= StreamingSettings.Instance.audioFlushThresholdBytes) {
+            if(oggStream.Position >= StreamingSettingsProvider.Settings.audioFlushThresholdBytes) {
                 FlushToWriter();
             }
         }

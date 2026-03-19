@@ -4,6 +4,7 @@ using Concentus;
 using Unity.Profiling;
 using UnityEngine;
 using VRRecorder.Binary;
+using VRRecorder.Core;
 
 namespace VRRecorder.AudioRecording {
     /// <summary>
@@ -185,7 +186,7 @@ namespace VRRecorder.AudioRecording {
                 totalSamplesAllocated += samples.Length;
 
                 lock(decodeLock) {
-                    var gain = StreamingSettings.Instance.playbackGain;
+                    var gain = StreamingSettingsProvider.Settings.playbackGain;
                     for(var i = 0; i < samples.Length && pcmCount < pcmBufferSize; i++) {
                         pcmBuffer[pcmWritePos] = (samples[i] / (float)short.MaxValue) * gain;
                         pcmWritePos = (pcmWritePos + 1) % pcmBufferSize;

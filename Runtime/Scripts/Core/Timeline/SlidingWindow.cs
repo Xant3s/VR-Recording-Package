@@ -8,7 +8,7 @@ namespace VRRecorder.Core {
     /// in the window and produces load/evict lists as playback advances.
     /// </summary>
     public class SlidingWindow {
-        private readonly StreamingSettings settings = StreamingSettings.Instance;
+        private readonly StreamingSettings settings = StreamingSettingsProvider.Settings;
         private int activeChunkIndex = -1;
         private int lookAheadEndIndex = -1;
 

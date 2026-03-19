@@ -3,20 +3,6 @@ using UnityEngine;
 namespace VRRecorder.Binary {
     [CreateAssetMenu(fileName = "StreamingSettings", menuName = "VRRecorder/Settings/StreamingSettings")]
     public class StreamingSettings : ScriptableObject {
-        private static StreamingSettings instance;
-
-        public static StreamingSettings Instance {
-            get {
-                if(instance == null) {
-                    instance = Resources.Load<StreamingSettings>("StreamingSettings");
-                    if(instance == null) {
-                        instance = CreateInstance<StreamingSettings>();
-                    }
-                }
-
-                return instance;
-            }
-        }
 
         [Header("Writer Settings")]
         [Tooltip("Target size for each binary chunk in bytes. Balances I/O throughput vs memory usage.")]

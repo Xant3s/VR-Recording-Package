@@ -70,7 +70,7 @@ namespace VRRecorder.Binary {
 
         public StreamingRecordingReader(string filePath) {
             this.filePath = filePath;
-            var settings = StreamingSettings.Instance;
+            var settings = StreamingSettingsProvider.Settings;
             batchPool = new FrameBatchPool(settings.readerBatchPoolSize, settings.readerFramesPerBatch);
             audioPool = new AudioRawBufferPool(settings.audioRawBufferPoolSize, settings.audioRawBufferSize);
             chunkStore = new ChunkStore(batchPool, audioPool);
@@ -153,7 +153,7 @@ namespace VRRecorder.Binary {
             var currentIdx = timeline.FindChunkForFrame(frameIndex);
             // Check ahead to ensure we have enough data to sustain playback.
             // We use lookAheadChunks to ensure all types of data (especially audio) are ready.
-            var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + StreamingSettings.Instance.lookAheadChunks);
+            var windowEnd = Math.Min(timeline.ChunkCount - 1, currentIdx + StreamingSettingsProvider.Settings.lookAheadChunks);
 
             for(var i = windowStart; i <= windowEnd; i++) {
                 var info = timeline.Chunks[i];

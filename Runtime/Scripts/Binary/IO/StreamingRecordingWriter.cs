@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Google.FlatBuffers;
 using Unity.Profiling;
 using UnityEngine;
+using VRRecorder.Core;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -52,7 +53,7 @@ namespace VRRecorder.Binary {
                 WriteHeader();
             }
 
-            settings = StreamingSettings.Instance;
+            settings = StreamingSettingsProvider.Settings;
             pool = new FrameBufferBuilderPool(settings.writerPoolSize, settings.targetChunkSize);
             jobQueue = new BlockingCollection<WriteJob>(settings.writerPoolSize);
             currentBuilder = pool.Acquire();

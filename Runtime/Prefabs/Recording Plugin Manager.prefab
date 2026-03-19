@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 287065000770398961}
   - component: {fileID: 287065000770398962}
   - component: {fileID: 287065000770398967}
+  - component: {fileID: 6914960030111601905}
   m_Layer: 0
   m_Name: Recording Plugin Manager
   m_TagString: Untagged
@@ -55,16 +56,16 @@ MonoBehaviour:
   recordingIndicatorUI: {fileID: 5792843029362665663}
   recordingSoundsEffects: {fileID: 4246402098959377487}
   replayModeManager: {fileID: 287065000770398967}
-  OnStartRecording:
+  onStartRecording:
     m_PersistentCalls:
       m_Calls: []
-  OnStopRecording:
+  onStopRecording:
     m_PersistentCalls:
       m_Calls: []
-  OnEnableReplayMode:
+  onEnableReplayMode:
     m_PersistentCalls:
       m_Calls: []
-  OnDisableReplayMode:
+  onDisableReplayMode:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &287065000770398962
@@ -130,10 +131,23 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44620f8ebaad4637ab42f9f01792b73b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  XRInteractionControllers: []
+  xrInteractionControllers: []
   replayUiPanel: {fileID: 4820807223629421624}
   recordingIconSwitcher: {fileID: 9040473336352043548}
   originalAudioSource: {fileID: 180691943794726792}
+--- !u!114 &6914960030111601905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b52ebd1ea267f6740b0176f6ac24b83d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: db86f408bec56a44ebfc608f509906ba, type: 2}
 --- !u!1001 &1022359172729824217
 PrefabInstance:
   m_ObjectHideFlags: 0

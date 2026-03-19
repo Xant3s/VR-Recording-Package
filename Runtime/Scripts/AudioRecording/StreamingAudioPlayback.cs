@@ -48,7 +48,7 @@ namespace VRRecorder.AudioRecording {
                     skipTime += headerDuration;
                 }
 
-                var settings = StreamingSettings.Instance;
+                var settings = StreamingSettingsProvider.Settings;
                 decoder = new AudioDecoder(skipTime, sampleRate, settings.audioPcmBufferSeconds);
                 expectedDataChunks = CountDataChunks();
 
@@ -65,7 +65,7 @@ namespace VRRecorder.AudioRecording {
                 reader.SubscribeToAudioChunks(OnChunkLoaded);
             }
             else {
-                var settings = StreamingSettings.Instance;
+                var settings = StreamingSettingsProvider.Settings;
                 decoder = new AudioDecoder(skipTime, sampleRate, settings.audioPcmBufferSeconds);
             }
         }
