@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 824d0c98e580ff446840899d7ca8fcf6, type: 3}
+  m_Name: StreamingSettings
+  m_EditorClassIdentifier: 
+  targetChunkSize: 131072
+  framesPerBatchLimit: 100
+  writerPoolSize: 8
+  readerBatchPoolSize: 60
+  readerFramesPerBatch: 150
+  audioRawBufferPoolSize: 80
+  audioRawBufferSize: 131072
+  audioSampleRate: 48000
+  audioBitrate: 64000
+  audioOpusFramesPerSecond: 50
+  audioFlushThresholdBytes: 4096
+  audioPcmBufferSeconds: 10
+  lookAheadChunks: 20
+  recordGain: 2
+  playbackGain: 2

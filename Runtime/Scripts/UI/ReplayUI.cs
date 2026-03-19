@@ -1,0 +1,205 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Threading.Tasks;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UI;
+using VRRecorder.Bookmarks;
+using VRRecorder.Commentary;
+using VRRecorder.Core;
+using VRRecorder.Insertion;
+using VRRecorder.Utils;
+
+namespace VRRecorder {
+    public class ReplayUI : MonoBehaviour {
+        [SerializeField] private ReplayManager replayManager;
+        [SerializeField] private BookmarkReplay bookmarkReplay;
+        [SerializeField] private CommentaryUI commentaryUI;
+        [SerializeField] private InsertionUI insertionUI;
+        [SerializeField] private GameObject noClipInfoBox;
+        [SerializeField] private GameObject replayControls;
+        [SerializeField] private Button nextButton;
+        [SerializeField] private Button previousButton;
+        [SerializeField] private Button deleteButton;
+        [SerializeField] private TMP_Dropdown replayClipDropdown;
+        [SerializeField] private TMP_Text selectRecordingText;
+        [SerializeField] private Image playButtonImage;
+        [SerializeField] private Image loopButtonImage;
+        [SerializeField] private TMP_Text timeText;
+        [SerializeField] private Sprite playIcon;
+        [SerializeField] private Sprite pauseIcon;
+        [SerializeField] private Sprite replayIcon;
+
+        [HideInInspector] public UnityEvent onSelectionChanged = new();
+        public Slider timeSlider;
+
+        public bool updateTimeSlider = true; // When an insertion is replayed, the time slider (which represents the original clip) should not be updated automatically.
+
+        public GameObject Selection {
+            get => selection;
+            set {
+                selection = value;
+                var insertion = selection?.GetComponent<Insertion.Insertion>();
+                timeSlider.transform.GetLastChild().gameObject.SetActive(!insertion);
+                onSelectionChanged?.Invoke();
+            }
+        }
+
+        private GameObject selection;
+
+
+        private void Start() {
+            replayManager.onReplayStart.AddListener(UpdateUIPlaying);
+            replayManager.onReplayPaused.AddListener(UpdateUIPaused);
+            replayManager.onReplayFinished.AddListener(UpdateUIFinished);
+            replayManager.onJumpToTime.AddListener(UpdatePlayIcon);
+            replayManager.onJumpToTime.AddListener(UpdateTimeLabel);
+
+            UpdatePlayIcon();
+            timeText.text = "00:00:000";
+
+            PopulateReplayClipDropdown();
+            replayClipDropdown.onValueChanged.AddListener(async index => await ChangeReplayClipAsync(index));
+
+            timeSlider.onValueChanged.AddListener(val => {
+                if(!GlobalStateMachine.Instance.IsInsertionLoaded)
+                    replayManager.JumpToTime(val);
+            });
+            timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
+                if(GlobalStateMachine.Instance.IsInsertionLoaded)
+                    GlobalStateMachine.Instance.UserWantsToStopPlayingInsertion();
+            });
+        }
+
+        private async Task ChangeReplayClipAsync(int index) {
+            if(index == 0) {
+                noClipInfoBox.SetActive(true);
+                replayControls.SetActive(false);
+                replayManager.LoadRecording(null, null);
+                GlobalStateMachine.Instance.UserChangedLoadedClip();
+                return;
+            }
+
+            noClipInfoBox.SetActive(false);
+            replayControls.SetActive(true);
+            timeText.text = "00:00:000";
+            timeSlider.value = 0;
+
+            var clipName = replayClipDropdown.options[index].text;
+            var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
+            if(data == null) return;
+            replayManager.LoadRecording(data, filePath, reader);
+            PopulateTimeline(data);
+            GlobalStateMachine.Instance.UserChangedLoadedClip();
+        }
+
+        private void UpdatePlayIcon() {
+            playButtonImage.sprite = GlobalStateMachine.Instance.IsPlaying ? pauseIcon : playIcon;
+        }
+
+        private void UpdateTimeLabel() {
+            var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
+            timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
+        }
+
+        public void PopulateReplayClipDropdown() {
+            replayClipDropdown.ClearOptions();
+            replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
+            var replayClipNames = FileUtils.GetReplayClipNames();
+            replayClipNames.Reverse();
+            replayClipDropdown.AddOptions(replayClipNames);
+        }
+
+        public void PopulateTimeline(Metadata data) {
+            bookmarkReplay.ClearBookmarks();
+            bookmarkReplay.CreateBookmarks(data);
+            commentaryUI.ClearAnnotations();
+            commentaryUI.CreateAnnotations(data);
+            insertionUI.ClearAnnotations();
+            insertionUI.CreateAnnotations(data);
+        }
+        
+        public void UpdateTimeSlider() {
+            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+        }
+
+        public void DeleteSelection() {
+            StartCoroutine(DeleteSelectionCoroutine());
+        }
+
+        private IEnumerator DeleteSelectionCoroutine() {
+            var task = DeleteSelectionAsync();
+            while(!task.IsCompleted) 
+                yield return null;
+        }
+
+        private async Task DeleteSelectionAsync() {
+            var commentary = Selection?.GetComponent<VRRecorder.Commentary.Commentary>();
+            var insertion = Selection?.GetComponent<Insertion.Insertion>();
+            Selection = null;
+            if(commentary) 
+                await commentary.DeleteAsync();
+            if(insertion)
+                await insertion.DeleteAsync();
+            if(!commentary && !insertion) {
+                var filePath = replayManager.GetLoadedFilePath();
+                replayManager.LoadRecording(null, null);
+
+                if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
+                    File.Delete(filePath);
+                }
+
+                UnselectRecording();
+                PopulateReplayClipDropdown();
+            }
+        }
+
+        private void UnselectRecording() {
+            replayClipDropdown.value = 0;
+        }
+
+        private void UpdateUIPlaying() {
+            replayClipDropdown.enabled = false;
+            selectRecordingText.text = "Playing:";
+            playButtonImage.sprite = pauseIcon;
+        }
+
+        private void UpdateUIPaused() {
+            replayClipDropdown.enabled = true;
+            selectRecordingText.text = "Select recording:";
+            playButtonImage.sprite = playIcon;
+        }
+
+        private void UpdateUIFinished() {
+            replayClipDropdown.enabled = true;
+            selectRecordingText.text = "Select recording:";
+            playButtonImage.sprite = replayIcon;
+        }
+
+        private void Update() {
+            if(GlobalStateMachine.Instance.IsPlaying) {
+                if(updateTimeSlider) {
+                    UpdateTimeSlider();
+                }
+
+                UpdateTimeLabel();
+            }
+        }
+
+        public void JumpToNextAnnotation() {
+            AnnotationHelper.Instance.JumpToNextAnnotation();
+            if(updateTimeSlider) {
+                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            }
+        }
+
+        public void JumpToPreviousAnnotation() {
+            AnnotationHelper.Instance.JumpToPreviousAnnotation();
+            if(updateTimeSlider) {
+                timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            }
+        }
+    }
+}

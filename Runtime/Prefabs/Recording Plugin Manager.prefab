@@ -1,0 +1,684 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &287065000770398963
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 287065000770398960}
+  - component: {fileID: 287065000770398961}
+  - component: {fileID: 287065000770398962}
+  - component: {fileID: 287065000770398967}
+  - component: {fileID: 6914960030111601905}
+  m_Layer: 0
+  m_Name: Recording Plugin Manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &287065000770398960
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 7903248726144053176}
+  - {fileID: 287064999560960949}
+  m_Father: {fileID: 0}
+  m_RootOrder: 0
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &287065000770398961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79bfab97ffc64c1fbbdc7c92b966752c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  recordManager: {fileID: 287064999560960951}
+  replayManager: {fileID: 7903248726251612924}
+  replayUI: {fileID: 4901806671176677759}
+  insertionUI: {fileID: 9063879469939441200}
+  recordingIndicatorUI: {fileID: 5792843029362665663}
+  recordingSoundsEffects: {fileID: 4246402098959377487}
+  replayModeManager: {fileID: 287065000770398967}
+  onStartRecording:
+    m_PersistentCalls:
+      m_Calls: []
+  onStopRecording:
+    m_PersistentCalls:
+      m_Calls: []
+  onEnableReplayMode:
+    m_PersistentCalls:
+      m_Calls: []
+  onDisableReplayMode:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &287065000770398962
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e425ab980d445169d6aca743a71b73c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  recordButton:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Record Button
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: d0918acf-a7c8-4996-aca2-0cc2135c3b42
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -7692241833450533870, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  toggleAudioRecordingButton:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Toggle Audio Recording Button
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: da3e04a7-1cbe-44d1-bd08-45869702f63f
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: 6055820232713458449, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+  toggleReplayModeButton:
+    m_UseReference: 1
+    m_Action:
+      m_Name: Toggle Replay Mode Button
+      m_Type: 0
+      m_ExpectedControlType: 
+      m_Id: 6d956954-8744-4a65-82ab-0bc602e47873
+      m_Processors: 
+      m_Interactions: 
+      m_SingletonActionBindings: []
+      m_Flags: 0
+    m_Reference: {fileID: -5137036899438659215, guid: 3ee26aa5c9cb7c045acaadd3d46dd569,
+      type: 3}
+--- !u!114 &287065000770398967
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44620f8ebaad4637ab42f9f01792b73b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  xrInteractionControllers: []
+  replayUiPanel: {fileID: 4820807223629421624}
+  recordingIconSwitcher: {fileID: 9040473336352043548}
+  originalAudioSource: {fileID: 180691943794726792}
+--- !u!114 &6914960030111601905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 287065000770398963}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b52ebd1ea267f6740b0176f6ac24b83d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  settings: {fileID: 11400000, guid: db86f408bec56a44ebfc608f509906ba, type: 2}
+--- !u!1001 &1022359172729824217
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    m_TransformParent: {fileID: 287065000770398960}
+    m_Modifications:
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 287065000770398961}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: UserWantsToToggleRecording
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: ToggleRecording
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
+      value: VRRecorder.Core.GlobalStateMachine, vrrecorder.runtime
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
+      value: VRRecorder.Insertion.InsertionRecorder, vrrecorder.runtime
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 781004792690653326, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 1595490082541172317, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1777810352993150446, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2782450902542634295, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2827162818997232288, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Mode
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Target
+      value: 
+      objectReference: {fileID: 287065000770398961}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_CallState
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_MethodName
+      value: UserWantsToToggleReplay
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_TargetAssemblyTypeName
+      value: VRRecorder.Core.GlobalStateMachine, vrrecorder.runtime
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507745285078630979, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[1].m_Arguments.m_ObjectArgumentAssemblyTypeName
+      value: UnityEngine.Object, UnityEngine
+      objectReference: {fileID: 0}
+    - target: {fileID: 5339551954763900918, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: gestureReplay
+      value: 
+      objectReference: {fileID: 2445331410591023597}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: savegameManager
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: initialReplayClip
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: leftHandReplayTarget
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: recordingIndicatorUI
+      value: 
+      objectReference: {fileID: 5792843029362665663}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: rightHandReplayTarget
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: leftHandCommentaryTarget
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: rightHandCommentaryTarget
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: jumpToAnnotationThumbstickAction.m_Action.m_Name
+      value: Jump To Annotation Thumbstick
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749024, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_Name
+      value: Replay Manager
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.02
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8356842639980387817, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: test
+      value: 
+      objectReference: {fileID: 1792877967028039734, guid: 2a9adf3692e9f954e9a374937a9b6744,
+        type: 3}
+    m_RemovedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 2840213a9f1655847b4a80c8637a1b16, type: 3}
+--- !u!82 &180691943794726792 stripped
+AudioSource:
+  m_CorrespondingSourceObject: {fileID: 914745423183524945, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &2445331410591023597 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3449662440836325940, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9c930fc1ebc4c2b9ee588d86f717ec1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &4820807223629421624 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5536846854538264545, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &4901806671176677759 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5347621528144730790, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba00dbec88c64bf690e72aad501e2b17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!4 &7903248726144053176 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7178135926058749025, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &7903248726251612924 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7178135925831321893, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62be657159024dbaabf9a6818ac4880a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &9040473336352043548 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8306345090914914757, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 46196b3107c7463a913621ea120135df, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &9063879469939441200 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8356842639980387817, guid: 2840213a9f1655847b4a80c8637a1b16,
+    type: 3}
+  m_PrefabInstance: {fileID: 1022359172729824217}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 761a3625801b40e3a39a4887fcb32084, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1001 &5667100726881474300
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    m_TransformParent: {fileID: 287065000770398960}
+    m_Modifications:
+    - target: {fileID: 377349364809108530, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 377349364809108530, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1090674481570009537, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: leftHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 1090674481570009537, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: rightHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: replayManager
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: keepExistingButton
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: originalAudioSource
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: deleteExistingButton
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: replayUIElements.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: replayUIElements.Array.data[0]
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: replayUIElements.Array.data[1]
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.data[0]
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854405, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.data[1]
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854406, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: leftHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974809625854406, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: rightHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810272753058, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: leftHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810272753058, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: rightHand
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_RootOrder
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.13808356
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 1.3107945
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.4273335
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889739, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: savegameManager
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 5574974810479889740, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: m_Name
+      value: Record Manager
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: replayManager
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: originalAudioSource
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.size
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.data[0]
+      value: 
+      objectReference: {fileID: 0}
+    - target: {fileID: 6950498386513672849, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+        type: 3}
+      propertyPath: XRInteractionControllers.Array.data[1]
+      value: 
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7, type: 3}
+--- !u!4 &287064999560960949 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 5574974810479889737, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5667100726881474300}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &287064999560960951 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5574974810479889739, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5667100726881474300}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f6b7d718f764d8eb30c8c425760752e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &4246402098959377487 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8380026964812149427, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5667100726881474300}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 78ff959282a740c8bac21af0943a4bad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &5792843029362665663 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2216270327969922627, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5667100726881474300}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c691c1ece615444dbd809af212eb3c66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
