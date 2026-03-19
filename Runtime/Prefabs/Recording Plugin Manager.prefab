@@ -135,6 +135,8 @@ MonoBehaviour:
   replayUiPanel: {fileID: 4820807223629421624}
   recordingIconSwitcher: {fileID: 9040473336352043548}
   originalAudioSource: {fileID: 180691943794726792}
+  recordingAnnotationMaterial: {fileID: 2100000, guid: 61cb2a4e73f725844af91fbaf6a9bf70,
+    type: 2}
 --- !u!114 &6914960030111601905
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -682,4 +684,3 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c691c1ece615444dbd809af212eb3c66, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-

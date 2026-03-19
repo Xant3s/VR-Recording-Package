@@ -7,6 +7,8 @@ namespace VRRecorder.Utils {
         [SerializeField] private GameObject replayUiPanel;
         [SerializeField] private RecordingIconSwitcher recordingIconSwitcher;
         [SerializeField] private AudioSource originalAudioSource;
+        [SerializeField] private Material recordingAnnotationMaterial;
+        private Material originalHandMaterial;
 
 
         public void SetReplayModeEnabled(bool value) {
@@ -18,24 +20,28 @@ namespace VRRecorder.Utils {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(true);
+            SetHandsOrange(true);
         }
 
         public void StopRecordBranchingRecording() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
+            SetHandsOrange(false);
         }
 
         public void StartRecordVoiceover() {
             originalAudioSource.mute = true;
             recordingIconSwitcher.SetIsRecording(true);
             SetInteractionsAllowed(false);
+            SetHandsOrange(true);
         }
 
         public void StopRecordVoiceover() {
             originalAudioSource.mute = false;
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
+            SetHandsOrange(false);
         }
 
         public void SetInteractionsAllowed(bool value) {
@@ -44,7 +50,25 @@ namespace VRRecorder.Utils {
             }
         }
 
-        public void SetReplayUiPanelVisible(bool isVisible) {
+
+        private void SetHandsOrange(bool isOrange) {
+            foreach(var controller in xrInteractionControllers) {
+                var model = controller.model ? controller.model : controller.transform;
+                var renderers = model.GetComponentsInChildren<Renderer>();
+                foreach(var r in renderers) {
+                    if(isOrange) {
+                        if(originalHandMaterial == null) originalHandMaterial = r.sharedMaterial;
+                        r.sharedMaterial = recordingAnnotationMaterial;
+                    }
+                    else if(originalHandMaterial != null) {
+                        r.sharedMaterial = originalHandMaterial;
+                    }
+                }
+            }
+            if(!isOrange) originalHandMaterial = null;
+        }
+
+        private void SetReplayUiPanelVisible(bool isVisible) {
             replayUiPanel.SetActive(isVisible);
         }
     }
