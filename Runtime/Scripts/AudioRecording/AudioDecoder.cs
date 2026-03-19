@@ -185,8 +185,9 @@ namespace VRRecorder.AudioRecording {
                 totalSamplesAllocated += samples.Length;
 
                 lock(decodeLock) {
+                    var gain = StreamingSettings.Instance.playbackGain;
                     for(var i = 0; i < samples.Length && pcmCount < pcmBufferSize; i++) {
-                        pcmBuffer[pcmWritePos] = samples[i] / (float)short.MaxValue;
+                        pcmBuffer[pcmWritePos] = (samples[i] / (float)short.MaxValue) * gain;
                         pcmWritePos = (pcmWritePos + 1) % pcmBufferSize;
                         pcmCount++;
                     }

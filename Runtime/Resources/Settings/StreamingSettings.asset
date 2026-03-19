@@ -25,3 +25,5 @@ MonoBehaviour:
   audioFlushThresholdBytes: 4096
   audioPcmBufferSeconds: 10
   lookAheadChunks: 20
+  recordGain: 2
+  playbackGain: 2

@@ -10,7 +10,6 @@ namespace VRRecorder.AudioRecording {
     public class AudioRecorder : Recorder {
         [SerializeField] private GameObject microphoneIndicator;
         [SerializeField] private GameObject mutedIndicator;
-        [SerializeField] private float microphoneGain = 1f;
 
         private Microphone microphone;
         private StreamingRecordingWriter streamingWriter;
@@ -165,7 +164,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             if(streamingEncoder != null) {
-                ApplyGain(samples, count, microphoneGain);
+                ApplyGain(samples, count, StreamingSettings.Instance.recordGain);
                 streamingEncoder.EncodeSamples(samples, count);
             }
         }

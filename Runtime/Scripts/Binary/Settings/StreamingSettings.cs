@@ -60,5 +60,12 @@ namespace VRRecorder.Binary {
         [Header("Sliding Window Settings")]
         [Tooltip("Number of chunks to load ahead of the current playback time.")]
         public int lookAheadChunks = 20;
+
+        [Header("Audio Gain Settings")]
+        [Tooltip("Gain factor for recording. Multiplies microphone samples before encoding. 1.0 = no change.")]
+        public float recordGain = 2.0f;
+
+        [Tooltip("Gain factor for playback. Multiplies decoded samples during replay. 1.0 = no change.")]
+        public float playbackGain = 2.0f;
     }
 }
