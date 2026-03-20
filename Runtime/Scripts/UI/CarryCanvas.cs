@@ -11,6 +11,8 @@ namespace VRRecorder.Utils {
         [SerializeField] private float zoomSpeed = 2.0f;
         [SerializeField] private float minDistance = 0.2f;
         [SerializeField] private float maxDistance = 5.0f;
+        [SerializeField] private bool useBounds;
+        [SerializeField] private BoxCollider boundsCollider;
         private Transform initialParent;
         private Transform leftHandTarget;
         private Transform rightHandTarget;
@@ -50,6 +52,15 @@ namespace VRRecorder.Utils {
                 pos.z += input * zoomSpeed * Time.deltaTime;
                 pos.z = Mathf.Clamp(pos.z, minDistance, maxDistance);
                 transform.localPosition = pos;
+            }
+
+            if(useBounds && boundsCollider) {
+                var pos = transform.position;
+                var b = boundsCollider.bounds;
+                pos.x = Mathf.Clamp(pos.x, b.min.x, b.max.x);
+                pos.y = Mathf.Clamp(pos.y, b.min.y, b.max.y);
+                pos.z = Mathf.Clamp(pos.z, b.min.z, b.max.z);
+                transform.position = pos;
             }
         }
 
