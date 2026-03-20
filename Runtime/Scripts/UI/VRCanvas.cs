@@ -3,7 +3,7 @@ using UnityEngine.UI;
 using VRRecorder.Utils;
 
 public class VRCanvas : MonoBehaviour {
-    [SerializeField] private Button pinButton;
+    [SerializeField] private Button followButton;
     [SerializeField] private CarryCanvas carryCanvas;
     [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
@@ -15,13 +15,13 @@ public class VRCanvas : MonoBehaviour {
     private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
-    private bool isPinned;
+    private bool followMode = true;
 
 
     private void Awake() {
-        pinButton?.onClick.AddListener(() => {
-            isPinned = !isPinned;
-            carryCanvas.AllowPickup = isPinned;
+        followButton?.onClick.AddListener(() => {
+            followMode = !followMode;
+            if(carryCanvas) carryCanvas.AllowPickup = !followMode;
         });
     }
 
@@ -30,12 +30,14 @@ public class VRCanvas : MonoBehaviour {
         if(mainCamera != null) cameraTransform = mainCamera.transform;
 
         transform.position = CalculatePosition();
+        
+        if(carryCanvas) carryCanvas.AllowPickup = !followMode;
     }
 
     private void LateUpdate() {
         if(cameraTransform == null) return;
 
-        if(isPinned && carryCanvas) {
+        if(!followMode && carryCanvas) {
             carryCanvas.transform.LookAt(cameraTransform);
             carryCanvas.transform.Rotate(0, 180, 0);
             carryCanvas.transform.rotation = Quaternion.Euler(0, carryCanvas.transform.rotation.eulerAngles.y, 0);
