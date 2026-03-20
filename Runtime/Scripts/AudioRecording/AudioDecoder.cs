@@ -3,7 +3,6 @@ using System.Threading;
 using Concentus;
 using Unity.Profiling;
 using UnityEngine;
-using VRRecorder.Binary;
 using VRRecorder.Core;
 
 namespace VRRecorder.AudioRecording {
@@ -205,12 +204,6 @@ namespace VRRecorder.AudioRecording {
 
             if(decodeThread != null && decodeThread.IsAlive) {
                 decodeThread.Join(threadJoinTimeoutMs);
-            }
-
-            if(decodeCallCount > 0) {
-                var allocatedBytes = totalSamplesAllocated * sizeof(short);
-                Debug.Log($"[Perf] AudioDecoder disposed — DecodeNextPacket calls: {decodeCallCount}, " +
-                          $"total short[] allocated: {allocatedBytes / 1024}KB ({totalSamplesAllocated} samples)");
             }
 
             lock(decodeLock) {
