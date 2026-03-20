@@ -66,7 +66,8 @@ namespace VRRecorder.AudioRecording {
                     hasHeader = true;
                 }
 
-                if(expectedDataChunks == 0 && hasHeader) {
+
+                if(hasHeader && receivedDataChunks >= expectedDataChunks) {
                     decoder.MarkComplete();
                 }
 
