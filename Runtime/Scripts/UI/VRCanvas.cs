@@ -15,7 +15,7 @@ public class VRCanvas : MonoBehaviour {
     private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
-    private bool followMode = true;
+    private bool followMode;
 
 
     private void Awake() {
