@@ -9,11 +9,11 @@ public class VRCanvas : MonoBehaviour {
     [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
 
-    [Tooltip("Minimum distance camera must move before HUD updates position.")] [SerializeField]
-    private float minPositionDelta = 0.01f;
+    [Tooltip("Minimum distance camera must move before HUD updates position.")] 
+    [SerializeField] private float minPositionDelta = 0.01f;
 
-    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")] [SerializeField]
-    private float minRotationDelta = 1.0f;
+    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")] 
+    [SerializeField] private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
 
@@ -37,7 +37,7 @@ public class VRCanvas : MonoBehaviour {
     }
 
     private void LateUpdate() {
-        if(cameraTransform == null) return;
+        if(!cameraTransform) return;
 
         var isCarried = carryCanvas && carryCanvas.IsCarried;
 
@@ -68,6 +68,20 @@ public class VRCanvas : MonoBehaviour {
 
     private void RotateTowardsCamera(Quaternion targetRot) {
         transform.rotation = targetRot;
+    }
+
+    public void AdjustDistance(float delta, float min, float max) {
+        if(cameraTransform == null) return;
+        
+        distance = Mathf.Clamp(distance + delta, min, max);
+        if(!followMode) {
+            var dir = (transform.position - cameraTransform.position);
+            dir.y = 0; // Maintain height
+            if (dir == Vector3.zero) dir = cameraTransform.forward;
+            dir.Normalize();
+            
+            transform.position = cameraTransform.position + dir * distance;
+        }
     }
 
     private Vector3 CalculatePosition() {

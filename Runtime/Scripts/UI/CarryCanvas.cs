@@ -3,8 +3,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace VRRecorder.Utils {
-    public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
-        IPointerUpHandler {
+    public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler {
         [SerializeField] private Image image;
         [SerializeField] private Color normalColor;
         [SerializeField] private Color highlightColor;
@@ -13,12 +12,14 @@ namespace VRRecorder.Utils {
         [SerializeField] private float maxDistance = 5.0f;
         [SerializeField] private bool useBounds;
         [SerializeField] private BoxCollider boundsCollider;
+        private readonly System.Collections.Generic.List<GameObject> activeTeleportInteractors = new();
         private Transform initialParent;
         private Transform leftHandTarget;
         private Transform rightHandTarget;
-        private bool allowPickup;
         private VRCanvas vrCanvas;
-        private GameObject activeTeleportInteractor;
+        private bool allowPickup;
+        private bool isPointedAt;
+
 
         public bool IsCarried { get; private set; }
 
@@ -44,17 +45,35 @@ namespace VRRecorder.Utils {
         }
 
         private void Update() {
-            if(!IsCarried) return;
+            if(!IsCarried && !isPointedAt) return;
 
             var input = Core.GlobalInputManager.Instance.GetAdjustDistanceValue();
             if(Mathf.Abs(input) > 0.01f) {
-                var pos = transform.localPosition;
-                pos.z += input * zoomSpeed * Time.deltaTime;
-                pos.z = Mathf.Clamp(pos.z, minDistance, maxDistance);
-                transform.localPosition = pos;
+                var delta = input * zoomSpeed * Time.deltaTime;
+
+                if(IsCarried) {
+                    var mainCam = Camera.main;
+                    if(mainCam != null) {
+                        var cameraPos = mainCam.transform.position;
+                        var dir = (transform.position - cameraPos);
+                        dir.y = 0;
+                        if(dir == Vector3.zero) dir = mainCam.transform.forward;
+                        dir.Normalize();
+
+                        var newPos = transform.position + dir * delta;
+                        var currentDist = Vector3.Distance(newPos, cameraPos);
+                        var clampedDist = Mathf.Clamp(currentDist, minDistance, maxDistance);
+
+                        transform.position = cameraPos + dir * clampedDist;
+                        if(vrCanvas) vrCanvas.distance = clampedDist;
+                    }
+                }
+                else if(vrCanvas != null) {
+                    vrCanvas.AdjustDistance(delta, minDistance, maxDistance);
+                }
             }
 
-            if(useBounds && boundsCollider) {
+            if(IsCarried && useBounds && boundsCollider) {
                 var pos = transform.position;
                 var b = boundsCollider.bounds;
                 pos.x = Mathf.Clamp(pos.x, b.min.x, b.max.x);
@@ -64,12 +83,40 @@ namespace VRRecorder.Utils {
             }
         }
 
+        private void SetTeleportEnabled(bool enabled) {
+            if(!enabled) {
+                DisableTeleportOnHand(SceneReferencesManager.Instance.leftHand);
+                DisableTeleportOnHand(SceneReferencesManager.Instance.rightHand);
+            }
+            else {
+                foreach(var obj in activeTeleportInteractors) {
+                    if(obj != null) obj.SetActive(true);
+                }
+
+                activeTeleportInteractors.Clear();
+            }
+        }
+
+        private void DisableTeleportOnHand(Transform hand) {
+            if(hand == null) return;
+            foreach(Transform child in hand) {
+                if(child.name.Contains("Teleport") && child.gameObject.activeSelf) {
+                    child.gameObject.SetActive(false);
+                    activeTeleportInteractors.Add(child.gameObject);
+                }
+            }
+        }
+
         public void OnPointerEnter(PointerEventData eventData) {
+            isPointedAt = true;
+            SetTeleportEnabled(false);
             if(!allowPickup) return;
             image.color = highlightColor;
         }
 
         public void OnPointerExit(PointerEventData eventData) {
+            isPointedAt = false;
+            if(!IsCarried) SetTeleportEnabled(true);
             if(!allowPickup) return;
             image.color = normalColor;
         }
@@ -78,35 +125,23 @@ namespace VRRecorder.Utils {
             if(!allowPickup) return;
 
             transform.SetParent(rightHandTarget, true);
-            
-            var rightHand = SceneReferencesManager.Instance.rightHand;
-            if(rightHand) {
-                foreach(Transform child in rightHand) {
-                    if(child.name.Contains("Teleport")) {
-                        activeTeleportInteractor = child.gameObject;
-                        activeTeleportInteractor.SetActive(false);
-                        break;
-                    }
-                }
-            }
-
             IsCarried = true;
         }
 
         public void OnPointerUp(PointerEventData eventData) {
             if(!allowPickup) return;
-            
+
             if(vrCanvas) {
-                vrCanvas.distance = transform.localPosition.z;
+                var mainCam = Camera.main;
+                if(mainCam != null) {
+                    vrCanvas.distance = Vector3.Distance(transform.position, mainCam.transform.position);
+                }
             }
 
-            transform.SetParent(initialParent);
+            transform.SetParent(initialParent, true);
             IsCarried = false;
 
-            if(activeTeleportInteractor) {
-                activeTeleportInteractor.SetActive(true);
-                activeTeleportInteractor = null;
-            }
+            if(!isPointedAt) SetTeleportEnabled(true);
         }
     }
 }
