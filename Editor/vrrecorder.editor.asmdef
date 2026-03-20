@@ -1,5 +1,5 @@
 {
-    "name": "Inspection.Editor",
+    "name": "vrrecorder.editor",
     "rootNamespace": "",
     "references": [
         "GUID:f30d21a4580b4fdca292c1d5dc30b484"

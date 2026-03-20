@@ -548,7 +548,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f30575e370643dda31c6ef797ee91f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pinButton: {fileID: 0}
+  followButton: {fileID: 0}
   carryCanvas: {fileID: 0}
   distance: 0.7
   speed: 10

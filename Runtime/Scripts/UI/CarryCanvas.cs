@@ -1,18 +1,30 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
-    public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
-        IPointerUpHandler {
+    public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler {
         [SerializeField] private Image image;
         [SerializeField] private Color normalColor;
         [SerializeField] private Color highlightColor;
-        private Transform initialParent;
+        [SerializeField] private float zoomSpeed = 2.0f;
+        [SerializeField] private float minDistance = 0.2f;
+        [SerializeField] private float maxDistance = 5.0f;
+        [SerializeField] private bool useBounds;
+        [SerializeField] private BoxCollider boundsCollider;
+        private readonly System.Collections.Generic.List<GameObject> activeTeleportInteractors = new();
         private Transform leftHandTarget;
         private Transform rightHandTarget;
+        private VRCanvas vrCanvas;
         private bool allowPickup;
+        private bool isPointedAt;
+        private Transform carryHand;
+        private Vector3 carryLocalOffset;
+        private readonly Vector3[] corners = new Vector3[4];
+        private Bounds fixedWorldBounds;
+
+
+        public bool IsCarried { get; private set; }
 
         public bool AllowPickup {
             get => allowPickup;
@@ -24,34 +36,152 @@ namespace VRRecorder.Utils {
 
 
         private void Awake() {
+            vrCanvas = GetComponentInParent<VRCanvas>();
             var leftHand = SceneReferencesManager.Instance.leftHand;
             var rightHand = SceneReferencesManager.Instance.rightHand;
 
-            initialParent = transform.parent;
             leftHandTarget = new GameObject("Left Hand Carry Canvas").AddComponent<Canvas>().transform;
             rightHandTarget = new GameObject("Right Hand Carry Canvas").AddComponent<Canvas>().transform;
             if(leftHand) leftHandTarget.SetParent(leftHand);
             if(rightHand) rightHandTarget.SetParent(rightHand);
         }
 
+        private void Start() {
+            if(useBounds && boundsCollider)
+                fixedWorldBounds = boundsCollider.bounds;
+        }
+
+        private void Update() {
+            if(!IsCarried && !isPointedAt) return;
+
+            var input = Core.GlobalInputManager.Instance.GetAdjustDistanceValue();
+            if(Mathf.Abs(input) > 0.01f) {
+                var delta = input * zoomSpeed * Time.deltaTime;
+
+                if(IsCarried && carryHand) {
+                    var mainCam = Camera.main;
+                    if(mainCam != null) {
+                        var cameraPos = mainCam.transform.position;
+                        var theoreticalPos = carryHand.TransformPoint(carryLocalOffset);
+                        var dir = (theoreticalPos - cameraPos);
+                        dir.y = 0;
+                        if(dir == Vector3.zero) dir = mainCam.transform.forward;
+                        dir.Normalize();
+
+                        var newPos = theoreticalPos + dir * delta;
+                        var currentDist = Vector3.Distance(newPos, cameraPos);
+                        var clampedDist = Mathf.Clamp(currentDist, minDistance, maxDistance);
+
+                        var zoomedPos = cameraPos + dir * clampedDist;
+                        carryLocalOffset = carryHand.InverseTransformPoint(zoomedPos);
+
+                        if(vrCanvas) vrCanvas.distance = clampedDist;
+                    }
+                }
+                else if(vrCanvas != null) {
+                    vrCanvas.AdjustDistance(delta, minDistance, maxDistance);
+                }
+            }
+
+        }
+
+        private void LateUpdate() {
+            if(IsCarried && carryHand) {
+                var desiredWorldPos = carryHand.TransformPoint(carryLocalOffset);
+                if(useBounds)
+                    desiredWorldPos = ClampToBounds(desiredWorldPos);
+                transform.position = desiredWorldPos;
+                carryLocalOffset = carryHand.InverseTransformPoint(desiredWorldPos);
+            }
+            else if(useBounds) {
+                transform.position = ClampToBounds(transform.position);
+            }
+        }
+
+        private Vector3 ClampToBounds(Vector3 worldPos) {
+            var lower = fixedWorldBounds.min;
+            var upper = fixedWorldBounds.max;
+
+            var rt = transform as RectTransform;
+            if(rt != null) {
+                rt.GetWorldCorners(corners);
+                var minOff = Vector3.one * float.MaxValue;
+                var maxOff = Vector3.one * float.MinValue;
+                foreach(var corner in corners) {
+                    var offset = corner - worldPos;
+                    minOff = Vector3.Min(minOff, offset);
+                    maxOff = Vector3.Max(maxOff, offset);
+                }
+                lower -= minOff;
+                upper -= maxOff;
+            }
+
+            worldPos.x = lower.x <= upper.x ? Mathf.Clamp(worldPos.x, lower.x, upper.x) : (lower.x + upper.x) * 0.5f;
+            worldPos.y = lower.y <= upper.y ? Mathf.Clamp(worldPos.y, lower.y, upper.y) : (lower.y + upper.y) * 0.5f;
+            worldPos.z = lower.z <= upper.z ? Mathf.Clamp(worldPos.z, lower.z, upper.z) : (lower.z + upper.z) * 0.5f;
+            return worldPos;
+        }
+
+        private void SetTeleportEnabled(bool enabled) {
+            if(!enabled) {
+                DisableTeleportOnHand(SceneReferencesManager.Instance.leftHand);
+                DisableTeleportOnHand(SceneReferencesManager.Instance.rightHand);
+            }
+            else {
+                foreach(var obj in activeTeleportInteractors) {
+                    if(obj != null) obj.SetActive(true);
+                }
+
+                activeTeleportInteractors.Clear();
+            }
+        }
+
+        private void DisableTeleportOnHand(Transform hand) {
+            if(hand == null) return;
+            foreach(Transform child in hand) {
+                if(child.name.Contains("Teleport") && child.gameObject.activeSelf) {
+                    child.gameObject.SetActive(false);
+                    activeTeleportInteractors.Add(child.gameObject);
+                }
+            }
+        }
+
         public void OnPointerEnter(PointerEventData eventData) {
+            isPointedAt = true;
+            SetTeleportEnabled(false);
             if(!allowPickup) return;
             image.color = highlightColor;
         }
 
         public void OnPointerExit(PointerEventData eventData) {
+            isPointedAt = false;
+            if(!IsCarried) SetTeleportEnabled(true);
             if(!allowPickup) return;
             image.color = normalColor;
         }
 
         public void OnPointerDown(PointerEventData eventData) {
             if(!allowPickup) return;
-            transform.SetParent(rightHandTarget);
+
+            carryHand = rightHandTarget;
+            carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
+            IsCarried = true;
         }
 
         public void OnPointerUp(PointerEventData eventData) {
             if(!allowPickup) return;
-            transform.SetParent(initialParent);
+
+            if(vrCanvas) {
+                var mainCam = Camera.main;
+                if(mainCam != null) {
+                    vrCanvas.distance = Vector3.Distance(transform.position, mainCam.transform.position);
+                }
+            }
+
+            carryHand = null;
+            IsCarried = false;
+
+            if(!isPointedAt) SetTeleportEnabled(true);
         }
     }
 }

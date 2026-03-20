@@ -3,25 +3,25 @@ using UnityEngine.UI;
 using VRRecorder.Utils;
 
 public class VRCanvas : MonoBehaviour {
-    [SerializeField] private Button pinButton;
+    [SerializeField] private Button followButton;
     [SerializeField] private CarryCanvas carryCanvas;
+    [SerializeField] private bool followMode;
     [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
 
-    [Tooltip("Minimum distance camera must move before HUD updates position.")] [SerializeField]
-    private float minPositionDelta = 0.01f;
+    [Tooltip("Minimum distance camera must move before HUD updates position.")] 
+    [SerializeField] private float minPositionDelta = 0.01f;
 
-    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")] [SerializeField]
-    private float minRotationDelta = 1.0f;
+    [Tooltip("Minimum angle camera must rotate before HUD updates rotation.")] 
+    [SerializeField] private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
-    private bool isPinned;
 
 
     private void Awake() {
-        pinButton?.onClick.AddListener(() => {
-            isPinned = !isPinned;
-            carryCanvas.AllowPickup = isPinned;
+        followButton?.onClick.AddListener(() => {
+            followMode = !followMode;
+            if(carryCanvas) carryCanvas.AllowPickup = !followMode;
         });
     }
 
@@ -29,18 +29,25 @@ public class VRCanvas : MonoBehaviour {
         var mainCamera = Camera.main;
         if(mainCamera != null) cameraTransform = mainCamera.transform;
 
-        transform.position = CalculatePosition();
+        if(followMode) 
+            transform.position = CalculatePosition();
+        
+        if(carryCanvas) 
+            carryCanvas.AllowPickup = !followMode;
     }
 
     private void LateUpdate() {
-        if(cameraTransform == null) return;
+        if(!cameraTransform) return;
 
-        if(isPinned && carryCanvas) {
+        var isCarried = carryCanvas && carryCanvas.IsCarried;
+
+        if(carryCanvas && (followMode || isCarried)) {
             carryCanvas.transform.LookAt(cameraTransform);
             carryCanvas.transform.Rotate(0, 180, 0);
             carryCanvas.transform.rotation = Quaternion.Euler(0, carryCanvas.transform.rotation.eulerAngles.y, 0);
         }
-        else {
+
+        if(followMode) {
             var targetPos = CalculatePosition();
             var posDiff = Vector3.Distance(transform.position, targetPos);
 
@@ -61,6 +68,20 @@ public class VRCanvas : MonoBehaviour {
 
     private void RotateTowardsCamera(Quaternion targetRot) {
         transform.rotation = targetRot;
+    }
+
+    public void AdjustDistance(float delta, float min, float max) {
+        if(cameraTransform == null) return;
+        
+        distance = Mathf.Clamp(distance + delta, min, max);
+        if(!followMode) {
+            var dir = (transform.position - cameraTransform.position);
+            dir.y = 0; // Maintain height
+            if (dir == Vector3.zero) dir = cameraTransform.forward;
+            dir.Normalize();
+            
+            transform.position = cameraTransform.position + dir * distance;
+        }
     }
 
     private Vector3 CalculatePosition() {

@@ -3948,7 +3948,7 @@ GameObject:
   - component: {fileID: 7989002233226981432}
   - component: {fileID: 4171878820324675738}
   m_Layer: 30
-  m_Name: Pin Button
+  m_Name: Follow Button
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5298,7 +5298,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f30575e370643dda31c6ef797ee91f5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pinButton: {fileID: 7989002233226981432}
+  followButton: {fileID: 7989002233226981432}
   carryCanvas: {fileID: 7649007604912174114}
   distance: 3
   speed: 10
