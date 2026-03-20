@@ -12,8 +12,8 @@ namespace VRRecorder {
         [SerializeField] private Color reticleColor = Color.cyan;
         [SerializeField] private float hitOffset = 0.015f;
 
-        [Tooltip("The layers on which the reticle is allowed to appear (e.g., Replay UI).")]
-        [SerializeField] private LayerMask targetUILayers = 1 << 30;
+        [Tooltip("Tag that identifies UI canvases where the reticle should appear.")]
+        [SerializeField] private string targetTag = "ReticleTarget";
 
         private static readonly int unityGuizTestMode = Shader.PropertyToID("unity_GUIZTestMode");
 
@@ -22,7 +22,6 @@ namespace VRRecorder {
         private GameObject leftReticle;
         private GameObject rightReticle;
         private bool initialized;
-        private float nextLogTime;
 
         private void Update() {
             if(!initialized) TryInitialize();
@@ -46,27 +45,16 @@ namespace VRRecorder {
         private void UpdateReticle(XRRayInteractor interactor, GameObject reticle) {
             if(interactor == null || reticle == null) return;
 
-            var hasHit = interactor.TryGetHitInfo(out var hitPosition, out var hitNormal, out _, out _);
-            var hasUI = interactor.TryGetCurrentUIRaycastResult(out var uiHit);
-            var has3D = interactor.TryGetCurrent3DRaycastHit(out var rayHit);
-
-            if(Time.time > nextLogTime) {
-                nextLogTime = Time.time + 2f;
-            }
-
-            if(!hasHit) {
+            if(!interactor.TryGetHitInfo(out var hitPosition, out var hitNormal, out _, out _)) {
                 reticle.SetActive(false);
                 return;
             }
 
-            var showReticle = false;
-            
-            if(hasUI && uiHit.isValid && uiHit.gameObject != null)
-                showReticle = (targetUILayers.value & (1 << uiHit.gameObject.layer)) != 0;
-            else if(has3D && rayHit.collider != null)
-                showReticle = (targetUILayers.value & (1 << rayHit.collider.gameObject.layer)) != 0;
+            GameObject hitObject = null;
+            if(interactor.TryGetCurrentUIRaycastResult(out var uiHit) && uiHit.isValid && uiHit.gameObject != null)
+                hitObject = uiHit.gameObject;
 
-            if(!showReticle) {
+            if(hitObject == null || !HasTagInParents(hitObject.transform)) {
                 reticle.SetActive(false);
                 return;
             }
@@ -85,6 +73,14 @@ namespace VRRecorder {
 
             reticle.transform.position = hitPosition + offset * hitOffset;
             reticle.transform.rotation = Quaternion.LookRotation(offset);
+        }
+
+        private bool HasTagInParents(Transform t) {
+            while(t) {
+                if(t.CompareTag(targetTag)) return true;
+                t = t.parent;
+            }
+            return false;
         }
 
         private GameObject CreateReticle(string label) {
