@@ -177,6 +177,7 @@ namespace VRRecorder.AudioRecording {
         }
 
         private void OnDestroy() {
+            streamingEncoder?.BeginFinish();
             if(microphone != null) {
                 microphone.Dispose();
                 microphone = null;

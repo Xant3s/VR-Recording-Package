@@ -83,22 +83,34 @@ namespace VRRecorder.Binary {
         }
 
         public void AddAudioChunk(ArraySegment<byte> oggData, float timestamp, float durationSeconds, string streamId) {
+            if(jobQueue.IsAddingCompleted) return;
             var fbb = pool.Acquire();
             fbb.Finish(FlatBufferSerializer.CreateAudioChunk(fbb, oggData, timestamp, durationSeconds, streamId).Value);
-            jobQueue.Add(new WriteJob(fbb, ChunkType.Audio,
-                timestamp: timestamp, streamId: streamId, durationSeconds: durationSeconds));
+            if(!jobQueue.TryAdd(new WriteJob(fbb, ChunkType.Audio,
+                timestamp: timestamp, streamId: streamId, durationSeconds: durationSeconds), 1000)) {
+                Debug.LogWarning("[StreamingRecordingWriter] Failed to add audio chunk to queue within 1s. Dropping chunk.");
+                pool.Release(fbb);
+            }
         }
 
         public void AddMetadata(Core.Metadata data) {
+            if(jobQueue.IsAddingCompleted) return;
             var fbb = pool.Acquire();
             fbb.Finish(FlatBufferSerializer.CreateMetadata(fbb, data).Value);
-            jobQueue.Add(new WriteJob(fbb, ChunkType.Metadata));
+            if(!jobQueue.TryAdd(new WriteJob(fbb, ChunkType.Metadata), 1000)) {
+                Debug.LogWarning("[StreamingRecordingWriter] Failed to add metadata to queue within 1s.");
+                pool.Release(fbb);
+            }
         }
 
         public async Task FlushAsync() {
+            if(jobQueue.IsAddingCompleted) return;
             FlushCurrentBatch();
             var tcs = new TaskCompletionSource<bool>();
-            jobQueue.Add(new WriteJob(tcs));
+            if(!jobQueue.TryAdd(new WriteJob(tcs), 1000)) {
+                Debug.LogWarning("[StreamingRecordingWriter] Failed to add sync job to queue within 1s. FlushAsync may not be complete.");
+                tcs.SetResult(false);
+            }
             await tcs.Task;
         }
 
@@ -151,11 +163,13 @@ namespace VRRecorder.Binary {
             FrameBatch.AddFrames(currentBuilder, framesVector);
             currentBuilder.Finish(FrameBatch.EndFrameBatch(currentBuilder).Value);
 
-            jobQueue.Add(new WriteJob(currentBuilder, ChunkType.FrameBatch,
+            if(!jobQueue.TryAdd(new WriteJob(currentBuilder, ChunkType.FrameBatch,
                                     timestamp: currentBatchFirstTimestamp,
                                     frameCount: currentBatchFrames.Count,
-                                    hasEvents: currentBatchHasEvents)
-            );
+                                    hasEvents: currentBatchHasEvents), 1000)) {
+                Debug.LogWarning("[StreamingRecordingWriter] Failed to add a frame batch to the queue within 1s. Dropping frames.");
+                pool.Release(currentBuilder);
+            }
             currentBatchFrames.Clear();
             currentBuilder = null;
         }
@@ -215,10 +229,26 @@ namespace VRRecorder.Binary {
         }
 
         public void Dispose() {
-            InitiateShutdown();
-            consumerTask.Wait();
-            binaryWriter.Dispose();
-            fileStream.Dispose();
+            try {
+                InitiateShutdown();
+            }
+            catch(Exception e) {
+                Debug.LogError($"[StreamingRecordingWriter] Error during InitiateShutdown: {e}");
+            }
+
+            if(consumerTask != null) {
+                if(!consumerTask.Wait(2000)) {
+                    Debug.LogWarning($"[{DateTime.Now:HH:mm:ss.fff}] [StreamingRecordingWriter] Consumer task did not finish within 2s.");
+                }
+            }
+
+            try {
+                binaryWriter.Dispose();
+                fileStream.Dispose();
+            }
+            catch(Exception e) {
+                Debug.LogError($"[StreamingRecordingWriter] Error during stream disposal: {e}");
+            }
         }
 
         #endregion

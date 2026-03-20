@@ -39,6 +39,12 @@ namespace VRRecorder.Core {
             annotationHelper.Init(replayManager, replayUI, branchingRecordingUI);
         }
 
+        private void OnApplicationQuit() {
+            if(IsRecording) {
+                _ = StopRecording();
+            }
+        }
+
         public bool IsRecording => State is GlobalState.Recording
             or GlobalState.RecordingBranchingRecording
             or GlobalState.RecordingVoiceover;

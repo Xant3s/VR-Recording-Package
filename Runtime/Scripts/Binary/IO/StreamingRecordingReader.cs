@@ -358,13 +358,37 @@ namespace VRRecorder.Binary {
             if(disposed) return;
             disposed = true;
 
+            // Signal worker thread to stop
             workAvailable.Set();
-            workerThread?.Join(2000);
 
-            lock(fileLock) {
-                fileStream?.Dispose();
-                fileStream = null;
+            // Prioritize disposing the file stream to unblock any active read operations 
+            // in the worker thread. ObjectDisposedException will be caught in WorkerLoop.
+            // We use a small timeout for the lock as a safety measure.
+            if(fileStream != null) {
+                if(Monitor.TryEnter(fileLock, 500)) {
+                    try {
+                        fileStream.Dispose();
+                        fileStream = null;
+                    }
+                    finally {
+                        Monitor.Exit(fileLock);
+                    }
+                }
+                else {
+                    Debug.LogWarning($"[{DateTime.Now:HH:mm:ss.fff}] [StreamingReader] Could not acquire file lock for disposal within 500ms. Forcing disposal...");
+                    // We still try to dispose to force unblock, but without the lock
+                    try { fileStream.Dispose(); } catch { /* ignore */ }
+                    fileStream = null;
+                }
             }
+
+            // Short join for the worker thread
+            if(workerThread != null && workerThread.IsAlive) {
+                if(!workerThread.Join(500)) {
+                    Debug.LogWarning($"[{DateTime.Now:HH:mm:ss.fff}] [StreamingReader] Worker thread did not finish within 500ms.");
+                }
+            }
+
             workAvailable?.Dispose();
         }
     }
