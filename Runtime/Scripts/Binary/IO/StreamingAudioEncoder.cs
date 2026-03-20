@@ -89,7 +89,6 @@ namespace VRRecorder.Binary {
                 var protectedStream = new NonClosingStreamWrapper(oggStream);
                 oggWriter = new OpusOggWriteStream(encoder, protectedStream);
 
-                var encodeFrameCount = 0;
                 foreach(var frame in frameQueue.GetConsumingEnumerable()) {
                     EncodeFrame(frame);
                 }
