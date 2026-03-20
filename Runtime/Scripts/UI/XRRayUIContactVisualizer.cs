@@ -16,6 +16,7 @@ namespace VRRecorder {
         [SerializeField] private string targetTag = "ReticleTarget";
 
         private static readonly int unityGuizTestMode = Shader.PropertyToID("unity_GUIZTestMode");
+        private const int RaySortingOrder = 30001;
 
         private XRRayInteractor leftInteractor;
         private XRRayInteractor rightInteractor;
@@ -37,6 +38,9 @@ namespace VRRecorder {
                 if(!interactor.enableUIInteraction) continue;
                 if(leftInteractor == null) { leftInteractor = interactor; leftReticle = CreateReticle("Left"); }
                 else if(rightInteractor == null) { rightInteractor = interactor; rightReticle = CreateReticle("Right"); }
+
+                var lineRenderer = interactor.GetComponentInChildren<LineRenderer>();
+                if(lineRenderer != null) lineRenderer.sortingOrder = RaySortingOrder;
             }
 
             initialized = true;
