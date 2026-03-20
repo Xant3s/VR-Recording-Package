@@ -133,10 +133,13 @@ namespace VRRecorder.Core {
 
         private void SelectBranchingRecordingInUI(Annotation branchingRecording) {
             const float epsilon = 0.001f;
-            var correspondingAnnotation = branchingRecordingUI.branchingRecordings.First(annotation =>
+            var correspondingAnnotation = branchingRecordingUI.branchingRecordings.FirstOrDefault(annotation =>
                 Math.Abs(annotation.Timestamp - branchingRecording.timestamp) < epsilon);
-            correspondingAnnotation.Select();
-            correspondingAnnotation.transform.SetAsLastSibling();
+
+            if(correspondingAnnotation != null) {
+                correspondingAnnotation.Select();
+                correspondingAnnotation.transform.SetAsLastSibling();
+            }
         }
 
         private void JumpToAnnotation(float targetTimestamp) {
