@@ -220,7 +220,7 @@ namespace VRRecorder.Binary {
                     try {
                         LoadChunk(chunk);
                     }
-                    catch(System.Threading.ThreadAbortException) {
+                    catch(ThreadAbortException) {
                         // Expected during Unity shutdown/stop play mode
                         return;
                     }

@@ -53,7 +53,7 @@ namespace VRRecorder.GestureRecording {
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
-            Func<int, VRRecorder.Core.Frame?> getFrame) {
+            Func<int, Core.Frame?> getFrame) {
             // Find the nearest keyframe at or before targetFrameIndex
             var startIdx = targetFrameIndex;
             while(startIdx > 0) {
@@ -69,7 +69,7 @@ namespace VRRecorder.GestureRecording {
             }
         }
 
-        private void ApplyHandData(VRRecorder.Core.Frame frame) {
+        private void ApplyHandData(Core.Frame frame) {
             if(leftHandReplayTarget && frame.leftHand != null) {
                 leftHandReplayTarget.position = frame.leftHand.Value.position;
                 leftHandReplayTarget.rotation = frame.leftHand.Value.rotation;

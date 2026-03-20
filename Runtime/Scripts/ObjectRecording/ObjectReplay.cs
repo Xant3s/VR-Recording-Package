@@ -18,7 +18,7 @@ namespace VRRecorder.ObjectRecording {
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
-            Func<int, VRRecorder.Core.Frame?> getFrame) {
+            Func<int, Core.Frame?> getFrame) {
             if(objectRecorder?.recordTransforms == null) return;
 
             // Find the nearest keyframe at or before targetFrameIndex
@@ -36,7 +36,7 @@ namespace VRRecorder.ObjectRecording {
             }
         }
 
-        private void ApplyObjectsFromFrame(VRRecorder.Core.Frame frame) {
+        private void ApplyObjectsFromFrame(Core.Frame frame) {
             if(frame.objects == null) return;
 
             foreach(var obj in frame.objects) {

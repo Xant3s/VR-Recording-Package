@@ -33,8 +33,6 @@ namespace VRRecorder.AudioRecording {
         private int pcmCount;
         private int fadeInSamplesRemaining;
 
-        private int decodeCallCount;
-        private long totalSamplesAllocated;
         private int underrunCount;
         /// <summary>
         /// Returns the number of samples that were empty (silence) since the last check.
@@ -99,7 +97,7 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
             }
-            catch(System.Threading.ThreadAbortException) {
+            catch(ThreadAbortException) {
                 // Expected during Unity shutdown/stop play mode
                 return;
             }
@@ -174,7 +172,7 @@ namespace VRRecorder.AudioRecording {
                 try {
                     samples = oggStream.DecodeNextPacket();
                 }
-                catch(System.Threading.ThreadAbortException) {
+                catch(ThreadAbortException) {
                     // Expected during Unity shutdown/stop play mode
                     break;
                 }
@@ -188,9 +186,7 @@ namespace VRRecorder.AudioRecording {
                     break;
                 }
 
-                decodeCallCount++;
                 packetsInThisPass++;
-                totalSamplesAllocated += samples.Length;
 
                 lock(decodeLock) {
                     var gain = StreamingSettingsProvider.Settings.playbackGain;

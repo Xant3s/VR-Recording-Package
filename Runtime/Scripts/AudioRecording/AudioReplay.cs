@@ -114,8 +114,7 @@ namespace VRRecorder.AudioRecording {
             seekCoroutine = null;
         }
 
-        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
-            Func<int, Core.Frame?> getFrame) {
+        public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek, Func<int, Frame?> getFrame) {
             if(!playback.IsSetUp) return;
             var metadata = replayManager?.GetMetadata();
             if(metadata == null) return;
