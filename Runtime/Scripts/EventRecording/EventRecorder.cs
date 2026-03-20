@@ -5,12 +5,19 @@ using Event = VRRecorder.Core.Event;
 namespace VRRecorder.EventRecording {
     // cache events until then next recorded frame (depends on fps)
     public class EventRecorder : Recorder {
+        public static EventRecorder Instance { get; private set; }
         private GlobalStateMachine globalStateMachine;
         private RecordManager recordingManager;
         private readonly List<Event> cachedEvents = new();
 
 
         private void Awake() {
+            if(Instance != null && Instance != this) {
+                Destroy(this);
+                return;
+            }
+            Instance = this;
+
             globalStateMachine = FindObjectOfType<GlobalStateMachine>();
             recordingManager = FindObjectOfType<RecordManager>();
         }

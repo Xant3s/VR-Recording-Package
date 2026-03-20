@@ -1,11 +1,12 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using UnityEngine;
+using VRRecorder.Utils;
 
 namespace VRRecorder.EventRecording {
     public delegate void EventAction(params object[] args);
 
     // Stores all events that can be recorded. Exists at runtime only, i.e. cannot be serialized.
-    public class EventRegistry : MonoBehaviour {
+    public class EventRegistry : Singleton<EventRegistry> {
         private readonly Dictionary<string, EventEntry> eventTable =
             new(); // Using string instead of Guid is slower, but allows for deterministic dynamic registration of events.
 
