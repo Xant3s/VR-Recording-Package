@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
-using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public class CarryCanvas : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler,
@@ -9,10 +8,15 @@ namespace VRRecorder.Utils {
         [SerializeField] private Image image;
         [SerializeField] private Color normalColor;
         [SerializeField] private Color highlightColor;
+        [SerializeField] private float zoomSpeed = 2.0f;
+        [SerializeField] private float minDistance = 0.2f;
+        [SerializeField] private float maxDistance = 5.0f;
         private Transform initialParent;
         private Transform leftHandTarget;
         private Transform rightHandTarget;
         private bool allowPickup;
+        private VRCanvas vrCanvas;
+        private GameObject activeTeleportInteractor;
 
         public bool IsCarried { get; private set; }
 
@@ -26,6 +30,7 @@ namespace VRRecorder.Utils {
 
 
         private void Awake() {
+            vrCanvas = GetComponentInParent<VRCanvas>();
             var leftHand = SceneReferencesManager.Instance.leftHand;
             var rightHand = SceneReferencesManager.Instance.rightHand;
 
@@ -34,6 +39,18 @@ namespace VRRecorder.Utils {
             rightHandTarget = new GameObject("Right Hand Carry Canvas").AddComponent<Canvas>().transform;
             if(leftHand) leftHandTarget.SetParent(leftHand);
             if(rightHand) rightHandTarget.SetParent(rightHand);
+        }
+
+        private void Update() {
+            if(!IsCarried) return;
+
+            var input = Core.GlobalInputManager.Instance.GetAdjustDistanceValue();
+            if(Mathf.Abs(input) > 0.01f) {
+                var pos = transform.localPosition;
+                pos.z += input * zoomSpeed * Time.deltaTime;
+                pos.z = Mathf.Clamp(pos.z, minDistance, maxDistance);
+                transform.localPosition = pos;
+            }
         }
 
         public void OnPointerEnter(PointerEventData eventData) {
@@ -48,14 +65,38 @@ namespace VRRecorder.Utils {
 
         public void OnPointerDown(PointerEventData eventData) {
             if(!allowPickup) return;
+
             transform.SetParent(rightHandTarget);
+            transform.localPosition = new Vector3(0, 0, vrCanvas ? vrCanvas.distance : 0.5f);
+            
+            var rightHand = SceneReferencesManager.Instance.rightHand;
+            if(rightHand) {
+                foreach(Transform child in rightHand) {
+                    if(child.name.Contains("Teleport")) {
+                        activeTeleportInteractor = child.gameObject;
+                        activeTeleportInteractor.SetActive(false);
+                        break;
+                    }
+                }
+            }
+
             IsCarried = true;
         }
 
         public void OnPointerUp(PointerEventData eventData) {
             if(!allowPickup) return;
+            
+            if(vrCanvas) {
+                vrCanvas.distance = transform.localPosition.z;
+            }
+
             transform.SetParent(initialParent);
             IsCarried = false;
+
+            if(activeTeleportInteractor) {
+                activeTeleportInteractor.SetActive(true);
+                activeTeleportInteractor = null;
+            }
         }
     }
 }
