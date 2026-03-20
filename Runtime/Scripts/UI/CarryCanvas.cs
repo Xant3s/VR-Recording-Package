@@ -77,8 +77,7 @@ namespace VRRecorder.Utils {
         public void OnPointerDown(PointerEventData eventData) {
             if(!allowPickup) return;
 
-            transform.SetParent(rightHandTarget);
-            transform.localPosition = new Vector3(0, 0, vrCanvas ? vrCanvas.distance : 0.5f);
+            transform.SetParent(rightHandTarget, true);
             
             var rightHand = SceneReferencesManager.Instance.rightHand;
             if(rightHand) {
