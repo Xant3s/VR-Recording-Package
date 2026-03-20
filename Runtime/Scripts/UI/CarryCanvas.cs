@@ -13,12 +13,15 @@ namespace VRRecorder.Utils {
         [SerializeField] private bool useBounds;
         [SerializeField] private BoxCollider boundsCollider;
         private readonly System.Collections.Generic.List<GameObject> activeTeleportInteractors = new();
-        private Transform initialParent;
         private Transform leftHandTarget;
         private Transform rightHandTarget;
         private VRCanvas vrCanvas;
         private bool allowPickup;
         private bool isPointedAt;
+        private Transform carryHand;
+        private Vector3 carryLocalOffset;
+        private readonly Vector3[] corners = new Vector3[4];
+        private Bounds fixedWorldBounds;
 
 
         public bool IsCarried { get; private set; }
@@ -37,11 +40,15 @@ namespace VRRecorder.Utils {
             var leftHand = SceneReferencesManager.Instance.leftHand;
             var rightHand = SceneReferencesManager.Instance.rightHand;
 
-            initialParent = transform.parent;
             leftHandTarget = new GameObject("Left Hand Carry Canvas").AddComponent<Canvas>().transform;
             rightHandTarget = new GameObject("Right Hand Carry Canvas").AddComponent<Canvas>().transform;
             if(leftHand) leftHandTarget.SetParent(leftHand);
             if(rightHand) rightHandTarget.SetParent(rightHand);
+        }
+
+        private void Start() {
+            if(useBounds && boundsCollider)
+                fixedWorldBounds = boundsCollider.bounds;
         }
 
         private void Update() {
@@ -51,20 +58,23 @@ namespace VRRecorder.Utils {
             if(Mathf.Abs(input) > 0.01f) {
                 var delta = input * zoomSpeed * Time.deltaTime;
 
-                if(IsCarried) {
+                if(IsCarried && carryHand) {
                     var mainCam = Camera.main;
                     if(mainCam != null) {
                         var cameraPos = mainCam.transform.position;
-                        var dir = (transform.position - cameraPos);
+                        var theoreticalPos = carryHand.TransformPoint(carryLocalOffset);
+                        var dir = (theoreticalPos - cameraPos);
                         dir.y = 0;
                         if(dir == Vector3.zero) dir = mainCam.transform.forward;
                         dir.Normalize();
 
-                        var newPos = transform.position + dir * delta;
+                        var newPos = theoreticalPos + dir * delta;
                         var currentDist = Vector3.Distance(newPos, cameraPos);
                         var clampedDist = Mathf.Clamp(currentDist, minDistance, maxDistance);
 
-                        transform.position = cameraPos + dir * clampedDist;
+                        var zoomedPos = cameraPos + dir * clampedDist;
+                        carryLocalOffset = carryHand.InverseTransformPoint(zoomedPos);
+
                         if(vrCanvas) vrCanvas.distance = clampedDist;
                     }
                 }
@@ -73,14 +83,43 @@ namespace VRRecorder.Utils {
                 }
             }
 
-            if(IsCarried && useBounds && boundsCollider) {
-                var pos = transform.position;
-                var b = boundsCollider.bounds;
-                pos.x = Mathf.Clamp(pos.x, b.min.x, b.max.x);
-                pos.y = Mathf.Clamp(pos.y, b.min.y, b.max.y);
-                pos.z = Mathf.Clamp(pos.z, b.min.z, b.max.z);
-                transform.position = pos;
+        }
+
+        private void LateUpdate() {
+            if(IsCarried && carryHand) {
+                var desiredWorldPos = carryHand.TransformPoint(carryLocalOffset);
+                if(useBounds)
+                    desiredWorldPos = ClampToBounds(desiredWorldPos);
+                transform.position = desiredWorldPos;
+                carryLocalOffset = carryHand.InverseTransformPoint(desiredWorldPos);
             }
+            else if(useBounds) {
+                transform.position = ClampToBounds(transform.position);
+            }
+        }
+
+        private Vector3 ClampToBounds(Vector3 worldPos) {
+            var lower = fixedWorldBounds.min;
+            var upper = fixedWorldBounds.max;
+
+            var rt = transform as RectTransform;
+            if(rt != null) {
+                rt.GetWorldCorners(corners);
+                var minOff = Vector3.one * float.MaxValue;
+                var maxOff = Vector3.one * float.MinValue;
+                foreach(var corner in corners) {
+                    var offset = corner - worldPos;
+                    minOff = Vector3.Min(minOff, offset);
+                    maxOff = Vector3.Max(maxOff, offset);
+                }
+                lower -= minOff;
+                upper -= maxOff;
+            }
+
+            worldPos.x = lower.x <= upper.x ? Mathf.Clamp(worldPos.x, lower.x, upper.x) : (lower.x + upper.x) * 0.5f;
+            worldPos.y = lower.y <= upper.y ? Mathf.Clamp(worldPos.y, lower.y, upper.y) : (lower.y + upper.y) * 0.5f;
+            worldPos.z = lower.z <= upper.z ? Mathf.Clamp(worldPos.z, lower.z, upper.z) : (lower.z + upper.z) * 0.5f;
+            return worldPos;
         }
 
         private void SetTeleportEnabled(bool enabled) {
@@ -124,7 +163,8 @@ namespace VRRecorder.Utils {
         public void OnPointerDown(PointerEventData eventData) {
             if(!allowPickup) return;
 
-            transform.SetParent(rightHandTarget, true);
+            carryHand = rightHandTarget;
+            carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
             IsCarried = true;
         }
 
@@ -138,7 +178,7 @@ namespace VRRecorder.Utils {
                 }
             }
 
-            transform.SetParent(initialParent, true);
+            carryHand = null;
             IsCarried = false;
 
             if(!isPointedAt) SetTeleportEnabled(true);
