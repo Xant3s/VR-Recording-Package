@@ -4880,6 +4880,7 @@ GameObject:
   - component: {fileID: 6556389055835372131}
   - component: {fileID: 4803979368855589135}
   - component: {fileID: 3259690727401762123}
+  - component: {fileID: 2596329883035828276}
   m_Layer: 0
   m_Name: Replay Manager
   m_TagString: Untagged
@@ -5106,6 +5107,25 @@ MonoBehaviour:
   originalAudioSource: {fileID: 914745423183524945}
   recordingAnnotationMaterial: {fileID: 2100000, guid: 61cb2a4e73f725844af91fbaf6a9bf70,
     type: 2}
+--- !u!114 &2596329883035828276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7178135926058749024}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17966668fe7c4deabb8935a3ada4e270, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  reticlePrefab: {fileID: 0}
+  reticleScale: 0.02
+  reticleColor: {r: 0, g: 1, b: 1, a: 1}
+  hitOffset: 0.015
+  targetUILayers:
+    serializedVersion: 2
+    m_Bits: 1073741824
 --- !u!1 &7178135926081254234
 GameObject:
   m_ObjectHideFlags: 0

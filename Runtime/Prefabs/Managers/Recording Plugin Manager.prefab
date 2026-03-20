@@ -364,6 +364,11 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7178135926081254234, guid: 2840213a9f1655847b4a80c8637a1b16,
+        type: 3}
+      propertyPath: m_TagString
+      value: ReticleTarget
+      objectReference: {fileID: 0}
     - target: {fileID: 8356842639980387817, guid: 2840213a9f1655847b4a80c8637a1b16,
         type: 3}
       propertyPath: test
