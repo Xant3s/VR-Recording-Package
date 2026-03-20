@@ -110,6 +110,10 @@ namespace VRRecorder.Core {
             }
         }
 
+        public void UserWantsToToggleRecording() {
+            UserWantsToToggleRecordingAsync().RunAsCoroutine(this);
+        }
+
         public async Task UserWantsToToggleRecordingAudioAsync() {
             switch(State) {
                 case GlobalState.Idle:
@@ -127,6 +131,10 @@ namespace VRRecorder.Core {
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
+        }
+
+        public void UserWantsToToggleRecordingAudio() {
+            UserWantsToToggleRecordingAudioAsync().RunAsCoroutine(this);
         }
 
         public void UserWantsToToggleReplayUI() {

@@ -62,7 +62,7 @@ namespace VRRecorder {
             timeText.text = "00:00:000";
 
             PopulateReplayClipDropdown();
-            replayClipDropdown.onValueChanged.AddListener(async index => await ChangeReplayClipAsync(index));
+            replayClipDropdown.onValueChanged.AddListener(ChangeReplayClip);
 
             timeSlider.onValueChanged.AddListener(val => {
                 if(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
@@ -93,6 +93,10 @@ namespace VRRecorder {
             if(data == null) return;
             replayManager.LoadRecording(data, filePath, reader);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
+        }
+
+        public void ChangeReplayClip(int index) {
+            ChangeReplayClipAsync(index).RunAsCoroutine(this);
         }
 
         private void UpdatePlayIcon() {
@@ -130,9 +134,7 @@ namespace VRRecorder {
         }
 
         private IEnumerator DeleteSelectionCoroutine() {
-            var task = DeleteSelectionAsync();
-            while(!task.IsCompleted) 
-                yield return null;
+            yield return DeleteSelectionAsync().AsCoroutine();
         }
 
         private async Task DeleteSelectionAsync() {
