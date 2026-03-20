@@ -99,6 +99,10 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
             }
+            catch(System.Threading.ThreadAbortException) {
+                // Expected during Unity shutdown/stop play mode
+                return;
+            }
             catch(Exception e) {
                 Debug.LogError($"[AudioDecoder] Failed to initialize Opus decoder: {e}");
                 return;
@@ -169,6 +173,10 @@ namespace VRRecorder.AudioRecording {
                 short[] samples;
                 try {
                     samples = oggStream.DecodeNextPacket();
+                }
+                catch(System.Threading.ThreadAbortException) {
+                    // Expected during Unity shutdown/stop play mode
+                    break;
                 }
                 catch(Exception e) {
                     Debug.LogError($"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
