@@ -22,6 +22,7 @@ namespace VRRecorder.AudioRecording {
         private float lastPushedTimestamp;
 
         public bool IsReady => decoder == null || decoder.PCMCount >= decoder.SampleRate || decoder.IsEof;
+        public bool IsSetUp => decoder != null;
         public int UnderrunCount => decoder?.UnderrunCount ?? 0;
 
         public StreamingAudioPlayback(AudioSource audioSource) {
@@ -65,7 +66,8 @@ namespace VRRecorder.AudioRecording {
                     hasHeader = true;
                 }
 
-                if(expectedDataChunks == 0 && hasHeader) {
+
+                if(hasHeader && receivedDataChunks >= expectedDataChunks) {
                     decoder.MarkComplete();
                 }
 

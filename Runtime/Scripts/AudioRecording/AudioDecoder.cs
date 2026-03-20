@@ -3,7 +3,6 @@ using System.Threading;
 using Concentus;
 using Unity.Profiling;
 using UnityEngine;
-using VRRecorder.Binary;
 using VRRecorder.Core;
 
 namespace VRRecorder.AudioRecording {
@@ -100,6 +99,10 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
             }
+            catch(System.Threading.ThreadAbortException) {
+                // Expected during Unity shutdown/stop play mode
+                return;
+            }
             catch(Exception e) {
                 Debug.LogError($"[AudioDecoder] Failed to initialize Opus decoder: {e}");
                 return;
@@ -171,6 +174,10 @@ namespace VRRecorder.AudioRecording {
                 try {
                     samples = oggStream.DecodeNextPacket();
                 }
+                catch(System.Threading.ThreadAbortException) {
+                    // Expected during Unity shutdown/stop play mode
+                    break;
+                }
                 catch(Exception e) {
                     Debug.LogError($"[AudioDecoder] Exception on DecodeNextPacket! {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
                     break;
@@ -205,12 +212,6 @@ namespace VRRecorder.AudioRecording {
 
             if(decodeThread != null && decodeThread.IsAlive) {
                 decodeThread.Join(threadJoinTimeoutMs);
-            }
-
-            if(decodeCallCount > 0) {
-                var allocatedBytes = totalSamplesAllocated * sizeof(short);
-                Debug.Log($"[Perf] AudioDecoder disposed — DecodeNextPacket calls: {decodeCallCount}, " +
-                          $"total short[] allocated: {allocatedBytes / 1024}KB ({totalSamplesAllocated} samples)");
             }
 
             lock(decodeLock) {

@@ -26,6 +26,8 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StartReplay(Metadata metadata) {
+            if(playback.IsSetUp) return;
+
             var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
             if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
 
@@ -114,6 +116,7 @@ namespace VRRecorder.AudioRecording {
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek,
             Func<int, Core.Frame?> getFrame) {
+            if(!playback.IsSetUp) return;
             var metadata = replayManager?.GetMetadata();
             if(metadata == null) return;
             var targetTime = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);

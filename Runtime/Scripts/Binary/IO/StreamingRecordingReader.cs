@@ -122,6 +122,8 @@ namespace VRRecorder.Binary {
                     IsRefreshing = false;
                 }
             });
+
+            SetPlaybackPosition(0);
         }
 
         public void SetPlaybackPosition(int frameIndex) {

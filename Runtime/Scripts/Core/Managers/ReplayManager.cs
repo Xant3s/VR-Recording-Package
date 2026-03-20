@@ -113,13 +113,13 @@ namespace VRRecorder.Core {
 
         public void Play() {
             if(metadata == null) return;
+            IsPlaybackReady = false;
             if(clock.IsFinished) JumpToTime(0);
 
             var targetNormalizedReplayTime = clock.NormalizedReplayTime;
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;
             savegameManager.LoadSave(metadata.savegameId, () => {
-                clock.Reset();
                 JumpToTime(targetNormalizedReplayTime);
                 onReplayStart.Invoke();
                 StartPrepareCoroutine(PrepareAndStartPlayback());
