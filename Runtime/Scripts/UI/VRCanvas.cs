@@ -5,7 +5,7 @@ using VRRecorder.Utils;
 public class VRCanvas : MonoBehaviour {
     [SerializeField] private Button pinButton;
     [SerializeField] private CarryCanvas carryCanvas;
-    [SerializeField] public float distance = 1.5f;
+    [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
 
     [Tooltip("Minimum distance camera must move before HUD updates position.")] [SerializeField]

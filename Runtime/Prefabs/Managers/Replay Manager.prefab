@@ -3440,8 +3440,6 @@ MonoBehaviour:
   image: {fileID: 5338598078082325098}
   normalColor: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 0.6666667}
   highlightColor: {r: 0.32156864, g: 0.32156864, b: 0.32156864, a: 0.5882353}
-  leftHand: {fileID: 0}
-  rightHand: {fileID: 0}
 --- !u!1 &5913147938678363314
 GameObject:
   m_ObjectHideFlags: 0
@@ -4920,7 +4918,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62be657159024dbaabf9a6818ac4880a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  savegameManager: {fileID: 0}
   gestureReplay: {fileID: 3449662440836325940}
   branchingRecordingGestureReplay: {fileID: 2429315379370030622}
   objectReplay: {fileID: 4803979368855589135}
@@ -4938,6 +4935,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   onJumpToTime:
+    m_PersistentCalls:
+      m_Calls: []
+  onMetadataChanged:
     m_PersistentCalls:
       m_Calls: []
 --- !u!114 &3449662440836325940
@@ -5101,7 +5101,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 44620f8ebaad4637ab42f9f01792b73b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  xrInteractionControllers: []
   replayUiPanel: {fileID: 5536846854538264545}
   recordingIconSwitcher: {fileID: 8306345090914914757}
   originalAudioSource: {fileID: 914745423183524945}
@@ -5281,7 +5280,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pinButton: {fileID: 7989002233226981432}
   carryCanvas: {fileID: 7649007604912174114}
-  distance: 4
+  distance: 3
   speed: 10
   minPositionDelta: 0.01
   minRotationDelta: 1
