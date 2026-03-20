@@ -5,6 +5,7 @@ using VRRecorder.Utils;
 public class VRCanvas : MonoBehaviour {
     [SerializeField] private Button followButton;
     [SerializeField] private CarryCanvas carryCanvas;
+    [SerializeField] private bool followMode;
     [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
 
@@ -15,7 +16,6 @@ public class VRCanvas : MonoBehaviour {
     private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
-    private bool followMode;
 
 
     private void Awake() {
@@ -29,9 +29,11 @@ public class VRCanvas : MonoBehaviour {
         var mainCamera = Camera.main;
         if(mainCamera != null) cameraTransform = mainCamera.transform;
 
-        transform.position = CalculatePosition();
+        if(followMode) 
+            transform.position = CalculatePosition();
         
-        if(carryCanvas) carryCanvas.AllowPickup = !followMode;
+        if(carryCanvas) 
+            carryCanvas.AllowPickup = !followMode;
     }
 
     private void LateUpdate() {
