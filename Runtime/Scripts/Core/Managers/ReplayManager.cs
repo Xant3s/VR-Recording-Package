@@ -30,6 +30,7 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent onReplayPaused = new();
         [HideInInspector] public UnityEvent onReplayFinished = new();
         [HideInInspector] public UnityEvent onJumpToTime = new();
+        [HideInInspector] public UnityEvent onMetadataChanged = new();
 
         public float NormalizedReplayTime => clock.NormalizedReplayTime;
         public float ReplayTimeInSeconds => clock.ReplayTimeInSeconds;
@@ -94,6 +95,7 @@ namespace VRRecorder.Core {
             fixedFrameTime = new FixedFrameTime(data.framesPerSecond);
             fixedFrameTime.SetCallback(PlayNextFrame);
             ForEachPlayer(p => p.Init(data));
+            onMetadataChanged.Invoke();
         }
 
         public async Task RefreshMetadata() {
@@ -106,6 +108,7 @@ namespace VRRecorder.Core {
             clock.SetMetadata(metadata);
             ForEachPlayer(p => p.Init(metadata));
             IsPlaybackReady = true;
+            onMetadataChanged.Invoke();
         }
 
         public void Play() {

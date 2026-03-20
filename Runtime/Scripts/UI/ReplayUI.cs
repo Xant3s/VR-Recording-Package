@@ -56,6 +56,7 @@ namespace VRRecorder {
             replayManager.onReplayFinished.AddListener(UpdateUIFinished);
             replayManager.onJumpToTime.AddListener(UpdatePlayIcon);
             replayManager.onJumpToTime.AddListener(UpdateTimeLabel);
+            replayManager.onMetadataChanged.AddListener(() => PopulateTimeline(replayManager.GetMetadata()));
 
             UpdatePlayIcon();
             timeText.text = "00:00:000";
@@ -91,7 +92,6 @@ namespace VRRecorder {
             var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
             if(data == null) return;
             replayManager.LoadRecording(data, filePath, reader);
-            PopulateTimeline(data);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
         }
 

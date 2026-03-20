@@ -92,14 +92,12 @@ namespace VRRecorder.Core {
             }
 
             await replayManager.RefreshMetadata();
-            replayUI.PopulateTimeline(metadata);
         }
 
         public async Task ReloadAfterAnnotationChange() {
             var loadedFilePath = replayManager.GetLoadedFilePath();
             var (data, path, reader) = await FileUtils.LoadRecording(loadedFilePath);
             replayManager.LoadRecording(data, loadedFilePath, reader);
-            replayUI.PopulateTimeline(data);
         }
 
         public void SaveLastLoadedData(Metadata metadata) {
