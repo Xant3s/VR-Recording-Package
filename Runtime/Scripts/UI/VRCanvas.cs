@@ -37,12 +37,15 @@ public class VRCanvas : MonoBehaviour {
     private void LateUpdate() {
         if(cameraTransform == null) return;
 
-        if(!followMode && carryCanvas) {
+        var isCarried = carryCanvas && carryCanvas.IsCarried;
+
+        if(carryCanvas && (followMode || isCarried)) {
             carryCanvas.transform.LookAt(cameraTransform);
             carryCanvas.transform.Rotate(0, 180, 0);
             carryCanvas.transform.rotation = Quaternion.Euler(0, carryCanvas.transform.rotation.eulerAngles.y, 0);
         }
-        else {
+
+        if(followMode) {
             var targetPos = CalculatePosition();
             var posDiff = Vector3.Distance(transform.position, targetPos);
 

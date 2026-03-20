@@ -14,6 +14,8 @@ namespace VRRecorder.Utils {
         private Transform rightHandTarget;
         private bool allowPickup;
 
+        public bool IsCarried { get; private set; }
+
         public bool AllowPickup {
             get => allowPickup;
             set {
@@ -47,11 +49,13 @@ namespace VRRecorder.Utils {
         public void OnPointerDown(PointerEventData eventData) {
             if(!allowPickup) return;
             transform.SetParent(rightHandTarget);
+            IsCarried = true;
         }
 
         public void OnPointerUp(PointerEventData eventData) {
             if(!allowPickup) return;
             transform.SetParent(initialParent);
+            IsCarried = false;
         }
     }
 }
