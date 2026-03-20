@@ -26,10 +26,14 @@ namespace VRRecorder.AudioRecording {
         }
 
         public override void StartReplay(Metadata metadata) {
-            if(playback.IsSetUp) return;
+            if(playback.IsSetUp) {
+                playback.Stop();
+            }
 
             var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
-            if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return;
+            if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) {
+                return;
+            }
 
             Core.AudioRecording target = null;
             foreach(var r in metadata.audioRecordings) {
@@ -68,8 +72,10 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void PlayAudioRecording(string streamId, float durationInSeconds, float seekTime, int sampleRate) {
-            if(string.IsNullOrEmpty(streamId)) return;
- 
+            if(string.IsNullOrEmpty(streamId)) {
+                return;
+            }
+
             var reader = replayManager?.Reader;
             playback.Setup(reader, streamId, durationInSeconds, seekTime, sampleRate,
                 info => info.audioStreamId == streamId);

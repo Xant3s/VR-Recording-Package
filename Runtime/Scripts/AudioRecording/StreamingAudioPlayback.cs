@@ -98,7 +98,9 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void BeginPlayback() {
-            if(decoder == null || audioSource == null || audioSource.isPlaying) return;
+            if(decoder == null || audioSource == null || audioSource.isPlaying) {
+                return;
+            }
 
             decoder.HasStartedPlayback = true;
             clip = AudioClip.Create(
@@ -141,7 +143,7 @@ namespace VRRecorder.AudioRecording {
 
         private void OnChunkLoaded(PlaybackChunkInfo info, StreamingRecordingReader.AudioChunkData data) {
             if(!IsTargetDataChunk(info)) return;
-            
+
             if(info.startTimestamp <= lastPushedTimestamp) {
                 return;
             }
