@@ -8,7 +8,7 @@ using VRRecorder.Utils;
 
 namespace VRRecorder.Core {
     [DisallowMultipleComponent]
-    public class GlobalStateMachine : MonoBehaviour {
+    public class GlobalStateMachine : Singleton<GlobalStateMachine> {
         [SerializeField] private RecordManager recordManager;
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private ReplayUI replayUI;
@@ -16,16 +16,6 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
-
-        public static GlobalStateMachine Instance {
-            get {
-                if(!instance) instance = FindObjectOfType<GlobalStateMachine>();
-                Assert.IsNotNull(instance, "No GlobalStateMachine found in the scene.");
-                return instance;
-            }
-        }
-
-        public static bool HasInstance => instance != null;
 
         public GlobalState State {
             get => state;
@@ -40,22 +30,9 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent onEnableReplayMode = new();
         [HideInInspector] public UnityEvent onDisableReplayMode = new();
 
-        private static GlobalStateMachine instance;
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
 
-        private void Awake() {
-            if(instance && instance != this) {
-                Destroy(this);
-            }
-            else {
-                instance = this;
-            }
-        }
-
-        private void OnDestroy() {
-            if(instance == this) instance = null;
-        }
 
         private void Start() {
             annotationHelper = AnnotationHelper.Instance;
