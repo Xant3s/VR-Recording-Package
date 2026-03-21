@@ -31,10 +31,11 @@ namespace VRRecorder {
         [SerializeField] private Sprite playIcon;
         [SerializeField] private Sprite pauseIcon;
         [SerializeField] private Sprite replayIcon;
+        private GameObject selection;
+        private float frozenSliderValue;
 
         [HideInInspector] public UnityEvent onSelectionChanged = new();
         public Slider timeSlider;
-
         public bool updateTimeSlider = true; // When a branching recording is replayed, the time slider (which represents the original clip) should not be updated automatically.
 
         public GameObject Selection {
@@ -47,7 +48,6 @@ namespace VRRecorder {
             }
         }
 
-        private GameObject selection;
 
 
         private void Start() {
@@ -68,8 +68,11 @@ namespace VRRecorder {
             replayClipDropdown.onValueChanged.AddListener(ChangeReplayClip);
 
             timeSlider.onValueChanged.AddListener(val => {
-                if(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
-                    replayManager.JumpToTime(val);
+                if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded) {
+                    timeSlider.SetValueWithoutNotify(frozenSliderValue);
+                    return;
+                }
+                replayManager.JumpToTime(val);
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
                 if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
@@ -107,6 +110,7 @@ namespace VRRecorder {
         }
 
         private void UpdateTimeLabel() {
+            if(!updateTimeSlider) return;
             var timeSpan = TimeSpan.FromSeconds(replayManager.ReplayTimeInSeconds);
             timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
         }
@@ -129,7 +133,9 @@ namespace VRRecorder {
         }
         
         public void UpdateTimeSlider() {
-            timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
+            var value = replayManager.NormalizedReplayTime;
+            frozenSliderValue = value;
+            timeSlider.SetValueWithoutNotify(value);
         }
 
         public void DeleteSelection() {
