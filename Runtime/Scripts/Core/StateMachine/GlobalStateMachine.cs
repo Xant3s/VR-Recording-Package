@@ -159,7 +159,7 @@ namespace VRRecorder.Core {
                     DisableReplayMode();
                     break;
                 default:
-                    Notify("Stop recording first.");
+                    Notify(IsRecording ? "Stop recording first." : "Stop the replay first.");
                     break;
             }
         }
