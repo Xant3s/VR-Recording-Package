@@ -146,6 +146,7 @@ MonoBehaviour:
   replayUI: {fileID: 4901806671176677759}
   branchingRecordingUI: {fileID: 9063879469939441200}
   recordingIndicatorUI: {fileID: 5792843029362665663}
+  blockedActionNotifier: {fileID: 6407119198051255535}
   recordingSoundsEffects: {fileID: 4246402098959377487}
   replayModeManager: {fileID: 2525561931461742226}
   onStartRecording:
@@ -685,5 +686,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c691c1ece615444dbd809af212eb3c66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &6407119198051255535 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1607572737701614099, guid: 5e8b659f6ff3ccf4b81ff85a800a92c7,
+    type: 3}
+  m_PrefabInstance: {fileID: 5667100726881474300}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 643a6cdee671da14d950fdb46b780d8a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 

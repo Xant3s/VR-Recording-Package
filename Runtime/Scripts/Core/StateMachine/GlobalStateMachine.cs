@@ -14,6 +14,7 @@ namespace VRRecorder.Core {
         [SerializeField] private ReplayUI replayUI;
         [SerializeField] private BranchingRecordingUI branchingRecordingUI;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
+        [SerializeField] private BlockedActionNotifier blockedActionNotifier;
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
 
@@ -328,7 +329,7 @@ namespace VRRecorder.Core {
         }
 
         private void BlockRecording() {
-            recordingIndicatorUI.OnBlockRecording();
+            blockedActionNotifier.NotifyBlockedAction();
             recordingSoundsEffects.PlayBlockedSfx();
         }
     }

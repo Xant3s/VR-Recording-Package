@@ -444,6 +444,7 @@ GameObject:
   - component: {fileID: 5574974809229013857}
   - component: {fileID: 7250954478675166892}
   - component: {fileID: 2216270327969922627}
+  - component: {fileID: 1607572737701614099}
   m_Layer: 30
   m_Name: Canvas
   m_TagString: Untagged
@@ -574,9 +575,21 @@ MonoBehaviour:
   touchEnabledSprite: {fileID: 21300000, guid: c5bbfe2c7b6817e49bc0236cb3709954, type: 3}
   touchDisabledSprite: {fileID: 21300000, guid: 3e44019856c4067439f305ad07d4a680,
     type: 3}
-  blockedRecordingText: {fileID: 1462433666317636716}
+--- !u!114 &1607572737701614099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5574974809229013859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 643a6cdee671da14d950fdb46b780d8a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  blockedActionText: {fileID: 1462433666317636716}
   startFadeAfter: 5
-  fadeEffectDuration: 0.5
+  fadeEffectDuration: 1
 --- !u!1 &5574974810479889740
 GameObject:
   m_ObjectHideFlags: 0
@@ -629,7 +642,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f6b7d718f764d8eb30c8c425760752e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  savegameManager: {fileID: 0}
 --- !u!114 &8380026964812149427
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -657,8 +669,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df002d6f11ed42df912b46031d6f795f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  leftHand: {fileID: 0}
-  rightHand: {fileID: 0}
   leftPinchAction:
     m_UseReference: 1
     m_Action:
