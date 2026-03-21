@@ -60,8 +60,9 @@ namespace VRRecorder.Binary {
             var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
 
-            using var writer = new StreamingRecordingWriter(stream, entries);
+            var writer = new StreamingRecordingWriter(stream, entries);
             writer.AddMetadata(meta);
+            writer.DisposeAsync().GetAwaiter().GetResult();
         }
     }
 }

@@ -33,17 +33,37 @@ namespace VRRecorder.Core {
 
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
-
+        private bool isQuitting;
 
         private void Start() {
             annotationHelper = AnnotationHelper.Instance;
             annotationHelper.Init(replayManager, replayUI, branchingRecordingUI);
+            Application.wantsToQuit += OnWantsToQuit;
         }
 
-        private void OnApplicationQuit() {
-            if(IsRecording) {
-                _ = StopRecording();
+        private new void OnDestroy() {
+            Application.wantsToQuit -= OnWantsToQuit;
+        }
+
+        private bool OnWantsToQuit() {
+            if(!IsRecording || isQuitting) return true;
+            isQuitting = true;
+            Notify("Saving recording...");
+            SaveRecordingThenQuit();
+            return false;
+        }
+
+        // ReSharper disable once AsyncVoidMethod
+        private async void SaveRecordingThenQuit() {
+            try {
+                var timeoutTask = Task.Delay(5000);
+                var stopTask = StopRecording();
+                await Task.WhenAny(stopTask, timeoutTask);
             }
+            catch(Exception e) {
+                Debug.LogError($"[GlobalStateMachine] Error saving recording on quit: {e}");
+            }
+            Application.Quit();
         }
 
         public bool IsRecording => State is GlobalState.Recording

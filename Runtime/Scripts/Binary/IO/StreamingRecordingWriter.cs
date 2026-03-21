@@ -16,7 +16,7 @@ namespace VRRecorder.Binary {
     /// and queues them. The consumer (background thread) writes them to a FileStream.
     /// Supports both new recordings and append mode for annotations.
     /// </summary>
-    public class StreamingRecordingWriter : IDisposable {
+    public class StreamingRecordingWriter {
         internal static readonly ProfilerMarker FlushBatchMarker = new("VRRec.FlushBatch");
         internal static readonly ProfilerMarker WriteChunkMarker = new("VRRec.WriteChunk");
 
@@ -226,29 +226,6 @@ namespace VRRecorder.Binary {
             await consumerTask;
             await binaryWriter.DisposeAsync();
             await fileStream.DisposeAsync();
-        }
-
-        public void Dispose() {
-            try {
-                InitiateShutdown();
-            }
-            catch(Exception e) {
-                Debug.LogError($"[StreamingRecordingWriter] Error during InitiateShutdown: {e}");
-            }
-
-            if(consumerTask != null) {
-                if(!consumerTask.Wait(2000)) {
-                    Debug.LogWarning($"[{DateTime.Now:HH:mm:ss.fff}] [StreamingRecordingWriter] Consumer task did not finish within 2s.");
-                }
-            }
-
-            try {
-                binaryWriter.Dispose();
-                fileStream.Dispose();
-            }
-            catch(Exception e) {
-                Debug.LogError($"[StreamingRecordingWriter] Error during stream disposal: {e}");
-            }
         }
 
         #endregion
