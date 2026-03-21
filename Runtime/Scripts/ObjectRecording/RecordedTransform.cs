@@ -2,13 +2,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 using VRRecorder.Core;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace VRRecorder.ObjectRecording {
     [ExecuteAlways]
     public class RecordedTransform : MonoBehaviour {
         public string uuid;
 
-        private static HashSet<string> UsedUuids = new();
+        private static readonly HashSet<string> usedUuids = new();
         private ObjectRecorder objectRecorder;
         private ReplayManager replayManager;
         private new Rigidbody rigidbody;
@@ -19,11 +22,7 @@ namespace VRRecorder.ObjectRecording {
             replayManager = FindObjectOfType<ReplayManager>();
             rigidbody = GetComponent<Rigidbody>();
 
-            if(string.IsNullOrEmpty(uuid) || UsedUuids.Contains(uuid)) {
-                uuid = Guid.NewGuid().ToString();
-            }
-
-            UsedUuids.Add(uuid);
+            EnsureUniqueUuid();
 
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Add(uuid, transform);
@@ -33,10 +32,31 @@ namespace VRRecorder.ObjectRecording {
             replayManager?.onReplayFinished?.AddListener(DisableKinematic);
         }
 
+#if UNITY_EDITOR
+        private void OnValidate() {
+            if(Application.isPlaying) return;
+            EditorApplication.delayCall += () => {
+                if(this == null) return;
+                EnsureUniqueUuid();
+            };
+        }
+#endif
+
+        private void EnsureUniqueUuid() {
+            if(string.IsNullOrEmpty(uuid) || usedUuids.Contains(uuid)) {
+                uuid = Guid.NewGuid().ToString();
+#if UNITY_EDITOR
+                if(!Application.isPlaying) EditorUtility.SetDirty(this);
+#endif
+            }
+
+            usedUuids.Add(uuid);
+        }
+
         private void OnDestroy() {
             replayManager?.onReplayStart?.RemoveListener(EnableKinematic);
             replayManager?.onReplayFinished?.RemoveListener(DisableKinematic);
-            UsedUuids.Remove(uuid);
+            usedUuids.Remove(uuid);
 
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Remove(uuid);
