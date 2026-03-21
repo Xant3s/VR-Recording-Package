@@ -56,6 +56,10 @@ namespace VRRecorder.AudioRecording {
             pcmBufferSize = sampleRate * pcmBufferSeconds;
             maxOpusFrameSize = (int)(0.060f * sampleRate);
 
+            if(pcmBufferSize == 0) {
+                Debug.LogError($"[AudioDecoder] PCM buffer size is 0! sampleRate={sampleRate} * pcmBufferSeconds={pcmBufferSeconds}. Audio will not work.");
+            }
+
             pcmBuffer = new float[pcmBufferSize];
             this.seekTime = seekTime;
             dataStream = new PushableStream();

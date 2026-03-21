@@ -55,6 +55,7 @@ namespace VRRecorder.AudioRecording {
                 expectedDataChunks = CountDataChunks();
 
                 var hasHeader = false;
+
                 if(reader.AudioHeaders.TryGetValue(headerKey, out var headerData)) {
                     decoder.PushChunk(headerData.buffer, headerData.length);
                     // Match the header chunk in the timeline to get its timestamp for the skip check
@@ -65,7 +66,6 @@ namespace VRRecorder.AudioRecording {
                     }
                     hasHeader = true;
                 }
-
 
                 if(hasHeader && receivedDataChunks >= expectedDataChunks) {
                     decoder.MarkComplete();
