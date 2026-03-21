@@ -550,6 +550,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   followButton: {fileID: 0}
   carryCanvas: {fileID: 0}
+  followMode: 1
   distance: 0.7
   speed: 10
   minPositionDelta: 0.01
