@@ -96,9 +96,6 @@ namespace VRRecorder.Utils {
                 timestamps.Add(bookmark.timestamp);
             }
 
-            timestamps.Add(metadata.firstFrameTimestamp);
-            timestamps.Add(GetEffectiveClipLength(metadata));
-
             timestamps.Sort();
             return timestamps;
         }
@@ -107,19 +104,32 @@ namespace VRRecorder.Utils {
             annotationTimestamp = -1;
             var timestamps = GetAnnotationTimestamps(metadata);
 
-            if(timestamps == null || timestamps.Count == 0) return false;
-
             if(searchForward) {
-                var index = AlgorithmUtils.UpperBound(timestamps, currentTimestamp);
-                if(index < timestamps.Count) {
-                    annotationTimestamp = timestamps[index];
+                if(timestamps != null && timestamps.Count > 0) {
+                    var index = AlgorithmUtils.UpperBound(timestamps, currentTimestamp);
+                    if(index < timestamps.Count) {
+                        annotationTimestamp = timestamps[index];
+                        return true;
+                    }
+                }
+                // Fall back to clip end as a navigation target
+                var clipEnd = GetEffectiveClipLength(metadata);
+                if(currentTimestamp < clipEnd - epsilon) {
+                    annotationTimestamp = clipEnd;
                     return true;
                 }
             }
             else {
-                var index = AlgorithmUtils.LowerBound(timestamps, currentTimestamp);
-                if(index > 0) {
-                    annotationTimestamp = timestamps[index - 1];
+                if(timestamps != null && timestamps.Count > 0) {
+                    var index = AlgorithmUtils.LowerBound(timestamps, currentTimestamp);
+                    if(index > 0) {
+                        annotationTimestamp = timestamps[index - 1];
+                        return true;
+                    }
+                }
+                // Fall back to clip start as a navigation target
+                if(currentTimestamp > metadata.firstFrameTimestamp + epsilon) {
+                    annotationTimestamp = metadata.firstFrameTimestamp;
                     return true;
                 }
             }

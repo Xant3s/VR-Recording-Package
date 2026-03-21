@@ -64,8 +64,9 @@ namespace VRRecorder.Core {
 
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var metadata = replayManager.GetMetadata();
-            
-            // Special case for time 0: if we are at start, search slightly before 0 to find any annotation at 0.
+
+            // Search slightly ahead to skip past the current position, but at time 0
+            // search slightly before so we can find annotations that start at 0.
             const float epsilon = 0.001f;
             var searchStartTime = currentTimestamp + epsilon;
             if(currentTimestamp < 0.00001f) searchStartTime = -epsilon;
