@@ -666,7 +666,7 @@ MonoBehaviour:
   blockedActionText: {fileID: 1462433666317636716}
   backgroundCanvasGroup: {fileID: 5014139130827171959}
   blockedSfx: {fileID: 8300000, guid: fed490a4476ffca49a15b377b8fc08d6, type: 3}
-  startFadeAfter: 5
+  startFadeAfter: 2
   fadeEffectDuration: 1
 --- !u!1 &5574974810479889740
 GameObject:

@@ -7,7 +7,7 @@ namespace VRRecorder.Utils {
         [SerializeField] private TMP_Text blockedActionText;
         [SerializeField] private CanvasGroup backgroundCanvasGroup;
         [SerializeField] private AudioClip blockedSfx;
-        [SerializeField] private float startFadeAfter = 5f;
+        [SerializeField] private float startFadeAfter = 2f;
         [SerializeField] private float fadeEffectDuration = 1f;
 
         private Coroutine fadeCoroutine;
