@@ -20,8 +20,8 @@ namespace VRRecorder.ObjectRecording {
             frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
 
             foreach(var (id, t) in recordTransforms) {
-                var pos = t.position;
-                var rot = t.rotation;
+                var pos = t.localPosition;
+                var rot = t.localRotation;
 
                 if(ShouldRecordTransform(id, pos, rot, frame.isKeyframe)) {
                     var keyframe = CreateKeyframe(id, pos, rot);

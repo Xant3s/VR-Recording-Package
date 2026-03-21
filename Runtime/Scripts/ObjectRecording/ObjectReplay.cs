@@ -41,8 +41,8 @@ namespace VRRecorder.ObjectRecording {
 
             foreach(var obj in frame.objects) {
                 if(objectRecorder.recordTransforms.TryGetValue(obj.transformId, out var recordTransform)) {
-                    recordTransform.position = obj.position;
-                    recordTransform.rotation = obj.rotation;
+                    recordTransform.localPosition = obj.position;
+                    recordTransform.localRotation = obj.rotation;
                 }
             }
         }
