@@ -204,6 +204,10 @@ namespace VRRecorder.Core {
                 case GlobalState.PausedBranchingRecording:
                     State = GlobalState.PlayingBranchingRecording;
                     break;
+                case GlobalState.RecordingBranchingRecording:
+                case GlobalState.RecordingVoiceover:
+                    Notify("Stop recording first.");
+                    return;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
