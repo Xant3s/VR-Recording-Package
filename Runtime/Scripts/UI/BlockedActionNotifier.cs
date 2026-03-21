@@ -5,6 +5,7 @@ using UnityEngine;
 namespace VRRecorder.Utils {
     public class BlockedActionNotifier : MonoBehaviour {
         [SerializeField] private TMP_Text blockedActionText;
+        [SerializeField] private CanvasGroup backgroundCanvasGroup;
         [SerializeField] private AudioClip blockedSfx;
         [SerializeField] private float startFadeAfter = 5f;
         [SerializeField] private float fadeEffectDuration = 1f;
@@ -12,16 +13,20 @@ namespace VRRecorder.Utils {
         private Coroutine fadeCoroutine;
 
         public void NotifyBlockedAction() {
-            if (blockedActionText == null) return;
+            if(blockedActionText == null) return;
 
-            blockedActionText.enabled = true;
+            if(backgroundCanvasGroup != null) {
+                backgroundCanvasGroup.alpha = 1f;
+                backgroundCanvasGroup.gameObject.SetActive(true);
+            }
+
             if(fadeCoroutine != null) StopCoroutine(fadeCoroutine);
 
             var color = blockedActionText.color;
             color.a = 1f;
             blockedActionText.color = color;
 
-            if (blockedSfx != null) {
+            if(blockedSfx != null) {
                 AudioSource.PlayClipAtPoint(blockedSfx, transform.position);
             }
 
@@ -36,14 +41,25 @@ namespace VRRecorder.Utils {
 
             while(elapsed < fadeEffectDuration) {
                 elapsed += Time.deltaTime;
-                color.a = Mathf.Lerp(1f, 0f, elapsed / fadeEffectDuration);
+                var alpha = Mathf.Lerp(1f, 0f, elapsed / fadeEffectDuration);
+
+                color.a = alpha;
                 blockedActionText.color = color;
+
+                if(backgroundCanvasGroup != null) {
+                    backgroundCanvasGroup.alpha = alpha;
+                }
+
                 yield return null;
             }
 
             color.a = 0f;
             blockedActionText.color = color;
-            blockedActionText.enabled = false;
+
+            if(backgroundCanvasGroup != null) {
+                backgroundCanvasGroup.alpha = 0f;
+                backgroundCanvasGroup.gameObject.SetActive(false);
+            }
         }
     }
 }
