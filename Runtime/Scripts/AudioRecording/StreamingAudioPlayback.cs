@@ -24,6 +24,9 @@ namespace VRRecorder.AudioRecording {
         public bool IsReady => decoder == null || decoder.PCMCount >= decoder.SampleRate || decoder.IsEof;
         public bool IsSetUp => decoder != null;
         public int UnderrunCount => decoder?.UnderrunCount ?? 0;
+        internal int ReceivedChunks => receivedDataChunks;
+        internal int ExpectedChunks => expectedDataChunks;
+        internal float ClipDuration => clipDuration;
 
         public StreamingAudioPlayback(AudioSource audioSource) {
             this.audioSource = audioSource;

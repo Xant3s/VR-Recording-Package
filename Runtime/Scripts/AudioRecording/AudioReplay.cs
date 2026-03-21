@@ -15,6 +15,8 @@ namespace VRRecorder.AudioRecording {
 
         public override bool IsReady => playback == null || playback.IsReady;
         public int UnderrunCount => playback?.UnderrunCount ?? 0;
+        internal AudioSource AudioSourceRef => audioSource;
+        internal StreamingAudioPlayback Playback => playback;
 
         private void Awake() {
             if(audioSource == null) {

@@ -18,13 +18,17 @@ namespace VRRecorder.VoiceoverMode {
 
         private Annotation loadedVoiceover;
         private StreamingAudioPlayback voiceoverPlayback;
+        private AudioSource voiceoverAudioSource;
         private Coroutine playCoroutine;
 
         public override bool IsReady => voiceoverPlayback == null || voiceoverPlayback.IsReady;
         public int UnderrunCount => voiceoverPlayback?.UnderrunCount ?? 0;
+        internal string LoadedVoiceoverStreamId => loadedVoiceover?.streamId;
+        internal AudioSource AudioSourceRef => voiceoverAudioSource;
+        internal StreamingAudioPlayback VoiceoverPlayback => voiceoverPlayback;
 
         private void Awake() {
-            var voiceoverAudioSource = gameObject.AddComponent<AudioSource>();
+            voiceoverAudioSource = gameObject.AddComponent<AudioSource>();
             voiceoverAudioSource.playOnAwake = false;
             voiceoverAudioSource.loop = false;
             voiceoverPlayback = new StreamingAudioPlayback(voiceoverAudioSource);
