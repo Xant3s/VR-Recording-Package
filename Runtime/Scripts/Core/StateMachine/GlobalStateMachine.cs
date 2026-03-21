@@ -333,13 +333,15 @@ namespace VRRecorder.Core {
 
         private void EnableReplayMode() {
             recordingIndicatorUI.OnEnableReplayMode();
-            onEnableReplayMode?.Invoke();
+            try { onEnableReplayMode?.Invoke(); }
+            catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onEnableReplayMode listener error: {e}"); }
             replayModeManager.SetReplayModeEnabled(true);
         }
 
         private void DisableReplayMode() {
             recordingIndicatorUI.OnDisableReplayMode();
-            onDisableReplayMode?.Invoke();
+            try { onDisableReplayMode?.Invoke(); }
+            catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onDisableReplayMode listener error: {e}"); }
             replayModeManager.SetReplayModeEnabled(false);
         }
 
