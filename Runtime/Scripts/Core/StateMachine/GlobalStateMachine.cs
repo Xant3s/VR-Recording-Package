@@ -229,13 +229,19 @@ namespace VRRecorder.Core {
         }
 
         public void UserWantsToStopPlayingBranchingRecording() {
+            StopBranchingRecordingAndJumpTo(null);
+        }
+
+        public void StopBranchingRecordingAndJumpTo(float? normalizedJumpTarget) {
             if(!IsBranchingRecordingLoaded)
                 throw new InvalidOperationException($"Invalid state: {State}");
 
-            var targetState = State is GlobalState.PlayingBranchingRecording ? GlobalState.Playing : GlobalState.PresentingReplayUI;
+            var wasPlaying = State is GlobalState.PlayingBranchingRecording;
             AnnotationHelper.Instance.StopPlayingBranchingRecording();
-            State = targetState;
-            if(targetState is GlobalState.Playing)
+            if(normalizedJumpTarget.HasValue)
+                replayManager.JumpToTime(normalizedJumpTarget.Value);
+            State = wasPlaying ? GlobalState.Playing : GlobalState.PresentingReplayUI;
+            if(wasPlaying)
                 replayManager.Play();
             replayUI.PopulateTimeline(replayManager.GetMetadata());
         }
