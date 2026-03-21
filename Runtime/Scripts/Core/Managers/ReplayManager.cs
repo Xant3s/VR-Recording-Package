@@ -25,6 +25,7 @@ namespace VRRecorder.Core {
         [SerializeField] private VoiceoverReplay voiceoverReplay;
         [SerializeField] private AudioReplay audioReplay;
         [SerializeField] private RecordingIndicatorUI recordingIndicatorUI;
+        private const float chunkLoadTimeoutInSec = 30f;
 
         [HideInInspector] public UnityEvent onReplayStart = new();
         [HideInInspector] public UnityEvent onReplayPaused = new();
@@ -197,7 +198,16 @@ namespace VRRecorder.Core {
 
         private IEnumerator PrepareAndStartPlayback() {
             if(Reader != null) {
+                var timeout = chunkLoadTimeoutInSec;
                 while(!Reader.IsReadyForPlayback(clock.CurrentFrameIndex, clock.ReplayTimeInSeconds)) {
+                    timeout -= Time.deltaTime;
+                    if(timeout <= 0) {
+                        Debug.LogError("[ReplayManager] Timed out waiting for chunks to load. Stopping playback.");
+                        GlobalStateMachine.Instance.Notify("Failed to load recording data.");
+                        FinishPlayback();
+                        prepareCoroutine = null;
+                        yield break;
+                    }
                     yield return null;
                 }
             }
@@ -216,7 +226,16 @@ namespace VRRecorder.Core {
         }
 
         private IEnumerator WaitForSeekReady() {
+            var timeout = chunkLoadTimeoutInSec;
             while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
+                timeout -= Time.deltaTime;
+                if(timeout <= 0) {
+                    Debug.LogError("[ReplayManager] Timed out waiting for chunks after seek. Stopping playback.");
+                    GlobalStateMachine.Instance.Notify("Failed to load recording data.");
+                    FinishPlayback();
+                    prepareCoroutine = null;
+                    yield break;
+                }
                 yield return null;
             }
 
