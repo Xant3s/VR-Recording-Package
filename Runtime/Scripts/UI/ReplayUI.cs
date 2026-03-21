@@ -74,6 +74,7 @@ namespace VRRecorder {
                     timeSlider.SetValueWithoutNotify(frozenSliderValue);
                     return;
                 }
+                Selection = null;
                 replayManager.JumpToTime(val);
             });
             timeSlider?.GetComponent<PointerUpHandler>()?.onPointerUp.AddListener(() => {
