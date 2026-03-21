@@ -2382,7 +2382,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 18, y: 8}
+  m_AnchoredPosition: {x: 18, y: -36}
   m_SizeDelta: {x: 661.6, y: 94.4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6555677018246240735
@@ -2441,8 +2441,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 32
+  m_fontSizeBase: 32
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -3440,6 +3440,11 @@ MonoBehaviour:
   image: {fileID: 5338598078082325098}
   normalColor: {r: 0.16862746, g: 0.16862746, b: 0.16862746, a: 0.6666667}
   highlightColor: {r: 0.32156864, g: 0.32156864, b: 0.32156864, a: 0.5882353}
+  zoomSpeed: 2
+  minDistance: 0.2
+  maxDistance: 5
+  useBounds: 0
+  boundsCollider: {fileID: 0}
 --- !u!1 &5913147938678363314
 GameObject:
   m_ObjectHideFlags: 0
@@ -5119,13 +5124,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 17966668fe7c4deabb8935a3ada4e270, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  reticlePrefab: {fileID: 0}
+  reticleCustomPrefab: {fileID: 0}
   reticleScale: 0.02
   reticleColor: {r: 0, g: 1, b: 1, a: 1}
   hitOffset: 0.015
-  targetUILayers:
-    serializedVersion: 2
-    m_Bits: 1073741824
+  targetTag: ReticleTarget
 --- !u!1 &7178135926081254234
 GameObject:
   m_ObjectHideFlags: 0
@@ -5273,6 +5276,7 @@ MonoBehaviour:
   nextButton: {fileID: 5227076337797722946}
   previousButton: {fileID: 8945848920021532200}
   deleteButton: {fileID: 5282583889186205616}
+  deleteConfirmationDialog: {fileID: 0}
   replayClipDropdown: {fileID: 7358726714550478408}
   selectRecordingText: {fileID: 2713757124224765414}
   playButtonImage: {fileID: 5624379678644376276}

@@ -73,13 +73,11 @@ namespace VRRecorder.Core {
         }
 
         public void LoadRecording(Metadata data, string filePath, StreamingRecordingReader newReader = null) {
-            if(newReader != null && Reader != null && Reader != newReader) {
+            if(Reader != null && Reader != newReader) {
                 Reader.Dispose();
             }
 
-            if(newReader != null) {
-                Reader = newReader;
-            }
+            Reader = newReader;
 
             metadata = data;
             loadedFilePath = filePath;

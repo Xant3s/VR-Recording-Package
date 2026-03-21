@@ -68,10 +68,11 @@ namespace VRRecorder.BranchingRecording {
 
         public async Task DeleteAsync() {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
-            GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
+            if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
+                GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
+            await FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
-            Destroy(gameObject);
+            if(this) Destroy(gameObject);
         }
 
         private void OnSelectAnnotation() {
