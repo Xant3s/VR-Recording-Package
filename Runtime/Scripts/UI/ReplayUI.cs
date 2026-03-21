@@ -208,19 +208,22 @@ namespace VRRecorder {
         }
 
         private void UpdateUIPlaying() {
-            replayClipDropdown.enabled = false;
+            replayClipDropdown.interactable = false;
+            deleteButton.interactable = false;
             selectRecordingText.text = "Playing:";
             playButtonImage.sprite = pauseIcon;
         }
 
         private void UpdateUIPaused() {
-            replayClipDropdown.enabled = true;
+            replayClipDropdown.interactable = true;
+            deleteButton.interactable = true;
             selectRecordingText.text = "Select recording:";
             playButtonImage.sprite = playIcon;
         }
 
         private void UpdateUIFinished() {
-            replayClipDropdown.enabled = true;
+            replayClipDropdown.interactable = true;
+            deleteButton.interactable = true;
             selectRecordingText.text = "Select recording:";
             playButtonImage.sprite = replayIcon;
         }
