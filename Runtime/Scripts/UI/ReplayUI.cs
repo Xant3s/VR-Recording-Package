@@ -10,6 +10,7 @@ using VRRecorder.Bookmarks;
 using VRRecorder.Voiceover;
 using VRRecorder.Core;
 using VRRecorder.BranchingRecording;
+using VRRecorder.UI;
 using VRRecorder.Utils;
 
 namespace VRRecorder {
@@ -23,6 +24,7 @@ namespace VRRecorder {
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
         [SerializeField] private Button deleteButton;
+        [SerializeField] private DeleteConfirmationDialog deleteConfirmationDialog;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private TMP_Text selectRecordingText;
         [SerializeField] private Image playButtonImage;
@@ -145,6 +147,19 @@ namespace VRRecorder {
             timeSlider.SetValueWithoutNotify(value);
         }
 
+        public void OnDeleteButtonClicked() {
+            var sel = Selection;
+            if(sel) {
+                var voiceover = sel.GetComponent<VRRecorder.Voiceover.Voiceover>();
+                var label = voiceover ? "voice-over" : "branching recording";
+                deleteConfirmationDialog.SetMessage($"Delete the selected {label}?");
+            }
+            else {
+                var fileName = Path.GetFileNameWithoutExtension(replayManager.GetLoadedFilePath());
+                deleteConfirmationDialog.SetMessage($"Delete recording \"{fileName}\"?");
+            }
+        }
+
         public void DeleteSelection() {
             StartCoroutine(DeleteSelectionCoroutine());
         }
@@ -155,10 +170,10 @@ namespace VRRecorder {
 
         private async Task DeleteSelectionAsync() {
             var selection = Selection;
-            Selection = null;
             if(selection) {
                 var voiceover = selection.GetComponent<VRRecorder.Voiceover.Voiceover>();
                 var branchingRecording = selection.GetComponent<BranchingRecording.BranchingRecording>();
+                Selection = null;
                 if(voiceover)
                     await voiceover.DeleteAsync();
                 if(branchingRecording)
