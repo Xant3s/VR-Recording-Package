@@ -232,14 +232,12 @@ namespace VRRecorder.Core {
             if(!IsBranchingRecordingLoaded)
                 throw new InvalidOperationException($"Invalid state: {State}");
 
+            var targetState = State is GlobalState.PlayingBranchingRecording ? GlobalState.Playing : GlobalState.PresentingReplayUI;
             AnnotationHelper.Instance.StopPlayingBranchingRecording();
-            if(State is GlobalState.PlayingBranchingRecording) {
-                State = GlobalState.Playing;
+            State = targetState;
+            if(targetState is GlobalState.Playing)
                 replayManager.Play();
-            }
-            else {
-                State = GlobalState.PresentingReplayUI;
-            }
+            replayUI.PopulateTimeline(replayManager.GetMetadata());
         }
 
         public void UserChangedLoadedClip() {
@@ -250,6 +248,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingBranchingRecording or GlobalState.PausedBranchingRecording:
                     AnnotationHelper.Instance.CancelBranchingRecording();
                     SetReplayUIStateBasedOnMetadata();
+                    replayUI.PopulateTimeline(replayManager.GetMetadata());
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");

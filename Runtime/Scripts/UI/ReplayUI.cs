@@ -56,7 +56,10 @@ namespace VRRecorder {
             replayManager.onReplayFinished.AddListener(UpdateUIFinished);
             replayManager.onJumpToTime.AddListener(UpdatePlayIcon);
             replayManager.onJumpToTime.AddListener(UpdateTimeLabel);
-            replayManager.onMetadataChanged.AddListener(() => PopulateTimeline(replayManager.GetMetadata()));
+            replayManager.onMetadataChanged.AddListener(() => {
+                if(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
+                    PopulateTimeline(replayManager.GetMetadata());
+            });
 
             UpdatePlayIcon();
             timeText.text = "00:00:000";
