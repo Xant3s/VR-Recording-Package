@@ -36,11 +36,11 @@ namespace VRRecorder.Core {
             if(resolution == FileOverwriteDialog.OverwriteResolution.OverwriteExisting) {
                 var metadata = replayManager.GetMetadata();
                 var overlapping = MetadataUtils.GetOverlappingVoiceovers(newAnnotation, metadata);
-                AnnotationRemover.RemoveAnnotations(targetFile, overlapping);
+                await AnnotationRemover.RemoveAnnotations(targetFile, overlapping);
                 await AnnotationHelper.Instance.AddAnnotationToRuntimeState(newAnnotation, true);
             }
             else {
-                AnnotationRemover.RemoveAnnotation(targetFile, newAnnotation.streamId);
+                await AnnotationRemover.RemoveAnnotation(targetFile, newAnnotation.streamId);
             }
         }
     }

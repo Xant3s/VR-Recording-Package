@@ -98,7 +98,7 @@ namespace VRRecorder.Utils {
             return $"{currentSceneName}_{timestamp}.rec";
         }
 
-        public static void RemoveAnnotation(Metadata originalMetadata, string streamId, bool isVoiceover = true) {
+        public static async Task RemoveAnnotation(Metadata originalMetadata, string streamId, bool isVoiceover = true) {
             var replayManager = UnityEngine.Object.FindObjectOfType<ReplayManager>();
             var targetFile = replayManager.GetLoadedFilePath();
 
@@ -110,7 +110,7 @@ namespace VRRecorder.Utils {
             }
 
             // 2. Update Disk File (Append-Only Removal)
-            AnnotationRemover.RemoveAnnotation(targetFile, streamId);
+            await AnnotationRemover.RemoveAnnotation(targetFile, streamId);
         }
 
         /// <summary>

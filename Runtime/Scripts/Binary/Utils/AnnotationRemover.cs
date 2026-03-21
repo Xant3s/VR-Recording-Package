@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Threading.Tasks;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -7,11 +8,11 @@ namespace VRRecorder.Binary {
     /// Note: binary files are append-only: orphaned chunks remain in the file but are no longer referenced.
     /// </summary>
     public static class AnnotationRemover {
-        public static void RemoveAnnotation(string filePath, string streamId) {
-            RemoveAnnotations(filePath, new[] { streamId });
+        public static Task RemoveAnnotation(string filePath, string streamId) {
+            return RemoveAnnotations(filePath, new[] { streamId });
         }
 
-        public static void RemoveAnnotations(string filePath, IEnumerable<string> streamIds) {
+        public static async Task RemoveAnnotations(string filePath, IEnumerable<string> streamIds) {
             if(!File.Exists(filePath))
                 throw new FileNotFoundException(filePath);
 
@@ -29,7 +30,7 @@ namespace VRRecorder.Binary {
             if(!anyRemoved) return;
 
             PurgeIndex(indexEntries, orphanedChunkIds);
-            WriteUpdatedMetadataAndIndex(filePath, indexEntries, metadata);
+            await WriteUpdatedMetadataAndIndex(filePath, indexEntries, metadata);
         }
 
         private static void CollectChunkIds(HashSet<ulong> ids, string streamId, Core.Metadata metadata) {
@@ -56,13 +57,13 @@ namespace VRRecorder.Binary {
             entries.RemoveAll(e => e.type == ChunkType.Metadata || orphanedChunkIds.Contains(e.id));
         }
 
-        private static void WriteUpdatedMetadataAndIndex(string filePath, List<ChunkEntry> entries, Core.Metadata meta) {
+        private static async Task WriteUpdatedMetadataAndIndex(string filePath, List<ChunkEntry> entries, Core.Metadata meta) {
             var stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite);
             stream.Seek(0, SeekOrigin.End);
 
             var writer = new StreamingRecordingWriter(stream, entries);
             writer.AddMetadata(meta);
-            writer.DisposeAsync().GetAwaiter().GetResult();
+            await writer.DisposeAsync();
         }
     }
 }

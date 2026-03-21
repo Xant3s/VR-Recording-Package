@@ -70,7 +70,7 @@ namespace VRRecorder.BranchingRecording {
             replayUI.onSelectionChanged.RemoveListener(HandleSelectionChanged);
             if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
                 GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
+            await FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             if(this) Destroy(gameObject);
         }

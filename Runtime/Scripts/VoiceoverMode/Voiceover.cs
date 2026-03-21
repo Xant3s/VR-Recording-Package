@@ -37,7 +37,7 @@ namespace VRRecorder.Voiceover {
         }
 
         public async Task DeleteAsync() {
-            FileUtils.RemoveAnnotation(replayManager.GetMetadata(), voiceoverData.streamId);
+            await FileUtils.RemoveAnnotation(replayManager.GetMetadata(), voiceoverData.streamId);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
             if(this) Destroy(gameObject);
