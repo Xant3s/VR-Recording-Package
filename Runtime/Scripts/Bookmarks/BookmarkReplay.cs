@@ -30,8 +30,9 @@ namespace VRRecorder.Bookmarks {
                 bookmarkObject.GetComponent<Button>().onClick.AddListener(() => {
                     replayUI.Selection = null;
                     if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
-                        GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
-                    replayManager.JumpToTime(normalizedTargetTime);
+                        GlobalStateMachine.Instance.StopBranchingRecordingAndJumpTo(normalizedTargetTime);
+                    else
+                        replayManager.JumpToTime(normalizedTargetTime);
                     replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
                 });
                 var xPos = Mathf.Lerp(minX, maxX, normalizedTargetTime);

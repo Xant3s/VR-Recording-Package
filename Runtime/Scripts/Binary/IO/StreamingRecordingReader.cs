@@ -177,6 +177,14 @@ namespace VRRecorder.Binary {
             var result = timelineBuilder.BuildAnnotation(indexEntries, chunkIds,
                 annotation.timestamp, annotation.streamId);
 
+            // Update AudioHeaders for this annotation so StreamingAudioPlayback can find them
+            var prevHeaderCount = AudioHeaders.Count;
+            if(result.audioHeaders != null) {
+                foreach(var kvp in result.audioHeaders) {
+                    AudioHeaders[kvp.Key] = kvp.Value;
+                }
+            }
+
             var annotationData = new Core.Metadata {
                 firstFrameTimestamp = 0,
                 clipLengthInSeconds = annotation.durationInSeconds,

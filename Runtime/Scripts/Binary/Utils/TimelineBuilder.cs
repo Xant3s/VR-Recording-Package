@@ -57,8 +57,10 @@ namespace VRRecorder.Binary {
             var context = new BuildContext();
             var eventIndex = new List<(int frameIndex, List<Event> events)>();
 
+            // Annotation chunks already have relative timestamps (starting at 0).
+            // We must NOT apply -annotationStartTime as an offset — that would make them negative.
             var frameCount = ScanAnnotationEntries(entries, chunkIds, annotationStreamId,
-                isVoiceover: false, timestampOffset: -annotationStartTime, 0, context, eventIndex); // fps 0 for annotations? 
+                isVoiceover: false, timestampOffset: 0, 0, context, eventIndex);
 
             return new TimelineBuildResult {
                 timeline = FinalizeTimeline(context.chunks),
@@ -96,7 +98,7 @@ namespace VRRecorder.Binary {
             return frameIndexCounter;
         }
 
-        private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds, string annotationName, 
+        private int ScanAnnotationEntries(List<ChunkEntry> entries, HashSet<ulong> chunkIds, string annotationName,
             bool isVoiceover, float timestampOffset, int fps, BuildContext context, List<(int frameIndex, List<Event> events)> eventIndex = null) {
             var frameIndexCounter = 0;
 
