@@ -144,6 +144,7 @@ namespace VRRecorder {
         }
 
         public void PopulateTimeline(Metadata data) {
+            Selection = null;
             bookmarkReplay.ClearBookmarks();
             bookmarkReplay.CreateBookmarks(data);
             voiceoverUI.ClearAnnotations();
