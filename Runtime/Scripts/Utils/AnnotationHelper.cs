@@ -79,9 +79,10 @@ namespace VRRecorder.Core {
 
             var currentTimestamp = replayManager.GetCurrentTimestamp();
             var metadata = replayManager.GetMetadata();
-            
-            const float epsilon = 0.001f;
-            var searchStartTime = currentTimestamp - epsilon;
+
+            // Use frameDuration-based epsilon to skip past the offset that JumpToAnnotation applies
+            var frameDuration = metadata.framesPerSecond > 0 ? 1.5f / metadata.framesPerSecond : 0.06f;
+            var searchStartTime = currentTimestamp - frameDuration;
 
             if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, false, out var targetTime)) {
                 JumpToAnnotation(targetTime, false);
