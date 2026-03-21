@@ -588,6 +588,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   blockedActionText: {fileID: 1462433666317636716}
+  blockedSfx: {fileID: 8300000, guid: fed490a4476ffca49a15b377b8fc08d6, type: 3}
   startFadeAfter: 5
   fadeEffectDuration: 1
 --- !u!1 &5574974810479889740
@@ -656,7 +657,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   recordStartSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
   recordStopSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
-  blockedSfx: {fileID: 8300000, guid: 7d8867c9529966a41b10d2206254ec5c, type: 3}
 --- !u!114 &101387886008157853
 MonoBehaviour:
   m_ObjectHideFlags: 0

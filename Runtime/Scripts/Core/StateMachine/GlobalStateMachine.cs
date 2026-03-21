@@ -330,7 +330,6 @@ namespace VRRecorder.Core {
 
         private void BlockRecording() {
             blockedActionNotifier.NotifyBlockedAction();
-            recordingSoundsEffects.PlayBlockedSfx();
         }
     }
 }

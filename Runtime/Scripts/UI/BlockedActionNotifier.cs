@@ -5,6 +5,7 @@ using UnityEngine;
 namespace VRRecorder.Utils {
     public class BlockedActionNotifier : MonoBehaviour {
         [SerializeField] private TMP_Text blockedActionText;
+        [SerializeField] private AudioClip blockedSfx;
         [SerializeField] private float startFadeAfter = 5f;
         [SerializeField] private float fadeEffectDuration = 1f;
 
@@ -19,6 +20,10 @@ namespace VRRecorder.Utils {
             var color = blockedActionText.color;
             color.a = 1f;
             blockedActionText.color = color;
+
+            if (blockedSfx != null) {
+                AudioSource.PlayClipAtPoint(blockedSfx, transform.position);
+            }
 
             fadeCoroutine = StartCoroutine(FadeOutBlockedActionText());
         }
