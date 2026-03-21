@@ -223,9 +223,9 @@ namespace VRRecorder.Binary {
 
         public async Task DisposeAsync() {
             InitiateShutdown();
-            await consumerTask;
-            await binaryWriter.DisposeAsync();
-            await fileStream.DisposeAsync();
+            await consumerTask.ConfigureAwait(false);
+            await binaryWriter.DisposeAsync().ConfigureAwait(false);
+            await fileStream.DisposeAsync().ConfigureAwait(false);
         }
 
         #endregion
