@@ -87,7 +87,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PresentingReplayUI: {
                     var metadata = replayManager.GetMetadata();
                     if(metadata != null && replayManager.ReplayTimeInSeconds > metadata.clipLengthInSeconds) {
-                        BlockRecording();
+                        Notify("Cannot record past the end of the original clip.");
                         return;
                     }
                     State = GlobalState.RecordingBranchingRecording;
@@ -99,7 +99,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Playing: {
                     var metadata = replayManager.GetMetadata();
                     if(metadata != null && replayManager.ReplayTimeInSeconds > metadata.clipLengthInSeconds) {
-                        BlockRecording();
+                        Notify("Cannot record past the end of the original clip.");
                         return;
                     }
                     State = GlobalState.RecordingVoiceover;
@@ -108,8 +108,12 @@ namespace VRRecorder.Core {
                     replayModeManager.StartRecordVoiceover();
                     break;
                 }
-                case GlobalState.PlayingGuidanceClip or GlobalState.PresentingReplayUIWithoutClip: {
-                    BlockRecording();
+                case GlobalState.PlayingGuidanceClip: {
+                    Notify("Stop guidance playback first.");
+                    break;
+                }
+                case GlobalState.PresentingReplayUIWithoutClip: {
+                    Notify("No recording loaded.");
                     break;
                 }
                 default:
@@ -133,7 +137,7 @@ namespace VRRecorder.Core {
                     await recordManager.ToggleAudioRecording();
                     break;
                 case GlobalState.PlayingGuidanceClip:
-                    BlockRecording();
+                    Notify("Stop guidance playback first.");
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
@@ -155,7 +159,7 @@ namespace VRRecorder.Core {
                     DisableReplayMode();
                     break;
                 default:
-                    Debug.LogWarning($"Cannot toggle replay UI while in state {State}. Doing nothing.");
+                    Notify("Stop recording first.");
                     break;
             }
         }
@@ -328,8 +332,8 @@ namespace VRRecorder.Core {
             recordingSoundsEffects.PlayRecordStopSfx();
         }
 
-        private void BlockRecording() {
-            blockedActionNotifier.NotifyBlockedAction();
+        private void Notify(string message) {
+            blockedActionNotifier.NotifyBlockedAction(message);
         }
     }
 }

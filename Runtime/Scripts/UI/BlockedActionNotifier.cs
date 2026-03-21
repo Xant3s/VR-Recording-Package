@@ -12,8 +12,10 @@ namespace VRRecorder.Utils {
 
         private Coroutine fadeCoroutine;
 
-        public void NotifyBlockedAction() {
+        public void NotifyBlockedAction(string message) {
             if(blockedActionText == null) return;
+
+            blockedActionText.text = message;
 
             if(backgroundCanvasGroup != null) {
                 backgroundCanvasGroup.alpha = 1f;
