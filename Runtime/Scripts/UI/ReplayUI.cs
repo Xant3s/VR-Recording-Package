@@ -154,24 +154,27 @@ namespace VRRecorder {
         }
 
         private async Task DeleteSelectionAsync() {
-            var voiceover = Selection?.GetComponent<VRRecorder.Voiceover.Voiceover>();
-            var branchingRecording = Selection?.GetComponent<BranchingRecording.BranchingRecording>();
+            var selection = Selection;
             Selection = null;
-            if(voiceover) 
-                await voiceover.DeleteAsync();
-            if(branchingRecording)
-                await branchingRecording.DeleteAsync();
-            if(!voiceover && !branchingRecording) {
-                var filePath = replayManager.GetLoadedFilePath();
-                replayManager.LoadRecording(null, null);
-
-                if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
-                    File.Delete(filePath);
-                }
-
-                UnselectRecording();
-                PopulateReplayClipDropdown();
+            if(selection) {
+                var voiceover = selection.GetComponent<VRRecorder.Voiceover.Voiceover>();
+                var branchingRecording = selection.GetComponent<BranchingRecording.BranchingRecording>();
+                if(voiceover)
+                    await voiceover.DeleteAsync();
+                if(branchingRecording)
+                    await branchingRecording.DeleteAsync();
+                return;
             }
+
+            var filePath = replayManager.GetLoadedFilePath();
+            replayManager.LoadRecording(null, null);
+
+            if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
+                File.Delete(filePath);
+            }
+
+            UnselectRecording();
+            PopulateReplayClipDropdown();
         }
 
         private void UnselectRecording() {
