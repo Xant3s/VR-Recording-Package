@@ -121,6 +121,13 @@ namespace VRRecorder {
             var replayClipNames = FileUtils.GetReplayClipNames();
             replayClipNames.Reverse();
             replayClipDropdown.AddOptions(replayClipNames);
+
+            var loadedPath = replayManager.GetLoadedFilePath();
+            if(!string.IsNullOrEmpty(loadedPath)) {
+                var loadedName = Path.GetFileNameWithoutExtension(loadedPath);
+                var index = replayClipDropdown.options.FindIndex(o => o.text == loadedName);
+                if(index >= 0) replayClipDropdown.SetValueWithoutNotify(index);
+            }
         }
 
         public void PopulateTimeline(Metadata data) {
