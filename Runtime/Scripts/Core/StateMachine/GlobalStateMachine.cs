@@ -94,12 +94,14 @@ namespace VRRecorder.Core {
                 case GlobalState.RecordingBranchingRecording: {
                     await StopRecording();
                     replayModeManager.StopRecordBranchingRecording();
+                    replayUI.SetReplayControlsInteractable(true);
                     State = GlobalState.PresentingReplayUI;
                     break;
                 }
                 case GlobalState.RecordingVoiceover: {
                     await StopRecording();
                     replayModeManager.StopRecordVoiceover();
+                    replayUI.SetReplayControlsInteractable(true);
                     State = GlobalState.PresentingReplayUI;
                     replayManager.Pause();
                     break;
@@ -111,6 +113,7 @@ namespace VRRecorder.Core {
                         return;
                     }
                     State = GlobalState.RecordingBranchingRecording;
+                    replayUI.SetReplayControlsInteractable(false);
                     BeginRecording(new BranchingRecordingStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     replayModeManager.StartRecordBranchingRecording();
@@ -123,6 +126,7 @@ namespace VRRecorder.Core {
                         return;
                     }
                     State = GlobalState.RecordingVoiceover;
+                    replayUI.SetReplayControlsInteractable(false);
                     BeginRecording(new VoiceoverStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     replayModeManager.StartRecordVoiceover();
@@ -136,6 +140,11 @@ namespace VRRecorder.Core {
                     Notify("No recording loaded.");
                     break;
                 }
+                case GlobalState.PlayingBranchingRecording:
+                case GlobalState.PausedBranchingRecording:
+                case GlobalState.PausedGuidanceClip:
+                    Notify("Stop the replay first.");
+                    break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
@@ -158,6 +167,10 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.PlayingGuidanceClip:
                     Notify("Stop guidance playback first.");
+                    break;
+                case GlobalState.RecordingBranchingRecording:
+                case GlobalState.RecordingVoiceover:
+                    Notify("Stop recording first.");
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
@@ -204,10 +217,6 @@ namespace VRRecorder.Core {
                 case GlobalState.PausedBranchingRecording:
                     State = GlobalState.PlayingBranchingRecording;
                     break;
-                case GlobalState.RecordingBranchingRecording:
-                case GlobalState.RecordingVoiceover:
-                    Notify("Stop recording first.");
-                    return;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
             }
