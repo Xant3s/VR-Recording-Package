@@ -37,6 +37,12 @@ namespace VRRecorder.Core {
 
         public void PlayBranchingRecording(Annotation branchingRecording, bool shouldStartPlaying) {
             replayManager.Pause();
+            // Jump the parent timeline to the branching recording's start time so the UI reflects
+            // where we'll return to after the branching recording finishes.
+            var normalizedBranchStart = replayManager.ClipLengthInSeconds > 0
+                ? branchingRecording.timestamp / replayManager.ClipLengthInSeconds
+                : 0f;
+            replayManager.JumpToTime(normalizedBranchStart);
             replayUI.UpdateTimeSlider();
             replayUI.updateTimeSlider = false;
             SelectBranchingRecordingInUI(branchingRecording);
