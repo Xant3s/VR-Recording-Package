@@ -50,7 +50,7 @@ namespace VRRecorder.Core {
             var branchingRecordingData = replayManager.Reader.LoadAnnotation(branchingRecording);
             var parentFilePath = replayManager.GetLoadedFilePath();
             replayManager.SetReplayConfiguration(ReplayConfiguration.BranchingRecordingConfiguration());
-            replayManager.LoadRecording(branchingRecordingData, parentFilePath);
+            replayManager.LoadRecording(branchingRecordingData, parentFilePath, replayManager.Reader);
             if(shouldStartPlaying) replayManager.Play();
         }
 
@@ -127,7 +127,7 @@ namespace VRRecorder.Core {
             // Undo branching recording events by seeking to its start while its EventIndex is still active.
             replayManager.JumpToTime(0);
             replayManager.Reader?.LoadPrimary();
-            replayManager.LoadRecording(lastLoadedData.metadata, lastLoadedData.filePath);
+            replayManager.LoadRecording(lastLoadedData.metadata, lastLoadedData.filePath, replayManager.Reader);
 
             var metadata = lastLoadedData.metadata;
             var frameDuration = metadata.framesPerSecond > 0 ? 1.1f / metadata.framesPerSecond : 0.05f;
