@@ -92,14 +92,18 @@ namespace VRRecorder {
                 return;
             }
 
+            var clipName = replayClipDropdown.options[index].text;
+            var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
+            if(data == null) {
+                PopulateReplayClipDropdown();
+                return;
+            }
+
             noClipInfoBox.SetActive(false);
             replayControls.SetActive(true);
             timeText.text = "00:00:000";
             timeSlider.value = 0;
 
-            var clipName = replayClipDropdown.options[index].text;
-            var (data, filePath, reader) = await FileUtils.LoadRecording(clipName);
-            if(data == null) return;
             replayManager.LoadRecording(data, filePath, reader);
             GlobalStateMachine.Instance.UserChangedLoadedClip();
         }
