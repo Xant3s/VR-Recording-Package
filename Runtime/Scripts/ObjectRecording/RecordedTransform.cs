@@ -37,7 +37,18 @@ namespace VRRecorder.ObjectRecording {
             if(Application.isPlaying) return;
             EditorApplication.delayCall += () => {
                 if(this == null) return;
-                EnsureUniqueUuid();
+                if(string.IsNullOrEmpty(uuid)) {
+                    uuid = Guid.NewGuid().ToString();
+                    EditorUtility.SetDirty(this);
+                    return;
+                }
+                foreach(var other in FindObjectsOfType<RecordedTransform>()) {
+                    if(other != this && other.uuid == uuid) {
+                        uuid = Guid.NewGuid().ToString();
+                        EditorUtility.SetDirty(this);
+                        return;
+                    }
+                }
             };
         }
 #endif
@@ -45,9 +56,6 @@ namespace VRRecorder.ObjectRecording {
         private void EnsureUniqueUuid() {
             if(string.IsNullOrEmpty(uuid) || usedUuids.Contains(uuid)) {
                 uuid = Guid.NewGuid().ToString();
-#if UNITY_EDITOR
-                if(!Application.isPlaying) EditorUtility.SetDirty(this);
-#endif
             }
 
             usedUuids.Add(uuid);
