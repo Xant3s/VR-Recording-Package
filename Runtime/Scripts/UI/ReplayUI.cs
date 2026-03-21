@@ -118,6 +118,16 @@ namespace VRRecorder {
             timeText.text = $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}:{timeSpan.Milliseconds:D3}";
         }
 
+        public void SetReplayControlsInteractable(bool interactable) {
+            nextButton.interactable = interactable;
+            previousButton.interactable = interactable;
+            deleteButton.interactable = interactable;
+            replayClipDropdown.interactable = interactable;
+            timeSlider.interactable = interactable;
+            playButtonImage.GetComponent<Button>().interactable = interactable;
+            loopButtonImage.GetComponent<Button>().interactable = interactable;
+        }
+
         public void PopulateReplayClipDropdown() {
             replayClipDropdown.ClearOptions();
             replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
@@ -198,19 +208,22 @@ namespace VRRecorder {
         }
 
         private void UpdateUIPlaying() {
-            replayClipDropdown.enabled = false;
+            replayClipDropdown.interactable = false;
+            deleteButton.interactable = false;
             selectRecordingText.text = "Playing:";
             playButtonImage.sprite = pauseIcon;
         }
 
         private void UpdateUIPaused() {
-            replayClipDropdown.enabled = true;
+            replayClipDropdown.interactable = true;
+            deleteButton.interactable = true;
             selectRecordingText.text = "Select recording:";
             playButtonImage.sprite = playIcon;
         }
 
         private void UpdateUIFinished() {
-            replayClipDropdown.enabled = true;
+            replayClipDropdown.interactable = true;
+            deleteButton.interactable = true;
             selectRecordingText.text = "Select recording:";
             playButtonImage.sprite = replayIcon;
         }
