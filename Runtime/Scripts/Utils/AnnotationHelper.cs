@@ -122,22 +122,24 @@ namespace VRRecorder.Core {
             };
         }
 
-        internal void RestoreOriginalMetadata() {
+        internal float RestoreOriginalMetadata() {
+            // Undo branching recording events by seeking to its start while its EventIndex is still active.
+            replayManager.JumpToTime(0);
             replayManager.Reader?.LoadPrimary();
             replayManager.LoadRecording(lastLoadedData.metadata, lastLoadedData.filePath);
-            
+
             var metadata = lastLoadedData.metadata;
             var frameDuration = metadata.framesPerSecond > 0 ? 1.1f / metadata.framesPerSecond : 0.05f;
             var normalizedFrameOffset = frameDuration / replayManager.ClipLengthInSeconds;
-            replayManager.JumpToTime(lastLoadedData.normalizedReplayTime + normalizedFrameOffset);
+            return lastLoadedData.normalizedReplayTime + normalizedFrameOffset;
         }
 
-        internal void StopPlayingBranchingRecording() {
+        internal float StopPlayingBranchingRecording() {
             replayManager.SetReplayConfiguration(ReplayConfiguration.DefaultConfiguration());
-            RestoreOriginalMetadata();
+            var targetTime = RestoreOriginalMetadata();
             replayUI.updateTimeSlider = true;
-            replayUI.UpdateTimeSlider();
             replayUI.Selection = null;
+            return targetTime;
         }
 
         // Like StopPlayingBranchingRecording but does NOT restore the original motion data.

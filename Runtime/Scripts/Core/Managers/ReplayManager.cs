@@ -111,12 +111,12 @@ namespace VRRecorder.Core {
             onMetadataChanged.Invoke();
         }
 
-        public void Play() {
+        public void Play(float? overrideTargetTime = null) {
             if(metadata == null) return;
             IsPlaybackReady = false;
             if(clock.IsFinished) JumpToTime(0);
 
-            var targetNormalizedReplayTime = clock.NormalizedReplayTime;
+            var targetNormalizedReplayTime = overrideTargetTime ?? clock.NormalizedReplayTime;
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;
             savegameManager.LoadSave(metadata.savegameId, () => {

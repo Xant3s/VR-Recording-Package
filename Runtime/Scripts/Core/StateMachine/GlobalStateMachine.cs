@@ -242,12 +242,16 @@ namespace VRRecorder.Core {
                 throw new InvalidOperationException($"Invalid state: {State}");
 
             var wasPlaying = State is GlobalState.PlayingBranchingRecording;
-            AnnotationHelper.Instance.StopPlayingBranchingRecording();
+            var targetTime = AnnotationHelper.Instance.StopPlayingBranchingRecording();
             if(normalizedJumpTarget.HasValue)
-                replayManager.JumpToTime(normalizedJumpTarget.Value);
+                targetTime = normalizedJumpTarget.Value;
             State = wasPlaying ? GlobalState.Playing : GlobalState.PresentingReplayUI;
-            if(wasPlaying)
-                replayManager.Play();
+            if(wasPlaying) {
+                replayManager.Play(targetTime);
+            }
+            else {
+                replayManager.JumpToTime(targetTime);
+            }
             replayUI.PopulateTimeline(replayManager.GetMetadata());
         }
 
