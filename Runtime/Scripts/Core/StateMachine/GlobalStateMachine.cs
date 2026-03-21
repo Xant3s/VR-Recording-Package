@@ -86,7 +86,8 @@ namespace VRRecorder.Core {
                     break;
                 }
                 case GlobalState.Recording: {
-                    onStopRecording?.Invoke();
+                    try { onStopRecording?.Invoke(); }
+                    catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onStopRecording listener error: {e}"); }
                     await StopRecording();
                     State = GlobalState.Idle;
                     break;
@@ -344,7 +345,10 @@ namespace VRRecorder.Core {
 
         private void BeginRecording(IRecordingStrategy strategy, float relativeStartTimestamp = 0,
             bool fireEvent = true) {
-            if(fireEvent) onStartRecording?.Invoke();
+            if(fireEvent) {
+                try { onStartRecording?.Invoke(); }
+                catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onStartRecording listener error: {e}"); }
+            }
             recordManager.StartRecording(strategy, relativeStartTimestamp);
 
             switch(State) {
