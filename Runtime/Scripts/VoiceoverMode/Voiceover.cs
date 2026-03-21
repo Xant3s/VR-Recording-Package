@@ -40,7 +40,7 @@ namespace VRRecorder.Voiceover {
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), voiceoverData.streamId);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
             replayUI.onSelectionChanged.RemoveListener(DisableSelectionEffect);
-            Destroy(gameObject);
+            if(this) Destroy(gameObject);
         }
 
         private void OnSelectAnnotation() {

@@ -71,7 +71,7 @@ namespace VRRecorder.BranchingRecording {
             GlobalStateMachine.Instance.UserWantsToStopPlayingBranchingRecording();
             FileUtils.RemoveAnnotation(replayManager.GetMetadata(), branchingRecordingData.streamId, false);
             await AnnotationHelper.Instance.ReloadAfterAnnotationChange();
-            Destroy(gameObject);
+            if(this) Destroy(gameObject);
         }
 
         private void OnSelectAnnotation() {
