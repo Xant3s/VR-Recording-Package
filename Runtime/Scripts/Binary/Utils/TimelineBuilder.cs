@@ -130,7 +130,9 @@ namespace VRRecorder.Binary {
             if(isHeader) {
                 CacheAudioHeader(context.audioHeaders, entry.streamId, entry);
             }
-            RegisterAudioRecording(context.audioRecordings, entry.streamId, entry.timestamp + timestampOffset, entry.durationSeconds);
+            if(!isVoiceover) {
+                RegisterAudioRecording(context.audioRecordings, entry.streamId, entry.timestamp + timestampOffset, entry.durationSeconds);
+            }
 
             context.chunks.Add(CreateChunkInfo(entryIndex, entry.timestamp + timestampOffset, entry.type,
                 isVoiceover: isVoiceover, annotationName: annotationName, audioStreamId: entry.streamId, isHeaderChunk: isHeader,
