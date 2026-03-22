@@ -34,9 +34,7 @@ namespace VRRecorder.Utils {
             audioReplay = FindObjectOfType<AudioReplay>();
             voiceoverReplay = FindObjectOfType<VoiceoverReplay>();
             replayModeManager = FindObjectOfType<ReplayModeManager>();
-        }
 
-        private void OnEnable() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             var deviceName = SystemInfo.deviceName.Replace(" ", "_");
             var directory = FileUtils.GetPerfLogPath();
@@ -53,7 +51,7 @@ namespace VRRecorder.Utils {
             nextSampleTime = Time.unscaledTime;
         }
 
-        private void OnDisable() {
+        private void OnDestroy() {
             writer?.Flush();
             writer?.Dispose();
             writer = null;
