@@ -232,12 +232,12 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Idle:
                     State = GlobalState.PlayingGuidanceClip;
-                    replayModeManager.SetInteractionsAllowed(false);
+                    ReplayModeManager.SetInteractionsAllowed(false);
                     replayManager.Play();
                     break;
                 case GlobalState.PlayingGuidanceClip or GlobalState.PausedGuidanceClip:
                     State = GlobalState.Idle;
-                    replayModeManager.SetInteractionsAllowed(true);
+                    ReplayModeManager.SetInteractionsAllowed(true);
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");

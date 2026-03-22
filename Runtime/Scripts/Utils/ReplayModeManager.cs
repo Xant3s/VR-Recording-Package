@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
 
 namespace VRRecorder.Utils {
     public class ReplayModeManager : MonoBehaviour {
@@ -7,14 +6,8 @@ namespace VRRecorder.Utils {
         [SerializeField] private RecordingIconSwitcher recordingIconSwitcher;
         [SerializeField] private AudioSource originalAudioSource;
         [SerializeField] private Material recordingAnnotationMaterial;
-        private readonly ActionBasedController[] xrInteractionControllers = new ActionBasedController[2];
         private Material originalHandMaterial;
 
-
-        private void Awake() {
-            xrInteractionControllers[0] = SceneReferencesManager.Instance.leftHand.GetComponent<ActionBasedController>();
-            xrInteractionControllers[1] = SceneReferencesManager.Instance.rightHand.GetComponent<ActionBasedController>();
-        }
 
         public void SetReplayModeEnabled(bool value) {
             SetReplayUiPanelVisible(value);
@@ -49,17 +42,17 @@ namespace VRRecorder.Utils {
             SetHandsOrange(false);
         }
 
-        public void SetInteractionsAllowed(bool value) {
-            foreach(var controller in xrInteractionControllers) {
+        public static void SetInteractionsAllowed(bool value) {
+            foreach(var controller in SceneReferencesManager.Instance.xrObjectInteractionControllers) {
                 controller.enableInputActions = value;
             }
         }
 
 
         private void SetHandsOrange(bool isOrange) {
-            foreach(var controller in xrInteractionControllers) {
-                var model = controller.model ? controller.model : controller.transform;
-                var renderers = model.GetComponentsInChildren<Renderer>();
+            Transform[] hands = { SceneReferencesManager.Instance.leftHand, SceneReferencesManager.Instance.rightHand };
+            foreach(var hand in hands) {
+                var renderers = hand.GetComponentsInChildren<Renderer>();
                 foreach(var r in renderers) {
                     if(isOrange) {
                         if(originalHandMaterial == null) originalHandMaterial = r.sharedMaterial;
