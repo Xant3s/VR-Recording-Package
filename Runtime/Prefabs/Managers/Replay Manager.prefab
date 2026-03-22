@@ -1790,6 +1790,7 @@ GameObject:
   - component: {fileID: 2405018732324710161}
   - component: {fileID: 4178552485639797645}
   - component: {fileID: 7358726714550478408}
+  - component: {fileID: 5694227921039261608}
   m_Layer: 30
   m_Name: Select Recording Dropdown
   m_TagString: Untagged
@@ -1918,6 +1919,18 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   m_AlphaFadeSpeed: 0.15
+--- !u!114 &5694227921039261608
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3259835571176843310}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2c59ab91bc629742b9726ea262337f3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
 --- !u!1 &3483821037654862490
 GameObject:
   m_ObjectHideFlags: 0
