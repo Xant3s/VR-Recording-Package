@@ -46,6 +46,19 @@ namespace VRRecorder.ObjectRecording {
             }
         }
 
+        private void Update() {
+            if(Application.isPlaying && globalStateMachine) {
+                var state = globalStateMachine.State;
+                var isReplayMode = state is not (GlobalState.Idle
+                                              or GlobalState.Recording
+                                              or GlobalState.RecordingBranchingRecording );
+
+                if(isReplayMode && rigidbody && !rigidbody.isKinematic) {
+                    OnReplayModeEnabled();
+                }
+            }
+        }
+
 #if UNITY_EDITOR
         private void OnValidate() {
             if(Application.isPlaying) return;
