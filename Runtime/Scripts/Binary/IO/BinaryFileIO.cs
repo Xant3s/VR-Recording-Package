@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Google.FlatBuffers;
+using UnityEngine;
 
 namespace VRRecorder.Binary {
     /// <summary>
@@ -38,7 +39,34 @@ namespace VRRecorder.Binary {
         internal static long ReadHeaderIndexOffset(Stream stream) {
             var header = new byte[BinaryFormatConstants.headerSize];
             ReadFully(stream, header, BinaryFormatConstants.headerSize);
+
+            if(!ValidateHeader(header)) {
+                Debug.LogWarning("Invalid file format or version mismatch");
+            }
+
             return BitConverter.ToInt64(header, BinaryFormatConstants.indexPointerOffsetSize);
+        }
+
+        public static bool IsValidRecording(string filePath) {
+            try {
+                using var fs = File.OpenRead(filePath);
+                if (fs.Length < BinaryFormatConstants.headerSize) return false;
+                
+                var header = new byte[BinaryFormatConstants.headerSize];
+                ReadFully(fs, header, BinaryFormatConstants.headerSize);
+                return ValidateHeader(header);
+            }
+            catch {
+                return false;
+            }
+        }
+
+        private static bool ValidateHeader(byte[] header) {
+            var magic = System.Text.Encoding.ASCII.GetString(header, 0, BinaryFormatConstants.fileIdentifier.Length);
+            if(magic != BinaryFormatConstants.fileIdentifier) return false;
+
+            var fileVersion = BitConverter.ToInt32(header, 4);
+            return fileVersion == BinaryFormatConstants.version;
         }
 
         internal static List<ChunkEntry> ParseIndexEntries(IndexTable table) {

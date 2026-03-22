@@ -149,7 +149,7 @@ namespace VRRecorder.Utils {
             var replayClipNames = new List<string>();
 
             foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(file.EndsWith(".rec")) {
+                if(file.EndsWith(".rec") && BinaryFileIO.IsValidRecording(file)) {
                     replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
                 }
             }
