@@ -150,8 +150,10 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.PlayingBranchingRecording:
                 case GlobalState.PausedBranchingRecording:
+                    Notify("Stop the branching replay first.");
+                    break;
                 case GlobalState.PausedGuidanceClip:
-                    Notify("Stop the replay first.");
+                    Notify("Stop the guidance replay first.");
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
