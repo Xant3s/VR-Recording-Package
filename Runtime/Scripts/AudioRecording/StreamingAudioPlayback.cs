@@ -36,7 +36,7 @@ namespace VRRecorder.AudioRecording {
             Stop();
             this.reader = reader;
             this.chunkFilter = chunkFilter;
-            clipDuration = duration;
+            clipDuration = Math.Max(0f, duration - seekTime);
 
             startTimestampThreshold = CalculateStartThreshold(seekTime);
             var skipTime = Math.Max(0f, seekTime - startTimestampThreshold);

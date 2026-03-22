@@ -19,6 +19,7 @@ namespace VRRecorder.Utils {
         private VoiceoverReplay voiceoverReplay;
         private ReplayModeManager replayModeManager;
 
+        private static StreamWriter sharedWriter;
         private StreamWriter writer;
         private float nextSampleTime;
         private string lastGlobalState;
@@ -35,25 +36,27 @@ namespace VRRecorder.Utils {
             voiceoverReplay = FindObjectOfType<VoiceoverReplay>();
             replayModeManager = FindObjectOfType<ReplayModeManager>();
 
-            var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            var deviceName = SystemInfo.deviceName.Replace(" ", "_");
-            var directory = FileUtils.GetPerfLogPath();
-            FileUtils.EnsureDirectoryExists(directory);
-            var path = Path.Combine(directory, $"audiodiag_{deviceName}_{timestamp}.csv");
-            writer = new StreamWriter(path, false, Encoding.UTF8);
-            writer.WriteLine(
-                "Time,GlobalState,ReplayTime_s,ReplayTimeNorm," +
-                "Pri_Playing,Pri_Muted,Pri_TimeSamples,Pri_ClipLen_s,Pri_SetUp,Pri_Ready,Pri_Underruns,Pri_ChunksRcvd,Pri_ChunksExp,Pri_ClipDur," +
-                "Vo_Playing,Vo_Muted,Vo_TimeSamples,Vo_ClipLen_s,Vo_SetUp,Vo_Ready,Vo_Underruns,Vo_ChunksRcvd,Vo_ChunksExp,Vo_ClipDur,Vo_StreamId," +
-                "Events"
-            );
-            writer.Flush();
+            if(sharedWriter == null) {
+                var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
+                var deviceName = SystemInfo.deviceName.Replace(" ", "_");
+                var directory = FileUtils.GetPerfLogPath();
+                FileUtils.EnsureDirectoryExists(directory);
+                var path = Path.Combine(directory, $"audiodiag_{deviceName}_{timestamp}.csv");
+                sharedWriter = new StreamWriter(path, false, Encoding.UTF8);
+                sharedWriter.WriteLine(
+                    "Time,GlobalState,ReplayTime_s,ReplayTimeNorm," +
+                    "Pri_Playing,Pri_Muted,Pri_TimeSamples,Pri_ClipLen_s,Pri_SetUp,Pri_Ready,Pri_Underruns,Pri_ChunksRcvd,Pri_ChunksExp,Pri_ClipDur," +
+                    "Vo_Playing,Vo_Muted,Vo_TimeSamples,Vo_ClipLen_s,Vo_SetUp,Vo_Ready,Vo_Underruns,Vo_ChunksRcvd,Vo_ChunksExp,Vo_ClipDur,Vo_StreamId," +
+                    "Events"
+                );
+                sharedWriter.Flush();
+            }
+            writer = sharedWriter;
+            AppendEvent("SceneAwake");
             nextSampleTime = Time.unscaledTime;
         }
 
         private void OnDestroy() {
-            writer?.Flush();
-            writer?.Dispose();
             writer = null;
         }
 
