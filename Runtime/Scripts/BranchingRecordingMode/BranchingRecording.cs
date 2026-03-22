@@ -12,6 +12,7 @@ namespace VRRecorder.BranchingRecording {
         [SerializeField] private Color selectedColor;
 
         public float Timestamp { get; private set; }
+        public Color RegularColor => regularColor;
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
@@ -104,7 +105,7 @@ namespace VRRecorder.BranchingRecording {
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
                 BranchingRecordingUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata));
+                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata, Color.white));
             }
         }
 
@@ -112,7 +113,7 @@ namespace VRRecorder.BranchingRecording {
             if(!collapseAnimator.IsExpanded) {
                 BranchingRecordingUI.TryClearDiagonalLines(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata));
+                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata, selectedColor));
             }
         }
     }

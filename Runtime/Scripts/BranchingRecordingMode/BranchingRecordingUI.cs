@@ -50,7 +50,7 @@ namespace VRRecorder.BranchingRecording {
                 branchingRecording.Init(branchingRecordingData, metadata, this);
                 branchingRecordings.Add(branchingRecording);
 
-                CreateDiagonalLines(branchingRecording.transform, branchingRecordingData, metadata);
+                CreateDiagonalLines(branchingRecording.transform, branchingRecordingData, metadata, Color.white);
             }
 
             label.SetActive(metadata.BranchingRecordings.Count > 0);
@@ -59,9 +59,9 @@ namespace VRRecorder.BranchingRecording {
         private float SetAnnotationPosition(float normalizedStartTime, float normalizedEndTime,
             GameObject annotationObject) {
             var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime) + CurveWidth;
-            var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime) + CurveWidth;
+            var trueWidth = Mathf.Lerp(minX, maxX, normalizedEndTime) - Mathf.Lerp(minX, maxX, normalizedStartTime);
             var rectTransform = annotationObject.GetComponent<RectTransform>();
-            var width = maxXPos - minXPos;
+            var width = Mathf.Max(5f, trueWidth - CurveWidth);
             rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
             rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
             return width;
@@ -73,7 +73,7 @@ namespace VRRecorder.BranchingRecording {
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata) {
+        public void CreateDiagonalLines(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata, Color color) {
             var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
 
             var topX = Mathf.Lerp(minX, maxX, normalizedStartTime);
@@ -82,10 +82,10 @@ namespace VRRecorder.BranchingRecording {
             var annotationStartPosition = new Vector2(bottomX, annotationHeight);
             var originalAnnotationPosition = new Vector2(topX, timeSliderHeight);
 
-            CreateBezierLine(originalAnnotationPosition, annotationStartPosition, annotationTransform);
+            CreateBezierLine(originalAnnotationPosition, annotationStartPosition, annotationTransform, color);
         }
 
-        private void CreateBezierLine(Vector2 from, Vector2 to, Transform parent) {
+        private void CreateBezierLine(Vector2 from, Vector2 to, Transform parent, Color color) {
             var lineObject = new GameObject("BezierCurve", typeof(RectTransform), typeof(CanvasRenderer), typeof(UI.UIBezierLine));
 
             // Convert points to the parent local space because Graphic vertices are in its RectTransform space
@@ -95,7 +95,7 @@ namespace VRRecorder.BranchingRecording {
             Vector2 localTo = parent.InverseTransformPoint(worldTo);
 
             var bezierLine = lineObject.GetComponent<UI.UIBezierLine>();
-            bezierLine.color = Color.white;
+            bezierLine.color = color;
             bezierLine.SetPoints(localFrom, localTo);
 
             diagonalBars.Add(lineObject);
