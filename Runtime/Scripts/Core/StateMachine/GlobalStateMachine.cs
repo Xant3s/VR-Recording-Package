@@ -81,7 +81,8 @@ namespace VRRecorder.Core {
             or GlobalState.RecordingVoiceover;
 
         public bool IsBranchingRecordingLoaded => State is GlobalState.PlayingBranchingRecording
-            or GlobalState.PausedBranchingRecording;
+            or GlobalState.PausedBranchingRecording
+            or GlobalState.FinishedBranchingRecording;
 
         public async Task UserWantsToToggleRecordingAsync() {
             switch(State) {
@@ -153,6 +154,7 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.PlayingBranchingRecording:
                 case GlobalState.PausedBranchingRecording:
+                case GlobalState.FinishedBranchingRecording: 
                     Notify("Stop the branching replay first.");
                     break;
                 case GlobalState.PausedGuidanceClip:
@@ -204,6 +206,11 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
+                case GlobalState.FinishedBranchingRecording:
+                    AnnotationHelper.Instance.CancelBranchingRecording();
+                    State = GlobalState.Idle;
+                    DisableReplayMode();
+                    break;
                 default:
                     Notify(IsRecording ? "Stop recording first." : "Stop the replay first.");
                     break;
@@ -227,7 +234,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PlayingBranchingRecording:
                     State = GlobalState.PausedBranchingRecording;
                     break;
-                case GlobalState.PausedBranchingRecording:
+                case GlobalState.PausedBranchingRecording or GlobalState.FinishedBranchingRecording:
                     State = GlobalState.PlayingBranchingRecording;
                     break;
                 default:
@@ -272,7 +279,7 @@ namespace VRRecorder.Core {
                     AnnotationHelper.Instance.StopPlayingBranchingRecording();
                     AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, true);
                     break;
-                case GlobalState.PausedBranchingRecording:
+                case GlobalState.PausedBranchingRecording or GlobalState.FinishedBranchingRecording:
                     AnnotationHelper.Instance.StopPlayingBranchingRecording();
                     AnnotationHelper.Instance.PlayBranchingRecording(branchingRecording, false);
                     break;
@@ -312,7 +319,7 @@ namespace VRRecorder.Core {
                 case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
                     SetReplayUIStateBasedOnMetadata();
                     break;
-                case GlobalState.PlayingBranchingRecording or GlobalState.PausedBranchingRecording:
+                case GlobalState.PlayingBranchingRecording or GlobalState.PausedBranchingRecording or GlobalState.FinishedBranchingRecording:
                     AnnotationHelper.Instance.CancelBranchingRecording();
                     SetReplayUIStateBasedOnMetadata();
                     replayUI.PopulateTimeline(replayManager.GetMetadata());
@@ -333,7 +340,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.PresentingReplayUI;
                     break;
                 case GlobalState.PlayingBranchingRecording:
-                    State = GlobalState.PausedBranchingRecording;
+                    State = GlobalState.FinishedBranchingRecording;
                     break;
                 case GlobalState.PlayingGuidanceClip:
                     UserWantsToToggleGuidanceReplay();
