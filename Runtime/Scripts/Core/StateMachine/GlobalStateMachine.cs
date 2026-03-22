@@ -206,7 +206,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
-                case GlobalState.FinishedBranchingRecording:
+                case GlobalState.PausedBranchingRecording or GlobalState.FinishedBranchingRecording:
                     AnnotationHelper.Instance.CancelBranchingRecording();
                     State = GlobalState.Idle;
                     DisableReplayMode();
