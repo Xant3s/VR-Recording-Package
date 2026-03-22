@@ -12,11 +12,4 @@ namespace VRRecorder {
         PlayingBranchingRecording,
         PausedBranchingRecording
     }
-    
-    public enum PlaybackState {
-        Idle,
-        Playing,
-        Paused,
-        Blocked
-    }
 }
