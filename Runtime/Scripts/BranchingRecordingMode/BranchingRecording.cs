@@ -12,6 +12,7 @@ namespace VRRecorder.BranchingRecording {
         [SerializeField] private Color selectedColor;
 
         public float Timestamp { get; private set; }
+        public Color RegularColor => regularColor;
 
         private ReplayManager replayManager;
         private ReplayUI replayUI;
@@ -89,10 +90,12 @@ namespace VRRecorder.BranchingRecording {
             if(isSelected) {
                 Expand();
                 image.color = selectedColor;
+                image.rectTransform.sizeDelta = new Vector2(image.rectTransform.sizeDelta.x, 24);
             }
             else {
                 Collapse();
                 image.color = regularColor;
+                image.rectTransform.sizeDelta = new Vector2(image.rectTransform.sizeDelta.x, 16);
                 timeSlider.SetValueWithoutNotify(0);
             }
         }
@@ -100,18 +103,17 @@ namespace VRRecorder.BranchingRecording {
         private void Collapse() {
             timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
-                branchingRecordingUI.TryClearDiagonalLines(transform);
+                BranchingRecordingUI.TryClearConnectionLine(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata,
-                        collapseAnimator.collapsedWidth));
+                    branchingRecordingUI.CreateConnectionLine(transform, branchingRecordingData, originalMetadata, Color.white));
             }
         }
 
         private void Expand() {
             if(!collapseAnimator.IsExpanded) {
-                branchingRecordingUI.TryClearDiagonalLines(transform);
+                BranchingRecordingUI.TryClearConnectionLine(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata));
+                    branchingRecordingUI.CreateConnectionLine(transform, branchingRecordingData, originalMetadata, selectedColor));
             }
         }
     }

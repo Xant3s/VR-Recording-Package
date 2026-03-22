@@ -12,11 +12,12 @@ namespace VRRecorder.BranchingRecording {
         [SerializeField] private Slider timeSlider;
 
         public readonly List<BranchingRecording> branchingRecordings = new();
-        private readonly List<GameObject> diagonalBars = new();
+        private readonly List<GameObject> connectionLines = new();
         private float annotationHeight;
         private float timeSliderHeight;
         private float minX;
         private float maxX;
+        private const float CurveWidth = 30f;
 
 
         private void Awake() {
@@ -49,7 +50,7 @@ namespace VRRecorder.BranchingRecording {
                 branchingRecording.Init(branchingRecordingData, metadata, this);
                 branchingRecordings.Add(branchingRecording);
 
-                CreateDiagonalLines(branchingRecording.transform, branchingRecordingData, metadata, collapseAnimator.collapsedWidth);
+                CreateConnectionLine(branchingRecording.transform, branchingRecordingData, metadata, Color.white);
             }
 
             label.SetActive(metadata.BranchingRecordings.Count > 0);
@@ -57,59 +58,49 @@ namespace VRRecorder.BranchingRecording {
 
         private float SetAnnotationPosition(float normalizedStartTime, float normalizedEndTime,
             GameObject annotationObject) {
-            var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime);
-            var maxXPos = Mathf.Lerp(minX, maxX, normalizedEndTime);
+            var minXPos = Mathf.Lerp(minX, maxX, normalizedStartTime) + CurveWidth;
+            var trueWidth = Mathf.Lerp(minX, maxX, normalizedEndTime) - Mathf.Lerp(minX, maxX, normalizedStartTime);
             var rectTransform = annotationObject.GetComponent<RectTransform>();
-            var width = maxXPos - minXPos;
+            var width = Mathf.Max(5f, trueWidth - CurveWidth);
             rectTransform.anchoredPosition = new Vector2(minXPos, rectTransform.anchoredPosition.y);
             rectTransform.sizeDelta = new Vector2(width, rectTransform.sizeDelta.y);
             return width;
         }
 
-        public void TryClearDiagonalLines(Transform annotationTransform) {
-            if(annotationTransform.childCount == 3) {
-                Destroy(annotationTransform.GetChild(1).gameObject);
+        public static void TryClearConnectionLine(Transform annotationTransform) {
+            if(annotationTransform.childCount == 2) {
                 Destroy(annotationTransform.GetChild(0).gameObject);
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata,
-            float collapsedWidth = -1) {
+        public void CreateConnectionLine(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata, Color color) {
             var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
-            var normalizedEndTime = (branchingRecordingData.timestamp + branchingRecordingData.durationInSeconds) /
-                                    metadata.clipLengthInSeconds;
 
-            var annotationStartPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), annotationHeight);
-            var annotationEndPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedEndTime), annotationHeight);
-            var originalAnnotationPosition = new Vector2(Mathf.Lerp(minX, maxX, normalizedStartTime), timeSliderHeight);
+            var topX = Mathf.Lerp(minX, maxX, normalizedStartTime);
+            var bottomX = topX + CurveWidth;
 
-            if(!Mathf.Approximately(collapsedWidth, -1)) {
-                annotationEndPosition.x = annotationStartPosition.x + collapsedWidth;
-            }
+            var annotationStartPosition = new Vector2(bottomX, annotationHeight);
+            var originalAnnotationPosition = new Vector2(topX, timeSliderHeight);
 
-            CreateDiagonalLine(annotationStartPosition, originalAnnotationPosition, annotationTransform);
-            CreateDiagonalLine(annotationEndPosition, originalAnnotationPosition, annotationTransform);
+            CreateBezierLine(originalAnnotationPosition, annotationStartPosition, annotationTransform, color);
         }
 
-        private void CreateDiagonalLine(Vector2 from, Vector2 to, Transform parent) {
-            var barObject = Instantiate(verticalBarPrefab, transform);
-            var barRectTransform = barObject.GetComponent<RectTransform>();
+        private void CreateBezierLine(Vector2 from, Vector2 to, Transform parent, Color color) {
+            var lineObject = new GameObject("BezierCurve", typeof(RectTransform), typeof(CanvasRenderer), typeof(UI.UIBezierLine));
 
-            var direction = to - from;
-            var length = direction.magnitude;
+            // Convert points to the parent local space because Graphic vertices are in its RectTransform space
+            var worldFrom = transform.TransformPoint(from);
+            var worldTo = transform.TransformPoint(to);
+            Vector2 localFrom = parent.InverseTransformPoint(worldFrom);
+            Vector2 localTo = parent.InverseTransformPoint(worldTo);
 
-            // Set the size (length and thickness)
-            // Assumes the prefab is oriented vertically (width is thickness, height is length)
-            barRectTransform.sizeDelta = new Vector2(barRectTransform.sizeDelta.x, length);
-            barRectTransform.anchoredPosition = from + direction / 2.0f;
+            var bezierLine = lineObject.GetComponent<UI.UIBezierLine>();
+            bezierLine.color = color;
+            bezierLine.SetPoints(localFrom, localTo);
 
-            var angleInDegrees = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-            angleInDegrees += 90;
-            barRectTransform.localEulerAngles = new Vector3(0, 0, angleInDegrees);
-
-            diagonalBars.Add(barObject);
-            barObject.transform.SetParent(parent);
-            barObject.transform.SetAsFirstSibling();
+            connectionLines.Add(lineObject);
+            lineObject.transform.SetParent(parent, false);
+            lineObject.transform.SetAsFirstSibling();
         }
 
         public void ClearAnnotations() {
@@ -118,12 +109,12 @@ namespace VRRecorder.BranchingRecording {
                     Destroy(branchingRecording.gameObject);
             }
 
-            foreach(var verticalBar in diagonalBars) {
+            foreach(var verticalBar in connectionLines) {
                 Destroy(verticalBar);
             }
 
             branchingRecordings.Clear();
-            diagonalBars.Clear();
+            connectionLines.Clear();
         }
     }
 }
