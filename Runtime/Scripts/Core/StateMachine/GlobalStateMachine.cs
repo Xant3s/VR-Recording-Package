@@ -207,7 +207,12 @@ namespace VRRecorder.Core {
                     DisableReplayMode();
                     break;
                 case GlobalState.PausedBranchingRecording or GlobalState.FinishedBranchingRecording:
-                    AnnotationHelper.Instance.CancelBranchingRecording();
+                    onStopBranchingRecording?.Invoke();
+                    var targetTime = AnnotationHelper.Instance.StopPlayingBranchingRecording();
+                    replayUI.SetRecordButtonInteractable(true);
+                    replayManager.JumpToTime(targetTime);
+                    replayUI.PopulateTimeline(replayManager.GetMetadata());
+                    replayUI.UpdateTimeSlider();
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
