@@ -260,6 +260,7 @@ namespace VRRecorder.Core {
                     replayManager.Play();
                     break;
                 case GlobalState.PlayingGuidanceClip or GlobalState.PausedGuidanceClip:
+                    replayManager.StopPlayers();
                     State = GlobalState.Idle;
                     ReplayModeManager.SetInteractionsAllowed(true);
                     break;
