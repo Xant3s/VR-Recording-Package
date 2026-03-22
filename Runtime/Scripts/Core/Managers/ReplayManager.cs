@@ -119,12 +119,19 @@ namespace VRRecorder.Core {
 
             var targetNormalizedReplayTime = overrideTargetTime ?? clock.NormalizedReplayTime;
 
-            var savegameManager = SceneReferencesManager.Instance.savegameManager;
-            savegameManager.LoadSave(metadata.savegameId, () => {
+            void BeginPlay() {
                 JumpToTime(targetNormalizedReplayTime);
                 onReplayStart.Invoke();
                 StartPrepareCoroutine(PrepareAndStartPlayback());
-            });
+            }
+
+            if(string.IsNullOrEmpty(metadata.savegameId)) {
+                BeginPlay();
+            }
+            else {
+                var savegameManager = SceneReferencesManager.Instance.savegameManager;
+                savegameManager.LoadSave(metadata.savegameId, BeginPlay);
+            }
         }
 
         public void Pause() {
