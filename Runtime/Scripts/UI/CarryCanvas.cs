@@ -122,8 +122,8 @@ namespace VRRecorder.Utils {
             return worldPos;
         }
 
-        private void SetTeleportEnabled(bool enabled) {
-            if(!enabled) {
+        private void SetTeleportEnabled(bool value) {
+            if(!value) {
                 DisableTeleportOnHand(SceneReferencesManager.Instance.leftHand);
                 DisableTeleportOnHand(SceneReferencesManager.Instance.rightHand);
             }
@@ -182,6 +182,13 @@ namespace VRRecorder.Utils {
             IsCarried = false;
 
             if(!isPointedAt) SetTeleportEnabled(true);
+        }
+        
+        private void OnDisable() {
+            isPointedAt = false;
+            IsCarried = false;
+            carryHand = null;
+            SetTeleportEnabled(true);
         }
     }
 }
