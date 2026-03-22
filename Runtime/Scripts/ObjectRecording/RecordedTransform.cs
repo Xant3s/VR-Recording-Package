@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using VRRecorder.Core;
@@ -13,12 +13,16 @@ namespace VRRecorder.ObjectRecording {
 
         private static readonly HashSet<string> usedUuids = new();
         private ObjectRecorder objectRecorder;
+        private GlobalStateMachine globalStateMachine;
         private ReplayManager replayManager;
         private new Rigidbody rigidbody;
+        private bool originalIsKinematic;
+        private bool hasStoredOriginalState;
 
 
         private void Awake() {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
+            globalStateMachine = GlobalStateMachine.Instance;
             replayManager = FindObjectOfType<ReplayManager>();
             rigidbody = GetComponent<Rigidbody>();
 
@@ -26,10 +30,20 @@ namespace VRRecorder.ObjectRecording {
 
             if(Application.isPlaying) {
                 objectRecorder?.recordTransforms.Add(uuid, transform);
-            }
 
-            replayManager?.onReplayStart?.AddListener(EnableKinematic);
-            replayManager?.onReplayFinished?.AddListener(DisableKinematic);
+                if(globalStateMachine) {
+                    globalStateMachine.onEnableReplayMode.AddListener(OnReplayModeEnabled);
+                    globalStateMachine.onDisableReplayMode.AddListener(OnReplayModeDisabled);
+                    globalStateMachine.onStartBranchingRecording.AddListener(OnBranchingRecordingStarted);
+                    globalStateMachine.onStopBranchingRecording.AddListener(OnBranchingRecordingStopped);
+
+                    UpdateKinematicState();
+                }
+
+                if(replayManager) {
+                    replayManager.onReplayStart.AddListener(OnReplayStart);
+                }
+            }
         }
 
 #if UNITY_EDITOR
@@ -62,8 +76,15 @@ namespace VRRecorder.ObjectRecording {
         }
 
         private void OnDestroy() {
-            replayManager?.onReplayStart?.RemoveListener(EnableKinematic);
-            replayManager?.onReplayFinished?.RemoveListener(DisableKinematic);
+            if(globalStateMachine) {
+                globalStateMachine.onEnableReplayMode.RemoveListener(OnReplayModeEnabled);
+                globalStateMachine.onDisableReplayMode.RemoveListener(OnReplayModeDisabled);
+                globalStateMachine.onStartBranchingRecording.RemoveListener(OnBranchingRecordingStarted);
+                globalStateMachine.onStopBranchingRecording.RemoveListener(OnBranchingRecordingStopped);
+            }
+            if(replayManager) {
+                replayManager.onReplayStart.RemoveListener(OnReplayStart);
+            }
             usedUuids.Remove(uuid);
 
             if(Application.isPlaying) {
@@ -71,12 +92,51 @@ namespace VRRecorder.ObjectRecording {
             }
         }
 
-        private void EnableKinematic() {
-            if(rigidbody) rigidbody.isKinematic = true;
+        private void OnReplayStart() {
+            UpdateKinematicState();
         }
 
-        private void DisableKinematic() {
-            if(rigidbody) rigidbody.isKinematic = false;
+        private void OnReplayModeEnabled() {
+            if(!rigidbody) return;
+            if(!hasStoredOriginalState) {
+                originalIsKinematic = rigidbody.isKinematic;
+                hasStoredOriginalState = true;
+            }
+            SetKinematic(true);
+        }
+
+        private void OnReplayModeDisabled() {
+            if(hasStoredOriginalState) {
+                SetKinematic(originalIsKinematic);
+                hasStoredOriginalState = false;
+            }
+        }
+
+        private void OnBranchingRecordingStarted() {
+            if(hasStoredOriginalState) {
+                SetKinematic(originalIsKinematic);
+            }
+        }
+
+        private void OnBranchingRecordingStopped() {
+            SetKinematic(true);
+        }
+
+        private void UpdateKinematicState() {
+            if(!globalStateMachine || !rigidbody) return;
+
+            var state = globalStateMachine.State;
+            var isReplayMode = state is not (GlobalState.Idle
+                                          or GlobalState.Recording
+                                          or GlobalState.RecordingBranchingRecording );
+
+            if(isReplayMode) {
+                OnReplayModeEnabled();
+            }
+        }
+
+        private void SetKinematic(bool value) {
+            if(rigidbody) rigidbody.isKinematic = value;
         }
     }
 }

@@ -30,6 +30,8 @@ namespace VRRecorder.Core {
         [HideInInspector] public UnityEvent onStopRecording = new();
         [HideInInspector] public UnityEvent onEnableReplayMode = new();
         [HideInInspector] public UnityEvent onDisableReplayMode = new();
+        [HideInInspector] public UnityEvent onStartBranchingRecording = new();
+        [HideInInspector] public UnityEvent onStopBranchingRecording = new();
 
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
@@ -94,6 +96,7 @@ namespace VRRecorder.Core {
                 }
                 case GlobalState.RecordingBranchingRecording: {
                     await StopRecording();
+                    onStopBranchingRecording?.Invoke();
                     replayModeManager.StopRecordBranchingRecording();
                     replayUI.SetReplayControlsInteractable(true);
                     State = GlobalState.PresentingReplayUI;
@@ -117,6 +120,7 @@ namespace VRRecorder.Core {
                     replayUI.SetReplayControlsInteractable(false);
                     BeginRecording(new BranchingRecordingStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
+                    onStartBranchingRecording?.Invoke();
                     replayModeManager.StartRecordBranchingRecording();
                     break;
                 }
@@ -276,6 +280,7 @@ namespace VRRecorder.Core {
                 throw new InvalidOperationException($"Invalid state: {State}");
 
             var wasPlaying = State is GlobalState.PlayingBranchingRecording;
+            onStopBranchingRecording?.Invoke();
             var targetTime = AnnotationHelper.Instance.StopPlayingBranchingRecording();
             if(normalizedJumpTarget.HasValue)
                 targetTime = normalizedJumpTarget.Value;
