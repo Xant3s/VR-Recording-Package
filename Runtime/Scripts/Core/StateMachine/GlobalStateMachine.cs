@@ -103,6 +103,9 @@ namespace VRRecorder.Core {
                     replayModeManager.StopRecordBranchingRecording();
                     replayUI.SetReplayControlsInteractable(true);
                     State = GlobalState.PresentingReplayUI;
+                    replayManager.JumpToTime(0);
+                    replayUI.PopulateTimeline(replayManager.GetMetadata());
+                    replayUI.UpdateTimeSlider();
                     break;
                 }
                 case GlobalState.RecordingVoiceover: {
