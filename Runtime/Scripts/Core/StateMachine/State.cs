@@ -10,6 +10,7 @@ namespace VRRecorder {
         PlayingGuidanceClip,
         PausedGuidanceClip,
         PlayingBranchingRecording,
-        PausedBranchingRecording
+        PausedBranchingRecording,
+        FinishedBranchingRecording
     }
 }

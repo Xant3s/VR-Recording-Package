@@ -2,19 +2,24 @@ using UnityEngine;
 using VRRecorder.Core;
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using VRRecorder.Binary;
 using VRRecorder.Utils;
+using Frame = VRRecorder.Core.Frame;
 using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.AudioRecording {
     public class AudioReplay : Player {
         [SerializeField] private AudioSource audioSource;
 
-        private StreamingAudioPlayback playback;
         private ReplayManager replayManager;
         private Coroutine seekCoroutine;
+        private readonly AudioPlaybackScheduler scheduler = new();
 
-        public override bool IsReady => playback == null || playback.IsReady;
-        public int UnderrunCount => playback?.UnderrunCount ?? 0;
+        public override bool IsReady => Playback == null || Playback.IsReady;
+        public int UnderrunCount => Playback?.UnderrunCount ?? 0;
+        internal AudioSource AudioSourceRef => audioSource;
+        internal StreamingAudioPlayback Playback { get; private set; }
 
         private void Awake() {
             if(audioSource == null) {
@@ -22,42 +27,31 @@ namespace VRRecorder.AudioRecording {
             }
 
             replayManager = FindObjectOfType<ReplayManager>();
-            playback = new StreamingAudioPlayback(audioSource);
+            Playback = new StreamingAudioPlayback(audioSource);
         }
 
         public override void StartReplay(Metadata metadata) {
-            if(playback.IsSetUp) {
-                playback.Stop();
+            if(Playback.IsSetUp) {
+                Playback.Stop();
             }
 
             var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
-            if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) {
-                return;
-            }
+            var decision = scheduler.EvaluateStartReplay(replayTime, ToRecordingInfos(metadata));
+            ApplyDecision(decision, play: false);
+        }
 
-            Core.AudioRecording target = null;
-            foreach(var r in metadata.audioRecordings) {
-                if(replayTime >= r.timestamp && replayTime < r.timestamp + r.durationInSeconds) {
-                    target = r;
-                    break;
-                }
-            }
-
-            if(target != null) {
-                PlayAudioRecording(target.streamId, target.durationInSeconds, replayTime - target.timestamp, target.sampleRate);
-            }
-            else {
-                PlayAudioRecording(metadata.audioRecordings[0].streamId,
-                    metadata.audioRecordings[0].durationInSeconds, 0, metadata.audioRecordings[0].sampleRate);
-            }
+        public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
+            var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
+            var decision = scheduler.EvaluateFrame(replayTime);
+            ApplyDecision(decision, play: GlobalStateMachine.Instance.IsPlaying);
         }
 
         public override void BeginPlayback() {
-            playback?.BeginPlayback();
+            Playback?.BeginPlayback();
         }
 
         public override void Pause() {
-            playback?.Pause();
+            Playback?.Pause();
         }
 
         public void SetMuted(bool muted) {
@@ -68,7 +62,8 @@ namespace VRRecorder.AudioRecording {
 
         public override void StopReplay() {
             StopSeekCoroutine();
-            playback?.Stop();
+            Playback?.Stop();
+            scheduler.Reset();
         }
 
         public void PlayAudioRecording(string streamId, float durationInSeconds, float seekTime, int sampleRate) {
@@ -77,51 +72,28 @@ namespace VRRecorder.AudioRecording {
             }
 
             var reader = replayManager?.Reader;
-            playback.Setup(reader, streamId, durationInSeconds, seekTime, sampleRate,
+            Playback.Setup(reader, streamId, durationInSeconds, seekTime, sampleRate,
                 info => info.audioStreamId == streamId);
         }
 
         public void JumpToTime(float timeInSeconds, Metadata metadata, bool play) {
-            if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) {
-                StopReplay();
-                return;
-            }
-
-            Core.AudioRecording targetRecording = null;
-            foreach(var audio in metadata.audioRecordings) {
-                var audioEnd = audio.timestamp + audio.durationInSeconds;
-                if(timeInSeconds >= audio.timestamp && timeInSeconds < audioEnd) {
-                    targetRecording = audio;
-                    break;
-                }
-            }
-
-            if(targetRecording == null) {
-                StopReplay();
-                return;
-            }
-
-            var seekIntoRecording = timeInSeconds - targetRecording.timestamp;
-            PlayAudioRecording(targetRecording.streamId, targetRecording.durationInSeconds, seekIntoRecording, targetRecording.sampleRate);
-            if(play) {
-                StopSeekCoroutine();
-                seekCoroutine = StartCoroutine(WaitAndBeginPlayback());
-            }
+            var decision = scheduler.EvaluateJump(timeInSeconds, ToRecordingInfos(metadata));
+            ApplyDecision(decision, play);
         }
 
         private IEnumerator WaitAndBeginPlayback() {
             var timeout = 2f;
-            while(!playback.IsReady && timeout > 0) {
+            while(!Playback.IsReady && timeout > 0) {
                 timeout -= Time.deltaTime;
                 yield return null;
             }
 
-            playback.BeginPlayback();
+            Playback.BeginPlayback();
             seekCoroutine = null;
         }
 
         public override void JumpToKeyframeAtIndex(int targetFrameIndex, int frameIndexBeforeSeek, Func<int, Frame?> getFrame) {
-            if(!playback.IsSetUp) return;
+            if(!Playback.IsSetUp && !scheduler.HasPendingStart) return;
             var metadata = replayManager?.GetMetadata();
             if(metadata == null) return;
             var targetTime = MetadataUtils.GetTimestampForIndex(metadata, targetFrameIndex);
@@ -133,6 +105,39 @@ namespace VRRecorder.AudioRecording {
                 StopCoroutine(seekCoroutine);
                 seekCoroutine = null;
             }
+        }
+
+        private void ApplyDecision(AudioPlaybackScheduler.Decision decision, bool play) {
+            switch(decision.action) {
+                case AudioPlaybackScheduler.ActionType.Play:
+                    PlayAudioRecording(decision.streamId, decision.duration, decision.seekTime, decision.sampleRate);
+                    if(play) {
+                        StopSeekCoroutine();
+                        seekCoroutine = StartCoroutine(WaitAndBeginPlayback());
+                    }
+                    break;
+                case AudioPlaybackScheduler.ActionType.Stop:
+                    StopReplay();
+                    break;
+                case AudioPlaybackScheduler.ActionType.Defer:
+                case AudioPlaybackScheduler.ActionType.None:
+                    break;
+            }
+        }
+
+        private static List<AudioPlaybackScheduler.AudioRecordingInfo> ToRecordingInfos(Metadata metadata) {
+            if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return null;
+
+            var infos = new List<AudioPlaybackScheduler.AudioRecordingInfo>(metadata.audioRecordings.Count);
+            foreach(var r in metadata.audioRecordings) {
+                infos.Add(new AudioPlaybackScheduler.AudioRecordingInfo {
+                    streamId = r.streamId,
+                    timestamp = r.timestamp,
+                    durationInSeconds = r.durationInSeconds,
+                    sampleRate = r.sampleRate
+                });
+            }
+            return infos;
         }
 
         private void OnDestroy() {

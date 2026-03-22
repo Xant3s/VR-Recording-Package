@@ -53,7 +53,9 @@ namespace VRRecorder.Core {
         }
 
         private void Update() {
-            if(GlobalStateMachine.Instance.IsPlaying && IsPlaybackReady) {
+            var isPlaying = GlobalStateMachine.Instance.IsPlaying;
+
+            if(isPlaying && IsPlaybackReady) {
                 fixedFrameTime.Update();
             }
         }
@@ -148,7 +150,7 @@ namespace VRRecorder.Core {
             onJumpToTime?.Invoke();
 
             if(seekResult.seekedToEnd && !clock.IsLooping) {
-                StopAllPlayers();
+                StopPlayers(notifyFinished: true);
             }
         }
 
@@ -187,12 +189,14 @@ namespace VRRecorder.Core {
         }
 
         private void FinishPlayback() {
-            StopAllPlayers();
+            StopPlayers(notifyFinished: true);
             GlobalStateMachine.Instance.FinishedPlaying();
         }
 
-        private void StopAllPlayers() {
-            onReplayFinished?.Invoke();
+        internal void StopPlayers(bool notifyFinished = false) {
+            if(notifyFinished) {
+                onReplayFinished?.Invoke();
+            }
             ForEachPlayer(player => player.StopReplay());
         }
 
@@ -220,6 +224,11 @@ namespace VRRecorder.Core {
                 yield return null;
             }
 
+            if(syncTimeout <= 0) {
+                var notReady = string.Join(", ", activePlayers.Where(p => !p.IsReady).Select(p => p.GetType().Name));
+                Debug.LogWarning($"[ReplayManager] PrepareAndStartPlayback sync timed out. Not ready: {notReady}");
+            }
+
             ForEachPlayer(player => player.BeginPlayback());
             IsPlaybackReady = true;
             prepareCoroutine = null;
@@ -230,7 +239,6 @@ namespace VRRecorder.Core {
             while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
                 timeout -= Time.deltaTime;
                 if(timeout <= 0) {
-                    Debug.LogError("[ReplayManager] Timed out waiting for chunks after seek. Stopping playback.");
                     GlobalStateMachine.Instance.Notify("Failed to load recording data.");
                     FinishPlayback();
                     prepareCoroutine = null;
@@ -244,7 +252,9 @@ namespace VRRecorder.Core {
         }
 
         private void StartPrepareCoroutine(IEnumerator routine) {
-            if(prepareCoroutine != null) StopCoroutine(prepareCoroutine);
+            if(prepareCoroutine != null) {
+                StopCoroutine(prepareCoroutine);
+            }
             IsPlaybackReady = false;
             prepareCoroutine = StartCoroutine(routine);
         }

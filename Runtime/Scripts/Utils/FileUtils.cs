@@ -32,13 +32,14 @@ namespace VRRecorder.Utils {
         public static string GetPerfLogPath() {
 #if UNITY_EDITOR
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            return Path.Combine(projectRoot, "inspection_results");
+            return Path.Combine(projectRoot, "Logs");
 #elif UNITY_ANDROID
             var environment = new AndroidJavaClass("android.os.Environment");
             var externalStorageDir = environment.CallStatic<AndroidJavaObject>("getExternalStorageDirectory");
-            return externalStorageDir.Call<string>("getAbsolutePath");
+            var rootPath = externalStorageDir.Call<string>("getAbsolutePath");
+            return Path.Combine(rootPath, "Logs");
 #else
-            return Application.persistentDataPath;
+            return Path.Combine(Application.persistentDataPath, "Logs");
 #endif
         }
 

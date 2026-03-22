@@ -50,12 +50,15 @@ namespace VRRecorder.Core {
                 return FrameAdvanceResult.Looped;
             }
 
-            if(ReplayTimeInSeconds >= ClipLengthInSeconds) {
+            var frameDuration = 1f / metadata.framesPerSecond;
+
+            if(ReplayTimeInSeconds >= ClipLengthInSeconds - frameDuration * 0.5f) {
+                ReplayTimeInSeconds = ClipLengthInSeconds;
+                UpdateNormalizedReplayTime();
                 return FrameAdvanceResult.Finished;
             }
 
             // Still within effective clip length (e.g., voiceover extends past original frames)
-            var frameDuration = 1f / metadata.framesPerSecond;
             ReplayTimeInSeconds += frameDuration;
             UpdateNormalizedReplayTime();
             return FrameAdvanceResult.HoldLastFrame;

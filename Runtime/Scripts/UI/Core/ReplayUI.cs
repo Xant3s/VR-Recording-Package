@@ -59,6 +59,7 @@ namespace VRRecorder {
             replayManager.onReplayFinished.AddListener(UpdateUIFinished);
             replayManager.onJumpToTime.AddListener(UpdatePlayIcon);
             replayManager.onJumpToTime.AddListener(UpdateTimeLabel);
+            GlobalStateMachine.Instance.OnStateChanged += _ => UpdatePlayIcon();
             replayManager.onMetadataChanged.AddListener(() => {
                 if(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded)
                     PopulateTimeline(replayManager.GetMetadata());
@@ -114,7 +115,13 @@ namespace VRRecorder {
         }
 
         private void UpdatePlayIcon() {
-            playButtonImage.sprite = GlobalStateMachine.Instance.IsPlaying ? pauseIcon : playIcon;
+            var state = GlobalStateMachine.Instance.State;
+            if(GlobalStateMachine.Instance.IsPlaying)
+                playButtonImage.sprite = pauseIcon;
+            else if(state == GlobalState.FinishedBranchingRecording)
+                playButtonImage.sprite = replayIcon;
+            else
+                playButtonImage.sprite = playIcon;
         }
 
         private void UpdateTimeLabel() {
