@@ -22,7 +22,7 @@ namespace VRRecorder.Core {
 
             if(hasOverlap) {
                 var fileOverwriteDialog = Object.FindObjectOfType<FileOverwriteDialog>();
-                var resolution = await fileOverwriteDialog.ShowDialogAsync();
+                var resolution = await fileOverwriteDialog.ShowDialogAsync("A voice-over already exists at this time. Overwrite?");
                 await HandleVoiceoverOverwrite(resolution, targetFile, annotation);
             }
             else {

@@ -21,6 +21,7 @@ namespace VRRecorder.Core {
         private RecordingSession currentSession;
         private IRecordingStrategy currentStrategy;
         private Task pendingAudioStopTask;
+        private bool isStopping;
 
         
         private void Awake() {
@@ -35,7 +36,7 @@ namespace VRRecorder.Core {
         }
 
         private void Update() {
-            if(globalStateMachine.IsRecording)
+            if(globalStateMachine.IsRecording && !isStopping)
                 fixedFrameTime.Update();
         }
 
@@ -80,7 +81,9 @@ namespace VRRecorder.Core {
         }
 
         public async Task StopRecording() {
-            if(currentSession == null) return;
+            if(currentSession == null || isStopping) return;
+
+            isStopping = true;
 
             if(pendingAudioStopTask != null) await pendingAudioStopTask;
             pendingAudioStopTask = null;
@@ -90,6 +93,7 @@ namespace VRRecorder.Core {
 
             currentSession = null;
             currentStrategy = null;
+            isStopping = false;
         }
 
         private void UpdateActiveRecorders(RecordingConfiguration config) {

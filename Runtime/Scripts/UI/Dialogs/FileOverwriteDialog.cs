@@ -16,7 +16,17 @@ namespace VRRecorder.UI {
             KeepExisting
         }
 
-        public Task<OverwriteResolution> ShowDialogAsync() {
+        public Task<OverwriteResolution> ShowDialogAsync(string message = null) {
+            if(!string.IsNullOrEmpty(message)) {
+                var texts = dialog.GetComponentsInChildren<TMPro.TMP_Text>(true);
+                foreach(var t in texts) {
+                    if(t.transform.parent != keepExistingButton.transform && t.transform.parent != deleteExistingButton.transform && t.gameObject != keepExistingButton.gameObject && t.gameObject != deleteExistingButton.gameObject) {
+                        t.text = message;
+                        break;
+                    }
+                }
+            }
+
             var tcs = new TaskCompletionSource<OverwriteResolution>();
             ShowDialog(resolution => tcs.TrySetResult(resolution));
             return tcs.Task;
