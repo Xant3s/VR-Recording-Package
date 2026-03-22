@@ -15,12 +15,51 @@ namespace VRRecorder.Voiceover {
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;
+        private CanvasGroup canvasGroup;
+        private CanvasGroup labelCanvasGroup;
 
 
         private void Awake() {
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
             minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
             maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+
+            canvasGroup = GetComponent<CanvasGroup>();
+            if(canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+            if(label) {
+                labelCanvasGroup = label.GetComponent<CanvasGroup>();
+                if(labelCanvasGroup == null) labelCanvasGroup = label.AddComponent<CanvasGroup>();
+            }
+        }
+
+        private void Start() {
+            if(GlobalStateMachine.Instance) {
+                GlobalStateMachine.Instance.OnStateChanged += HandleGlobalStateChanged;
+            }
+        }
+
+        private void OnDestroy() {
+            if(GlobalStateMachine.Instance) {
+                GlobalStateMachine.Instance.OnStateChanged -= HandleGlobalStateChanged;
+            }
+        }
+
+        private void HandleGlobalStateChanged(GlobalState state) {
+            var isBranching = GlobalStateMachine.Instance.IsBranchingRecordingLoaded;
+            ToggleVisuals(!isBranching);
+        }
+
+        private void ToggleVisuals(bool active) {
+            var alpha = active ? 1f : 0.3f;
+            
+            if(canvasGroup) {
+                canvasGroup.alpha = alpha;
+            }
+            if(labelCanvasGroup) {
+                labelCanvasGroup.alpha = alpha;
+            }
+            if(label) label.SetActive(voiceovers.Count > 0);
         }
 
         public void CreateAnnotations(Metadata metadata) {
@@ -42,6 +81,10 @@ namespace VRRecorder.Voiceover {
             }
 
             label.SetActive(metadata.Voiceovers.Count > 0);
+            
+            if(GlobalStateMachine.Instance) {
+                ToggleVisuals(!GlobalStateMachine.Instance.IsBranchingRecordingLoaded);
+            }
         }
 
         public void ClearAnnotations() {
