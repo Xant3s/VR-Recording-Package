@@ -18,11 +18,14 @@ namespace VRRecorder.Core {
         [SerializeField] private RecordingSoundsEffects recordingSoundsEffects;
         [SerializeField] private ReplayModeManager replayModeManager;
 
+        public event Action<GlobalState> OnStateChanged;
+
         public GlobalState State {
             get => state;
             private set {
                 // Debug.Log($"State changing from {state} to {value}");
                 state = value;
+                OnStateChanged?.Invoke(value);
             }
         }
 
