@@ -252,6 +252,8 @@ namespace VRRecorder.Core {
         }
 
         public void UserWantsToPlayBranchingRecording(Annotation branchingRecording) {
+            replayUI.SetRecordButtonInteractable(false);
+            
             switch(State) {
                 case GlobalState.Playing:
                     State = GlobalState.PlayingBranchingRecording;
@@ -288,6 +290,7 @@ namespace VRRecorder.Core {
             if(normalizedJumpTarget.HasValue)
                 targetTime = normalizedJumpTarget.Value;
             State = wasPlaying ? GlobalState.Playing : GlobalState.PresentingReplayUI;
+            replayUI.SetRecordButtonInteractable(true);
             if(wasPlaying) {
                 replayManager.Play(targetTime);
             }
@@ -298,6 +301,8 @@ namespace VRRecorder.Core {
         }
 
         public void UserChangedLoadedClip() {
+            var isBranching = State is GlobalState.PlayingBranchingRecording or GlobalState.PausedBranchingRecording;
+            
             switch(State) {
                 case GlobalState.PresentingReplayUIWithoutClip or GlobalState.PresentingReplayUI:
                     SetReplayUIStateBasedOnMetadata();
@@ -309,6 +314,10 @@ namespace VRRecorder.Core {
                     break;
                 default:
                     throw new InvalidOperationException($"Invalid state: {State}");
+            }
+
+            if(isBranching) {
+                replayUI.SetRecordButtonInteractable(true);
             }
         }
 

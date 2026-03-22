@@ -5289,7 +5289,7 @@ MonoBehaviour:
   nextButton: {fileID: 5227076337797722946}
   previousButton: {fileID: 8945848920021532200}
   deleteButton: {fileID: 5282583889186205616}
-  recordButton: {fileID: 0}
+  recordButton: {fileID: 781004792690653326}
   deleteConfirmationDialog: {fileID: 8704225703172998105}
   replayClipDropdown: {fileID: 7358726714550478408}
   selectRecordingText: {fileID: 2713757124224765414}

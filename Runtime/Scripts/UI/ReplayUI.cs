@@ -24,6 +24,7 @@ namespace VRRecorder {
         [SerializeField] private Button nextButton;
         [SerializeField] private Button previousButton;
         [SerializeField] private Button deleteButton;
+        [SerializeField] private Button recordButton;
         [SerializeField] private DeleteConfirmationDialog deleteConfirmationDialog;
         [SerializeField] private TMP_Dropdown replayClipDropdown;
         [SerializeField] private TMP_Text selectRecordingText;
@@ -130,6 +131,11 @@ namespace VRRecorder {
             timeSlider.interactable = interactable;
             playButtonImage.GetComponent<Button>().interactable = interactable;
             loopButtonImage.GetComponent<Button>().interactable = interactable;
+        }
+
+        public void SetRecordButtonInteractable(bool interactable) {
+            Debug.Log(interactable);
+            recordButton.interactable = interactable;
         }
 
         public void PopulateReplayClipDropdown() {
