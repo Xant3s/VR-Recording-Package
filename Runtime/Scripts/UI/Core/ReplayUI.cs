@@ -134,7 +134,6 @@ namespace VRRecorder {
         }
 
         public void SetRecordButtonInteractable(bool interactable) {
-            Debug.Log(interactable);
             recordButton.interactable = interactable;
         }
 
