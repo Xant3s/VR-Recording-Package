@@ -48,9 +48,9 @@ namespace VRRecorder.AudioRecording {
             if(target != null) {
                 PlayAudioRecording(target.streamId, target.durationInSeconds, replayTime - target.timestamp, target.sampleRate);
             }
-            else {
-                PlayAudioRecording(metadata.audioRecordings[0].streamId,
-                    metadata.audioRecordings[0].durationInSeconds, 0, metadata.audioRecordings[0].sampleRate);
+            else if(metadata.audioRecordings.Count > 0 && replayTime < metadata.audioRecordings[0].timestamp + metadata.audioRecordings[0].durationInSeconds) {
+                var first = metadata.audioRecordings[0];
+                PlayAudioRecording(first.streamId, first.durationInSeconds, 0, first.sampleRate);
             }
         }
 

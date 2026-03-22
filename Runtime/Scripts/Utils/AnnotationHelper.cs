@@ -124,6 +124,7 @@ namespace VRRecorder.Core {
         }
 
         internal float RestoreOriginalMetadata() {
+            replayManager.StopPlayers();
             // Undo branching recording events by seeking to its start while its EventIndex is still active.
             replayManager.JumpToTime(0);
             replayManager.Reader?.LoadPrimary();

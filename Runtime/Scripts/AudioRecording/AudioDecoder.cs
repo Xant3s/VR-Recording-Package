@@ -32,6 +32,7 @@ namespace VRRecorder.AudioRecording {
         private int pcmReadPos;
         private int pcmCount;
         private int fadeInSamplesRemaining;
+        private volatile bool hasDecodedData;
 
         private int underrunCount;
         /// <summary>
@@ -151,7 +152,7 @@ namespace VRRecorder.AudioRecording {
                     }
                     else {
                         data[i] = 0;
-                        underrunCount++;
+                        if(hasDecodedData && !IsEof) underrunCount++;
                     }
                 }
             }
@@ -201,6 +202,7 @@ namespace VRRecorder.AudioRecording {
                     }
                 }
 
+                hasDecodedData = true;
                 decodedInThisPass += samples.Length;
             }
         }

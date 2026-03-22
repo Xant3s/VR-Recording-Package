@@ -148,7 +148,7 @@ namespace VRRecorder.Core {
             onJumpToTime?.Invoke();
 
             if(seekResult.seekedToEnd && !clock.IsLooping) {
-                StopAllPlayers();
+                StopPlayers(notifyFinished: true);
             }
         }
 
@@ -187,12 +187,14 @@ namespace VRRecorder.Core {
         }
 
         private void FinishPlayback() {
-            StopAllPlayers();
+            StopPlayers(notifyFinished: true);
             GlobalStateMachine.Instance.FinishedPlaying();
         }
 
-        private void StopAllPlayers() {
-            onReplayFinished?.Invoke();
+        internal void StopPlayers(bool notifyFinished = false) {
+            if(notifyFinished) {
+                onReplayFinished?.Invoke();
+            }
             ForEachPlayer(player => player.StopReplay());
         }
 
