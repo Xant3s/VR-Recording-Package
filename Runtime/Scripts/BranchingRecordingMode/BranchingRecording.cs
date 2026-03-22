@@ -103,17 +103,17 @@ namespace VRRecorder.BranchingRecording {
         private void Collapse() {
             timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
             if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
-                BranchingRecordingUI.TryClearDiagonalLines(transform);
+                BranchingRecordingUI.TryClearConnectionLine(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata, Color.white));
+                    branchingRecordingUI.CreateConnectionLine(transform, branchingRecordingData, originalMetadata, Color.white));
             }
         }
 
         private void Expand() {
             if(!collapseAnimator.IsExpanded) {
-                BranchingRecordingUI.TryClearDiagonalLines(transform);
+                BranchingRecordingUI.TryClearConnectionLine(transform);
                 collapseAnimator.Toggle(() =>
-                    branchingRecordingUI.CreateDiagonalLines(transform, branchingRecordingData, originalMetadata, selectedColor));
+                    branchingRecordingUI.CreateConnectionLine(transform, branchingRecordingData, originalMetadata, selectedColor));
             }
         }
     }

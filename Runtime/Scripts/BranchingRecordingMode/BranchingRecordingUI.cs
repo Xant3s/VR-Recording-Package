@@ -12,7 +12,7 @@ namespace VRRecorder.BranchingRecording {
         [SerializeField] private Slider timeSlider;
 
         public readonly List<BranchingRecording> branchingRecordings = new();
-        private readonly List<GameObject> diagonalBars = new();
+        private readonly List<GameObject> connectionLines = new();
         private float annotationHeight;
         private float timeSliderHeight;
         private float minX;
@@ -50,7 +50,7 @@ namespace VRRecorder.BranchingRecording {
                 branchingRecording.Init(branchingRecordingData, metadata, this);
                 branchingRecordings.Add(branchingRecording);
 
-                CreateDiagonalLines(branchingRecording.transform, branchingRecordingData, metadata, Color.white);
+                CreateConnectionLine(branchingRecording.transform, branchingRecordingData, metadata, Color.white);
             }
 
             label.SetActive(metadata.BranchingRecordings.Count > 0);
@@ -67,13 +67,13 @@ namespace VRRecorder.BranchingRecording {
             return width;
         }
 
-        public static void TryClearDiagonalLines(Transform annotationTransform) {
+        public static void TryClearConnectionLine(Transform annotationTransform) {
             if(annotationTransform.childCount == 2) {
                 Destroy(annotationTransform.GetChild(0).gameObject);
             }
         }
 
-        public void CreateDiagonalLines(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata, Color color) {
+        public void CreateConnectionLine(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata, Color color) {
             var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
 
             var topX = Mathf.Lerp(minX, maxX, normalizedStartTime);
@@ -98,7 +98,7 @@ namespace VRRecorder.BranchingRecording {
             bezierLine.color = color;
             bezierLine.SetPoints(localFrom, localTo);
 
-            diagonalBars.Add(lineObject);
+            connectionLines.Add(lineObject);
             lineObject.transform.SetParent(parent, false);
             lineObject.transform.SetAsFirstSibling();
         }
@@ -109,12 +109,12 @@ namespace VRRecorder.BranchingRecording {
                     Destroy(branchingRecording.gameObject);
             }
 
-            foreach(var verticalBar in diagonalBars) {
+            foreach(var verticalBar in connectionLines) {
                 Destroy(verticalBar);
             }
 
             branchingRecordings.Clear();
-            diagonalBars.Clear();
+            connectionLines.Clear();
         }
     }
 }
