@@ -52,23 +52,11 @@ namespace VRRecorder.Core {
             UpdateActivePlayers();
         }
 
-        private float lastLogTime;
-
         private void Update() {
             var isPlaying = GlobalStateMachine.Instance.IsPlaying;
 
             if(isPlaying && IsPlaybackReady) {
                 fixedFrameTime.Update();
-            }
-
-            // Periodic log while state is Playing but frames might not be advancing.
-            if(isPlaying && Time.time - lastLogTime > 1f) {
-                lastLogTime = Time.time;
-                Debug.Log($"[ReplayManager] state={GlobalStateMachine.Instance.State} ready={IsPlaybackReady} " +
-                          $"frame={clock.CurrentFrameIndex}/{metadata?.totalFrameCount} " +
-                          $"time={clock.ReplayTimeInSeconds:F4}/{clock.ClipLengthInSeconds:F4} " +
-                          $"norm={clock.NormalizedReplayTime:F4} finished={clock.IsFinished} " +
-                          $"prepareCoroutine={prepareCoroutine != null}");
             }
         }
 
@@ -126,7 +114,6 @@ namespace VRRecorder.Core {
 
         public void Play(float? overrideTargetTime = null) {
             if(metadata == null) return;
-            Debug.Log($"[ReplayManager] Play called. overrideTarget={overrideTargetTime} state={GlobalStateMachine.Instance.State} clockFinished={clock.IsFinished}");
             IsPlaybackReady = false;
             if(clock.IsFinished) JumpToTime(0);
 
@@ -175,11 +162,6 @@ namespace VRRecorder.Core {
                 Reader?.SetPlaybackPosition(clock.CurrentFrameIndex - 1);
             }
 
-            if(result != FrameAdvanceResult.Normal) {
-                Debug.Log($"[ReplayManager] AdvanceFrame={result} frame={clock.CurrentFrameIndex}/{metadata?.totalFrameCount} " +
-                          $"time={clock.ReplayTimeInSeconds:F4}/{clock.ClipLengthInSeconds:F4} state={GlobalStateMachine.Instance.State}");
-            }
-
             switch(result) {
                 case FrameAdvanceResult.Normal:
                     DispatchFrameToPlayers(clock.CurrentFrameIndex - 1);
@@ -207,10 +189,8 @@ namespace VRRecorder.Core {
         }
 
         private void FinishPlayback() {
-            Debug.Log($"[ReplayManager] FinishPlayback called. state={GlobalStateMachine.Instance.State}");
             StopPlayers(notifyFinished: true);
             GlobalStateMachine.Instance.FinishedPlaying();
-            Debug.Log($"[ReplayManager] FinishPlayback done. state={GlobalStateMachine.Instance.State}");
         }
 
         internal void StopPlayers(bool notifyFinished = false) {
@@ -251,7 +231,6 @@ namespace VRRecorder.Core {
 
             ForEachPlayer(player => player.BeginPlayback());
             IsPlaybackReady = true;
-            Debug.Log($"[ReplayManager] PrepareAndStartPlayback complete. IsPlaybackReady=true frame={clock.CurrentFrameIndex} time={clock.ReplayTimeInSeconds:F4}");
             prepareCoroutine = null;
         }
 
@@ -260,7 +239,6 @@ namespace VRRecorder.Core {
             while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
                 timeout -= Time.deltaTime;
                 if(timeout <= 0) {
-                    Debug.LogError("[ReplayManager] Timed out waiting for chunks after seek. Stopping playback.");
                     GlobalStateMachine.Instance.Notify("Failed to load recording data.");
                     FinishPlayback();
                     prepareCoroutine = null;
@@ -275,7 +253,6 @@ namespace VRRecorder.Core {
 
         private void StartPrepareCoroutine(IEnumerator routine) {
             if(prepareCoroutine != null) {
-                Debug.Log("[ReplayManager] Cancelling existing prepare coroutine.");
                 StopCoroutine(prepareCoroutine);
             }
             IsPlaybackReady = false;

@@ -334,7 +334,6 @@ namespace VRRecorder.Core {
         }
 
         internal void FinishedPlaying() {
-            Debug.Log($"[GlobalStateMachine] FinishedPlaying. State before: {State}");
             switch(State) {
                 case GlobalState.Playing:
                     State = GlobalState.PresentingReplayUI;
