@@ -37,10 +37,6 @@ namespace VRRecorder.GestureRecording {
             SetReplayHandsVisible(false);
         }
 
-        public override void Pause() {
-            SetReplayHandsVisible(false);
-        }
-
         public void SetReplayHandsVisible(bool isPlaying) {
             leftHandReplayTarget.gameObject.SetActive(isPlaying);
             rightHandReplayTarget.gameObject.SetActive(isPlaying);
