@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using VRRecorder.Bookmarks;
 using VRRecorder.Voiceover;
@@ -147,7 +148,8 @@ namespace VRRecorder {
         public void PopulateReplayClipDropdown() {
             replayClipDropdown.ClearOptions();
             replayClipDropdown.options.Add(new TMP_Dropdown.OptionData("Select recording..."));
-            var replayClipNames = FileUtils.GetReplayClipNames();
+            var sceneName = SceneManager.GetSceneAt(SceneManager.sceneCount - 1).name.Replace(' ', '_');
+            var replayClipNames = FileUtils.GetReplayClipNames(sceneName);
             replayClipNames.Reverse();
             replayClipDropdown.AddOptions(replayClipNames);
 

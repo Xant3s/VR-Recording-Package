@@ -143,15 +143,16 @@ namespace VRRecorder.Utils {
             return (null, null, null);
         }
 
-        public static List<string> GetReplayClipNames() {
+        public static List<string> GetReplayClipNames(string sceneFilter = null) {
             var recordingsPath = GetRecordingsPath();
             EnsureDirectoryExists(recordingsPath);
             var replayClipNames = new List<string>();
 
             foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(file.EndsWith(".rec") && BinaryFileIO.IsValidRecording(file)) {
-                    replayClipNames.Add(Path.GetFileNameWithoutExtension(file));
-                }
+                if(!file.EndsWith(".rec") || !BinaryFileIO.IsValidRecording(file)) continue;
+                var fileName = Path.GetFileNameWithoutExtension(file);
+                if(sceneFilter != null && !fileName.StartsWith(sceneFilter + "_")) continue;
+                replayClipNames.Add(fileName);
             }
 
             return replayClipNames;
