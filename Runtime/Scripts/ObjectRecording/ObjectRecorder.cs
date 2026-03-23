@@ -4,7 +4,7 @@ using VRRecorder.Core;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : Recorder {
-        public readonly Dictionary<string, Transform> recordTransforms = new();
+        public readonly Dictionary<string, RecordedTransform> recordTransforms = new();
         private readonly Dictionary<string, (Vector3 pos, Quaternion rot)> lastStates = new();
         private const float positionThreshold = 0.001f;
         private const float rotationThreshold = 0.01f;
@@ -19,14 +19,15 @@ namespace VRRecorder.ObjectRecording {
 
             frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
 
-            foreach(var (id, t) in recordTransforms) {
-                var pos = t.localPosition;
-                var rot = t.localRotation;
+            foreach(var (id, recordedTransform) in recordTransforms) {
+                var isLocal = recordedTransform.IsLocalToRecordedParent;
+                var position = isLocal ? recordedTransform.transform.localPosition : recordedTransform.transform.position;
+                var rotation = isLocal ? recordedTransform.transform.localRotation : recordedTransform.transform.rotation;
 
-                if(ShouldRecordTransform(id, pos, rot, frame.isKeyframe)) {
-                    var keyframe = CreateKeyframe(id, pos, rot);
+                if(ShouldRecordTransform(id, position, rotation, frame.isKeyframe)) {
+                    var keyframe = CreateKeyframe(id, position, rotation, isLocal);
                     frame.objects.Add(keyframe);
-                    lastStates[id] = (pos, rot);
+                    lastStates[id] = (position, rotation);
                 }
             }
         }
@@ -42,10 +43,11 @@ namespace VRRecorder.ObjectRecording {
             return posDiff > positionThreshold || rotDiff > rotationThreshold;
         }
 
-        private static ObjectKeyframe CreateKeyframe(string id, Vector3 position, Quaternion rotation) => new() {
+        private static ObjectKeyframe CreateKeyframe(string id, Vector3 position, Quaternion rotation, bool isLocal) => new() {
             transformId = id,
             position = position,
-            rotation = rotation
+            rotation = rotation,
+            isLocal = isLocal
         };
     }
 }

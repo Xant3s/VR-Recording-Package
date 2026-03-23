@@ -149,6 +149,7 @@ namespace VRRecorder.Binary {
             var rotOffset = Quat.CreateQuat(builder, obj.rotation.x, obj.rotation.y, obj.rotation.z, obj.rotation.w);
             ObjectData.AddRotation(builder, rotOffset);
             ObjectData.AddTransformId(builder, transformIdOffset);
+            ObjectData.AddIsLocal(builder, obj.isLocal);
             return ObjectData.EndObjectData(builder);
         }
 

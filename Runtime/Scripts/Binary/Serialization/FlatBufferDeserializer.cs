@@ -65,7 +65,8 @@ namespace VRRecorder.Binary {
             return new Core.ObjectKeyframe {
                 transformId = obj.TransformId,
                 position = new Vector3(pos.X, pos.Y, pos.Z),
-                rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W)
+                rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
+                isLocal = obj.IsLocal
             };
         }
 
