@@ -43,7 +43,11 @@ namespace VRRecorder {
                 if(lineRenderer != null) lineRenderer.sortingOrder = RaySortingOrder;
 
                 var lineVisual = interactor.GetComponent<XRInteractorLineVisual>();
-                if(lineVisual != null) lineVisual.invalidColorGradient = lineVisual.validColorGradient;
+                if(lineVisual != null) {
+                    lineVisual.invalidColorGradient = new Gradient {
+                        alphaKeys = new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(0f, 1f) }
+                    };
+                }
             }
 
             initialized = true;
