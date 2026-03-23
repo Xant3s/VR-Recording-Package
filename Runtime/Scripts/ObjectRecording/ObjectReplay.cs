@@ -1,14 +1,37 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
+using UnityEngine;
 using VRRecorder.Core;
 using VRRecorder.Binary;
+using VRRecorder.Utils;
+using Metadata = VRRecorder.Core.Metadata;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectReplay : Player {
         private ObjectRecorder objectRecorder;
+        private readonly List<(string id, Transform transform)> sortedTransforms = new();
 
 
         private void Awake() {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
+        }
+
+        public override void StartReplay(Metadata metadata) {
+            RefreshSortedTransforms();
+        }
+
+        private void RefreshSortedTransforms() {
+            sortedTransforms.Clear();
+            if(objectRecorder?.recordTransforms == null) return;
+
+            foreach(var (id, t) in objectRecorder.recordTransforms) {
+                if(t != null) {
+                    sortedTransforms.Add((id, t));
+                }
+            }
+
+            // Sort by hierarchy depth (parent before child)
+            sortedTransforms.Sort((a, b) => a.transform.Depth().CompareTo(b.transform.Depth()));
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {
@@ -39,10 +62,29 @@ namespace VRRecorder.ObjectRecording {
         private void ApplyObjectsFromFrame(Core.Frame frame) {
             if(frame.objects == null) return;
 
+            if(sortedTransforms.Count != objectRecorder.recordTransforms.Count) {
+                RefreshSortedTransforms();
+            }
+
+            // Map ID to data for a quick lookup in sorted order
+            var objectDataMap = new Dictionary<string, ObjectKeyframe>();
             foreach(var obj in frame.objects) {
-                if(objectRecorder.recordTransforms.TryGetValue(obj.transformId, out var recordTransform)) {
-                    recordTransform.localPosition = obj.position;
-                    recordTransform.localRotation = obj.rotation;
+                objectDataMap[obj.transformId] = obj;
+            }
+
+            // Apply in hierarchical order
+            foreach(var (id, t) in sortedTransforms) {
+                if(t == null) continue;
+
+                if(objectDataMap.TryGetValue(id, out var data)) {
+                    if(data.isLocal) {
+                        t.localPosition = data.position;
+                        t.localRotation = data.rotation;
+                    }
+                    else {
+                        t.position = data.position;
+                        t.rotation = data.rotation;
+                    }
                 }
             }
         }

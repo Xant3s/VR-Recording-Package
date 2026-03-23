@@ -20,11 +20,16 @@ namespace VRRecorder.ObjectRecording {
             frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
 
             foreach(var (id, t) in recordTransforms) {
-                var pos = t.localPosition;
-                var rot = t.localRotation;
+                bool isLocal = false;
+                if (t.parent != null && t.parent.TryGetComponent<RecordedTransform>(out _)) {
+                    isLocal = true;
+                }
+
+                var pos = isLocal ? t.localPosition : t.position;
+                var rot = isLocal ? t.localRotation : t.rotation;
 
                 if(ShouldRecordTransform(id, pos, rot, frame.isKeyframe)) {
-                    var keyframe = CreateKeyframe(id, pos, rot);
+                    var keyframe = CreateKeyframe(id, pos, rot, isLocal);
                     frame.objects.Add(keyframe);
                     lastStates[id] = (pos, rot);
                 }
@@ -42,10 +47,11 @@ namespace VRRecorder.ObjectRecording {
             return posDiff > positionThreshold || rotDiff > rotationThreshold;
         }
 
-        private static ObjectKeyframe CreateKeyframe(string id, Vector3 position, Quaternion rotation) => new() {
+        private static ObjectKeyframe CreateKeyframe(string id, Vector3 position, Quaternion rotation, bool isLocal) => new() {
             transformId = id,
             position = position,
-            rotation = rotation
+            rotation = rotation,
+            isLocal = isLocal
         };
     }
 }
