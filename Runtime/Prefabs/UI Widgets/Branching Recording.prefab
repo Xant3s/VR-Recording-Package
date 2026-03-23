@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7574466545839513154}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Handle Slide Area
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -48,7 +48,7 @@ GameObject:
   - component: {fileID: 2908586237747297922}
   - component: {fileID: 2246862818740456618}
   - component: {fileID: 607723550562262712}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Handle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -124,7 +124,7 @@ GameObject:
   - component: {fileID: 2700345676721851008}
   - component: {fileID: 5719670122010502576}
   - component: {fileID: 1709632108788637093}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Fill
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -200,7 +200,7 @@ GameObject:
   - component: {fileID: 6442446770237651630}
   - component: {fileID: 2370080137896895779}
   - component: {fileID: 6300067551843902894}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Slider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -307,7 +307,7 @@ GameObject:
   - component: {fileID: 4508518097174304688}
   - component: {fileID: 7774436236595797429}
   - component: {fileID: 3916213477904219396}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Background
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -384,7 +384,7 @@ GameObject:
   - component: {fileID: 7582779964450154943}
   - component: {fileID: 3908603332284947538}
   - component: {fileID: 2770400656663631205}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Visuals
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -476,7 +476,7 @@ GameObject:
   - component: {fileID: 9194413448163493547}
   - component: {fileID: 8184560060640185880}
   - component: {fileID: 4319202696023160341}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Branching Recording
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -536,7 +536,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3945909516756426701}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Fill Area
   m_TagString: Untagged
   m_Icon: {fileID: 0}

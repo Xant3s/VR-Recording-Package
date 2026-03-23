@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 4455792163031826640}
   - component: {fileID: 7425936174498410354}
   - component: {fileID: 2435773248584709106}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Bookmark
   m_TagString: Untagged
   m_Icon: {fileID: 0}

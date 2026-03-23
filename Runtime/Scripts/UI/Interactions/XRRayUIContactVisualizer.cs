@@ -70,7 +70,7 @@ namespace VRRecorder {
 
             // Match the hit target's layer so the reticle is rendered by the same camera.
             if(uiHit.gameObject != null)
-                reticle.layer = uiHit.gameObject.layer;
+                SetLayerRecursive(reticle, uiHit.gameObject.layer);
 
             if(hitNormal == Vector3.zero)
                 hitNormal = -interactor.transform.forward;
@@ -106,13 +106,19 @@ namespace VRRecorder {
                 color = reticleColor,
                 renderQueue = 4000
             };
-            
+
             const int compareFunctionAlways = 8;
             material.SetInt(unityGuizTestMode, compareFunctionAlways);
             renderer.material = material;
             renderer.sortingOrder = 30000;
 
             return go;
+        }
+
+        private static void SetLayerRecursive(GameObject go, int layer) {
+            go.layer = layer;
+            foreach(Transform child in go.transform)
+                child.gameObject.layer = layer;
         }
 
         private void OnDestroy() {

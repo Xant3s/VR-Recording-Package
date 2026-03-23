@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7150328407432369023}
   - component: {fileID: 4723950471195468755}
   - component: {fileID: 6664315148316142126}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Vertical Bar
   m_TagString: Untagged
   m_Icon: {fileID: 0}

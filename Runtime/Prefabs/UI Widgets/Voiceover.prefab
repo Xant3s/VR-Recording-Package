@@ -14,7 +14,7 @@ GameObject:
   - component: {fileID: 7541182567602189099}
   - component: {fileID: 3964378523241940709}
   - component: {fileID: 5849941213460521990}
-  m_Layer: 5
+  m_Layer: 30
   m_Name: Voiceover
   m_TagString: Untagged
   m_Icon: {fileID: 0}
