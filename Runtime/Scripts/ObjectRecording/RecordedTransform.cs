@@ -19,6 +19,9 @@ namespace VRRecorder.ObjectRecording {
         private bool originalIsKinematic;
         private bool hasStoredOriginalState;
 
+        public bool IsLocalToRecordedParent { get; private set; }
+
+
 
         private void Awake() {
             objectRecorder = FindObjectOfType<ObjectRecorder>();
@@ -26,10 +29,11 @@ namespace VRRecorder.ObjectRecording {
             replayManager = FindObjectOfType<ReplayManager>();
             rigidbody = GetComponent<Rigidbody>();
 
+            UpdateLocalStatus();
             EnsureUniqueUuid();
 
             if(Application.isPlaying) {
-                objectRecorder?.recordTransforms.Add(uuid, transform);
+                objectRecorder?.recordTransforms.Add(uuid, this);
 
                 if(globalStateMachine) {
                     globalStateMachine.onEnableReplayMode.AddListener(OnReplayModeEnabled);
@@ -86,6 +90,14 @@ namespace VRRecorder.ObjectRecording {
             }
 
             usedUuids.Add(uuid);
+        }
+
+        private void OnTransformParentChanged() {
+            UpdateLocalStatus();
+        }
+
+        private void UpdateLocalStatus() {
+            IsLocalToRecordedParent = transform.parent != null && transform.parent.GetComponent<RecordedTransform>() != null;
         }
 
         private void OnDestroy() {

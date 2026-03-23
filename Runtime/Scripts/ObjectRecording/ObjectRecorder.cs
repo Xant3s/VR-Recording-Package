@@ -4,7 +4,7 @@ using VRRecorder.Core;
 
 namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : Recorder {
-        public readonly Dictionary<string, Transform> recordTransforms = new();
+        public readonly Dictionary<string, RecordedTransform> recordTransforms = new();
         private readonly Dictionary<string, (Vector3 pos, Quaternion rot)> lastStates = new();
         private const float positionThreshold = 0.001f;
         private const float rotationThreshold = 0.01f;
@@ -19,19 +19,15 @@ namespace VRRecorder.ObjectRecording {
 
             frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
 
-            foreach(var (id, t) in recordTransforms) {
-                bool isLocal = false;
-                if (t.parent != null && t.parent.TryGetComponent<RecordedTransform>(out _)) {
-                    isLocal = true;
-                }
+            foreach(var (id, recordedTransform) in recordTransforms) {
+                var isLocal = recordedTransform.IsLocalToRecordedParent;
+                var position = isLocal ? recordedTransform.transform.localPosition : recordedTransform.transform.position;
+                var rotation = isLocal ? recordedTransform.transform.localRotation : recordedTransform.transform.rotation;
 
-                var pos = isLocal ? t.localPosition : t.position;
-                var rot = isLocal ? t.localRotation : t.rotation;
-
-                if(ShouldRecordTransform(id, pos, rot, frame.isKeyframe)) {
-                    var keyframe = CreateKeyframe(id, pos, rot, isLocal);
+                if(ShouldRecordTransform(id, position, rotation, frame.isKeyframe)) {
+                    var keyframe = CreateKeyframe(id, position, rotation, isLocal);
                     frame.objects.Add(keyframe);
-                    lastStates[id] = (pos, rot);
+                    lastStates[id] = (position, rotation);
                 }
             }
         }

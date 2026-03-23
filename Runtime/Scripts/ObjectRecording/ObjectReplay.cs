@@ -10,6 +10,7 @@ namespace VRRecorder.ObjectRecording {
     public class ObjectReplay : Player {
         private ObjectRecorder objectRecorder;
         private readonly List<(string id, Transform transform)> sortedTransforms = new();
+        private readonly Dictionary<string, ObjectKeyframe> objectDataMap = new();
 
 
         private void Awake() {
@@ -24,9 +25,9 @@ namespace VRRecorder.ObjectRecording {
             sortedTransforms.Clear();
             if(objectRecorder?.recordTransforms == null) return;
 
-            foreach(var (id, t) in objectRecorder.recordTransforms) {
-                if(t != null) {
-                    sortedTransforms.Add((id, t));
+            foreach(var (id, recordedTransform) in objectRecorder.recordTransforms) {
+                if(recordedTransform != null) {
+                    sortedTransforms.Add((id, recordedTransform.transform));
                 }
             }
 
@@ -67,7 +68,7 @@ namespace VRRecorder.ObjectRecording {
             }
 
             // Map ID to data for a quick lookup in sorted order
-            var objectDataMap = new Dictionary<string, ObjectKeyframe>();
+            objectDataMap.Clear();
             foreach(var obj in frame.objects) {
                 objectDataMap[obj.transformId] = obj;
             }
