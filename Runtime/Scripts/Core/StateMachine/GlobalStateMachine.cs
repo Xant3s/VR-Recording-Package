@@ -380,13 +380,13 @@ namespace VRRecorder.Core {
             replayModeManager.SetReplayModeEnabled(false);
         }
 
-        private void BeginRecording(IRecordingStrategy strategy, float relativeStartTimestamp = 0,
-            bool fireEvent = true) {
+        private void BeginRecording(IRecordingStrategy strategy, float relativeStartTimestamp = 0, bool fireEvent = true) {
+            recordManager.StartRecording(strategy, relativeStartTimestamp);
+
             if(fireEvent) {
                 try { onStartRecording?.Invoke(); }
                 catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onStartRecording listener error: {e}"); }
             }
-            recordManager.StartRecording(strategy, relativeStartTimestamp);
 
             switch(State) {
                 case GlobalState.RecordingVoiceover:
