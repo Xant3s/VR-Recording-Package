@@ -51,10 +51,20 @@ namespace VRRecorder.Binary {
             try {
                 using var fs = File.OpenRead(filePath);
                 if (fs.Length < BinaryFormatConstants.headerSize) return false;
-                
+
                 var header = new byte[BinaryFormatConstants.headerSize];
                 ReadFully(fs, header, BinaryFormatConstants.headerSize);
-                return ValidateHeader(header);
+                if(!ValidateHeader(header)) return false;
+
+                var indexOffset = BitConverter.ToInt64(header, BinaryFormatConstants.indexPointerOffsetSize);
+                if(indexOffset <= 0 || indexOffset >= fs.Length) return false;
+
+                var indexSize = (int)(fs.Length - indexOffset);
+                var indexBytes = new byte[indexSize];
+                fs.Seek(indexOffset, SeekOrigin.Begin);
+                ReadFully(fs, indexBytes, indexSize);
+                var table = IndexTable.GetRootAsIndexTable(new ByteBuffer(indexBytes));
+                return table.EntriesLength > 0;
             }
             catch {
                 return false;
