@@ -121,25 +121,25 @@ namespace VRRecorder.Core {
 
             var targetNormalizedReplayTime = overrideTargetTime ?? clock.NormalizedReplayTime;
 
-            void BeginPlay() {
-                JumpToTime(targetNormalizedReplayTime);
-                onReplayStart.Invoke();
-                StartPrepareCoroutine(PrepareAndStartPlayback());
-            }
-
             var embeddedSavegame = Reader?.GetEmbeddedSavegameData();
             if(embeddedSavegame == null || embeddedSavegame.Length == 0) {
-                BeginPlay();
+                BeginPlay(targetNormalizedReplayTime);
             }
             else {
                 var savegameManager = SceneReferencesManager.Instance?.savegameManager;
                 if(savegameManager == null) {
                     GlobalStateMachine.Instance.Notify("Could not load savegame: no savegame manager configured.");
-                    BeginPlay();
+                    BeginPlay(targetNormalizedReplayTime);
                     return;
                 }
-                savegameManager.LoadSaveFromBytes(embeddedSavegame, BeginPlay);
+                savegameManager.LoadSaveFromBytes(embeddedSavegame, () => BeginPlay(targetNormalizedReplayTime));
             }
+        }
+
+        private void BeginPlay(float targetNormalizedReplayTime) {
+            JumpToTime(targetNormalizedReplayTime);
+            onReplayStart.Invoke();
+            StartPrepareCoroutine(PrepareAndStartPlayback());
         }
 
         public void Pause() {
