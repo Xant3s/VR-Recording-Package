@@ -1831,8 +1831,8 @@ GameObject:
   - component: {fileID: 7688836096935021590}
   - component: {fileID: 2405018732324710161}
   - component: {fileID: 4178552485639797645}
-  - component: {fileID: 7358726714550478408}
-  - component: {fileID: 5694227921039261608}
+  - component: {fileID: 2481505437195600320}
+  - component: {fileID: 932710853758284880}
   m_Layer: 30
   m_Name: Select Recording Dropdown
   m_TagString: Untagged
@@ -1901,7 +1901,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &7358726714550478408
+--- !u!114 &2481505437195600320
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1910,7 +1910,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 3259835571176843310}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7b743370ac3e4ec2a1668f5455a8ef8a, type: 3}
+  m_Script: {fileID: 11500000, guid: 2cc210ec54c3af4469a9219269bc204e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
@@ -1950,18 +1950,12 @@ MonoBehaviour:
   m_ItemImage: {fileID: 0}
   m_Value: 0
   m_Options:
-    m_Options:
-    - m_Text: Option A
-      m_Image: {fileID: 0}
-    - m_Text: Option B
-      m_Image: {fileID: 0}
-    - m_Text: Option C
-      m_Image: {fileID: 0}
+    m_Options: []
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
   m_AlphaFadeSpeed: 0.15
---- !u!114 &5694227921039261608
+--- !u!114 &932710853758284880
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -5444,7 +5438,7 @@ MonoBehaviour:
   deleteButton: {fileID: 5282583889186205616}
   recordButton: {fileID: 781004792690653326}
   deleteConfirmationDialog: {fileID: 8704225703172998105}
-  replayClipDropdown: {fileID: 7358726714550478408}
+  replayClipDropdown: {fileID: 2481505437195600320}
   selectRecordingText: {fileID: 2713757124224765414}
   playButtonImage: {fileID: 5624379678644376276}
   loopButtonImage: {fileID: 4094552251728629169}

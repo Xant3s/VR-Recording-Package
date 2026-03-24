@@ -16,5 +16,7 @@ namespace VRRecorder.Utils {
         [Tooltip("Interaction controllers that are used for interacting with objects.")]
         [SerializeField] public ActionBasedController[] xrObjectInteractionControllers;
 
+        [Tooltip("Interaction controllers that are used for UI interaction.")]
+        [SerializeField] public ActionBasedController[] xrUIInteractionControllers;
     }
 }
