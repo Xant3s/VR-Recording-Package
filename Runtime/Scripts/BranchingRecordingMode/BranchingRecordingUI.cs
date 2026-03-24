@@ -17,7 +17,6 @@ namespace VRRecorder.BranchingRecording {
         private float timeSliderHeight;
         private float minX;
         private float maxX;
-        private bool boundsInitialized;
         private const float CurveWidth = 30f;
 
 
@@ -25,32 +24,20 @@ namespace VRRecorder.BranchingRecording {
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
             timeSliderHeight = timeSliderRectTransform.anchoredPosition.y + timeSliderRectTransform.rect.height / 4;
 
+            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
+            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+
             var annotationRectTransform = annotationPrefab.GetComponent<RectTransform>();
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;
         }
 
-        private void EnsureBoundsInitialized() {
-            if(boundsInitialized) return;
-            boundsInitialized = true;
-
-            // Use the Handle Slide Area bounds so bezier positions match where the slider handle actually moves.
-            var handleSlideArea = timeSlider.handleRect.parent as RectTransform;
-            var corners = new Vector3[4];
-            handleSlideArea.GetWorldCorners(corners);
-            // corners: 0=bottom-left, 1=top-left, 2=top-right, 3=bottom-right
-            minX = transform.InverseTransformPoint(corners[0]).x;
-            maxX = transform.InverseTransformPoint(corners[2]).x;
-        }
-
         public void CreateAnnotations(Metadata metadata) {
-            EnsureBoundsInitialized();
-            var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(metadata);
             foreach(var branchingRecordingData in metadata.BranchingRecordings) {
                 var annotationObject = Instantiate(annotationPrefab, transform);
 
-                var normalizedStartTime = branchingRecordingData.timestamp / effectiveClipLength;
+                var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
                 var normalizedEndTime = (branchingRecordingData.timestamp + branchingRecordingData.durationInSeconds) /
-                                        effectiveClipLength;
+                                        metadata.clipLengthInSeconds;
 
                 var width = SetAnnotationPosition(normalizedStartTime, normalizedEndTime, annotationObject);
 
@@ -87,9 +74,7 @@ namespace VRRecorder.BranchingRecording {
         }
 
         public void CreateConnectionLine(Transform annotationTransform, Annotation branchingRecordingData, Metadata metadata, Color color) {
-            EnsureBoundsInitialized();
-            var effectiveClipLength = MetadataUtils.GetEffectiveClipLength(metadata);
-            var normalizedStartTime = branchingRecordingData.timestamp / effectiveClipLength;
+            var normalizedStartTime = branchingRecordingData.timestamp / metadata.clipLengthInSeconds;
 
             var topX = Mathf.Lerp(minX, maxX, normalizedStartTime);
             var bottomX = topX + CurveWidth;
