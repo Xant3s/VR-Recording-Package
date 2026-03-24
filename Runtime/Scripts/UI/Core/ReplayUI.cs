@@ -213,6 +213,7 @@ namespace VRRecorder {
 
             var filePath = replayManager.GetLoadedFilePath();
             replayManager.JumpToTime(0);
+            replayManager.StopPlayers();
             replayManager.LoadRecording(null, null);
 
             if(!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
