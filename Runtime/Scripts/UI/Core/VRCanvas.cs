@@ -5,6 +5,7 @@ using VRRecorder.Utils;
 public class VRCanvas : MonoBehaviour {
     [SerializeField] private Button followButton;
     [SerializeField] private CarryCanvas carryCanvas;
+    [SerializeField] private ToggleAlwaysOnTop toggleAlwaysOnTop;
     [SerializeField] private bool followMode;
     [SerializeField] public float distance = 1.0f;
     [SerializeField] public float speed = 10f;
@@ -21,7 +22,7 @@ public class VRCanvas : MonoBehaviour {
     private void Awake() {
         followButton?.onClick.AddListener(() => {
             followMode = !followMode;
-            if(carryCanvas) carryCanvas.AllowPickup = !followMode;
+            ApplyFollowMode();
         });
     }
 
@@ -32,8 +33,7 @@ public class VRCanvas : MonoBehaviour {
         if(followMode) 
             transform.position = CalculatePosition();
         
-        if(carryCanvas) 
-            carryCanvas.AllowPickup = !followMode;
+        ApplyFollowMode();
     }
 
     private void LateUpdate() {
@@ -82,6 +82,12 @@ public class VRCanvas : MonoBehaviour {
             
             transform.position = cameraTransform.position + dir * distance;
         }
+    }
+
+    private void ApplyFollowMode() {
+        if(carryCanvas) carryCanvas.AllowPickup = !followMode;
+        if(carryCanvas) carryCanvas.UseBounds = !followMode;
+        if(toggleAlwaysOnTop) toggleAlwaysOnTop.ForceAlwaysOnTop(followMode);
     }
 
     private Vector3 CalculatePosition() {

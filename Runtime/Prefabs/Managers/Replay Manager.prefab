@@ -2370,6 +2370,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   container: {fileID: 2482688228898683171}
+  button: {fileID: 5695154090674393900}
 --- !u!114 &2272394116208105078
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5454,6 +5455,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   followButton: {fileID: 7989002233226981432}
   carryCanvas: {fileID: 7649007604912174114}
+  toggleAlwaysOnTop: {fileID: 5236255571211540121}
   followMode: 0
   distance: 3
   speed: 10

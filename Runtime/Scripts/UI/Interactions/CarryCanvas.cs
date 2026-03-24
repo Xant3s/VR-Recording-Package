@@ -31,6 +31,11 @@ namespace VRRecorder.Utils {
 
         public bool IsCarried { get; private set; }
 
+        public bool UseBounds {
+            get => useBounds;
+            set => useBounds = value;
+        }
+
         public bool AllowPickup {
             get => allowPickup;
             set {

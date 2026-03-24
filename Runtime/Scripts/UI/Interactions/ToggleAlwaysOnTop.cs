@@ -1,8 +1,10 @@
 ﻿using UnityEngine;
+using UnityEngine.UI;
 
 namespace VRRecorder.Utils {
     public class ToggleAlwaysOnTop : MonoBehaviour {
         [SerializeField] private GameObject container;
+        [SerializeField] private Button button;
         private bool isAlwaysOnTop;
         private int uiLayerId;
         private int alwaysOnTopLayerId;
@@ -21,7 +23,16 @@ namespace VRRecorder.Utils {
         }
 
         public void Toggle() {
-            isAlwaysOnTop = !isAlwaysOnTop;
+            SetAlwaysOnTop(!isAlwaysOnTop);
+        }
+
+        public void ForceAlwaysOnTop(bool forced) {
+            if(forced) SetAlwaysOnTop(true);
+            if(button) button.interactable = !forced;
+        }
+
+        private void SetAlwaysOnTop(bool value) {
+            isAlwaysOnTop = value;
             var layerId = isAlwaysOnTop ? alwaysOnTopLayerId : uiLayerId;
             var allTransforms = container.GetComponentsInChildren<Transform>(includeInactive: true);
             foreach(var t in allTransforms) {
