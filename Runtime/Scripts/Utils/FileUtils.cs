@@ -149,13 +149,27 @@ namespace VRRecorder.Utils {
             var replayClipNames = new List<string>();
 
             foreach(var file in Directory.GetFiles(recordingsPath)) {
-                if(!file.EndsWith(".rec") || !BinaryFileIO.IsValidRecording(file)) continue;
+                if(!file.EndsWith(".rec")) continue;
+                if(!BinaryFileIO.IsValidRecording(file)) {
+                    MarkFileAsCorrupted(file);
+                    continue;
+                }
                 var fileName = Path.GetFileNameWithoutExtension(file);
                 if(sceneFilter != null && !fileName.StartsWith(sceneFilter + "_")) continue;
                 replayClipNames.Add(fileName);
             }
 
             return replayClipNames;
+        }
+
+        private static void MarkFileAsCorrupted(string filePath) {
+            var corruptedPath = filePath + ".corrupted";
+            try {
+                File.Move(filePath, corruptedPath);
+            }
+            catch {
+                /* ignore if rename fails */
+            }
         }
     }
 }
