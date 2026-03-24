@@ -7,6 +7,7 @@ namespace VRRecorder.Utils {
         public float animationDuration = 0.5f;
         public float collapsedWidth = 10f;
         public float expandedWidth = 50f;
+        public float minExpandedWidth = 40f;
 
         public bool IsExpanded { get; private set; }
 
@@ -30,7 +31,7 @@ namespace VRRecorder.Utils {
         }
 
         public void ExpandInstantly() {
-            rectTransform.sizeDelta = new Vector2(expandedWidth, rectTransform.sizeDelta.y);
+            rectTransform.sizeDelta = new Vector2(Mathf.Max(minExpandedWidth, expandedWidth), rectTransform.sizeDelta.y);
             IsExpanded = true;
         }
 
@@ -42,7 +43,7 @@ namespace VRRecorder.Utils {
         public void Toggle(Action callback = null) {
             if(runningCoroutine != null) StopCoroutine(runningCoroutine);
             if(!isActiveAndEnabled) return;
-            var targetWidth = IsExpanded ? collapsedWidth : expandedWidth;
+            var targetWidth = IsExpanded ? collapsedWidth : Mathf.Max(minExpandedWidth, expandedWidth);
             runningCoroutine = StartCoroutine(AnimateWidth(targetWidth, callback));
         }
 
