@@ -54,6 +54,7 @@ namespace VRRecorder.Utils {
             foreach(var hand in hands) {
                 var renderers = hand.GetComponentsInChildren<Renderer>();
                 foreach(var r in renderers) {
+                    if(r is LineRenderer) continue;
                     if(isOrange) {
                         if(originalHandMaterial == null) originalHandMaterial = r.sharedMaterial;
                         r.sharedMaterial = recordingAnnotationMaterial;
