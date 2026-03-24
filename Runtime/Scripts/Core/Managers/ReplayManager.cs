@@ -161,6 +161,10 @@ namespace VRRecorder.Core {
             if(seekResult.seekedToEnd && !clock.IsLooping) {
                 StopPlayers(notifyFinished: true);
             }
+            else {
+                gestureReplay.SetReplayHandsVisible(true);
+                branchingRecordingGestureReplay.SetReplayHandsVisible(true);
+            }
         }
 
         private void PlayNextFrame() {
