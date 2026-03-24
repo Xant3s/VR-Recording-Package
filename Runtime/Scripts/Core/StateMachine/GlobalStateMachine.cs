@@ -1,7 +1,6 @@
 using System;
 using System.Threading.Tasks;
 using UnityEngine;
-using UnityEngine.Assertions;
 using UnityEngine.Events;
 using VRRecorder.BranchingRecording;
 using VRRecorder.Utils;
@@ -198,6 +197,10 @@ namespace VRRecorder.Core {
         public void UserWantsToToggleReplayUI() {
             switch(State) {
                 case GlobalState.Idle:
+                    if(ReplayModeManager.IsAnyObjectBeingInteracted()) {
+                        Notify("Let go of the object first.");
+                        return;
+                    }
                     SetReplayUIStateBasedOnMetadata();
                     EnableReplayMode();
                     break;

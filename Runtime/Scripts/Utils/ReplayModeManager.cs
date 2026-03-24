@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 
 namespace VRRecorder.Utils {
     public class ReplayModeManager : MonoBehaviour {
@@ -40,6 +41,16 @@ namespace VRRecorder.Utils {
             recordingIconSwitcher.SetIsRecording(false);
             SetInteractionsAllowed(false);
             SetHandsOrange(false);
+        }
+
+        public static bool IsAnyObjectBeingInteracted() {
+            var refs = SceneReferencesManager.Instance;
+            if(!refs || refs.xrObjectInteractionControllers == null) return false;
+            foreach(var controller in refs.xrObjectInteractionControllers) {
+                var interactor = controller.GetComponent<XRBaseInteractor>();
+                if(interactor && interactor.hasSelection) return true;
+            }
+            return false;
         }
 
         public static void SetInteractionsAllowed(bool value) {
