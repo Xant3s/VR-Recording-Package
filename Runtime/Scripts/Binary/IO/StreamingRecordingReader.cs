@@ -44,6 +44,7 @@ namespace VRRecorder.Binary {
         // --- Output State ---
         private List<(int frameIndex, List<Core.Event> events)> primaryEventIndex;
         private Core.Metadata primaryMetadata;
+        private byte[] embeddedSavegameData;
 
         // --- Pools & Cache ---
         private readonly FrameBatchPool batchPool;
@@ -92,8 +93,10 @@ namespace VRRecorder.Binary {
             };
             workerThread.Start();
 
-            await Task.Run(() => ApplyPrimaryTimeline(
-                timelineBuilder.BuildPrimary(indexEntries, Metadata)));
+            await Task.Run(() => {
+                ApplyPrimaryTimeline(timelineBuilder.BuildPrimary(indexEntries, Metadata));
+                LoadEmbeddedSavegame(indexEntries);
+            });
 
             timelineReady = true;
             SetPlaybackPosition(0);
@@ -258,6 +261,9 @@ namespace VRRecorder.Binary {
                 case ChunkType.Audio:
                     LoadAudioChunk(buf, info);
                     break;
+                case ChunkType.Savegame:
+                    LoadSavegameChunk(buf);
+                    break;
             }
 
             ArrayPool<byte>.Shared.Return(buffer);
@@ -297,6 +303,22 @@ namespace VRRecorder.Binary {
             pooledData.length = length;
 
             chunkStore.StoreAudioChunk(info, pooledData);
+        }
+
+        private void LoadSavegameChunk(ByteBuffer buf) {
+            var chunk = SavegameChunk.GetRootAsSavegameChunk(buf);
+            embeddedSavegameData = chunk.GetDataArray();
+        }
+
+        public byte[] GetEmbeddedSavegameData() => embeddedSavegameData;
+
+        private void LoadEmbeddedSavegame(List<ChunkEntry> entries) {
+            var entry = BinaryFileIO.FindLastEntry(entries, ChunkType.Savegame);
+            if(entry == null) return;
+
+            var bytes = ReadChunkBytes(entry.Value.offset, entry.Value.size);
+            var chunk = SavegameChunk.GetRootAsSavegameChunk(new ByteBuffer(bytes));
+            embeddedSavegameData = chunk.GetDataArray();
         }
 
         // --- File I/O ---

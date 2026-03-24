@@ -93,6 +93,16 @@ namespace VRRecorder.Binary {
             }
         }
 
+        public void AddSavegameChunk(byte[] data, string savegameId) {
+            if(jobQueue.IsAddingCompleted) return;
+            var fbb = pool.Acquire();
+            fbb.Finish(FlatBufferSerializer.CreateSavegameChunk(fbb, data, savegameId).Value);
+            if(!jobQueue.TryAdd(new WriteJob(fbb, ChunkType.Savegame, streamId: savegameId), 1000)) {
+                Debug.LogWarning("[StreamingRecordingWriter] Failed to add savegame chunk to queue within 1s.");
+                pool.Release(fbb);
+            }
+        }
+
         public void AddMetadata(Core.Metadata data) {
             if(jobQueue.IsAddingCompleted) return;
             var fbb = pool.Acquire();
