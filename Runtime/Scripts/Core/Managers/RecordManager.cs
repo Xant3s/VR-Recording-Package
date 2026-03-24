@@ -68,12 +68,7 @@ namespace VRRecorder.Core {
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;
             if(savegameManager) {
-                currentSession.Metadata.savegameId = savegameManager.CreateSavegame(() => {
-                    var savegameBytes = savegameManager.GetSavegameBytes(currentSession.Metadata.savegameId);
-                    if(savegameBytes != null && savegameBytes.Length > 0) {
-                        writer.AddSavegameChunk(savegameBytes, currentSession.Metadata.savegameId);
-                    }
-                });
+                currentSession.Metadata.savegameId = savegameManager.CreateSavegame();
             }
 
             foreach(var recorder in activeRecorders) {
@@ -95,12 +90,25 @@ namespace VRRecorder.Core {
             if(pendingAudioStopTask != null) await pendingAudioStopTask;
             pendingAudioStopTask = null;
 
+            WriteSavegameChunk();
             await currentSession.StopRecording(activeRecorders);
             await currentStrategy.Finalize(currentSession);
 
             currentSession = null;
             currentStrategy = null;
             isStopping = false;
+        }
+
+        private void WriteSavegameChunk() {
+            if(currentSession == null) return;
+            var savegameId = currentSession.Metadata.savegameId;
+            if(string.IsNullOrEmpty(savegameId)) return;
+
+            var savegameManager = SceneReferencesManager.Instance?.savegameManager;
+            var bytes = savegameManager?.GetSavegameBytes(savegameId);
+            if(bytes != null && bytes.Length > 0) {
+                currentSession.Writer.AddSavegameChunk(bytes, savegameId);
+            }
         }
 
         private void UpdateActiveRecorders(RecordingConfiguration config) {

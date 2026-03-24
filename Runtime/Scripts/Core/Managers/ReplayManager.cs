@@ -123,7 +123,13 @@ namespace VRRecorder.Core {
 
             var embeddedSavegame = Reader?.GetEmbeddedSavegameData();
             var savegameManager = SceneReferencesManager.Instance?.savegameManager;
-            savegameManager?.LoadSaveFromBytes(embeddedSavegame, () => BeginPlay(targetNormalizedReplayTime));
+            if(savegameManager && embeddedSavegame is { Length: > 0 }) {
+                savegameManager.LoadSaveFromBytes(embeddedSavegame, () => BeginPlay(targetNormalizedReplayTime));
+            }
+            else {
+                Debug.LogWarning("No embedded savegame found.");
+                BeginPlay(targetNormalizedReplayTime);
+            }
         }
 
         private void BeginPlay(float targetNormalizedReplayTime) {
