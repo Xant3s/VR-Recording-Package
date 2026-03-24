@@ -11,7 +11,11 @@ namespace VRRecorder.Utils {
             return "fakeSaveId";
         }
 
-        public override void LoadSave(string id, Action callback = null) {
+        public override byte[] GetSavegameBytes(string id) {
+            return Array.Empty<byte>();
+        }
+
+        public override void LoadSaveFromBytes(byte[] data, Action callback = null) {
             StartCoroutine(ReloadLastLoadedScene(callback));
         }
 

@@ -185,6 +185,15 @@ namespace VRRecorder.Binary {
             return AudioChunk.EndAudioChunk(builder);
         }
 
+        internal static Offset<SavegameChunk> CreateSavegameChunk(FlatBufferBuilder builder, byte[] data, string savegameId) {
+            var dataOffset = SavegameChunk.CreateDataVectorBlock(builder, data);
+            var idOffset = builder.CreateString(savegameId ?? "");
+            SavegameChunk.StartSavegameChunk(builder);
+            SavegameChunk.AddData(builder, dataOffset);
+            SavegameChunk.AddSavegameId(builder, idOffset);
+            return SavegameChunk.EndSavegameChunk(builder);
+        }
+
         internal static Offset<IndexTable> CreateIndexTable(FlatBufferBuilder builder, IReadOnlyList<ChunkEntry> entries) {
             // Pre-create string offsets (must be done before starting any table)
             var streamIdOffsets = new StringOffset[entries.Count];

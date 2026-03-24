@@ -59,6 +59,11 @@ table AudioChunk {
   stream_id:string;
 }
 
+table SavegameChunk {
+  data:[ubyte];
+  savegame_id:string;
+}
+
 table Bookmark {
   timestamp:float;
 }
@@ -90,7 +95,7 @@ table Recording {
 }
 
 // Inspector Structures
-enum ChunkType : byte { Metadata = 0, FrameBatch = 1, Audio = 2, IndexTable = 3 }
+enum ChunkType : byte { Metadata = 0, FrameBatch = 1, Audio = 2, IndexTable = 3, Savegame = 4 }
 
 table IndexEntry {
   id:ulong;

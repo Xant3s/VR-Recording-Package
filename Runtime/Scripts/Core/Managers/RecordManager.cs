@@ -67,7 +67,14 @@ namespace VRRecorder.Core {
             currentSession = new RecordingSession(writer, startTimestamp, RecordingConfiguration.framesPerSecond);
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;
-            if(savegameManager) currentSession.Metadata.savegameId = savegameManager.CreateSavegame();
+            if(savegameManager) {
+                currentSession.Metadata.savegameId = savegameManager.CreateSavegame(() => {
+                    var savegameBytes = savegameManager.GetSavegameBytes(currentSession.Metadata.savegameId);
+                    if(savegameBytes != null && savegameBytes.Length > 0) {
+                        writer.AddSavegameChunk(savegameBytes, currentSession.Metadata.savegameId);
+                    }
+                });
+            }
 
             foreach(var recorder in activeRecorders) {
                 recorder.StartRecording(currentSession.Metadata, currentSession.Writer);

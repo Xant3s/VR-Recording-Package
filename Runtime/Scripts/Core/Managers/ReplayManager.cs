@@ -127,12 +127,18 @@ namespace VRRecorder.Core {
                 StartPrepareCoroutine(PrepareAndStartPlayback());
             }
 
-            if(string.IsNullOrEmpty(metadata.savegameId)) {
+            var embeddedSavegame = Reader?.GetEmbeddedSavegameData();
+            if(embeddedSavegame == null || embeddedSavegame.Length == 0) {
                 BeginPlay();
             }
             else {
-                var savegameManager = SceneReferencesManager.Instance.savegameManager;
-                savegameManager.LoadSave(metadata.savegameId, BeginPlay);
+                var savegameManager = SceneReferencesManager.Instance?.savegameManager;
+                if(savegameManager == null) {
+                    GlobalStateMachine.Instance.Notify("Could not load savegame: no savegame manager configured.");
+                    BeginPlay();
+                    return;
+                }
+                savegameManager.LoadSaveFromBytes(embeddedSavegame, BeginPlay);
             }
         }
 

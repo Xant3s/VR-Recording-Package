@@ -11,6 +11,7 @@ public enum ChunkType : sbyte
   FrameBatch = 1,
   Audio = 2,
   IndexTable = 3,
+  Savegame = 4,
 };
 
 
