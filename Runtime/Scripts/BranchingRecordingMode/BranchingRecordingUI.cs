@@ -97,6 +97,7 @@ namespace VRRecorder.BranchingRecording {
             var bezierLine = lineObject.GetComponent<UI.UIBezierLine>();
             bezierLine.color = color;
             bezierLine.SetPoints(localFrom, localTo);
+            bezierLine.raycastTarget = false;
 
             connectionLines.Add(lineObject);
             lineObject.transform.SetParent(parent, false);
