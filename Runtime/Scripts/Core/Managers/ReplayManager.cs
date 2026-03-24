@@ -103,12 +103,14 @@ namespace VRRecorder.Core {
             if(Reader == null || metadata == null) return;
 
             IsPlaybackReady = false;
+            var savedTime = NormalizedReplayTime;
             await Reader.RefreshMetadata();
 
             metadata = Reader.Metadata;
             clock.SetMetadata(metadata);
             ForEachPlayer(p => p.Init(metadata));
             IsPlaybackReady = true;
+            JumpToTime(savedTime);
             onMetadataChanged.Invoke();
         }
 
