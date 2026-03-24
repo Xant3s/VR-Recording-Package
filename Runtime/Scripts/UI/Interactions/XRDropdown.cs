@@ -6,6 +6,7 @@ using VRRecorder.Utils;
 namespace VRRecorder.UI {
     public class XRDropdown : TMP_Dropdown {
         private bool isExpanded;
+        private bool wasExpandedOnPointerDown;
         private XRRayInteractor[] rayInteractors;
         private ActionBasedController[] uiControllers;
 
@@ -33,7 +34,17 @@ namespace VRRecorder.UI {
             }
         }
 
+        public override void OnPointerDown(UnityEngine.EventSystems.PointerEventData eventData) {
+            base.OnPointerDown(eventData);
+            wasExpandedOnPointerDown = IsExpanded;
+        }
+
         public override void OnPointerClick(UnityEngine.EventSystems.PointerEventData eventData) {
+            if(wasExpandedOnPointerDown) {
+                Hide();
+                isExpanded = false;
+                return;
+            }
             base.OnPointerClick(eventData);
             isExpanded = !isExpanded;
         }
