@@ -12,6 +12,11 @@ namespace VRRecorder.Utils {
         [SerializeField] private float maxDistance = 5.0f;
         [SerializeField] private bool useBounds;
         [SerializeField] private BoxCollider boundsCollider;
+        [Tooltip("1€ filter: lower = smoother when still, higher = less lag.")]
+        [SerializeField] private float smoothingMinCutoff = 1.5f;
+        [Tooltip("1€ filter: higher = more responsive to fast movement.")]
+        [SerializeField] private float smoothingBeta = 1.5f;
+        private readonly OneEuroFilter oneEuroFilter = new();
         private readonly System.Collections.Generic.List<GameObject> activeTeleportInteractors = new();
         private Transform leftHandTarget;
         private Transform rightHandTarget;
@@ -90,8 +95,9 @@ namespace VRRecorder.Utils {
                 var desiredWorldPos = carryHand.TransformPoint(carryLocalOffset);
                 if(useBounds)
                     desiredWorldPos = ClampToBounds(desiredWorldPos);
-                transform.position = desiredWorldPos;
-                carryLocalOffset = carryHand.InverseTransformPoint(desiredWorldPos);
+                oneEuroFilter.UpdateParams(smoothingMinCutoff, smoothingBeta);
+                transform.position = oneEuroFilter.Filter(desiredWorldPos, Time.unscaledTime);
+                carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
             }
             else if(useBounds) {
                 transform.position = ClampToBounds(transform.position);
@@ -165,6 +171,7 @@ namespace VRRecorder.Utils {
 
             carryHand = rightHandTarget;
             carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
+            oneEuroFilter.Reset();
             IsCarried = true;
         }
 

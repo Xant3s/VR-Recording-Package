@@ -3535,6 +3535,10 @@ MonoBehaviour:
   maxDistance: 5
   useBounds: 0
   boundsCollider: {fileID: 0}
+  useOneEuroFilter: 1
+  smoothingMinCutoff: 1.5
+  smoothingBeta: 1.5
+  smoothingSpeed: 25
 --- !u!1 &5913147938678363314
 GameObject:
   m_ObjectHideFlags: 0
