@@ -100,7 +100,18 @@ namespace VRRecorder.Utils {
                 carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
             }
             else if(useBounds) {
-                transform.position = ClampToBounds(transform.position);
+                var target = ClampToBounds(transform.position);
+                var mainCam = Camera.main;
+                if(mainCam != null) {
+                    var camPos = mainCam.transform.position;
+                    var dist = Vector3.Distance(target, camPos);
+                    if(dist < minDistance) {
+                        var dir = (target - camPos);
+                        if(dir == Vector3.zero) dir = mainCam.transform.forward;
+                        target = camPos + dir.normalized * minDistance;
+                    }
+                }
+                transform.position = Vector3.Lerp(transform.position, target, 10f * Time.deltaTime);
             }
         }
 
