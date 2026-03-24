@@ -53,9 +53,14 @@ namespace VRRecorder.UI {
             if(!isExpanded) return;
 
             foreach(var interactor in rayInteractors) {
-                if(interactor && interactor.TryGetCurrentUIRaycastResult(out var hit)
-                   && hit.gameObject && hit.gameObject.transform.IsChildOf(transform))
-                    return;
+                if(interactor && interactor.TryGetCurrentUIRaycastResult(out var hit) && hit.gameObject) {
+                    if(hit.gameObject.transform.IsChildOf(transform))
+                        return;
+
+                    var dropdownList = transform.GetLastChild();
+                    if(dropdownList.name.Equals("Dropdown List") && hit.gameObject.transform.IsChildOf(dropdownList))
+                        return;
+                }
             }
 
             Hide();
