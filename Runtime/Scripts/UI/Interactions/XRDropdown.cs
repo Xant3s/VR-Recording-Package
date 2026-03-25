@@ -1,4 +1,5 @@
 using TMPro;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Interaction.Toolkit;
 using VRRecorder.Utils;
@@ -9,6 +10,7 @@ namespace VRRecorder.UI {
         private bool wasExpandedOnPointerDown;
         private XRRayInteractor[] rayInteractors;
         private ActionBasedController[] uiControllers;
+        private Transform activeDropdownList;
 
         
         protected override void OnEnable() {
@@ -49,10 +51,38 @@ namespace VRRecorder.UI {
             }
             base.OnPointerClick(eventData);
             isExpanded = !isExpanded;
+            if(isExpanded) CacheDropdownList();
+        }
+
+        private void CacheDropdownList() {
+            activeDropdownList = null;
+            var lastChild = transform.GetLastChild();
+            if(lastChild != null && lastChild.name == "Dropdown List") {
+                activeDropdownList = lastChild;
+                return;
+            }
+            // Dropdown list may be reparented to root canvas - search upward for canvas and find it
+            var canvas = GetComponentInParent<Canvas>()?.rootCanvas;
+            if(canvas == null) return;
+            foreach(Transform child in canvas.transform) {
+                if(child.name == "Dropdown List") {
+                    activeDropdownList = child;
+                    return;
+                }
+            }
+        }
+
+        private bool IsHitInsideDropdown(GameObject hitObject) {
+            if(hitObject == null) return false;
+            if(hitObject.transform.IsChildOf(transform)) return true;
+            if(activeDropdownList != null && hitObject.transform.IsChildOf(activeDropdownList)) return true;
+            return false;
         }
 
         private bool IsClickInsideDropdownList(UnityEngine.EventSystems.PointerEventData eventData) {
             if(eventData.pointerCurrentRaycast.gameObject == null) return false;
+            if(activeDropdownList != null)
+                return eventData.pointerCurrentRaycast.gameObject.transform.IsChildOf(activeDropdownList);
             var dropdownList = transform.GetLastChild();
             return dropdownList.name.Equals("Dropdown List")
                 && eventData.pointerCurrentRaycast.gameObject.transform.IsChildOf(dropdownList);
@@ -61,19 +91,20 @@ namespace VRRecorder.UI {
         private void OnUIInteraction(InputAction.CallbackContext ctx) {
             if(!isExpanded) return;
 
+            var hitOutside = false;
             foreach(var interactor in rayInteractors) {
                 if(interactor && interactor.TryGetCurrentUIRaycastResult(out var hit) && hit.gameObject) {
-                    if(hit.gameObject.transform.IsChildOf(transform))
+                    if(IsHitInsideDropdown(hit.gameObject))
                         return;
-
-                    var dropdownList = transform.GetLastChild();
-                    if(dropdownList.name.Equals("Dropdown List") && hit.gameObject.transform.IsChildOf(dropdownList))
-                        return;
+                    hitOutside = true;
                 }
             }
 
+            if(!hitOutside) return;
+
             Hide();
             isExpanded = false;
+            activeDropdownList = null;
         }
     }
 }
