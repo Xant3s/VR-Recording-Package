@@ -169,8 +169,8 @@ namespace VRRecorder.Core {
                 StopPlayers(notifyFinished: true);
             }
             else {
-                gestureReplay.SetReplayHandsVisible(true);
-                branchingRecordingGestureReplay.SetReplayHandsVisible(true);
+                gestureReplay.SetReplayHandsVisible(ReplayConfiguration.replayGestures);
+                branchingRecordingGestureReplay.SetReplayHandsVisible(ReplayConfiguration.replayBranchingRecordingGestures);
             }
         }
 
