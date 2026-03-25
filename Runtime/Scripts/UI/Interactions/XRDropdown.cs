@@ -41,12 +41,21 @@ namespace VRRecorder.UI {
 
         public override void OnPointerClick(UnityEngine.EventSystems.PointerEventData eventData) {
             if(wasExpandedOnPointerDown) {
-                Hide();
-                isExpanded = false;
+                if(!IsClickInsideDropdownList(eventData)) {
+                    Hide();
+                    isExpanded = false;
+                }
                 return;
             }
             base.OnPointerClick(eventData);
             isExpanded = !isExpanded;
+        }
+
+        private bool IsClickInsideDropdownList(UnityEngine.EventSystems.PointerEventData eventData) {
+            if(eventData.pointerCurrentRaycast.gameObject == null) return false;
+            var dropdownList = transform.GetLastChild();
+            return dropdownList.name.Equals("Dropdown List")
+                && eventData.pointerCurrentRaycast.gameObject.transform.IsChildOf(dropdownList);
         }
 
         private void OnUIInteraction(InputAction.CallbackContext ctx) {
