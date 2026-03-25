@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using VRRecorder.Core;
 
@@ -6,20 +7,36 @@ namespace VRRecorder.ObjectRecording {
     public class ObjectRecorder : Recorder {
         public readonly Dictionary<string, RecordedTransform> recordTransforms = new();
         private readonly Dictionary<string, (Vector3 pos, Quaternion rot)> lastStates = new();
+        private List<KeyValuePair<string, RecordedTransform>> sortedTransforms;
         private const float positionThreshold = 0.001f;
         private const float rotationThreshold = 0.01f;
-        
+
 
         public override void StartRecording(Metadata metadata) {
             lastStates.Clear();
+            SortTransformsByDepth();
+        }
+
+        public void SortTransformsByDepth() {
+            sortedTransforms = recordTransforms
+                .OrderBy(kvp => GetDepth(kvp.Value.transform))
+                .ToList();
+        }
+
+        internal static int GetDepth(Transform t) {
+            var depth = 0;
+            while(t.parent != null) { depth++; t = t.parent; }
+            return depth;
         }
 
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(recordTransforms == null || recordTransforms.Count == 0) return;
+            if(sortedTransforms == null || sortedTransforms.Count != recordTransforms.Count)
+                SortTransformsByDepth();
 
             frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
 
-            foreach(var (id, recordedTransform) in recordTransforms) {
+            foreach(var (id, recordedTransform) in sortedTransforms) {
                 var position = recordedTransform.transform.position;
                 var rotation = recordedTransform.transform.rotation;
 
