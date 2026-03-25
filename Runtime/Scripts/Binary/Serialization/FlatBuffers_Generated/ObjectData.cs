@@ -28,13 +28,11 @@ public struct ObjectData : IFlatbufferObject
   public byte[] GetTransformIdArray() { return __p.__vector_as_array<byte>(4); }
   public VRRecorder.Binary.Vec3? Position { get { int o = __p.__offset(6); return o != 0 ? (VRRecorder.Binary.Vec3?)(new VRRecorder.Binary.Vec3()).__assign(o + __p.bb_pos, __p.bb) : null; } }
   public VRRecorder.Binary.Quat? Rotation { get { int o = __p.__offset(8); return o != 0 ? (VRRecorder.Binary.Quat?)(new VRRecorder.Binary.Quat()).__assign(o + __p.bb_pos, __p.bb) : null; } }
-  public bool IsLocal { get { int o = __p.__offset(10); return o != 0 ? 0!=__p.bb.Get(o + __p.bb_pos) : (bool)false; } }
 
-  public static void StartObjectData(FlatBufferBuilder builder) { builder.StartTable(4); }
+  public static void StartObjectData(FlatBufferBuilder builder) { builder.StartTable(3); }
   public static void AddTransformId(FlatBufferBuilder builder, StringOffset transformIdOffset) { builder.AddOffset(0, transformIdOffset.Value, 0); }
   public static void AddPosition(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Vec3> positionOffset) { builder.AddStruct(1, positionOffset.Value, 0); }
   public static void AddRotation(FlatBufferBuilder builder, Offset<VRRecorder.Binary.Quat> rotationOffset) { builder.AddStruct(2, rotationOffset.Value, 0); }
-  public static void AddIsLocal(FlatBufferBuilder builder, bool isLocal) { builder.AddBool(3, isLocal, false); }
   public static Offset<VRRecorder.Binary.ObjectData> EndObjectData(FlatBufferBuilder builder) {
     int o = builder.EndTable();
     return new Offset<VRRecorder.Binary.ObjectData>(o);
@@ -50,7 +48,6 @@ static public class ObjectDataVerify
       && verifier.VerifyString(tablePos, 4 /*TransformId*/, false)
       && verifier.VerifyField(tablePos, 6 /*Position*/, 12 /*VRRecorder.Binary.Vec3*/, 4, false)
       && verifier.VerifyField(tablePos, 8 /*Rotation*/, 16 /*VRRecorder.Binary.Quat*/, 4, false)
-      && verifier.VerifyField(tablePos, 10 /*IsLocal*/, 1 /*bool*/, 1, false)
       && verifier.VerifyTableEnd(tablePos);
   }
 }

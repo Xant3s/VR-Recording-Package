@@ -35,6 +35,12 @@ namespace VRRecorder.Core {
             currentFrame.Clear();
             currentFrame.timestamp = timestamp;
 
+            // Set isKeyframe before recorders run so they can use it for delta compression decisions.
+            // The writer also sets it, but recorders need it earlier.
+            if(Writer != null && Writer.IsNewBatch) {
+                currentFrame.isKeyframe = true;
+            }
+
             foreach(var recorder in activeRecorders) {
                 recorder.RecordFrame(Metadata, ref currentFrame, timestamp);
             }

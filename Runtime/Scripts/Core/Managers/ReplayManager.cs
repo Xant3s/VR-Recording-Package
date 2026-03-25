@@ -150,13 +150,18 @@ namespace VRRecorder.Core {
             var targetFrameIndex = clock.CurrentFrameIndex - 1;
             Reader?.SetPlaybackPosition(targetFrameIndex);
 
-            // Pause playback until surrounding chunks are loaded.
-            if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
-                StartPrepareCoroutine(WaitForSeekReady());
+            void ApplySeek() {
+                Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
+                ForEachPlayer(player => player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
             }
 
-            Func<int, Frame?> getFrame = Reader != null ? idx => Reader.GetFrame(idx) : _ => null;
-            ForEachPlayer(player => player.JumpToKeyframeAtIndex(targetFrameIndex, seekResult.frameIndexBeforeSeek, getFrame));
+            // Defer seek application until chunks are loaded, otherwise apply immediately.
+            if(Reader != null && !Reader.IsReadyForPlayback(targetFrameIndex, clock.ReplayTimeInSeconds)) {
+                StartPrepareCoroutine(WaitForSeekReady(ApplySeek));
+            }
+            else {
+                ApplySeek();
+            }
 
             onJumpToTime?.Invoke();
 
@@ -249,7 +254,7 @@ namespace VRRecorder.Core {
             prepareCoroutine = null;
         }
 
-        private IEnumerator WaitForSeekReady() {
+        private IEnumerator WaitForSeekReady(Action onReady = null) {
             var timeout = chunkLoadTimeoutInSec;
             while(Reader != null && !Reader.IsReadyForPlayback(clock.CurrentFrameIndex - 1, clock.ReplayTimeInSeconds)) {
                 timeout -= Time.deltaTime;
@@ -262,6 +267,7 @@ namespace VRRecorder.Core {
                 yield return null;
             }
 
+            onReady?.Invoke();
             IsPlaybackReady = true;
             prepareCoroutine = null;
         }
