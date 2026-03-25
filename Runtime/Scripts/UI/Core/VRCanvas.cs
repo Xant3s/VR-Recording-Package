@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using VRRecorder.Core;
 using VRRecorder.Utils;
 
 public class VRCanvas : MonoBehaviour {
@@ -17,6 +18,7 @@ public class VRCanvas : MonoBehaviour {
     [SerializeField] private float minRotationDelta = 1.0f;
 
     private Transform cameraTransform;
+    private bool branchingRecordingActive;
 
 
     private void Awake() {
@@ -30,10 +32,22 @@ public class VRCanvas : MonoBehaviour {
         var mainCamera = Camera.main;
         if(mainCamera != null) cameraTransform = mainCamera.transform;
 
-        if(followMode) 
+        if(followMode)
             transform.position = CalculatePosition();
-        
+
         ApplyFollowMode();
+
+        if(GlobalStateMachine.Instance) {
+            GlobalStateMachine.Instance.onStartBranchingRecording.AddListener(OnBranchingRecordingStarted);
+            GlobalStateMachine.Instance.onStopBranchingRecording.AddListener(OnBranchingRecordingStopped);
+        }
+    }
+
+    private void OnDestroy() {
+        if(GlobalStateMachine.Instance) {
+            GlobalStateMachine.Instance.onStartBranchingRecording.RemoveListener(OnBranchingRecordingStarted);
+            GlobalStateMachine.Instance.onStopBranchingRecording.RemoveListener(OnBranchingRecordingStopped);
+        }
     }
 
     private void LateUpdate() {
@@ -84,8 +98,18 @@ public class VRCanvas : MonoBehaviour {
         }
     }
 
+    private void OnBranchingRecordingStarted() {
+        branchingRecordingActive = true;
+        if(carryCanvas) carryCanvas.AllowPickup = false;
+    }
+
+    private void OnBranchingRecordingStopped() {
+        branchingRecordingActive = false;
+        ApplyFollowMode();
+    }
+
     private void ApplyFollowMode() {
-        if(carryCanvas) carryCanvas.AllowPickup = !followMode;
+        if(carryCanvas) carryCanvas.AllowPickup = !followMode && !branchingRecordingActive;
         if(carryCanvas) carryCanvas.UseBounds = !followMode;
         if(toggleAlwaysOnTop) toggleAlwaysOnTop.ForceAlwaysOnTop(followMode);
     }
