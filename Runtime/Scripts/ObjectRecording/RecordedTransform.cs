@@ -97,7 +97,9 @@ namespace VRRecorder.ObjectRecording {
         }
 
         private void UpdateLocalStatus() {
-            IsLocalToRecordedParent = transform.parent != null && transform.parent.GetComponent<RecordedTransform>() != null;
+            var hasParent = transform.parent != null;
+            var parentHasRecordedTransform = hasParent && transform.parent.GetComponent<RecordedTransform>() != null;
+            IsLocalToRecordedParent = parentHasRecordedTransform;
         }
 
         private void OnDestroy() {
