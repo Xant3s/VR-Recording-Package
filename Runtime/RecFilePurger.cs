@@ -4,11 +4,11 @@ using VRRecorder.Utils;
 
 namespace VRRecorder {
     /// <summary>
-    /// Utility script to purge all files in the recordings folder on start.
+    /// Utility script to purge all files in the recordings folder when the application quits.
     /// Useful for development to keep the recordings folder clean.
     /// </summary>
     public class RecFilePurger : MonoBehaviour {
-        void Start() {
+        private void OnApplicationQuit() {
             var path = FileUtils.GetRecordingsPath();
             if (Directory.Exists(path)) {
                 var files = Directory.GetFiles(path);
