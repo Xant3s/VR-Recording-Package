@@ -63,7 +63,6 @@ namespace VRRecorder.Core {
         public string transformId;
         public Vector3 position;
         public Quaternion rotation;
-        public bool isLocal;
     }
 
     [Serializable]

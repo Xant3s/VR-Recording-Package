@@ -31,7 +31,6 @@ table ObjectData {
   transform_id:string;
   position:Vec3;
   rotation:Quat;
-  is_local:bool = false;
 }
 
 table EventData {
