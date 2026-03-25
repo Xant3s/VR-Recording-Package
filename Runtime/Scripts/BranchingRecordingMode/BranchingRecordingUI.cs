@@ -24,8 +24,10 @@ namespace VRRecorder.BranchingRecording {
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
             timeSliderHeight = timeSliderRectTransform.anchoredPosition.y + timeSliderRectTransform.rect.height / 4;
 
-            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
-            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+            var halfSliderWidth = timeSliderRectTransform.rect.width / 2;
+            var handleOffset = timeSlider.handleRect != null ? timeSlider.handleRect.rect.width / 2 : 0f;
+            minX = timeSliderRectTransform.anchoredPosition.x - halfSliderWidth + handleOffset;
+            maxX = timeSliderRectTransform.anchoredPosition.x + halfSliderWidth - handleOffset;
 
             var annotationRectTransform = annotationPrefab.GetComponent<RectTransform>();
             annotationHeight = annotationRectTransform.anchoredPosition.y - annotationRectTransform.rect.height / 2;

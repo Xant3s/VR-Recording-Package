@@ -21,8 +21,10 @@ namespace VRRecorder.Voiceover {
 
         private void Awake() {
             var timeSliderRectTransform = timeSlider.GetComponent<RectTransform>();
-            minX = timeSliderRectTransform.anchoredPosition.x - timeSliderRectTransform.rect.width / 2;
-            maxX = timeSliderRectTransform.anchoredPosition.x + timeSliderRectTransform.rect.width / 2;
+            var halfSliderWidth = timeSliderRectTransform.rect.width / 2;
+            var handleOffset = timeSlider.handleRect != null ? timeSlider.handleRect.rect.width / 2 : 0f;
+            minX = timeSliderRectTransform.anchoredPosition.x - halfSliderWidth + handleOffset;
+            maxX = timeSliderRectTransform.anchoredPosition.x + halfSliderWidth - handleOffset;
 
             canvasGroup = GetComponent<CanvasGroup>();
             if(canvasGroup == null) canvasGroup = gameObject.AddComponent<CanvasGroup>();
