@@ -24,6 +24,8 @@ public class VRCanvas : MonoBehaviour {
     private void Awake() {
         followButton?.onClick.AddListener(() => {
             followMode = !followMode;
+            if(followMode)
+                transform.position = CalculatePosition();
             ApplyFollowMode();
         });
     }
