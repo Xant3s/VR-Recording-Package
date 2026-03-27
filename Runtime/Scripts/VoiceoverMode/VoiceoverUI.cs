@@ -11,7 +11,7 @@ namespace VRRecorder.Voiceover {
         [SerializeField] private GameObject label;
         [SerializeField] private Slider timeSlider;
 
-        private readonly List<Voiceover> voiceovers = new();
+        internal readonly List<Voiceover> voiceovers = new();
         private readonly List<GameObject> verticalBars = new();
         private float minX;
         private float maxX;

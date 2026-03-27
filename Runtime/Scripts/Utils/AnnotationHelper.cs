@@ -175,15 +175,31 @@ namespace VRRecorder.Core {
             normalizedTargetTime += frameDuration / replayManager.ClipLengthInSeconds;
 
             replayManager.JumpToTime(normalizedTargetTime);
-            TryToPlayBranchingRecording(targetTimestamp);
+            if(!TryToPlayBranchingRecording(targetTimestamp))
+                TrySelectVoiceover(targetTimestamp);
         }
 
-        private void TryToPlayBranchingRecording(float timestamp) {
+        private void TrySelectVoiceover(float timestamp) {
+            const float epsilon = 0.001f;
+            var voiceover = replayUI.voiceoverUI.voiceovers.FirstOrDefault(v =>
+                Math.Abs(v.Timestamp - timestamp) < epsilon);
+
+            if(voiceover != null) {
+                voiceover.Select();
+                voiceover.transform.SetAsLastSibling();
+            }
+            else {
+                replayUI.Selection = null;
+            }
+        }
+
+        private bool TryToPlayBranchingRecording(float timestamp) {
             var metadata = replayManager.GetMetadata();
             var branchingRecording = MetadataUtils.TryGetBranchingRecordingThatStartsAtTimestamp(metadata, timestamp);
-            if(branchingRecording == null) return;
+            if(branchingRecording == null) return false;
 
             GlobalStateMachine.Instance.UserWantsToPlayBranchingRecording(branchingRecording);
+            return true;
         }
     }
 }

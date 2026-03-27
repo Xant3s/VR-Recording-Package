@@ -19,6 +19,8 @@ namespace VRRecorder.Voiceover {
         private float normalizedTimestamp;
 
 
+        public float Timestamp => voiceoverData.timestamp;
+
         private void Start() {
             image = GetComponent<Image>();
             replayManager = FindObjectOfType<ReplayManager>();
@@ -52,7 +54,7 @@ namespace VRRecorder.Voiceover {
             replayUI.timeSlider.SetValueWithoutNotify(replayManager.NormalizedReplayTime);
         }
 
-        private void Select() {
+        public void Select() {
             replayUI.Selection = gameObject;
             image.color = selectedColor;
         }

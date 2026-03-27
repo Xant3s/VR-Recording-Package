@@ -18,7 +18,7 @@ namespace VRRecorder {
     public class ReplayUI : MonoBehaviour {
         [SerializeField] private ReplayManager replayManager;
         [SerializeField] private BookmarkReplay bookmarkReplay;
-        [SerializeField] private VoiceoverUI voiceoverUI;
+        [SerializeField] internal VoiceoverUI voiceoverUI;
         [SerializeField] private BranchingRecordingUI branchingRecordingUI;
         [SerializeField] private GameObject noClipInfoBox;
         [SerializeField] private GameObject replayControls;
