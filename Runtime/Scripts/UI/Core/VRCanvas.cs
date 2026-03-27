@@ -25,7 +25,7 @@ public class VRCanvas : MonoBehaviour {
         followButton?.onClick.AddListener(() => {
             followMode = !followMode;
             if(followMode)
-                transform.position = CalculatePosition();
+                SnapInFrontOfCamera();
             ApplyFollowMode();
         });
     }
@@ -35,7 +35,7 @@ public class VRCanvas : MonoBehaviour {
         if(mainCamera != null) cameraTransform = mainCamera.transform;
 
         if(followMode)
-            transform.position = CalculatePosition();
+            SnapInFrontOfCamera();
 
         ApplyFollowMode();
 
@@ -114,6 +114,12 @@ public class VRCanvas : MonoBehaviour {
         if(carryCanvas) carryCanvas.AllowPickup = !followMode && !branchingRecordingActive;
         if(carryCanvas) carryCanvas.UseBounds = !followMode;
         if(toggleAlwaysOnTop) toggleAlwaysOnTop.ForceAlwaysOnTop(followMode);
+    }
+
+    private void SnapInFrontOfCamera() {
+        if(carryCanvas) carryCanvas.transform.localPosition = Vector3.zero;
+        transform.position = CalculatePosition();
+        transform.rotation = Quaternion.LookRotation(transform.position - cameraTransform.position);
     }
 
     private Vector3 CalculatePosition() {
