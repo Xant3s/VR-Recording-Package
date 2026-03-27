@@ -62,6 +62,7 @@ namespace VRRecorder.Binary {
 
         #region Producer API
 
+        public string FilePath => fileStream.Name;
         public bool IsNewBatch => currentBatchFrames.Count == 0;
 
         public void AddFrame(Core.Frame frame) {

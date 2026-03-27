@@ -37,6 +37,7 @@ namespace VRRecorder.Core {
 
         private AnnotationHelper annotationHelper;
         private GlobalState state = GlobalState.Idle;
+        private string lastRecordedFilePath;
         private bool isQuitting;
 
         private void Start() {
@@ -93,6 +94,7 @@ namespace VRRecorder.Core {
                 case GlobalState.Recording: {
                     try { onStopRecording?.Invoke(); }
                     catch(Exception e) { Debug.LogError($"[GlobalStateMachine] onStopRecording listener error: {e}"); }
+                    lastRecordedFilePath = recordManager.ActiveWriter?.FilePath;
                     await StopRecording();
                     State = GlobalState.Idle;
                     break;
@@ -201,7 +203,14 @@ namespace VRRecorder.Core {
                         Notify("Let go of the object first.");
                         return;
                     }
-                    SetReplayUIStateBasedOnMetadata();
+                    if(!string.IsNullOrEmpty(lastRecordedFilePath)) {
+                        replayUI.SelectClipByPath(lastRecordedFilePath);
+                        lastRecordedFilePath = null;
+                        State = GlobalState.PresentingReplayUI;
+                    }
+                    else {
+                        SetReplayUIStateBasedOnMetadata();
+                    }
                     EnableReplayMode();
                     break;
                 case GlobalState.PresentingReplayUI or GlobalState.PresentingReplayUIWithoutClip:
