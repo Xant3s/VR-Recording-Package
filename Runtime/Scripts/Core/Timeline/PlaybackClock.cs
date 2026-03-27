@@ -80,6 +80,13 @@ namespace VRRecorder.Core {
             result.changed = true;
             CurrentFrameIndex = targetFrame;
             UpdateDerivedProperties();
+
+            // When seeking past the last frame (e.g., voiceovers extend the effective clip length),
+            // use the actual target time instead of the frame-derived time.
+            if(targetTime > ReplayTimeInSeconds)
+                ReplayTimeInSeconds = Mathf.Min(targetTime, ClipLengthInSeconds);
+            UpdateNormalizedReplayTime();
+
             result.seekedToEnd = CurrentFrameIndex >= metadata.totalFrameCount - 1;
 
             // Advance past the seek target so the next AdvanceFrame starts from the following frame.
