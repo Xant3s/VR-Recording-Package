@@ -299,10 +299,17 @@ namespace VRRecorder.Tests {
         /// Returns the effective "landed" timestamp. See AnnotationHelper.JumpToAnnotation.
         /// </summary>
         private static float LandedTimestamp(float targetTimestamp, bool forward, int fps, float clipLength) {
+            var normalizedTarget = LandedNormalizedTime(targetTimestamp, forward, fps, clipLength);
+            return normalizedTarget * clipLength;
+        }
+
+        /// <summary>
+        /// Returns the normalized time (0–1) that JumpToAnnotation would pass to replayManager.JumpToTime.
+        /// </summary>
+        private static float LandedNormalizedTime(float targetTimestamp, bool forward, int fps, float clipLength) {
             var frameDuration = fps > 0 ? 1.1f / fps : 0.05f;
             if(!forward) frameDuration = -frameDuration;
-            var normalizedTarget = targetTimestamp / clipLength + frameDuration / clipLength;
-            return normalizedTarget * clipLength;
+            return targetTimestamp / clipLength + frameDuration / clipLength;
         }
 
         [Test]
@@ -336,6 +343,38 @@ namespace VRRecorder.Tests {
             found = MetadataUtils.TryFindAnnotationTimestamp(metadata, NextSearchStart(currentTime), true, out target);
             Assert.IsTrue(found, "forward after back: should find target");
             Assert.AreEqual(clipLength, target, "forward after back: should land on clip end, not revisit voiceover");
+        }
+
+        [Test]
+        public void JumpToClipEnd_TimelineShowsOne() {
+            metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
+            var fps = metadata.framesPerSecond;
+            var clipLength = metadata.clipLengthInSeconds;
+
+            // Navigate past the bookmark so TryFind falls back to clip end
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 6f, true, out var target);
+            Assert.IsTrue(found);
+            Assert.AreEqual(clipLength, target);
+
+            // The normalized time passed to JumpToTime should be exactly 1
+            var normalizedTime = LandedNormalizedTime(target, true, fps, clipLength);
+            Assert.AreEqual(1f, normalizedTime, "Timeline should show 1 at clip end");
+        }
+
+        [Test]
+        public void JumpToClipStart_TimelineShowsZero() {
+            metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
+            var fps = metadata.framesPerSecond;
+            var clipLength = metadata.clipLengthInSeconds;
+
+            // Navigate before the bookmark so TryFind falls back to clip start
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 3f, false, out var target);
+            Assert.IsTrue(found);
+            Assert.AreEqual(metadata.firstFrameTimestamp, target);
+
+            // The normalized time passed to JumpToTime should be exactly 0
+            var normalizedTime = LandedNormalizedTime(target, false, fps, clipLength);
+            Assert.AreEqual(0f, normalizedTime, "Timeline should show 0 at clip start");
         }
 
         // ---------------------------------------------------------------
