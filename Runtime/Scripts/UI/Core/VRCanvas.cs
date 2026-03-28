@@ -112,7 +112,6 @@ public class VRCanvas : MonoBehaviour {
 
     private void ApplyFollowMode() {
         if(carryCanvas) carryCanvas.AllowPickup = !followMode && !branchingRecordingActive;
-        if(carryCanvas) carryCanvas.UseBounds = !followMode;
         if(toggleAlwaysOnTop) toggleAlwaysOnTop.ForceAlwaysOnTop(followMode);
     }
 

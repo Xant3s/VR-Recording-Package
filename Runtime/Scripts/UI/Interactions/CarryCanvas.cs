@@ -10,7 +10,7 @@ namespace VRRecorder.Utils {
         [SerializeField] private float zoomSpeed = 2.0f;
         [SerializeField] private float minDistance = 0.2f;
         [SerializeField] private float maxDistance = 5.0f;
-        [SerializeField] private bool useBounds;
+        [SerializeField] private bool useBoundsInCarryMode;
         [SerializeField] private BoxCollider boundsCollider;
         [Tooltip("1€ filter: lower = smoother when still, higher = less lag.")]
         [SerializeField] private float smoothingMinCutoff = 1.5f;
@@ -32,8 +32,8 @@ namespace VRRecorder.Utils {
         public bool IsCarried { get; private set; }
 
         public bool UseBounds {
-            get => useBounds;
-            set => useBounds = value;
+            get => useBoundsInCarryMode;
+            set => useBoundsInCarryMode = value;
         }
 
         public bool AllowPickup {
@@ -57,7 +57,7 @@ namespace VRRecorder.Utils {
         }
 
         private void Start() {
-            if(useBounds && boundsCollider)
+            if(useBoundsInCarryMode && boundsCollider)
                 fixedWorldBounds = boundsCollider.bounds;
         }
 
@@ -98,13 +98,13 @@ namespace VRRecorder.Utils {
         private void LateUpdate() {
             if(IsCarried && carryHand) {
                 var desiredWorldPos = carryHand.TransformPoint(carryLocalOffset);
-                if(useBounds)
+                if(useBoundsInCarryMode)
                     desiredWorldPos = ClampToBounds(desiredWorldPos);
                 oneEuroFilter.UpdateParams(smoothingMinCutoff, smoothingBeta);
                 transform.position = oneEuroFilter.Filter(desiredWorldPos, Time.unscaledTime);
                 carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
             }
-            else if(useBounds) {
+            else if(useBoundsInCarryMode) {
                 var target = ClampToBounds(transform.position);
                 var mainCam = Camera.main;
                 if(mainCam != null) {
