@@ -12,6 +12,8 @@ namespace VRRecorder.Utils {
         [SerializeField] private float maxDistance = 5.0f;
         [SerializeField] private bool useBoundsInCarryMode;
         [SerializeField] private BoxCollider boundsCollider;
+        [Tooltip("Whether to smooth canvas grab using the 1€ filter.")]
+        [SerializeField] private bool smoothCanvasGrab = true;
         [Tooltip("1€ filter: lower = smoother when still, higher = less lag.")]
         [SerializeField] private float smoothingMinCutoff = 1.5f;
         [Tooltip("1€ filter: higher = more responsive to fast movement.")]
@@ -100,8 +102,11 @@ namespace VRRecorder.Utils {
                 var desiredWorldPos = carryHand.TransformPoint(carryLocalOffset);
                 if(useBoundsInCarryMode)
                     desiredWorldPos = ClampToBounds(desiredWorldPos);
-                oneEuroFilter.UpdateParams(smoothingMinCutoff, smoothingBeta);
-                transform.position = oneEuroFilter.Filter(desiredWorldPos, Time.unscaledTime);
+                if(smoothCanvasGrab) {
+                    oneEuroFilter.UpdateParams(smoothingMinCutoff, smoothingBeta);
+                    desiredWorldPos = oneEuroFilter.Filter(desiredWorldPos, Time.unscaledTime);
+                }
+                transform.position = desiredWorldPos;
                 carryLocalOffset = carryHand.InverseTransformPoint(transform.position);
             }
             else if(useBoundsInCarryMode) {
