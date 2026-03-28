@@ -104,7 +104,7 @@ namespace VRRecorder.Tests {
         public void Forward_VoiceoverExtendsClipLength_JumpsToExtendedEnd() {
             metadata.Voiceovers.Add(Voiceover(9f, 3f)); // ends at 12
 
-            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 9.001f, true, out var time);
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 9f, true, out var time);
 
             Assert.IsTrue(found);
             Assert.AreEqual(12f, time);
@@ -166,15 +166,24 @@ namespace VRRecorder.Tests {
         // ---------------------------------------------------------------
 
         [Test]
-        public void Forward_AnnotationAtTimeZero_FoundFromStart() {
+        public void Forward_AnnotationAtTimeZero_ExcludeCurrent_Skips() {
             metadata.bookmarks.Add(new Bookmark { timestamp = 0f });
             metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
 
-            // Simulate JumpToNextAnnotation's epsilon logic: at time 0, search from -epsilon
-            const float epsilon = 0.001f;
-            float searchStart = -epsilon;
+            // excludeCurrent=true (default): UpperBound skips annotation at 0
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 0f, true, out var time);
 
-            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStart, true, out var time);
+            Assert.IsTrue(found);
+            Assert.AreEqual(5f, time);
+        }
+
+        [Test]
+        public void Forward_AnnotationAtTimeZero_IncludeCurrent_FindsIt() {
+            metadata.bookmarks.Add(new Bookmark { timestamp = 0f });
+            metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
+
+            // excludeCurrent=false: LowerBound includes annotation at 0
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 0f, true, false, out var time);
 
             Assert.IsTrue(found);
             Assert.AreEqual(0f, time);
@@ -199,6 +208,18 @@ namespace VRRecorder.Tests {
             var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 0f, false, out _);
 
             Assert.IsFalse(found);
+        }
+
+        [Test]
+        public void Forward_IncludeCurrent_FindsAnnotationAtExactPosition() {
+            metadata.bookmarks.Add(new Bookmark { timestamp = 3f });
+            metadata.bookmarks.Add(new Bookmark { timestamp = 7f });
+
+            // excludeCurrent=false: finds annotation at exact current position
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 3f, true, false, out var time);
+
+            Assert.IsTrue(found);
+            Assert.AreEqual(3f, time);
         }
 
         // ---------------------------------------------------------------
@@ -273,107 +294,62 @@ namespace VRRecorder.Tests {
         }
 
         // ---------------------------------------------------------------
-        // Realistic navigation with frame offsets (simulates full jump logic)
+        // Realistic navigation: exact timestamps, no offsets
         // ---------------------------------------------------------------
-
-        /// <summary>
-        /// Simulates JumpToNextAnnotation search-start adjustment.
-        /// See AnnotationHelper.JumpToNextAnnotation.
-        /// </summary>
-        private static float NextSearchStart(float currentTimestamp) {
-            const float epsilon = 0.001f;
-            return currentTimestamp < 0.00001f ? -epsilon : currentTimestamp + epsilon;
-        }
-
-        /// <summary>
-        /// Simulates JumpToPreviousAnnotation search-start adjustment.
-        /// See AnnotationHelper.JumpToPreviousAnnotation.
-        /// </summary>
-        private static float PrevSearchStart(float currentTimestamp, int fps) {
-            var frameDuration = fps > 0 ? 1.5f / fps : 0.06f;
-            return currentTimestamp - frameDuration;
-        }
-
-        /// <summary>
-        /// Simulates the frame-offset that JumpToAnnotation applies after finding a target.
-        /// Returns the effective "landed" timestamp. See AnnotationHelper.JumpToAnnotation.
-        /// </summary>
-        private static float LandedTimestamp(float targetTimestamp, bool forward, int fps, float clipLength) {
-            var normalizedTarget = LandedNormalizedTime(targetTimestamp, forward, fps, clipLength);
-            return normalizedTarget * clipLength;
-        }
-
-        /// <summary>
-        /// Returns the normalized time (0–1) that JumpToAnnotation would pass to replayManager.JumpToTime.
-        /// </summary>
-        private static float LandedNormalizedTime(float targetTimestamp, bool forward, int fps, float clipLength) {
-            var frameDuration = fps > 0 ? 1.1f / fps : 0.05f;
-            if(!forward) frameDuration = -frameDuration;
-            return targetTimestamp / clipLength + frameDuration / clipLength;
-        }
 
         [Test]
         public void SingleVoiceover_ForwardTwice_BackOnce_ForwardOnce_LandsOnClipEnd() {
             metadata.Voiceovers.Add(Voiceover(5f, 2f));
-            var fps = metadata.framesPerSecond;           // 30
             var clipLength = metadata.clipLengthInSeconds; // 10
 
-            // Start at time 0
+            // Start at time 0 — jump lands on exact annotation timestamps
             var currentTime = 0f;
 
             // Jump next (1st): should find voiceover at 5
-            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, NextSearchStart(currentTime), true, out var target);
+            var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTime, true, out var target);
             Assert.IsTrue(found, "1st forward: should find voiceover");
             Assert.AreEqual(5f, target, "1st forward: target should be voiceover at 5");
-            currentTime = LandedTimestamp(target, true, fps, clipLength);
+            currentTime = target;
 
             // Jump next (2nd): should reach clip end
-            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, NextSearchStart(currentTime), true, out target);
+            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTime, true, out target);
             Assert.IsTrue(found, "2nd forward: should find clip end");
             Assert.AreEqual(clipLength, target, "2nd forward: target should be clip end");
-            currentTime = LandedTimestamp(target, true, fps, clipLength);
+            currentTime = target;
 
             // Jump back (1st): should find voiceover at 5
-            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, PrevSearchStart(currentTime, fps), false, out target);
+            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTime, false, out target);
             Assert.IsTrue(found, "1st backward: should find voiceover");
             Assert.AreEqual(5f, target, "1st backward: target should be voiceover at 5");
-            currentTime = LandedTimestamp(target, false, fps, clipLength);
+            currentTime = target;
 
             // Jump next (1st after back): should reach clip end, not voiceover again
-            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, NextSearchStart(currentTime), true, out target);
+            found = MetadataUtils.TryFindAnnotationTimestamp(metadata, currentTime, true, out target);
             Assert.IsTrue(found, "forward after back: should find target");
             Assert.AreEqual(clipLength, target, "forward after back: should land on clip end, not revisit voiceover");
         }
 
         [Test]
-        public void JumpToClipEnd_TimelineShowsOne() {
-            metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
-            var fps = metadata.framesPerSecond;
+        public void JumpToClipEnd_NormalizedTimeIsOne() {
             var clipLength = metadata.clipLengthInSeconds;
 
-            // Navigate past the bookmark so TryFind falls back to clip end
             var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 6f, true, out var target);
             Assert.IsTrue(found);
             Assert.AreEqual(clipLength, target);
 
-            // The normalized time passed to JumpToTime should be exactly 1
-            var normalizedTime = LandedNormalizedTime(target, true, fps, clipLength);
+            var normalizedTime = target / clipLength;
             Assert.AreEqual(1f, normalizedTime, "Timeline should show 1 at clip end");
         }
 
         [Test]
-        public void JumpToClipStart_TimelineShowsZero() {
-            metadata.bookmarks.Add(new Bookmark { timestamp = 5f });
-            var fps = metadata.framesPerSecond;
+        public void JumpToClipStart_NormalizedTimeIsZero() {
             var clipLength = metadata.clipLengthInSeconds;
 
-            // Navigate before the bookmark so TryFind falls back to clip start
             var found = MetadataUtils.TryFindAnnotationTimestamp(metadata, 3f, false, out var target);
             Assert.IsTrue(found);
             Assert.AreEqual(metadata.firstFrameTimestamp, target);
 
-            // The normalized time passed to JumpToTime should be exactly 0
-            var normalizedTime = LandedNormalizedTime(target, false, fps, clipLength);
+            var normalizedTime = target / clipLength;
             Assert.AreEqual(0f, normalizedTime, "Timeline should show 0 at clip start");
         }
 

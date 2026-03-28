@@ -101,12 +101,18 @@ namespace VRRecorder.Utils {
         }
 
         public static bool TryFindAnnotationTimestamp(Metadata metadata, float currentTimestamp, bool searchForward, out float annotationTimestamp) {
+            return TryFindAnnotationTimestamp(metadata, currentTimestamp, searchForward, true, out annotationTimestamp);
+        }
+
+        public static bool TryFindAnnotationTimestamp(Metadata metadata, float currentTimestamp, bool searchForward, bool excludeCurrent, out float annotationTimestamp) {
             annotationTimestamp = -1;
             var timestamps = GetAnnotationTimestamps(metadata);
 
             if(searchForward) {
                 if(timestamps != null && timestamps.Count > 0) {
-                    var index = AlgorithmUtils.UpperBound(timestamps, currentTimestamp);
+                    var index = excludeCurrent
+                        ? AlgorithmUtils.UpperBound(timestamps, currentTimestamp)
+                        : AlgorithmUtils.LowerBound(timestamps, currentTimestamp);
                     if(index < timestamps.Count) {
                         annotationTimestamp = timestamps[index];
                         return true;
@@ -114,7 +120,7 @@ namespace VRRecorder.Utils {
                 }
                 // Fall back to clip end as a navigation target
                 var clipEnd = GetEffectiveClipLength(metadata);
-                if(currentTimestamp < clipEnd - epsilon) {
+                if(currentTimestamp < clipEnd) {
                     annotationTimestamp = clipEnd;
                     return true;
                 }
@@ -128,7 +134,7 @@ namespace VRRecorder.Utils {
                     }
                 }
                 // Fall back to clip start as a navigation target
-                if(currentTimestamp > metadata.firstFrameTimestamp + epsilon) {
+                if(currentTimestamp > metadata.firstFrameTimestamp) {
                     annotationTimestamp = metadata.firstFrameTimestamp;
                     return true;
                 }
