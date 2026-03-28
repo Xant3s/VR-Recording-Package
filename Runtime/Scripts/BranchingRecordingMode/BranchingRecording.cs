@@ -30,6 +30,10 @@ namespace VRRecorder.BranchingRecording {
             replayUI = FindObjectOfType<ReplayUI>();
             collapseAnimator = GetComponentInChildren<CollapseAnimator>();
             timeSlider.onValueChanged.AddListener(newValue => {
+                if(GlobalStateMachine.Instance.IsBranchingRecordingLoaded && replayUI.Selection == gameObject) {
+                    replayManager.JumpToTime(newValue);
+                    return;
+                }
                 if(replayUI.Selection != gameObject) {
                     Select();
                 }
