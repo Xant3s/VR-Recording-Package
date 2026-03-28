@@ -215,6 +215,7 @@ namespace VRRecorder.Core {
                     break;
                 case GlobalState.PresentingReplayUI or GlobalState.PresentingReplayUIWithoutClip:
                     replayManager.JumpToTime(0);
+                    replayManager.StopPlayers();
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
@@ -229,7 +230,7 @@ namespace VRRecorder.Core {
                     DisableReplayMode();
                     break;
                 case GlobalState.Playing:
-                    replayManager.Pause();
+                    replayManager.StopPlayers();
                     replayManager.JumpToTime(0);
                     State = GlobalState.Idle;
                     DisableReplayMode();
@@ -238,7 +239,7 @@ namespace VRRecorder.Core {
                     onStopBranchingRecording?.Invoke();
                     AnnotationHelper.Instance.StopPlayingBranchingRecording();
                     replayUI.SetRecordButtonInteractable(true);
-                    replayManager.Pause();
+                    replayManager.StopPlayers();
                     replayManager.JumpToTime(0);
                     State = GlobalState.Idle;
                     DisableReplayMode();
