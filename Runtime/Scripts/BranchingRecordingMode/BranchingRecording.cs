@@ -41,6 +41,7 @@ namespace VRRecorder.BranchingRecording {
             var pointerUpHandler = timeSlider?.GetComponent<PointerUpHandler>();
             pointerUpHandler?.onPointerUp.AddListener(OnSelectAnnotation);
             replayUI.onSelectionChanged.AddListener(HandleSelectionChanged);
+            timeSlider.transform.GetLastChild().gameObject.SetActive(false);
         }
 
         private void Update() {
@@ -91,6 +92,7 @@ namespace VRRecorder.BranchingRecording {
 
         private void HandleSelectionChanged() {
             var isSelected = replayUI.Selection == gameObject;
+            timeSlider.transform.GetLastChild().gameObject.SetActive(isSelected);
             if(isSelected) {
                 Expand();
                 image.color = selectedColor;
@@ -105,8 +107,7 @@ namespace VRRecorder.BranchingRecording {
         }
 
         private void Collapse() {
-            timeSlider.transform.GetLastChild().gameObject.SetActive(replayUI.Selection == gameObject);
-            if(collapseAnimator.IsExpanded && replayUI.Selection != gameObject) {
+            if(collapseAnimator.IsExpanded) {
                 BranchingRecordingUI.TryClearConnectionLine(transform);
                 collapseAnimator.Toggle(() =>
                     branchingRecordingUI.CreateConnectionLine(transform, branchingRecordingData, originalMetadata, Color.white));
