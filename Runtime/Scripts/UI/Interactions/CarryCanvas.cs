@@ -10,14 +10,19 @@ namespace VRRecorder.Utils {
         [SerializeField] private float zoomSpeed = 2.0f;
         [SerializeField] private float minDistance = 0.2f;
         [SerializeField] private float maxDistance = 5.0f;
+
+        [Header("Bounds")]
         [SerializeField] private bool useBoundsInCarryMode;
         [SerializeField] private BoxCollider boundsCollider;
+
+        [Header("Smoothing (1€ Filter)")]
         [Tooltip("Whether to smooth canvas grab using the 1€ filter.")]
         [SerializeField] private bool smoothCanvasGrab = true;
-        [Tooltip("1€ filter: lower = smoother when still, higher = less lag.")]
+        [Tooltip("Lower = smoother when still, higher = less lag.")]
         [SerializeField] private float smoothingMinCutoff = 1.5f;
-        [Tooltip("1€ filter: higher = more responsive to fast movement.")]
+        [Tooltip("Higher = more responsive to fast movement.")]
         [SerializeField] private float smoothingBeta = 1.5f;
+        
         private readonly OneEuroFilter oneEuroFilter = new();
         private readonly System.Collections.Generic.List<GameObject> activeTeleportInteractors = new();
         private Transform leftHandTarget;
