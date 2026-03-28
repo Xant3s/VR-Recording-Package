@@ -9,6 +9,7 @@ namespace VRRecorder.Core {
         public Metadata metadata;
         public string filePath;
         public float normalizedReplayTime;
+        public float parentTimestamp;
     }
 
 
@@ -18,6 +19,8 @@ namespace VRRecorder.Core {
         private BranchingRecordingUI branchingRecordingUI;
         private LastLoadedData lastLoadedData;
         private static AnnotationHelper instance;
+        private float? exitedBranchingRecTimestamp;
+        private float? lastNavigatedTimestamp;
 
 
         public static AnnotationHelper Instance {
@@ -47,6 +50,7 @@ namespace VRRecorder.Core {
             replayUI.updateTimeSlider = false;
             SelectBranchingRecordingInUI(branchingRecording);
             SaveLastLoadedData(replayManager.GetMetadata());
+            lastLoadedData.parentTimestamp = branchingRecording.timestamp;
             var branchingRecordingData = replayManager.Reader.LoadAnnotation(branchingRecording);
             var parentFilePath = replayManager.GetLoadedFilePath();
             replayManager.SetReplayConfiguration(ReplayConfiguration.BranchingRecordingConfiguration());
@@ -58,21 +62,18 @@ namespace VRRecorder.Core {
             var stateMachine = GlobalStateMachine.Instance;
 
             if(stateMachine.IsBranchingRecordingLoaded) {
+                exitedBranchingRecTimestamp = lastLoadedData.parentTimestamp;
                 stateMachine.UserWantsToStopPlayingBranchingRecording();
                 return;
             }
 
-            var currentTimestamp = replayManager.GetCurrentTimestamp();
+            var searchTime = exitedBranchingRecTimestamp ?? replayManager.GetCurrentTimestamp();
+            var excludeCurrent = exitedBranchingRecTimestamp.HasValue || searchTime == lastNavigatedTimestamp;
+            exitedBranchingRecTimestamp = null;
             var metadata = replayManager.GetMetadata();
 
-            // Search slightly ahead to skip past the current position, but at time 0
-            // search slightly before so we can find annotations that start at 0.
-            const float epsilon = 0.001f;
-            var searchStartTime = currentTimestamp + epsilon;
-            if(currentTimestamp < 0.00001f) searchStartTime = -epsilon;
-
-            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, true, out var targetTime)) {
-                JumpToAnnotation(targetTime, true);
+            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchTime, true, excludeCurrent, out var targetTime)) {
+                JumpToAnnotation(targetTime);
             }
         }
 
@@ -80,20 +81,23 @@ namespace VRRecorder.Core {
             var stateMachine = GlobalStateMachine.Instance;
 
             if(stateMachine.IsBranchingRecordingLoaded) {
+                exitedBranchingRecTimestamp = lastLoadedData.parentTimestamp;
                 stateMachine.UserWantsToStopPlayingBranchingRecording();
                 return;
             }
 
-            var currentTimestamp = replayManager.GetCurrentTimestamp();
+            var searchTime = exitedBranchingRecTimestamp ?? replayManager.GetCurrentTimestamp();
+            exitedBranchingRecTimestamp = null;
             var metadata = replayManager.GetMetadata();
 
-            // Use frameDuration-based epsilon to skip past the offset that JumpToAnnotation applies
-            var frameDuration = metadata.framesPerSecond > 0 ? 1.5f / metadata.framesPerSecond : 0.06f;
-            var searchStartTime = currentTimestamp - frameDuration;
-
-            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchStartTime, false, out var targetTime)) {
-                JumpToAnnotation(targetTime, false);
+            if(MetadataUtils.TryFindAnnotationTimestamp(metadata, searchTime, false, out var targetTime)) {
+                JumpToAnnotation(targetTime);
             }
+        }
+
+        public void ClearNavigationState() {
+            exitedBranchingRecTimestamp = null;
+            lastNavigatedTimestamp = null;
         }
 
         public async Task AddAnnotationToRuntimeState(Annotation annotation, bool isVoiceover) {
@@ -132,10 +136,7 @@ namespace VRRecorder.Core {
             replayManager.Reader?.LoadPrimary();
             replayManager.LoadRecording(lastLoadedData.metadata, lastLoadedData.filePath, replayManager.Reader);
 
-            var metadata = lastLoadedData.metadata;
-            var frameDuration = metadata.framesPerSecond > 0 ? 1.1f / metadata.framesPerSecond : 0.05f;
-            var normalizedFrameOffset = frameDuration / replayManager.ClipLengthInSeconds;
-            return lastLoadedData.normalizedReplayTime + normalizedFrameOffset;
+            return lastLoadedData.normalizedReplayTime;
         }
 
         internal float StopPlayingBranchingRecording() {
@@ -165,15 +166,9 @@ namespace VRRecorder.Core {
             }
         }
 
-        private void JumpToAnnotation(float targetTimestamp, bool searchForward) {
-            var metadata = replayManager.GetMetadata();
+        private void JumpToAnnotation(float targetTimestamp) {
+            lastNavigatedTimestamp = targetTimestamp;
             var normalizedTargetTime = targetTimestamp / replayManager.ClipLengthInSeconds;
-            
-            var frameDuration = metadata.framesPerSecond > 0 ? 1.1f / metadata.framesPerSecond : 0.05f;
-            if(!searchForward) frameDuration = -frameDuration;
-            
-            normalizedTargetTime += frameDuration / replayManager.ClipLengthInSeconds;
-
             replayManager.JumpToTime(normalizedTargetTime);
             if(!TryToPlayBranchingRecording(targetTimestamp))
                 TrySelectVoiceover(targetTimestamp);
