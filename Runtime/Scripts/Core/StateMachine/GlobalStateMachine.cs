@@ -149,7 +149,7 @@ namespace VRRecorder.Core {
                     break;
                 }
                 case GlobalState.PresentingReplayUIWithoutClip: {
-                    Notify("No recording loaded.");
+                    Notify("Exit replay mode or load a clip.");
                     break;
                 }
                 case GlobalState.PlayingBranchingRecording:
