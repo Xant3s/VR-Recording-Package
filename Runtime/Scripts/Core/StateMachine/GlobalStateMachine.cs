@@ -228,6 +228,21 @@ namespace VRRecorder.Core {
                     State = GlobalState.Idle;
                     DisableReplayMode();
                     break;
+                case GlobalState.Playing:
+                    replayManager.Pause();
+                    replayManager.JumpToTime(0);
+                    State = GlobalState.Idle;
+                    DisableReplayMode();
+                    break;
+                case GlobalState.PlayingBranchingRecording:
+                    onStopBranchingRecording?.Invoke();
+                    AnnotationHelper.Instance.StopPlayingBranchingRecording();
+                    replayUI.SetRecordButtonInteractable(true);
+                    replayManager.Pause();
+                    replayManager.JumpToTime(0);
+                    State = GlobalState.Idle;
+                    DisableReplayMode();
+                    break;
                 default:
                     Notify(IsRecording ? "Stop recording first." : "Stop the replay first.");
                     break;
