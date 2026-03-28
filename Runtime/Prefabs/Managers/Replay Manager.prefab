@@ -3537,7 +3537,7 @@ MonoBehaviour:
   useBounds: 0
   boundsCollider: {fileID: 0}
   smoothingMinCutoff: 1.5
-  smoothingBeta: 1.5
+  smoothingBeta: 2.5
 --- !u!1 &5913147938678363314
 GameObject:
   m_ObjectHideFlags: 0
