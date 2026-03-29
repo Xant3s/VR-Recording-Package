@@ -9,13 +9,16 @@ namespace VRRecorder.Binary {
         public readonly VRRecorder.Core.Frame[] frames;
         public int globalStartFrameIndex;
         public int frameCount;
+        private const int initialObjectCapacity = 32;
+        private const int initialEventCapacity = 4;
+        
 
         public ReplayFrameBatch(int capacity) {
             frames = new VRRecorder.Core.Frame[capacity];
             for(var i = 0; i < capacity; i++) {
                 frames[i] = new VRRecorder.Core.Frame {
-                    objects = new List<Core.ObjectKeyframe>(128),
-                    events = new List<Core.Event>(16)
+                    objects = new List<Core.ObjectKeyframe>(initialObjectCapacity),
+                    events = new List<Core.Event>(initialEventCapacity)
                 };
             }
             globalStartFrameIndex = -1;

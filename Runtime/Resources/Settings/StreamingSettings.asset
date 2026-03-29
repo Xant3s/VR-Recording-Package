@@ -15,8 +15,8 @@ MonoBehaviour:
   targetChunkSize: 131072
   framesPerBatchLimit: 100
   writerPoolSize: 8
-  readerBatchPoolSize: 60
-  readerFramesPerBatch: 150
+  readerBatchPoolSize: 20
+  readerFramesPerBatch: 100
   audioRawBufferPoolSize: 80
   audioRawBufferSize: 131072
   audioSampleRate: 48000
