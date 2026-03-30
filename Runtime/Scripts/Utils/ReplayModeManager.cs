@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
+using VRRecorder.Core;
 
 namespace VRRecorder.Utils {
     public class ReplayModeManager : MonoBehaviour {
@@ -9,6 +10,18 @@ namespace VRRecorder.Utils {
         [SerializeField] private Material recordingAnnotationMaterial;
         private Material originalHandMaterial;
 
+
+        private void OnEnable() {
+            GlobalStateMachine.Instance.onEnableReplayMode.AddListener(DisableHandColliders);
+            GlobalStateMachine.Instance.onDisableReplayMode.AddListener(EnableHandColliders);
+        }
+
+        private void OnDisable() {
+            if(GlobalStateMachine.HasInstance) {
+                GlobalStateMachine.Instance.onEnableReplayMode.RemoveListener(DisableHandColliders);
+                GlobalStateMachine.Instance.onDisableReplayMode.RemoveListener(EnableHandColliders);
+            }
+        }
 
         public void SetReplayModeEnabled(bool value) {
             SetReplayUiPanelVisible(value);
@@ -59,6 +72,16 @@ namespace VRRecorder.Utils {
             }
         }
 
+
+        private static void DisableHandColliders() => SetHandCollidersEnabled(false);
+        private static void EnableHandColliders()  => SetHandCollidersEnabled(true);
+
+        private static void SetHandCollidersEnabled(bool value) {
+            Transform[] hands = { SceneReferencesManager.Instance.leftHand, SceneReferencesManager.Instance.rightHand };
+            foreach(var hand in hands)
+                foreach(var c in hand.GetComponentsInChildren<Collider>())
+                    c.enabled = value;
+        }
 
         private void SetHandsOrange(bool isOrange) {
             Transform[] hands = { SceneReferencesManager.Instance.leftHand, SceneReferencesManager.Instance.rightHand };
