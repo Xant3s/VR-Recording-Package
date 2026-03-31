@@ -15,15 +15,15 @@ namespace VRRecorder.GestureRecording {
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
-        private Renderer[] leftHandRenderers;
-        private Renderer[] rightHandRenderers;
+        private SkinnedMeshRenderer[] leftHandRenderers;
+        private SkinnedMeshRenderer[] rightHandRenderers;
 
 
         private void Awake() {
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
-            leftHandRenderers = leftHandReplayTarget?.GetComponentsInChildren<Renderer>(true) ?? Array.Empty<Renderer>();
-            rightHandRenderers = rightHandReplayTarget?.GetComponentsInChildren<Renderer>(true) ?? Array.Empty<Renderer>();
+            leftHandRenderers = leftHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
+            rightHandRenderers = rightHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
         }
 
         private void Start() {
