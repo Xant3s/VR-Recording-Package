@@ -64,7 +64,8 @@ namespace VRRecorder.Core {
             UpdateActiveRecorders(strategy.Configuration);
 
             var writer = await strategy.SetupWriterAsync();
-            currentSession = new RecordingSession(writer, startTimestamp, RecordingConfiguration.framesPerSecond);
+            const int fps = RecordingConfiguration.framesPerSecond;
+            currentSession = await Task.Run(() => new RecordingSession(writer, startTimestamp, fps));
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;
             if(savegameManager) {
@@ -90,7 +91,8 @@ namespace VRRecorder.Core {
             if(pendingAudioStopTask != null) await pendingAudioStopTask;
             pendingAudioStopTask = null;
 
-            WriteSavegameChunk();
+            await WriteSavegameChunk();
+
             await currentSession.StopRecording(activeRecorders);
             await currentStrategy.Finalize(currentSession);
 
@@ -99,15 +101,19 @@ namespace VRRecorder.Core {
             isStopping = false;
         }
 
-        private void WriteSavegameChunk() {
+        private async Task WriteSavegameChunk() {
             if(currentSession == null) return;
             var savegameId = currentSession.Metadata.savegameId;
             if(string.IsNullOrEmpty(savegameId)) return;
 
             var savegameManager = SceneReferencesManager.Instance?.savegameManager;
-            var bytes = savegameManager?.GetSavegameBytes(savegameId);
+            if(savegameManager == null) return;
+
+            var bytes = await savegameManager.GetSavegameBytes(savegameId);
+
             if(bytes != null && bytes.Length > 0) {
-                currentSession.Writer.AddSavegameChunk(bytes, savegameId);
+                var writer = currentSession.Writer;
+                await Task.Run(() => writer.AddSavegameChunk(bytes, savegameId));
             }
         }
 

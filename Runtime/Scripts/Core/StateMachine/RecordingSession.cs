@@ -17,8 +17,6 @@ namespace VRRecorder.Core {
             Writer = writer;
             RelativeStartTimestamp = relativeStartTimestamp;
             this.framesPerSecond = framesPerSecond;
-
-            sessionStartTime = Time.time;
             Metadata.Reset();
         }
 

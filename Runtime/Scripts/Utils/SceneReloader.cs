@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using System.Collections;
 using UnityEngine;
@@ -11,8 +12,8 @@ namespace VRRecorder.Utils {
             return "fakeSaveId";
         }
 
-        public override byte[] GetSavegameBytes(string id) {
-            return Array.Empty<byte>();
+        public override Task<byte[]> GetSavegameBytes(string id) {
+            return Task.FromResult(Array.Empty<byte>());
         }
 
         public override void LoadSaveFromBytes(byte[] data, Action callback = null) {
