@@ -59,11 +59,11 @@ namespace VRRecorder.Core {
             }
         }
 
-        public void StartRecording(IRecordingStrategy strategy, float startTimestamp = 0) {
+        public async Task StartRecordingAsync(IRecordingStrategy strategy, float startTimestamp = 0) {
             currentStrategy = strategy;
             UpdateActiveRecorders(strategy.Configuration);
 
-            var writer = strategy.SetupWriter();
+            var writer = await strategy.SetupWriterAsync();
             currentSession = new RecordingSession(writer, startTimestamp, RecordingConfiguration.framesPerSecond);
 
             var savegameManager = SceneReferencesManager.Instance.savegameManager;

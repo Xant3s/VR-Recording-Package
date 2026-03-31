@@ -88,7 +88,7 @@ namespace VRRecorder.Core {
             switch(State) {
                 case GlobalState.Idle: {
                     State = GlobalState.Recording;
-                    BeginRecording(new NewRecordingStrategy());
+                    await BeginRecordingAsync(new NewRecordingStrategy());
                     break;
                 }
                 case GlobalState.Recording: {
@@ -125,7 +125,7 @@ namespace VRRecorder.Core {
                     }
                     State = GlobalState.RecordingBranchingRecording;
                     replayUI.SetReplayControlsInteractable(false);
-                    BeginRecording(new BranchingRecordingStrategy(replayManager), replayManager.ReplayTimeInSeconds,
+                    await BeginRecordingAsync(new BranchingRecordingStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     onStartBranchingRecording?.Invoke();
                     replayModeManager.StartRecordBranchingRecording();
@@ -139,7 +139,7 @@ namespace VRRecorder.Core {
                     }
                     State = GlobalState.RecordingVoiceover;
                     replayUI.SetReplayControlsInteractable(false);
-                    BeginRecording(new VoiceoverStrategy(replayManager), replayManager.ReplayTimeInSeconds,
+                    await BeginRecordingAsync(new VoiceoverStrategy(replayManager), replayManager.ReplayTimeInSeconds,
                         false);
                     replayModeManager.StartRecordVoiceover();
                     break;
@@ -175,7 +175,7 @@ namespace VRRecorder.Core {
                     State = GlobalState.Recording;
                     var config = RecordingConfiguration.Default;
                     config.recordAudio = true;
-                    BeginRecording(new NewRecordingStrategy(config), 0, true);
+                    await BeginRecordingAsync(new NewRecordingStrategy(config), 0, true);
                     break;
                 case GlobalState.Recording:
                     await recordManager.ToggleAudioRecording();
@@ -408,8 +408,8 @@ namespace VRRecorder.Core {
             replayModeManager.SetReplayModeEnabled(false);
         }
 
-        private void BeginRecording(IRecordingStrategy strategy, float relativeStartTimestamp = 0, bool fireEvent = true) {
-            recordManager.StartRecording(strategy, relativeStartTimestamp);
+        private async Task BeginRecordingAsync(IRecordingStrategy strategy, float relativeStartTimestamp = 0, bool fireEvent = true) {
+            await recordManager.StartRecordingAsync(strategy, relativeStartTimestamp);
 
             if(fireEvent) {
                 try { onStartRecording?.Invoke(); }

@@ -5,7 +5,7 @@ namespace VRRecorder.Core {
     public interface IRecordingStrategy {
         RecordingConfiguration Configuration { get; }
         
-        StreamingRecordingWriter SetupWriter();
+        Task<StreamingRecordingWriter> SetupWriterAsync();
         
         Task Finalize(RecordingSession session);
     }
