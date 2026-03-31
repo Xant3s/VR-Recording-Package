@@ -15,18 +15,19 @@ namespace VRRecorder.GestureRecording {
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
+        private SkinnedMeshRenderer[] leftHandRenderers;
+        private SkinnedMeshRenderer[] rightHandRenderers;
 
 
         private void Awake() {
-            leftHandReplayAnimator = leftHandReplayTarget?.GetComponent<Animator>();
-            rightHandReplayAnimator = rightHandReplayTarget?.GetComponent<Animator>();
+            leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
+            rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
+            leftHandRenderers = leftHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
+            rightHandRenderers = rightHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
         }
 
         private void Start() {
-            leftHandReplayTarget.gameObject.SetActive(false);
-            rightHandReplayTarget.gameObject.SetActive(false);
-            leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
-            rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
+            SetReplayHandsVisible(false);
         }
 
         public override void StartReplay(Metadata metadata) {
@@ -37,9 +38,11 @@ namespace VRRecorder.GestureRecording {
             SetReplayHandsVisible(false);
         }
 
-        public void SetReplayHandsVisible(bool isPlaying) {
-            leftHandReplayTarget.gameObject.SetActive(isPlaying);
-            rightHandReplayTarget.gameObject.SetActive(isPlaying);
+        public void SetReplayHandsVisible(bool visible) {
+            foreach(var r in leftHandRenderers) r.enabled = visible;
+            foreach(var r in rightHandRenderers) r.enabled = visible;
+            if(leftHandReplayAnimator) leftHandReplayAnimator.enabled = visible;
+            if(rightHandReplayAnimator) rightHandReplayAnimator.enabled = visible;
         }
 
         public override void PlayNextKeyframe(ReplayFrameBatch batch, int localFrameIndex) {

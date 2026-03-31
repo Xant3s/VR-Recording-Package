@@ -1,3 +1,4 @@
+using System.IO;
 using System.Threading.Tasks;
 using VRRecorder.Binary;
 using VRRecorder.Utils;
@@ -10,10 +11,15 @@ namespace VRRecorder.Core {
             Configuration = configuration ?? RecordingConfiguration.Default;
         }
 
-        public StreamingRecordingWriter SetupWriter() {
-            var filePath = FileUtils.CreateStreamingFilePath();
-            var writer = new StreamingRecordingWriter(filePath);
-            return writer;
+        public Task<StreamingRecordingWriter> SetupWriterAsync() {
+            var fileName = FileUtils.GenerateFileName();
+            var folderPath = FileUtils.GetRecordingsPath();
+            return Task.Run(() => {
+                Directory.CreateDirectory(folderPath);
+                var filePath = Path.Combine(folderPath, fileName);
+                var writer = new StreamingRecordingWriter(filePath);
+                return writer;
+            });
         }
 
         public async Task Finalize(RecordingSession session) {

@@ -79,12 +79,17 @@ namespace VRRecorder.Binary {
         }
 
         public async Task<Core.Metadata> Open() {
-            lock(fileLock) {
-                fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            }
-            indexEntries = ReadIndexTableFromStream();
-            Metadata = new Core.Metadata();
-            ReadMetadataFromEntries(indexEntries, Metadata);
+            await Task.Run(() => {
+                lock(fileLock) {
+                    fileStream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                }
+                indexEntries = ReadIndexTableFromStream();
+                var metadata = new Core.Metadata();
+                ReadMetadataFromEntries(indexEntries, metadata);
+                Metadata = metadata;
+                ApplyPrimaryTimeline(timelineBuilder.BuildPrimary(indexEntries, Metadata));
+                LoadEmbeddedSavegame(indexEntries);
+            });
 
             workerThread = new Thread(WorkerLoop) {
                 Name = "StreamingReader",
@@ -92,11 +97,6 @@ namespace VRRecorder.Binary {
                 Priority = System.Threading.ThreadPriority.AboveNormal
             };
             workerThread.Start();
-
-            await Task.Run(() => {
-                ApplyPrimaryTimeline(timelineBuilder.BuildPrimary(indexEntries, Metadata));
-                LoadEmbeddedSavegame(indexEntries);
-            });
 
             timelineReady = true;
             SetPlaybackPosition(0);
