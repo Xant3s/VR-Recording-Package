@@ -46,17 +46,6 @@ namespace VRRecorder.Utils {
         #region Binary Format (.rec)
 
         /// <summary>
-        /// Creates a file path for a new streaming recording.
-        /// Generates the file name and ensures the recordings directory exists.
-        /// </summary>
-        public static string CreateStreamingFilePath() {
-            var fileName = GenerateFileName();
-            var folderPath = GetRecordingsPath();
-            Directory.CreateDirectory(folderPath);
-            return Path.Combine(folderPath, fileName);
-        }
-
-        /// <summary>
         /// Load metadata from binary format (.rec file) using streaming reader.
         /// Returns both the metadata and the reader (which must be kept alive for streaming).
         /// </summary>
@@ -92,7 +81,7 @@ namespace VRRecorder.Utils {
             }
         }
 
-        private static string GenerateFileName() {
+        internal static string GenerateFileName() {
             var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
             var lastLoadedScene = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             var currentSceneName = lastLoadedScene.name.Replace(' ', '_');
