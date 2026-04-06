@@ -2,7 +2,7 @@
   "author": {
     "name": "Samuel Truman"
   },
-  "description": "Allows runtime recording of VR interactions and replaying them.",
+  "description": "Runtime recording and replay of VR interactions. Captures object transforms, hand gestures, custom events, and microphone audio into a streaming binary format, with support for branching recordings and voiceover annotations.",
   "documentationUrl": "https://gitlab2.informatik.uni-wuerzburg.de/samueltruman/phd/code/vr-recording-package/-/blob/main/README.md",
   "displayName": "VR Runtime Recorder",
   "name": "vrrecorder",
