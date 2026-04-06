@@ -8,7 +8,7 @@ namespace VRRecorder.Editor {
         [MenuItem("VR Recorder/Generate FlatBuffers")]
         public static void GenerateFlatBuffers() {
             var projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            var packagePath = Path.Combine(projectRoot, "Packages", "vrrecorder");
+            var packagePath = Path.Combine(projectRoot, "Packages", "com.samueltruman.vrrecorder");
 
             var schemaFile = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "Serialization", "recording.fbs");
             var outputDir = Path.Combine(packagePath, "Runtime", "Scripts", "Binary", "Serialization", "FlatBuffers_Generated");

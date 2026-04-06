@@ -30,7 +30,7 @@ Unity package for **runtime recording and replay of VR interactions**. Captures 
 Add to your project via the Unity Package Manager using this Git URL:
 
 ```
-https://gitlab2.informatik.uni-wuerzburg.de/samueltruman/phd/code/vr-recording-package.git?path=/Packages/vrrecorder
+https://gitlab2.informatik.uni-wuerzburg.de/samueltruman/phd/code/vr-recording-package.git?path=/Packages/com.samueltruman.vrrecorder
 ```
 
 See the [Unity manual](https://docs.unity3d.com/2021.3/Documentation/Manual/upm-ui-giturl.html) for instructions on installing packages from a Git URL.
