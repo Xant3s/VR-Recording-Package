@@ -3,19 +3,15 @@
     "name": "Samuel Truman"
   },
   "description": "Runtime recording and replay of VR interactions. Captures object transforms, hand gestures, custom events, and microphone audio into a streaming binary format, with support for branching recordings and voiceover annotations.",
-  "documentationUrl": "https://gitlab2.informatik.uni-wuerzburg.de/samueltruman/phd/code/vr-recording-package/-/blob/main/README.md",
   "displayName": "VR Runtime Recorder",
   "name": "com.samueltruman.vrrecorder",
   "unity": "2020.1",
   "unityRelease": "0f1",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "hideInEditor": false,
   "dependencies": {
     "com.unity.textmeshpro": "3.0.0",
     "com.unity.inputsystem": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.0.2"
-  },
-  "publishConfig": {
-    "registry": "https://packages.informatik.uni-wuerzburg.de/"
   }
 }
