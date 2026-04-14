@@ -26,8 +26,7 @@ namespace VRRecorder.ObjectRecording {
             foreach(var kvp in recordTransforms)
                 sortedTransforms.Add(kvp);
 
-            sortedTransforms.Sort((a, b) =>
-                GetDepth(a.Value.transform).CompareTo(GetDepth(b.Value.transform)));
+            sortedTransforms.Sort((a, b) => a.Value.Depth.CompareTo(b.Value.Depth));
         }
 
         internal static int GetDepth(Transform t) {

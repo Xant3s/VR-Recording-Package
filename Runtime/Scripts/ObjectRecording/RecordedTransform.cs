@@ -10,6 +10,7 @@ namespace VRRecorder.ObjectRecording {
     [ExecuteAlways]
     public class RecordedTransform : MonoBehaviour {
         public string uuid;
+        public int Depth { get; private set; }
 
         private static readonly HashSet<string> usedUuids = new();
         private ObjectRecorder objectRecorder;
@@ -22,6 +23,7 @@ namespace VRRecorder.ObjectRecording {
 
 
         private void Awake() {
+            Depth = ObjectRecorder.GetDepth(transform);
             objectRecorder = FindObjectOfType<ObjectRecorder>();
             globalStateMachine = GlobalStateMachine.Instance;
             replayManager = FindObjectOfType<ReplayManager>();
