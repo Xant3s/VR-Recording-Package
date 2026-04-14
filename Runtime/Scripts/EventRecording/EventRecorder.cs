@@ -28,7 +28,9 @@ namespace VRRecorder.EventRecording {
 
         public void CacheEvent(string id) {
             if(RecordingIsActive()) {
-                cachedEvents.Add(new Event { eventID = id });
+                var e = Event.Acquire();
+                e.eventID = id;
+                cachedEvents.Add(e);
             }
         }
 
@@ -41,11 +43,11 @@ namespace VRRecorder.EventRecording {
         public override void RecordFrame(Metadata metadata, ref Frame frame, float timestamp) {
             if(cachedEvents.Count == 0) return;
 
-            if(frame.events == null) {
-                frame.events = new List<Event>(cachedEvents.Count);
-            }
+            frame.EnsureInitialized(eventCapacity: cachedEvents.Count);
 
-            frame.events.AddRange(cachedEvents);
+            foreach(var e in cachedEvents) {
+                frame.events.Add(e);
+            }
             cachedEvents.Clear();
         }
 

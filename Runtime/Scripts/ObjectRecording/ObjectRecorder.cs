@@ -41,7 +41,7 @@ namespace VRRecorder.ObjectRecording {
             if(sortedTransforms == null || sortedTransforms.Count != recordTransforms.Count)
                 SortTransformsByDepth();
 
-            frame.objects ??= new List<ObjectKeyframe>(recordTransforms.Count);
+            frame.EnsureInitialized(objectCapacity: recordTransforms.Count);
 
             foreach(var (id, recordedTransform) in sortedTransforms) {
                 var position = recordedTransform.transform.position;

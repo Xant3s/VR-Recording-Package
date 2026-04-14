@@ -40,14 +40,24 @@ namespace VRRecorder.Core {
         public List<ObjectKeyframe> objects;
         public List<Event> events;
 
-        
+        public void EnsureInitialized(int objectCapacity = 0, int eventCapacity = 0) {
+            objects ??= new List<ObjectKeyframe>(objectCapacity);
+            events ??= new List<Event>(eventCapacity);
+        }
+
         public void Clear() {
             timestamp = -1;
             isKeyframe = false;
             leftHand = null;
             rightHand = null;
             objects?.Clear();
-            events?.Clear();
+
+            if(events != null) {
+                foreach(var e in events) {
+                    Event.Release(e);
+                }
+                events.Clear();
+            }
         }
     }
 
@@ -69,6 +79,19 @@ namespace VRRecorder.Core {
     public class Event {
         public string eventID;
         public List<object> parameters = new();
+        private static readonly Stack<Event> pool = new();
+
+        public static Event Acquire() {
+            if(pool.Count > 0) return pool.Pop();
+            return new Event();
+        }
+
+        public static void Release(Event e) {
+            if(e == null) return;
+            e.eventID = null;
+            e.parameters.Clear();
+            pool.Push(e);
+        }
     }
 
     [Serializable]
