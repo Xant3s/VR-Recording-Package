@@ -3,7 +3,7 @@ using UnityEngine;
 using VRRecorder.Utils;
 
 namespace VRRecorder.EventRecording {
-    public delegate void EventAction(params object[] args);
+    public delegate void EventAction(IReadOnlyList<object> args);
 
     // Stores all events that can be recorded. Exists at runtime only, i.e. cannot be serialized.
     public class EventRegistry : Singleton<EventRegistry> {

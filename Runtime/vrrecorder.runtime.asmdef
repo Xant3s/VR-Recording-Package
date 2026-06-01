@@ -13,7 +13,8 @@
     "precompiledReferences": [
         "Concentus.dll",
         "Concentus.Oggfile.dll",
-        "Google.FlatBuffers.dll"
+        "Google.FlatBuffers.dll",
+        "Newtonsoft.Json.dll"
     ],
     "autoReferenced": true,
     "defineConstraints": [],

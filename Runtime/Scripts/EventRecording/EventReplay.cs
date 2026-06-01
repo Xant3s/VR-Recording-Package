@@ -23,7 +23,7 @@ namespace VRRecorder.EventRecording {
             if(frame.events == null || frame.events.Count == 0) return;
 
             foreach(var e in frame.events) {
-                eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
+                eventRegistry.GetAction(e.eventID).Invoke(e.parameters);
             }
         }
 
@@ -37,7 +37,7 @@ namespace VRRecorder.EventRecording {
                 var start = AlgorithmUtils.LowerBound(eventIndex, frameIndexBeforeSeek, e => e.frameIndex);
                 for(var i = start; i < eventIndex.Count && eventIndex[i].frameIndex <= targetFrameIndex; i++) {
                     foreach(var e in eventIndex[i].events) {
-                        eventRegistry.GetAction(e.eventID).Invoke(e.parameters.ToArray());
+                        eventRegistry.GetAction(e.eventID).Invoke(e.parameters);
                     }
                 }
             }
@@ -46,7 +46,7 @@ namespace VRRecorder.EventRecording {
                 var end = AlgorithmUtils.UpperBound(eventIndex, frameIndexBeforeSeek - 1, e => e.frameIndex);
                 for(var i = end - 1; i >= 0 && eventIndex[i].frameIndex > targetFrameIndex; i--) {
                     foreach(var e in eventIndex[i].events) {
-                        eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters.ToArray());
+                        eventRegistry.GetInverseAction(e.eventID).Invoke(e.parameters);
                     }
                 }
             }

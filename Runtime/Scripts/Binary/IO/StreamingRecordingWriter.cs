@@ -189,10 +189,14 @@ namespace VRRecorder.Binary {
 
         private void WriteChunkFromBuilder(WriteJob job) {
             using var _ = WriteChunkMarker.Auto();
-            var bytes = job.builder.SizedByteArray();
+            var buf = job.builder.DataBuffer;
+            var start = buf.Position;
+            var length = buf.Length - start;
+            var seg = buf.ToArraySegment(start, length);
             var offset = fileStream.Position;
-            binaryWriter.Write(bytes);
-            allEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)bytes.Length, job.type,
+            binaryWriter.Write(seg.Array, seg.Offset, seg.Count);
+
+            allEntries.Add(new ChunkEntry(idCounter++, (ulong)offset, (uint)length, job.type,
                 timestamp: job.timestamp, frameCount: job.frameCount, streamId: job.streamId,
                 hasEvents: job.hasEvents, durationSeconds: job.durationSeconds));
             pool.Release(job.builder);
