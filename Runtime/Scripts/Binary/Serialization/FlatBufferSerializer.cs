@@ -63,7 +63,9 @@ namespace VRRecorder.Binary {
             for(var i = 0; i < annotations.Count; i++) {
                 var a = annotations[i];
                 var streamIdOffset = builder.CreateString(a.streamId ?? "");
-                var chunkIdsVector = Annotation.CreateChunkIdsVector(builder, a.chunkIds.ToArray());
+                Annotation.StartChunkIdsVector(builder, a.chunkIds.Count);
+                for(var j = a.chunkIds.Count - 1; j >= 0; j--) builder.AddUlong(a.chunkIds[j]);
+                var chunkIdsVector = builder.EndVector();
                 offsets[i] = Annotation.CreateAnnotation(builder, a.timestamp, a.durationInSeconds,
                     streamIdOffset, chunkIdsVector);
             }
