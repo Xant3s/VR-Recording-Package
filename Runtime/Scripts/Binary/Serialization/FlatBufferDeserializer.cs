@@ -54,7 +54,7 @@ namespace VRRecorder.Binary {
             return new Core.HandData {
                 position = new Vector3(pos.X, pos.Y, pos.Z),
                 rotation = new Quaternion(rot.X, rot.Y, rot.Z, rot.W),
-                animationName = AnimationTypeToString(fbHand.Animation)
+                animation = fbHand.Animation
             };
         }
 
@@ -82,14 +82,6 @@ namespace VRRecorder.Binary {
             }
 
             return result;
-        }
-
-        private static string AnimationTypeToString(AnimationType type) {
-            return type switch {
-                AnimationType.Fist  => "fist",
-                AnimationType.Pinch => "pinch",
-                _                   => "open"
-            };
         }
     }
 }

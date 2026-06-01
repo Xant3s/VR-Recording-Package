@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using AnimationType = VRRecorder.Binary.AnimationType;
 
 namespace VRRecorder.Core {
     [Serializable]
@@ -65,7 +66,7 @@ namespace VRRecorder.Core {
     public struct HandData {
         public Vector3 position;
         public Quaternion rotation;
-        public string animationName; // open, fist, pinch
+        public AnimationType animation;
     }
 
     [Serializable]

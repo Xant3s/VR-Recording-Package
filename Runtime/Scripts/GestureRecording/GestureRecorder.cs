@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using VRRecorder.Core;
 using VRRecorder.Utils;
+using AnimationType = VRRecorder.Binary.AnimationType;
 
 namespace VRRecorder.GestureRecording {
     public class GestureRecorder : Recorder {
@@ -39,7 +40,7 @@ namespace VRRecorder.GestureRecording {
                 var currentLeft = new HandData {
                     position = leftHand.position,
                     rotation = leftHand.rotation,
-                    animationName = GetHandState(leftPinchAction, leftFistAction)
+                    animation = GetHandState(leftPinchAction, leftFistAction)
                 };
 
                 var shouldRecord = frame.isKeyframe || lastLeftHandData == null;
@@ -47,7 +48,7 @@ namespace VRRecorder.GestureRecording {
                     var last = lastLeftHandData.Value;
                     if(Vector3.Distance(currentLeft.position, last.position) > positionThreshold ||
                        Quaternion.Angle(currentLeft.rotation, last.rotation) > rotationThreshold ||
-                       currentLeft.animationName != last.animationName) {
+                       currentLeft.animation != last.animation) {
                         shouldRecord = true;
                     }
                 }
@@ -62,7 +63,7 @@ namespace VRRecorder.GestureRecording {
                 var currentRight = new HandData {
                     position = rightHand.position,
                     rotation = rightHand.rotation,
-                    animationName = GetHandState(rightPinchAction, rightFistAction)
+                    animation = GetHandState(rightPinchAction, rightFistAction)
                 };
 
                 var shouldRecord = frame.isKeyframe || lastRightHandData == null;
@@ -70,7 +71,7 @@ namespace VRRecorder.GestureRecording {
                     var last = lastRightHandData.Value;
                     if(Vector3.Distance(currentRight.position, last.position) > positionThreshold ||
                        Quaternion.Angle(currentRight.rotation, last.rotation) > rotationThreshold ||
-                       currentRight.animationName != last.animationName) {
+                       currentRight.animation != last.animation) {
                         shouldRecord = true;
                     }
                 }
@@ -82,12 +83,12 @@ namespace VRRecorder.GestureRecording {
             }
         }
 
-        private static string GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
+        private static AnimationType GetHandState(InputActionProperty pinchAction, InputActionProperty fistAction) {
             if(pinchAction.action.IsPressed())
-                return "pinch";
+                return AnimationType.Pinch;
             if(fistAction.action.IsPressed())
-                return "fist";
-            return "open";
+                return AnimationType.Fist;
+            return AnimationType.Open;
         }
     }
 }

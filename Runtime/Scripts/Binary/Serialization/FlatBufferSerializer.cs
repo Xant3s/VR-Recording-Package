@@ -131,13 +131,12 @@ namespace VRRecorder.Binary {
         }
 
         private static Offset<HandData> CreateHandData(FlatBufferBuilder builder, Core.HandData hand) {
-            var animation = StringToAnimationType(hand.animationName);
             HandData.StartHandData(builder);
             var posOffset = Vec3.CreateVec3(builder, hand.position.x, hand.position.y, hand.position.z);
             HandData.AddPosition(builder, posOffset);
             var rotOffset = Quat.CreateQuat(builder, hand.rotation.x, hand.rotation.y, hand.rotation.z, hand.rotation.w);
             HandData.AddRotation(builder, rotOffset);
-            HandData.AddAnimation(builder, animation);
+            HandData.AddAnimation(builder, hand.animation);
             return HandData.EndHandData(builder);
         }
 
@@ -210,14 +209,6 @@ namespace VRRecorder.Binary {
 
             var entriesVector = IndexTable.CreateEntriesVector(builder, entryOffsets);
             return IndexTable.CreateIndexTable(builder, entriesVector);
-        }
-
-        private static AnimationType StringToAnimationType(string animationName) {
-            return animationName switch {
-                "fist"  => AnimationType.Fist,
-                "pinch" => AnimationType.Pinch,
-                _       => AnimationType.Open
-            };
         }
     }
 }
