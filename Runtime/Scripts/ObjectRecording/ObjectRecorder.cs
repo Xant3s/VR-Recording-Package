@@ -8,6 +8,7 @@ namespace VRRecorder.ObjectRecording {
         private readonly Dictionary<string, (Vector3 pos, Quaternion rot)> lastStates = new();
         private List<KeyValuePair<string, RecordedTransform>> sortedTransforms;
         private const float positionThreshold = 0.001f;
+        private const float positionThresholdSq = positionThreshold * positionThreshold;
         private const float rotationThreshold = 0.01f;
 
 
@@ -60,9 +61,8 @@ namespace VRRecorder.ObjectRecording {
             var isFirstFrame = !lastStates.TryGetValue(id, out var last);
             if(isFirstFrame) return true;
 
-            var posDiff = Vector3.Distance(position, last.pos);
             var rotDiff = Quaternion.Angle(rotation, last.rot);
-            return posDiff > positionThreshold || rotDiff > rotationThreshold;
+            return (position - last.pos).sqrMagnitude > positionThresholdSq || rotDiff > rotationThreshold;
         }
 
         private static ObjectKeyframe CreateKeyframe(string id, Vector3 position, Quaternion rotation) => new() {

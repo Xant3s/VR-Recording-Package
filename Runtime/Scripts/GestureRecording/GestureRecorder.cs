@@ -16,6 +16,7 @@ namespace VRRecorder.GestureRecording {
         private HandData? lastLeftHandData;
         private HandData? lastRightHandData;
         private const float positionThreshold = 0.001f;
+        private const float positionThresholdSq = positionThreshold * positionThreshold;
         private const float rotationThreshold = 0.01f;
 
         private void Awake() {
@@ -46,7 +47,7 @@ namespace VRRecorder.GestureRecording {
                 var shouldRecord = frame.isKeyframe || lastLeftHandData == null;
                 if(!shouldRecord) {
                     var last = lastLeftHandData.Value;
-                    if(Vector3.Distance(currentLeft.position, last.position) > positionThreshold ||
+                    if((currentLeft.position - last.position).sqrMagnitude > positionThresholdSq ||
                        Quaternion.Angle(currentLeft.rotation, last.rotation) > rotationThreshold ||
                        currentLeft.animation != last.animation) {
                         shouldRecord = true;
@@ -69,7 +70,7 @@ namespace VRRecorder.GestureRecording {
                 var shouldRecord = frame.isKeyframe || lastRightHandData == null;
                 if(!shouldRecord) {
                     var last = lastRightHandData.Value;
-                    if(Vector3.Distance(currentRight.position, last.position) > positionThreshold ||
+                    if((currentRight.position - last.position).sqrMagnitude > positionThresholdSq ||
                        Quaternion.Angle(currentRight.rotation, last.rotation) > rotationThreshold ||
                        currentRight.animation != last.animation) {
                         shouldRecord = true;
