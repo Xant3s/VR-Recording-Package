@@ -19,7 +19,7 @@ namespace VRRecorder.Utils {
         public void Update() {
             frameTimeAccumulator += Time.deltaTime;
 
-            if(frameTimeAccumulator >= fixedTimeStep) {
+            while(frameTimeAccumulator >= fixedTimeStep) {
                 callback?.Invoke();
                 frameTimeAccumulator -= fixedTimeStep;
             }
