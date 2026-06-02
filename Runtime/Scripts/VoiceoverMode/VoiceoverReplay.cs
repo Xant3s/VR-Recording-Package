@@ -70,7 +70,6 @@ namespace VRRecorder.VoiceoverMode {
             if(loadedVoiceover != null && !IsSameVoiceover(voiceoverToPlay, loadedVoiceover)) {
                 StopReplay();
                 loadedVoiceover = null;
-                voiceoverToPlay = MetadataUtils.TryGetVoiceoverForTimestamp(metadata, timestamp);
             }
 
             if(voiceoverToPlay != null && !IsSameVoiceover(voiceoverToPlay, loadedVoiceover)) {
