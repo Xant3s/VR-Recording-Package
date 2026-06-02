@@ -62,7 +62,7 @@ namespace VRRecorder.AudioRecording {
                 currentChannels = microphone.Channels;
 
                 if(streamingWriter != null && currentFrequency > 0 && currentChannels > 0) {
-                    audioId = $"audio_{GetUniqueStreamId()}";
+                    audioId = GetUniqueStreamId();
                     streamingEncoder = new StreamingAudioEncoder(streamingWriter, currentFrequency, currentChannels, startingTimestamp, audioId);
                 }
             }
@@ -157,7 +157,7 @@ namespace VRRecorder.AudioRecording {
 
             if(streamingEncoder == null && streamingWriter != null && currentFrequency > 0 && currentChannels > 0 &&
                currentMetadata != null) {
-                audioId = $"audio_{GetUniqueStreamId()}";
+                audioId = GetUniqueStreamId();
                 streamingEncoder = new StreamingAudioEncoder(
                     streamingWriter, currentFrequency, currentChannels,
                     startingTimestamp, audioId);
