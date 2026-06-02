@@ -15,6 +15,7 @@ namespace VRRecorder.AudioRecording {
         private ReplayManager replayManager;
         private Coroutine seekCoroutine;
         private readonly AudioPlaybackScheduler scheduler = new();
+        private List<AudioPlaybackScheduler.AudioRecordingInfo> recordingInfos;
 
         public override bool IsReady => Playback == null || Playback.IsReady;
         public int UnderrunCount => Playback?.UnderrunCount ?? 0;
@@ -30,13 +31,18 @@ namespace VRRecorder.AudioRecording {
             Playback = new StreamingAudioPlayback(audioSource);
         }
 
+        public override void Init(Metadata metadata) {
+            recordingInfos = BuildRecordingInfos(metadata);
+        }
+
         public override void StartReplay(Metadata metadata) {
             if(Playback.IsSetUp) {
                 Playback.Stop();
             }
 
+            recordingInfos = BuildRecordingInfos(metadata);
             var replayTime = replayManager != null ? replayManager.ReplayTimeInSeconds : 0f;
-            var decision = scheduler.EvaluateStartReplay(replayTime, ToRecordingInfos(metadata));
+            var decision = scheduler.EvaluateStartReplay(replayTime, recordingInfos);
             ApplyDecision(decision, play: false);
         }
 
@@ -64,6 +70,7 @@ namespace VRRecorder.AudioRecording {
             StopSeekCoroutine();
             Playback?.Stop();
             scheduler.Reset();
+            recordingInfos = null;
         }
 
         public void PlayAudioRecording(string streamId, float durationInSeconds, float seekTime, int sampleRate) {
@@ -77,7 +84,8 @@ namespace VRRecorder.AudioRecording {
         }
 
         public void JumpToTime(float timeInSeconds, Metadata metadata, bool play) {
-            var decision = scheduler.EvaluateJump(timeInSeconds, ToRecordingInfos(metadata));
+            recordingInfos ??= BuildRecordingInfos(metadata);
+            var decision = scheduler.EvaluateJump(timeInSeconds, recordingInfos);
             ApplyDecision(decision, play);
         }
 
@@ -125,7 +133,7 @@ namespace VRRecorder.AudioRecording {
             }
         }
 
-        private static List<AudioPlaybackScheduler.AudioRecordingInfo> ToRecordingInfos(Metadata metadata) {
+        private static List<AudioPlaybackScheduler.AudioRecordingInfo> BuildRecordingInfos(Metadata metadata) {
             if(metadata?.audioRecordings == null || metadata.audioRecordings.Count == 0) return null;
 
             var infos = new List<AudioPlaybackScheduler.AudioRecordingInfo>(metadata.audioRecordings.Count);
