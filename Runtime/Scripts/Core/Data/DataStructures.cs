@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using UnityEngine;
 using AnimationType = VRRecorder.Binary.AnimationType;
@@ -80,11 +81,10 @@ namespace VRRecorder.Core {
     public class Event {
         public string eventID;
         public List<object> parameters = new();
-        private static readonly Stack<Event> pool = new();
+        private static readonly ConcurrentStack<Event> pool = new();
 
         public static Event Acquire() {
-            if(pool.Count > 0) return pool.Pop();
-            return new Event();
+            return pool.TryPop(out var e) ? e : new Event();
         }
 
         public static void Release(Event e) {
