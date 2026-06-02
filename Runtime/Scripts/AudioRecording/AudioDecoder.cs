@@ -18,6 +18,7 @@ namespace VRRecorder.AudioRecording {
         private readonly int pcmBufferSize;
         private readonly int maxOpusFrameSize;
         private const float fadeInDurationSeconds = 0.1f;
+        private readonly int fadeInTotalSamples;
         private const int decodeThreadYieldMs = 20;
         private const int threadJoinTimeoutMs = 500;
         private IOpusDecoder decoder;
@@ -62,6 +63,7 @@ namespace VRRecorder.AudioRecording {
             }
 
             pcmBuffer = new float[pcmBufferSize];
+            fadeInTotalSamples = (int)(fadeInDurationSeconds * sampleRate);
             this.seekTime = seekTime;
             dataStream = new PushableStream();
 
@@ -130,7 +132,7 @@ namespace VRRecorder.AudioRecording {
             using var _ = OnAudioReadMarker.Auto();
             if(!HasStartedPlayback) {
                 Array.Clear(data, 0, data.Length);
-                fadeInSamplesRemaining = (int)(fadeInDurationSeconds * SampleRate);
+                fadeInSamplesRemaining = fadeInTotalSamples;
                 return;
             }
 
@@ -141,8 +143,7 @@ namespace VRRecorder.AudioRecording {
                         
                         // Apply fade-in to eliminate seek blips
                         if(fadeInSamplesRemaining > 0) {
-                            var lerp = 1.0f - (fadeInSamplesRemaining / (fadeInDurationSeconds * SampleRate));
-                            sample *= lerp;
+                            sample *= 1.0f - fadeInSamplesRemaining / (float)fadeInTotalSamples;
                             fadeInSamplesRemaining--;
                         }
 
