@@ -22,7 +22,7 @@ MonoBehaviour:
   audioSampleRate: 48000
   audioBitrate: 64000
   audioOpusFramesPerSecond: 50
-  audioFlushThresholdBytes: 4096
+  audioFlushThresholdBytes: 32768
   audioPcmBufferSeconds: 10
   lookAheadChunks: 20
   recordGain: 2

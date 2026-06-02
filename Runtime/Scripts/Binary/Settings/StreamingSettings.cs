@@ -38,7 +38,7 @@ namespace VRRecorder.Binary {
         public int audioOpusFramesPerSecond = 50;
 
         [Tooltip("Threshold in bytes for flushing the audio encoder's memory stream to disk.")]
-        public int audioFlushThresholdBytes = 4 * 1024; // 4KB
+        public int audioFlushThresholdBytes = 32 * 1024; // 32KB
 
         [Tooltip("Size of the PCM ring buffer in seconds for decoding.")]
         public int audioPcmBufferSeconds = 10;
