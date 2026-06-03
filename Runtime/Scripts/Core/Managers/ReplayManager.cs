@@ -293,13 +293,20 @@ namespace VRRecorder.Core {
         }
 
         private void UpdateActivePlayers() {
+            var cfg = ReplayConfiguration;
+            var next = new HashSet<Player>();
+            if(cfg.replayObjects) next.Add(objectReplay);
+            if(cfg.replayEvents) next.Add(eventReplay);
+            if(cfg.replayGestures) next.Add(gestureReplay);
+            if(cfg.replayVoiceover) next.Add(voiceoverReplay);
+            if(cfg.replayBranchingRecordingGestures) next.Add(branchingRecordingGestureReplay);
+            if(cfg.replayAudio) next.Add(audioReplay);
+
+            foreach(var p in activePlayers)
+                if(!next.Contains(p)) p.StopReplay();
+
             activePlayers.Clear();
-            if(ReplayConfiguration.replayObjects) activePlayers.Add(objectReplay);
-            if(ReplayConfiguration.replayEvents) activePlayers.Add(eventReplay);
-            if(ReplayConfiguration.replayGestures) activePlayers.Add(gestureReplay);
-            if(ReplayConfiguration.replayVoiceover) activePlayers.Add(voiceoverReplay);
-            if(ReplayConfiguration.replayBranchingRecordingGestures) activePlayers.Add(branchingRecordingGestureReplay);
-            if(ReplayConfiguration.replayAudio) activePlayers.Add(audioReplay);
+            activePlayers.AddRange(next);
         }
     }
 }
