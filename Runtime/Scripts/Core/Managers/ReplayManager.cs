@@ -214,6 +214,12 @@ namespace VRRecorder.Core {
         }
 
         internal void StopPlayers(bool notifyFinished = false) {
+            if(prepareCoroutine != null) {
+                StopCoroutine(prepareCoroutine);
+                prepareCoroutine = null;
+            }
+            IsPlaybackReady = false;
+
             if(notifyFinished) {
                 onReplayFinished?.Invoke();
             }
