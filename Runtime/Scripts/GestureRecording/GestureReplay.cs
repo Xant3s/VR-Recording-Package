@@ -15,15 +15,33 @@ namespace VRRecorder.GestureRecording {
         private static readonly int triggerParam = Animator.StringToHash("Trigger");
         private Animator leftHandReplayAnimator;
         private Animator rightHandReplayAnimator;
-        private SkinnedMeshRenderer[] leftHandRenderers;
-        private SkinnedMeshRenderer[] rightHandRenderers;
+        private Renderer[] leftHandRenderers;
+        private Renderer[] rightHandRenderers;
 
 
         private void Awake() {
             leftHandReplayAnimator = leftHandReplayTarget?.GetComponentInChildren<Animator>();
             rightHandReplayAnimator = rightHandReplayTarget?.GetComponentInChildren<Animator>();
-            leftHandRenderers = leftHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
-            rightHandRenderers = rightHandReplayTarget?.GetComponentsInChildren<SkinnedMeshRenderer>(true) ?? Array.Empty<SkinnedMeshRenderer>();
+
+            leftHandRenderers = CollectEnabledRenderers(leftHandReplayTarget);
+            rightHandRenderers = CollectEnabledRenderers(rightHandReplayTarget);
+        }
+
+        private static Renderer[] CollectEnabledRenderers(Transform root) {
+            if(root == null)
+                return Array.Empty<Renderer>();
+
+            var all = root.GetComponentsInChildren<Renderer>(includeInactive: true);
+            var count = 0;
+            foreach(var r in all)
+                if(r.enabled) count++;
+
+            var result = new Renderer[count];
+            var idx = 0;
+            foreach(var r in all)
+                if(r.enabled) result[idx++] = r;
+
+            return result;
         }
 
         private void Start() {
