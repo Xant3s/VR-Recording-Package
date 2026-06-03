@@ -43,7 +43,13 @@ namespace VRRecorder.ObjectRecording {
 
             frame.EnsureInitialized(objectCapacity: recordTransforms.Count);
 
+            var needsRebuild = false;
             foreach(var (id, recordedTransform) in sortedTransforms) {
+                if(!recordedTransform) {
+                    needsRebuild = true;
+                    continue;
+                }
+
                 var position = recordedTransform.transform.position;
                 var rotation = recordedTransform.transform.rotation;
 
@@ -53,6 +59,8 @@ namespace VRRecorder.ObjectRecording {
                     lastStates[id] = (position, rotation);
                 }
             }
+
+            if(needsRebuild) SortTransformsByDepth();
         }
 
         private bool ShouldRecordTransform(string id, Vector3 position, Quaternion rotation, bool isKeyframe) {
