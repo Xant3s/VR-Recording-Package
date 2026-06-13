@@ -56,7 +56,7 @@ Annotations allow feedback to be recorded on top of an existing recording. Two t
 Add to your project via the Unity Package Manager using this Git URL:
 
 ```
-<git URL>?path=/Packages/com.samueltruman.vrrecorder
+<git URL>
 ```
 
 See the [Unity manual](https://docs.unity3d.com/2021.3/Documentation/Manual/upm-ui-giturl.html) for instructions on installing packages from a Git URL.
